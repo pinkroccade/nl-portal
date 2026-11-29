@@ -128,7 +128,7 @@ jobs:
                 with:
                     node-version: "24"
             -   name: Set up mise
-                uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
                 with:
                     install: false
             -   name: Run scripts tests
@@ -147,7 +147,7 @@ jobs:
                 with:
                     node-version: "24"
             -   name: Set up mise (helm, helm-docs, kubeconform, helm-unittest, kube-linter)
-                uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
                 with:
                     install_args: "helm aqua:norwoodj/helm-docs kubeconform github:helm-unittest/helm-unittest kube-linter"
             -   name: Lint the chart (helm lint, kubeconform)
@@ -173,7 +173,7 @@ jobs:
                     persist-credentials: false
                     fetch-depth: 0 # ct lint vergelijkt met origin/main
             -   name: Set up mise (helm, chart-testing)
-                uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
                 with:
                     install_args: "helm aqua:helm/chart-testing"
             -   name: Lint the chart and check the version bump (ct lint)
@@ -193,7 +193,7 @@ jobs:
                 with:
                     node-version: "24"
             -   name: Set up mise (helm, chart-testing, kind, kubectl)
-                uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
                 with:
                     install_args: "helm aqua:helm/chart-testing kind kubectl"
             -   name: Install the chart as a subchart on kind under Pod Security restricted (ct install)
@@ -212,7 +212,7 @@ jobs:
                 with:
                     node-version: "24"
             -   name: Set up mise
-                uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
                 with:
                     install: false
             -   name: Check that the Java version is consistent
@@ -231,7 +231,7 @@ jobs:
                 with:
                     node-version: "24"
             -   name: Set up mise
-                uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
                 with:
                     install: false
             -   name: Check that inline mise tasks with bash syntax set a shell
@@ -251,7 +251,7 @@ jobs:
                 with:
                     node-version: "24"
             -   name: Set up mise
-                uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
                 with:
                     install: false
             -   name: Check the copyright headers of new and changed files (ADR 0015)
@@ -272,7 +272,7 @@ jobs:
                 with:
                     node-version: "24"
             -   name: Set up mise
-                uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
                 with:
                     install: false
             -   name: Check the register of normative sources (N-CG-5LAGEN, N-ASVS-5.0, ...)
@@ -287,7 +287,7 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up mise
-                uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
             -   name: Regenerate capability docs and fail on diff
                 run: mise run docs:capabilities-check
             -   name: Validate LikeC4 model incl. generated capabilities
@@ -302,7 +302,7 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up mise
-                uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
             -   name: Build docs site (navigation tests, dead-link and anchor check)
                 run: mise run docs:build
 
@@ -315,7 +315,7 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up mise (alleen actionlint, zizmor en shellcheck)
-                uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
                 with:
                     install_args: actionlint zizmor shellcheck
             -   name: Lint de workflows
@@ -336,7 +336,7 @@ jobs:
                     persist-credentials: false
                     fetch-depth: 0 # origin/<basisbranch> moet beschikbaar zijn voor helm:manifest-diff
             -   name: Set up mise (helm)
-                uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
                 with:
                     install_args: helm
                     cache: false
@@ -372,7 +372,7 @@ jobs:
                     persist-credentials: false
                     fetch-depth: 0
             -   name: Set up mise
-                uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
                 with:
                     install: false
             -   name: Check that the chart change touches the changelog or the docs

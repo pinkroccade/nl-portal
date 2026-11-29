@@ -44,7 +44,7 @@ services:
     # Zie voorbeelden/taak/taak-aanmaken.sh.
     nl-portal-sociaal-portaal-mock:
         container_name: nl-portal-sociaal-portaal-mock
-        image: nginx:1.27-alpine
+        image: nginx:1.31-alpine
         ports:
             - "127.0.0.1:${SOCIAAL_PORTAAL_MOCK_PORT:-8095}:80"
         volumes:
