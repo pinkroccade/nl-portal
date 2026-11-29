@@ -36,7 +36,7 @@ jobs:
                     persist-credentials: false
                     fetch-depth: ${{ inputs.sonar && '0' || '1' }} # SonarCloud heeft de historie nodig
             -   name: Set up mise (java uit mise.toml)
-                uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
                 with:
                     install_args: "java"
             -   name: Set up Gradle
@@ -87,7 +87,7 @@ jobs:
                     scanMetadataReportFile: backend/build/sonar/report-task.txt
             -   name: Generate SBOM
                 if: ${{ inputs.generateReports }}
-                uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+                uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
                 with:
                     path: backend
                     format: cyclonedx-json
