@@ -13,6 +13,7 @@ import {
   COMPOSE_ENV,
   COMPOSE_ENV_EXAMPLE,
   DEMO_BRP_UITVOER,
+  DEMO_TENANTS_UITVOER,
   REALM_UITVOER,
   SECRET_NAMES,
   TEMPLATES,
@@ -204,7 +205,8 @@ test("zonder Ver.iD-gegevens in docker-compose/.env staat verid niet in het real
   try {
     const uit = devSetup(root, generateSecrets());
     const realm = JSON.parse(readFileSync(join(root, REALM_UITVOER(OIN)), "utf8"));
-    assert.equal(realm.identityProviders.find((i) => i.alias === "verid"), undefined);
+    assert.equal(realm.identityProviders.find((i) => i.alias === "yivi"), undefined);
+    assert.ok(!uit.includes(DEMO_TENANTS_UITVOER + "/base.yaml"));
     assert.ok(!uit.includes(DEMO_BRP_UITVOER));
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -217,7 +219,12 @@ test("met KEYCLOAK_VERID_CLIENT_ID en DEMO_BSN in .env: verid in het realm en Me
     writeFileSync(join(root, COMPOSE_ENV), "KEYCLOAK_VERID_CLIENT_ID=client-1\nKEYCLOAK_VERID_CLIENT_SECRET=geheim\nDEMO_BSN=111222333\n");
     const uit = devSetup(root, generateSecrets());
     const realm = JSON.parse(readFileSync(join(root, REALM_UITVOER(OIN)), "utf8"));
-    assert.ok(realm.identityProviders.some((i) => i.alias === "verid"));
+    assert.ok(realm.identityProviders.some((i) => i.alias === "yivi"));
+    // De BFF krijgt een gegenereerde tenantvariant met yivi erbij; het tracked bestand blijft ongewijzigd.
+    const variant = readFileSync(join(root, DEMO_TENANTS_UITVOER, "base.yaml"), "utf8");
+    assert.match(variant, /^inlogmiddelen: \[gebruikersnaam, yivi\]$/m);
+    assert.ok(uit.includes(DEMO_TENANTS_UITVOER + "/base.yaml"));
+    assert.ok(readFileSync(join(root, DEMO_TENANTS_UITVOER, "00000099000000000001.yaml"), "utf8").includes("Gemeente De Bosrand"));
     const mock = JSON.parse(readFileSync(join(root, DEMO_BRP_UITVOER), "utf8"));
     assert.equal(mock.at(-1).burgerservicenummer, "111222333");
     assert.ok(uit.includes(DEMO_BRP_UITVOER));
