@@ -25,6 +25,8 @@ permission-flag wordt centraal afgedwongen door één gate die standaard weigert
 module-endpoint zonder registratie bij die gate is onbereikbaar. De fail-closed regel uit beslissing 1 geldt
 daarmee ook voor een vergeten aanroep, niet alleen voor een ontbrekende flag.
 
+**Aanvulling 2026-11-29**: de evaluatiecontext wordt per request expliciet opgebouwd en meegegeven (beslissing 8).
+
 ## Context
 
 ADR 0014 kiest OpenFeature met een flagd-bestand als standaard. Zonder afspraken groeit een flagbestand
@@ -59,6 +61,12 @@ alleen de code ziet, vraagt zich af waarom de context zo karig is en waarom flag
    frontend-config-endpoint, nooit de context, de flagdefinitie of een flag-server-token.
 7. **Het flagd-bestand is de zero-server default.** De productie-provider volgt uit spike #147; deze
    afspraken gelden voor elke provider.
+8. **De evaluatiecontext wordt per request expliciet meegegeven, nooit via een transactiecontext.** De backend bouwt
+   hem per request (`FeatureContextFactory`, uit `TenantContext` en de reactieve securitycontext) en geeft hem mee aan
+   elke evaluatie (`client.getBooleanValue(sleutel, standaard, context)`). Een `TransactionContextPropagator` van de
+   OpenFeature Java SDK is bewust niet geconfigureerd: de standaardimplementatie bewaart niets en de
+   `ThreadLocal`-variant volgt een request in WebFlux niet over threadwisselingen heen. Een evaluatie zonder
+   tenant faalt gesloten (zie beslissing 1).
 
 ## Overwogen alternatieven
 
@@ -72,6 +80,9 @@ alleen de code ziet, vraagt zich af waarom de context zo karig is en waarom flag
   hoort geen persoonsgegevens te verwerken. Targeten gaat op tenant of rol.
 - **Geen vervaldatum, opruimen op gevoel**: dat is de standaardweg naar dode flags en onbedoelde
   codepaden. Een CI-controle kost weinig en maakt opruimen afdwingbaar.
+- **Een transactiecontext (`TransactionContextPropagator`) voor de request-context**: in de spec experimenteel en
+  `ThreadLocal`-gebaseerd; ongeschikt voor WebFlux zonder een eigen propagator op Reactor-context. De expliciete
+  context is eenvoudiger en testbaar zonder globale toestand.
 - **Flags evalueren in de frontend (client-side SDK)**: zou de flagdefinitie en een provider-token naar
   de browser brengen; zie beslissing 6.
 
