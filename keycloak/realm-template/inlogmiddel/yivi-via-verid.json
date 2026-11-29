@@ -1,8 +1,8 @@
 {
   "identityProviders": [
     {
-      "alias": "verid",
-      "displayName": "Ver.iD (wallet)",
+      "alias": "yivi",
+      "displayName": "Yivi (via Ver.iD)",
       "providerId": "oidc",
       "enabled": true,
       "trustEmail": false,
@@ -29,9 +29,9 @@
     }
   ],
   "identityProviderMappers": [
-    { "name": "acr", "identityProviderAlias": "verid", "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper", "config": { "syncMode": "FORCE", "attribute": "acr", "attribute.value": "http://eidas.europa.eu/LoA/low" } },
-    { "name": "acting", "identityProviderAlias": "verid", "identityProviderMapper": "nlportal-oidc-claim-note-mapper", "config": { "syncMode": "FORCE", "claim.name": "nin.identifier", "note": "acting_subject_id" } },
-    { "name": "legal", "identityProviderAlias": "verid", "identityProviderMapper": "nlportal-oidc-claim-note-mapper", "config": { "syncMode": "FORCE", "claim.name": "nlportal-nooit-legal_subject_id", "note": "legal_subject_id" } },
-    { "name": "gebruikersnaam", "identityProviderAlias": "verid", "identityProviderMapper": "oidc-username-idp-mapper", "config": { "syncMode": "IMPORT", "template": "${ALIAS}.${UUID}", "target": "LOCAL" } }
+    { "name": "acr", "identityProviderAlias": "yivi", "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper", "config": { "syncMode": "FORCE", "attribute": "acr", "attribute.value": "http://eidas.europa.eu/LoA/low" } },
+    { "name": "acting", "identityProviderAlias": "yivi", "identityProviderMapper": "nlportal-oidc-claim-note-mapper", "config": { "syncMode": "FORCE", "claim.name": "nin.identifier", "note": "acting_subject_id" } },
+    { "name": "legal", "identityProviderAlias": "yivi", "identityProviderMapper": "nlportal-oidc-claim-note-mapper", "config": { "syncMode": "FORCE", "claim.name": "nlportal-nooit-legal_subject_id", "note": "legal_subject_id" } },
+    { "name": "gebruikersnaam", "identityProviderAlias": "yivi", "identityProviderMapper": "oidc-username-idp-mapper", "config": { "syncMode": "IMPORT", "template": "${ALIAS}.${UUID}", "target": "LOCAL" } }
   ]
 }

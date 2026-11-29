@@ -84,7 +84,9 @@ export const TENANTS_HOST_MAP = "docker-compose/.generated/tenants-host";
 export const COMPOSE_ENV = "docker-compose/.env";
 export const COMPOSE_ENV_EXAMPLE = "docker-compose/.env.example";
 // Ver.iD-wallet in de demo (#676): staan KEYCLOAK_VERID_CLIENT_ID en DEMO_BSN in docker-compose/.env (eigen regels, gitignored), dan
-// komt verid in het realm en krijgt de BRP-mock een persoon onder dat BSN (compose.verid.yaml mount het bestand).
+// komt Yivi via de broker Ver.iD in het realm, krijgt de BFF een tenantvariant met yivi erbij en de BRP-mock een persoon onder dat BSN
+// (compose.verid.yaml mount beide).
+export const DEMO_TENANTS_UITVOER = "docker-compose/.generated/tenants-verid";
 export const DEMO_BRP_BASIS = "docker-compose/imports/haalcentraal/personen-test-data.json";
 export const DEMO_BRP_UITVOER = "docker-compose/.generated/haalcentraal/personen-test-data.json";
 
@@ -146,12 +148,36 @@ export function genereerTenantRealms(root, sleutelMaker = maakClientSleutel, met
   if (tenants.length > 1) throw new Error("Met meer dan een tenant moet elk realm zijn OIN als naam krijgen; dat bouwt de tweede-tenantstap (#499 stap 8)");
   return tenants.flatMap((tenant) => {
     const sleutel = sleutelMaker();
-    const metWallet = metVerid && tenant.omgevingstype === "ontwikkeling" && !tenant.inlogmiddelen.includes("verid");
-    const realm = genereerRealm({ tenant: metWallet ? { ...tenant, inlogmiddelen: [...tenant.inlogmiddelen, "verid"] } : tenant, realm: DEV_REALM, brokerUrl: DEV_BROKER_URL, clientSleutels: [sleutel.publiek] });
+    const metWallet = metVerid && tenant.omgevingstype === "ontwikkeling";
+    const realm = genereerRealm({
+      tenant: metWallet ? { ...tenant, inlogmiddelen: [...new Set([...tenant.inlogmiddelen, "yivi"])] } : tenant,
+      realm: DEV_REALM,
+      brokerUrl: DEV_BROKER_URL,
+      clientSleutels: [sleutel.publiek],
+      idp: metWallet ? { yivi: { broker: "verid" } } : {},
+    });
     write(root, REALM_UITVOER(tenant.oin), `${JSON.stringify(realm, null, 2)}\n`);
     write(root, CLIENTSLEUTEL_UITVOER(tenant.oin), `${JSON.stringify(sleutel.prive, null, 2)}\n`, 0o600);
     return [REALM_UITVOER(tenant.oin), CLIENTSLEUTEL_UITVOER(tenant.oin)];
   });
+}
+
+/** Voegt yivi toe aan de `inlogmiddelen: [...]`-regel van een tenantbestand (flow-lijst); faalt als de regel er niet is. */
+export function metYivi(tekst) {
+  const regel = /^inlogmiddelen: \[(.*)\]\s*$/m;
+  if (!regel.test(tekst)) throw new Error("base.yaml mist een regel 'inlogmiddelen: [...]' (flow-lijst)");
+  return tekst.replace(regel, (_, lijst) => `inlogmiddelen: [${lijst.split(",").map((m) => m.trim()).filter((m) => m && m !== "yivi").concat("yivi").join(", ")}]`);
+}
+
+/** Kopieert de tenantbestanden naar een gitignored map met yivi in base.yaml, voor compose.verid.yaml; geeft de geschreven paden terug. */
+export function genereerVeridTenants(root) {
+  return readdirSync(join(root, TENANTS_MAP))
+    .filter((naam) => naam.endsWith(".yaml"))
+    .map((naam) => {
+      const tekst = readFileSync(join(root, TENANTS_MAP, naam), "utf8");
+      write(root, `${DEMO_TENANTS_UITVOER}/${naam}`, naam === "base.yaml" ? metYivi(tekst) : tekst);
+      return `${DEMO_TENANTS_UITVOER}/${naam}`;
+    });
 }
 
 /** Vervangt de hostnames van het compose-netwerk (`http://nl-portal-...:poort`) door localhost, voor een bootRun op de host. */
@@ -193,6 +219,7 @@ export function devSetup(root, secrets = generateSecrets()) {
 
   written.push(...genereerTenantRealms(root, maakClientSleutel, Boolean(eigen.KEYCLOAK_VERID_CLIENT_ID)));
   written.push(...genereerHostTenants(root));
+  if (eigen.KEYCLOAK_VERID_CLIENT_ID) written.push(...genereerVeridTenants(root));
   if (eigen.DEMO_BSN) {
     const personen = JSON.parse(readFileSync(join(root, DEMO_BRP_BASIS), "utf8"));
     write(root, DEMO_BRP_UITVOER, `${JSON.stringify(maakDemoBrpData(personen, eigen.DEMO_BSN), null, 2)}\n`);
