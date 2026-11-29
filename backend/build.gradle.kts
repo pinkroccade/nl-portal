@@ -100,9 +100,10 @@ spotless {
 
 allprojects {
     repositories {
-        // In CI first ask Google's mirror of Maven Central: Central rate-limits (HTTP 429) the shared GitHub runner IPs.
+        // In CI (and in Renovate's artifact update, which sets NL_PORTAL_MAVEN_MIRROR) first ask Google's mirror of
+        // Maven Central: Central rate-limits (HTTP 429) shared runner IPs.
         // A 404 falls through to mavenCentral(); artifact hashes are still checked by gradle/verification-metadata.xml.
-        if (System.getenv("CI") == "true") {
+        if (System.getenv("CI") == "true" || System.getenv("NL_PORTAL_MAVEN_MIRROR") == "true") {
             maven(URI("https://maven-central.storage-download.googleapis.com/maven2/"))
         }
         mavenCentral()
