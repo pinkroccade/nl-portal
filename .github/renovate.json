@@ -9,6 +9,9 @@
     "automerge": false,
     "dependencyDashboard": true,
     "minimumReleaseAge": "1 day",
+    "customEnvVariables": {
+        "NL_PORTAL_MAVEN_MIRROR": "true"
+    },
     "gradle-wrapper": {
         "enabled": false
     },
