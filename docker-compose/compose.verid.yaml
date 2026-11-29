@@ -1,0 +1,10 @@
+# Ver.iD-demo (#676): de BRP-mock krijgt, naast de demodata van compose.demo.yaml, Merel Kooyman onder het BSN uit
+# DEMO_BSN in docker-compose/.env. `mise run dev:setup` genereert dat bestand (gitignored, .generated/haalcentraal).
+#
+#   docker compose -f compose.yaml -f compose.demo.yaml -f compose.verid.yaml up -d
+#
+# Zonder DEMO_BSN bestaat het bestand niet: gebruik deze overlay dan niet.
+services:
+    nl-portal-haalcentraal-personen:
+        volumes:
+            - ./.generated/haalcentraal/personen-test-data.json:/app/Data/test-data.json:ro

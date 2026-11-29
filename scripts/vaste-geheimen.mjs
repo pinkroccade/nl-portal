@@ -5,7 +5,7 @@
 // bestand telt die vorm als vaste waarde: de aanroeper geeft `{ tenantbestand: true }` voor paden onder `tenants/`).
 // Zo hoeft de bewaking zelf geen geheimen of voorbeeldwaarden te kennen.
 
-const VERWIJZING = /\$\{[A-Z0-9_]+(?::\?[^}]*|:)?\}|\{\{[A-Z0-9_]+\}\}/g;
+const VERWIJZING = /\$\{[A-Z0-9_]+(?::\?[^}]*|:-?)?\}|\{\{[A-Z0-9_]+\}\}/g;
 const GEHEIM_NAAM = /(PASSWORD|SECRET|TOKEN|WACHTWOORD|HEADER_VALUE|APIKEY)/i;
 const ASSIGNMENT = /^\s*(?:-\s*)?["']?([A-Za-z0-9_.-]+)["']?\s*[=:]\s*(.*?)\s*,?\s*$/;
 const URL_MET_WACHTWOORD = /\b[a-z][a-z0-9+.-]*:\/\/[^\s:@/]+:([^\s@/]+)@/gi;

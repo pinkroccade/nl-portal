@@ -20,6 +20,7 @@ test("vasteGeheimen laat verwijzingen, lege waarden en getallen toe", () => {
     '"token_auth": 1,',
     '"secret": "",',
     "- BROKER=amqp://gebruiker:${PW}@host:5672//",
+    "KEYCLOAK_VERID_CLIENT_SECRET: ${KEYCLOAK_VERID_CLIENT_SECRET:-}",
   ];
   for (const regel of toegestaan) assert.deepEqual(vasteGeheimen(regel), [], regel);
 });

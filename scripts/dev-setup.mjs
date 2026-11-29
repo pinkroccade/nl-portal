@@ -14,6 +14,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileS
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { maakClientSleutel } from "./lib/clientsleutel.mjs";
+import { maakDemoBrpData } from "./lib/brp-demo.mjs";
 import { genereerRealm } from "./lib/realm.mjs";
 import { leesTenantbestanden } from "./lib/tenantbestand.mjs";
 
@@ -82,6 +83,21 @@ export const DEV_BROKER_URL = "http://localhost:8082";
 export const TENANTS_HOST_MAP = "docker-compose/.generated/tenants-host";
 export const COMPOSE_ENV = "docker-compose/.env";
 export const COMPOSE_ENV_EXAMPLE = "docker-compose/.env.example";
+// Ver.iD-wallet in de demo (#676): staan KEYCLOAK_VERID_CLIENT_ID en DEMO_BSN in docker-compose/.env (eigen regels, gitignored), dan
+// komt verid in het realm en krijgt de BRP-mock een persoon onder dat BSN (compose.verid.yaml mount het bestand).
+export const DEMO_BRP_BASIS = "docker-compose/imports/haalcentraal/personen-test-data.json";
+export const DEMO_BRP_UITVOER = "docker-compose/.generated/haalcentraal/personen-test-data.json";
+
+/** Eenvoudige KEY=waarde-regels uit een .env-bestand; commentaar en lege regels tellen niet mee. */
+export function leesEnv(tekst) {
+  return Object.fromEntries(
+    tekst
+      .split(/\r?\n/)
+      .map((regel) => /^\s*([A-Z][A-Z0-9_]*)=(.*)$/.exec(regel))
+      .filter(Boolean)
+      .map(([, naam, waarde]) => [naam, waarde.trim().replace(/^(["'])(.*)\1$/, "$2")]),
+  );
+}
 
 const BLOCK_START = "# --- dev:setup: gegenereerd, niet handmatig wijzigen ---";
 const BLOCK_END = "# --- einde dev:setup ---";
@@ -125,12 +141,13 @@ function write(root, path, content, mode) {
 }
 
 /** Genereert per tenant het realm en het sleutelpaar voor `private_key_jwt`; geeft de geschreven paden terug. */
-export function genereerTenantRealms(root, sleutelMaker = maakClientSleutel) {
+export function genereerTenantRealms(root, sleutelMaker = maakClientSleutel, metVerid = false) {
   const tenants = leesTenantbestanden(join(root, TENANTS_MAP));
   if (tenants.length > 1) throw new Error("Met meer dan een tenant moet elk realm zijn OIN als naam krijgen; dat bouwt de tweede-tenantstap (#499 stap 8)");
   return tenants.flatMap((tenant) => {
     const sleutel = sleutelMaker();
-    const realm = genereerRealm({ tenant, realm: DEV_REALM, brokerUrl: DEV_BROKER_URL, clientSleutels: [sleutel.publiek] });
+    const metWallet = metVerid && tenant.omgevingstype === "ontwikkeling" && !tenant.inlogmiddelen.includes("verid");
+    const realm = genereerRealm({ tenant: metWallet ? { ...tenant, inlogmiddelen: [...tenant.inlogmiddelen, "verid"] } : tenant, realm: DEV_REALM, brokerUrl: DEV_BROKER_URL, clientSleutels: [sleutel.publiek] });
     write(root, REALM_UITVOER(tenant.oin), `${JSON.stringify(realm, null, 2)}\n`);
     write(root, CLIENTSLEUTEL_UITVOER(tenant.oin), `${JSON.stringify(sleutel.prive, null, 2)}\n`, 0o600);
     return [REALM_UITVOER(tenant.oin), CLIENTSLEUTEL_UITVOER(tenant.oin)];
@@ -169,12 +186,20 @@ export function devSetup(root, secrets = generateSecrets()) {
     written.push(output);
   }
 
-  written.push(...genereerTenantRealms(root));
-  written.push(...genereerHostTenants(root));
-
-  // Eigen regels in een bestaande docker-compose/.env (BRP_API_URL, poorten, ...) blijven staan.
+  // Eigen regels in een bestaande docker-compose/.env (BRP_API_URL, poorten, Ver.iD, ...) blijven staan.
   const base = existsSync(join(root, COMPOSE_ENV)) ? COMPOSE_ENV : COMPOSE_ENV_EXAMPLE;
-  write(root, COMPOSE_ENV, withManagedBlock(readFileSync(join(root, base), "utf8"), secrets, huidigeGebruiker()));
+  const bestaand = readFileSync(join(root, base), "utf8");
+  const eigen = leesEnv(bestaand);
+
+  written.push(...genereerTenantRealms(root, maakClientSleutel, Boolean(eigen.KEYCLOAK_VERID_CLIENT_ID)));
+  written.push(...genereerHostTenants(root));
+  if (eigen.DEMO_BSN) {
+    const personen = JSON.parse(readFileSync(join(root, DEMO_BRP_BASIS), "utf8"));
+    write(root, DEMO_BRP_UITVOER, `${JSON.stringify(maakDemoBrpData(personen, eigen.DEMO_BSN), null, 2)}\n`);
+    written.push(DEMO_BRP_UITVOER);
+  }
+
+  write(root, COMPOSE_ENV, withManagedBlock(bestaand, secrets, huidigeGebruiker()));
   written.push(COMPOSE_ENV);
 
   write(
