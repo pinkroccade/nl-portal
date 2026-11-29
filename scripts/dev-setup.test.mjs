@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { pbkdf2Sync } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
@@ -12,6 +12,7 @@ import {
   CLIENTSLEUTEL_UITVOER,
   COMPOSE_ENV,
   COMPOSE_ENV_EXAMPLE,
+  DEMO_BRP_UITVOER,
   REALM_UITVOER,
   SECRET_NAMES,
   TEMPLATES,
@@ -38,6 +39,7 @@ function scratchRoot() {
     cpSync(join(repoRoot, path), join(root, path));
   }
   cpSync(join(repoRoot, "docker-compose/imports/tenants"), join(root, "docker-compose/imports/tenants"), { recursive: true });
+  cpSync(join(repoRoot, "docker-compose/imports/haalcentraal"), join(root, "docker-compose/imports/haalcentraal"), { recursive: true });
   return root;
 }
 
@@ -195,4 +197,44 @@ test("elke verplichte compose-variabele wordt door dev:setup of .env.example ged
     }
   }
   assert.deepEqual(ongedekt, [], "verplichte variabelen die dev:setup niet vult; draai de stack anders nooit op een schone checkout");
+});
+
+test("zonder Ver.iD-gegevens in docker-compose/.env staat verid niet in het realm en komt er geen demo-BRP-bestand", () => {
+  const root = scratchRoot();
+  try {
+    const uit = devSetup(root, generateSecrets());
+    const realm = JSON.parse(readFileSync(join(root, REALM_UITVOER(OIN)), "utf8"));
+    assert.equal(realm.identityProviders.find((i) => i.alias === "verid"), undefined);
+    assert.ok(!uit.includes(DEMO_BRP_UITVOER));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("met KEYCLOAK_VERID_CLIENT_ID en DEMO_BSN in .env: verid in het realm en Merel Kooyman onder het demo-BSN in de mock-data", () => {
+  const root = scratchRoot();
+  try {
+    writeFileSync(join(root, COMPOSE_ENV), "KEYCLOAK_VERID_CLIENT_ID=client-1\nKEYCLOAK_VERID_CLIENT_SECRET=geheim\nDEMO_BSN=111222333\n");
+    const uit = devSetup(root, generateSecrets());
+    const realm = JSON.parse(readFileSync(join(root, REALM_UITVOER(OIN)), "utf8"));
+    assert.ok(realm.identityProviders.some((i) => i.alias === "verid"));
+    const mock = JSON.parse(readFileSync(join(root, DEMO_BRP_UITVOER), "utf8"));
+    assert.equal(mock.at(-1).burgerservicenummer, "111222333");
+    assert.ok(uit.includes(DEMO_BRP_UITVOER));
+    // Eigen regels in .env blijven staan en het BSN komt nergens in het realm.
+    assert.match(readFileSync(join(root, COMPOSE_ENV), "utf8"), /^DEMO_BSN=111222333$/m);
+    assert.ok(!JSON.stringify(realm).includes("111222333"));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("een ongeldig DEMO_BSN laat dev:setup falen zonder het BSN te noemen", () => {
+  const root = scratchRoot();
+  try {
+    writeFileSync(join(root, COMPOSE_ENV), "DEMO_BSN=123456789\n");
+    assert.throws(() => devSetup(root, generateSecrets()), (e) => /DEMO_BSN/.test(e.message) && !e.message.includes("123456789"));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

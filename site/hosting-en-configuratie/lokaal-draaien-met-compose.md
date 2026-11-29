@@ -45,6 +45,24 @@ curl -u "beheer:$BACKEND_BEHEER_PASSWORD" http://127.0.0.1:8091/actuator/modules
 
 `BACKEND_BEHEER_PASSWORD` staat in `docker-compose/.env`. De gebruikersnaam is `beheer` (`NLPORTAL_BEHEER_GEBRUIKERSNAAM` in `imports/backend.env`) en de poort volgt `BEHEER_PORT`. De statussen, velden en beveiliging staan in [Beheerpoort: modulestatus](./beheer-modulestatus.md). Een module die aan staat zonder koppeling faalt bij het eerste gebruik en toont dan `NOT_CONFIGURED`. Bij sommige modules (bijvoorbeeld KvK en BRP) weigert de backend zelfs te starten; de melding in de log noemt dan de ontbrekende koppeling.
 
+## Inloggen met een wallet via Ver.iD (demo)
+
+Alleen voor de lokale demo (`omgevingstype: ontwikkeling`): de realm-generator weigert `verid` in elke andere omgeving. Het niveau staat vast op laag (`acr` `http://eidas.europa.eu/LoA/low`), want Ver.iD levert geen betrouwbaarheidsniveau (zie [#529](https://github.com/pinkroccade/nl-portal/issues/529)).
+
+1. **Ver.iD Studio**: maak een authentication voor de acceptatieomgeving, voeg Yivi toe met alleen de scope `nin`, voeg een merk toe en een OAUTH-secret, en activeer de flow. Zet onder *Redirect URIs* `http://localhost:8082/realms/nlportal/broker/verid/endpoint` en, voor de testtool van Studio, `https://test.ver.id/authentication/callback`. Redirect URI's wijzig je alleen bij een gedeactiveerde flow.
+2. **Test de flow in Studio** met scope `openid nin`. Het ID-token moet `nin.identifier` en `nin.identifier_type` (`NL_BSN`) bevatten.
+3. **Zet in `docker-compose/.env`** (gitignored) `KEYCLOAK_VERID_CLIENT_ID`, `KEYCLOAK_VERID_CLIENT_SECRET` (de *Key as base64url* van het OAUTH-secret, niet het key-ID) en `DEMO_BSN` (jouw eigen BSN). Het BSN komt nooit in git.
+4. **Genereer en laad het realm**: `mise run dev:setup`, daarna `docker compose run --rm nl-portal-keycloak-config`. `dev:setup` zet `verid` in het realm en genereert `.generated/haalcentraal/personen-test-data.json`: de demodata plus Merel Kooyman onder jouw BSN.
+5. **Start de stack met de overlay** voor de mock-data: `docker compose -f compose.yaml -f compose.demo.yaml -f compose.verid.yaml up -d`.
+
+Het BSN verlaat Keycloak alleen als sessienotitie `acting_subject_id` (via het claim-pad `nin.identifier`); het staat niet in het ID-token en niet in het gebruikersprofiel. Het inlogmiddel is in de BFF nog niet aan; dat volgt in [#677](https://github.com/pinkroccade/nl-portal/issues/677). Tot dan test je alleen de Keycloak-kant (de accountconsole staat uit). Open in een privévenster deze autorisatie-URL van de client `nl-portal-backend`:
+
+```text
+http://localhost:8082/realms/nlportal/protocol/openid-connect/auth?client_id=nl-portal-backend&response_type=code&scope=openid&redirect_uri=http://localhost:3000/login/oauth2/code/00000099000000000001&kc_idp_hint=verid&state=test&nonce=test&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256
+```
+
+Keycloak stuurt je door naar Ver.iD en na het goedkeuren in Yivi terug naar `http://localhost:3000/login/oauth2/code/...?code=...`. Dat adres geeft een fout, want de BFF handelt de login niet af; een `code=` in de adresbalk betekent dat de Keycloak-kant werkt. Een fout op de Keycloak-pagina zelf staat in `docker compose logs nl-portal-keycloak`.
+
 ## Zie ook
 
 - [Feature flags: referentie](./feature-flags.md): modules aan of uit zetten in `imports/flags/nl-portal.flagd.json`.

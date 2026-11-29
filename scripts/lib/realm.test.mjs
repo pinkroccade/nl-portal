@@ -21,6 +21,7 @@ const OTA = { ...DEV, omgevingstype: "test", domeinen: ["mijn.test.example"] };
 const ACC = { oin: OIN, naam: "Gemeente De Bosrand", omgevingstype: "acceptatie", domeinen: ["mijn.debosrand.example"], thema: { titel: "Mijn De Bosrand" }, inlogmiddelen: ["digid", "yivi"], minimumNiveau: "midden" };
 const PRD = { ...ACC, omgevingstype: "productie", inlogmiddelen: ["digid"], minimumNiveau: "substantieel" };
 const PRD_WALLET = { ...PRD, inlogmiddelen: ["digid", "yivi"] };
+const DEV_VERID = { ...DEV, inlogmiddelen: ["gebruikersnaam", "verid"] };
 
 const IDP = {
   digid: { singleSignOnServiceUrl: "https://digid.example/sso", idpEntityId: "https://digid.example/idp", signingCertificate: "MIIBcertificaat" },
@@ -41,6 +42,7 @@ const noteMappers = (c) => c.protocolMappers.filter((m) => m.protocolMapper === 
 const idpMappers = (r, alias) => r.identityProviderMappers.filter((m) => m.identityProviderAlias === alias);
 const ALLE = {
   ...Object.fromEntries(DEMO_TENANTS.map((t) => [`demo-tenant ${t.oin}`, t])),
+  "demo met Ver.iD": DEV_VERID,
   acceptatie: ACC,
   productie: PRD,
   "productie met wallet": PRD_WALLET,
@@ -101,7 +103,7 @@ for (const [naam, tenant] of Object.entries(ALLE)) {
     const r = realm(tenant);
     const gelezen = noteMappers(client(r, "nl-portal-backend")).map((m) => m.config["user.session.note"]).filter((n) => n !== "identity_provider");
     for (const idp of r.identityProviders) {
-      const gezet = idpMappers(r, idp.alias).map((m) => m.config.note).filter(Boolean);
+      const gezet = idpMappers(r, idp.alias).map((m) => m.config.note ?? m.config.attribute).filter(Boolean);
       for (const notitie of gelezen) assert.ok(gezet.includes(notitie), `${idp.alias}: geen mapper voor ${notitie}`);
       assert.equal(idp.linkOnly, false);
       assert.equal(idp.storeToken, false);
@@ -420,4 +422,40 @@ test("de wallet-mapper voor legal_subject_id leest een sentinel-claim die een wa
 test("het OIN is precies twintig cijfers (het gaat in redirect-URI's en de back-channel-URL)", () => {
   for (const oin of ["123", "0000009900000000000a", "00000099000000000001/../x", "$(env:A)", "000000990000000000011", undefined]) assert.throws(() => realm({ ...ACC, oin }), /OIN/, String(oin));
   assert.doesNotThrow(() => realm(ACC));
+});
+
+test("Ver.iD (OIDC, alleen ontwikkeling): vaste Ver.iD-adressen, PKCE S256, gevalideerde handtekening, scope nin, geen geheim in het realm", () => {
+  const verid = realm(DEV_VERID).identityProviders.find((i) => i.alias === "verid");
+  assert.equal(verid.providerId, "oidc");
+  assert.equal(verid.config.authorizationUrl, "https://ssi.oauth.ver.id/authorization/oauth/request");
+  assert.equal(verid.config.tokenUrl, "https://ssi.oauth.ver.id/token/grant");
+  assert.equal(verid.config.jwksUrl, "https://ssi.oauth.ver.id/jwks.json");
+  assert.equal(verid.config.issuer, "https://ssi.oauth.ver.id/");
+  assert.equal(verid.config.defaultScope, "openid nin");
+  assert.equal(verid.config.validateSignature, "true");
+  assert.equal(verid.config.useJwksUrl, "true");
+  assert.equal(verid.config.pkceEnabled, "true");
+  assert.equal(verid.config.pkceMethod, "S256");
+  assert.equal(verid.config.clientAuthMethod, "client_secret_post");
+  assert.equal(verid.config.disableUserInfo, "true");
+  assert.equal(verid.config.clientId, "$(env:KEYCLOAK_VERID_CLIENT_ID)");
+  assert.equal(verid.config.clientSecret, "$(env:KEYCLOAK_VERID_CLIENT_SECRET)");
+});
+
+test("Ver.iD: het BSN komt uit nin.identifier in de sessienotitie acting_subject_id en het niveau staat vast op laag", () => {
+  const mappers = idpMappers(realm(DEV_VERID), "verid");
+  const acting = mappers.find((m) => m.config.note === "acting_subject_id");
+  assert.equal(acting.identityProviderMapper, "nlportal-oidc-claim-note-mapper");
+  assert.equal(acting.config["claim.name"], "nin.identifier");
+  const acr = mappers.find((m) => m.identityProviderMapper === "hardcoded-user-session-attribute-idp-mapper");
+  assert.equal(acr.config.attribute, "acr");
+  assert.equal(acr.config["attribute.value"], "http://eidas.europa.eu/LoA/low");
+  const legal = mappers.find((m) => m.config.note === "legal_subject_id");
+  assert.equal(legal.config["claim.name"], "nlportal-nooit-legal_subject_id");
+});
+
+test("Ver.iD is alleen toegestaan in ontwikkeling: elders weigert de generator het realm", () => {
+  for (const [naam, tenant] of Object.entries({ acceptatie: ACC, test: OTA, productie: PRD })) {
+    assert.throws(() => realm({ ...tenant, inlogmiddelen: [...tenant.inlogmiddelen, "verid"] }), /verid.*ontwikkeling/, naam);
+  }
 });
