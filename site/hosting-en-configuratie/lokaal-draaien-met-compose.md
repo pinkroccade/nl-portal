@@ -63,6 +63,14 @@ http://localhost:8082/realms/nlportal/protocol/openid-connect/auth?client_id=nl-
 
 Keycloak stuurt je door naar Ver.iD en na het goedkeuren in Yivi terug naar `http://localhost:3000/login/oauth2/code/...?code=...`. Dat adres geeft een fout, want de BFF handelt de login niet af; een `code=` in de adresbalk betekent dat de Keycloak-kant werkt. Krijg je het gewone gebruikersnaamscherm, dan staat `yivi` niet in het gegenereerde realm: draai `dev:setup` vanuit dezelfde checkout als de stack. Een fout op de Keycloak-pagina zelf staat in `docker compose logs nl-portal-keycloak`.
 
+### Login eindigt op `?inloggen=mislukt`
+
+De pagina noemt bewust geen reden. De BFF logt die als beveiligingsevent in de backend; de `reden` (bijvoorbeeld `vertegenwoordiging`, `niveau_te_laag`, `bsn_ongeldig`, `auth_time`) staat zonder BSN in:
+
+```shell
+docker compose logs nl-portal-backend | grep beveiligingsevent
+```
+
 ## Zie ook
 
 - [Feature flags: referentie](./feature-flags.md): modules aan of uit zetten in `imports/flags/nl-portal.flagd.json`.
