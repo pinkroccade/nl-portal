@@ -111,6 +111,8 @@ export const sidebar: Record<string, SidebarItem[]> = {
       text: "Development",
       items: [
         { text: "Overzicht", link: "/development/" },
+        page("development", "walkthrough.md"),
+        page("development", "walkthrough-frontend.md"),
         page("development", "glossarium.md"),
         page("development", "repositories.md"),
         page("development", "best-practices.md"),

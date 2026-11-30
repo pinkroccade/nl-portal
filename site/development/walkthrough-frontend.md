@@ -1,0 +1,155 @@
+# Walkthrough frontend
+
+Aanvulling op de [algemene walkthrough](./walkthrough.md), voor wie in `frontend/` gaat werken. Je leest hier
+hoe de frontend werkt, welke randvoorwaarden gelden, welke techniek erachter zit, hoe inloggen en het NL
+Design System zijn ingebouwd en hoe de workspace is opgezet.
+
+::: info Open punten
+Waar een doel of keuze nergens is vastgelegd, staat een **Open punt**; ze zijn gebundeld onderaan.
+:::
+
+## 1. Wat de frontend doet en niet doet
+
+De frontend is een single-page app (React) die de burger zijn zaken, taken, berichten, producten en
+accountgegevens toont. Ze bevat **geen bedrijfslogica en praat met één ding**: de eigen backend, via GraphQL en
+enkele REST-aanroepen (`/api/...`), allemaal same-origin. Ze praat nooit zelf met ZGW-bronnen
+([arc42 4.2](../architectuur/arc42/04-oplossingsstrategie.md)).
+
+Welke functies zichtbaar zijn, komt uit de backend: bij het opstarten haalt `AppProvider` de
+frontend-configuratie (feature-toggles, thema, logo) op. De frontend verbergt dus wat een tenant niet mag; de
+echte afdwinging blijft in de backend ([ADR 0026](./adr/0026-least-functionality-in-een-gedeelde-runtime.md)).
+
+## 2. Randvoorwaarden en constraints
+
+| Constraint | Gevolg voor jou | Bron |
+|---|---|---|
+| De browser krijgt nooit een token | Geen token in `localStorage`, geen `Authorization`-header; alleen het sessiecookie | P-02, [ADR 0022](./adr/0022-backend-for-frontend-als-authenticatiepatroon.md) |
+| Muterende aanroepen vragen een CSRF-token | Gebruik de bestaande `ApiProvider` (die zet de header); een eigen `fetch` zonder `csrfHeaders` krijgt een 403 | [arc42 8.1](../architectuur/arc42/08-dwarsdoorsnede-concepten.md) |
+| Alles is same-origin | Geen CORS-oplossingen; de nginx van de frontend proxiet naar de backend | [arc42 7](../architectuur/arc42/07-verdelingszicht.md) |
+| Strenge CSP via nginx | Geen inline scripts, geen externe scripts of stijlen zonder aanpassing van de nginx-config | arc42 8.1 |
+| Eén image voor alle tenants | Configuratie en thema zijn runtime (`config.js`, backend-config), geen build per klant | [ADR 0016](./adr/0016-stateless-configuratie-en-thema-via-bestanden.md), [ADR 0021](./adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md) |
+| Toegankelijk volgens WCAG 2.2 AA | Semantische HTML, toetsenbordbediening; `eslint-plugin-jsx-a11y` bewaakt een deel, de rest is reviewpunt | [P-11](../architectuur/principes.md) |
+| Teksten via translation-ID's | Nooit hardcoded klanttekst; zie "Teksten" | [arc42 8.4](../architectuur/arc42/08-dwarsdoorsnede-concepten.md) |
+| Sessie verloopt na inactiviteit (maximaal 15 min) | De idle-timer waarschuwt; de backend handhaaft | `ProtectedApp` |
+
+## 3. Techniek
+
+| Gebied | Keuze |
+|---|---|
+| UI | React 19, TypeScript, Vite, Sass-modules (`*.module.scss`) |
+| Routing | React Router; routes en menu komen als props binnen via `RouterProvider` |
+| Data | Apollo Client met gegenereerde typed documenten en hooks (GraphQL Code Generator) |
+| Design system | NL Design System: `@gemeente-denhaag/*` en `@utrecht/*` componenten, design tokens |
+| Teksten | `react-intl` |
+| Tests | Vitest, React Testing Library, mocks onder `src/tests/mock` |
+| Kwaliteit | ESLint (incl. a11y), Stylelint, Prettier, `tsc`; Husky + lint-staged bij commit |
+| Pakketbeheer | pnpm-workspace, Node 24, pnpm 11 |
+
+Versies staan in de `package.json`-bestanden; ze zijn hier bewust niet overgenomen.
+
+## 4. Opzet van de workspace
+
+```
+frontend/packages/
+  api/             GraphQL-client, queries, gegenereerde hooks, ApiProvider
+  authentication/  sessie tegen de backend: sessie-ophalen, CSRF, in- en uitloggen, idle-timer
+  localization/    vertalingen en i18n-provider
+  user-interface/  pagina's, componenten, contexten, routing-provider (het grootste pakket)
+  app/             de te leveren app: samenstelling, routes, menu, thema-tokens, config
+  app-dev/         developer-sandbox met work-in-progress, nooit gepubliceerd
+```
+
+Afhankelijkheid: `app` en `app-dev` importeren de vier bibliotheken als `workspace:*`; die bevatten zelf geen
+gedeelde logica. `user-interface` leunt op `api`; `api` leunt op `authentication` voor de CSRF-header.
+
+### De opstartketen
+
+`app/src/Index.tsx` verifieert de runtime-config (`window.GRAPHQL_URI`, `window.REST_URI`, gezet door
+`public/config.js`, in de container gegenereerd uit `config.template.js`) en rendert `RouterProvider` met
+routes en menu. `App.tsx` nest de providers, van buiten naar binnen:
+
+`LocalizationProvider` → `SessionProvider` → `ApiProvider` → `NotificationProvider` → `UserProvider` →
+`AppProvider` → `CustomLayout`
+
+Wie een pagina, route of menu-item toevoegt, doet dat in `app/src/constants/` (`routes`, `menu-items`) en
+schrijft de pagina in `user-interface/src/pages/`.
+
+## 5. Authenticatie in de frontend
+
+De backend is de enige OIDC-client; de frontend houdt zich alleen bezig met de sessie
+(`packages/authentication/src/session/sessie.ts`):
+
+1. `SessionProvider` vraagt `GET /api/public/sessie`. Het antwoord zegt of je bent ingelogd, via welk
+   inlogmiddel, hoe lang de sessie nog loopt en, als je niet bent ingelogd, het `loginPad` en de beschikbare
+   inlogmiddelen. Er staan geen tokens of BSN in.
+2. Niet ingelogd: de inlogpagina toont een kaart per inlogmiddel. Een klik navigeert naar de backend
+   (`loginUrl`), die de OIDC-flow met Keycloak doet. Het return-pad wordt gecontroleerd (`veiligReturnPad`).
+3. Ingelogd: `ProtectedApp` toont de app met een inactiviteitstimer.
+4. Elke GraphQL-aanroep gaat met `credentials: "same-origin"` en `X-XSRF-TOKEN` (uit het cookie
+   `__Host-XSRF-TOKEN`, alleen naar dezelfde origin). Een `401` of `UNAUTHENTICATED` in het GraphQL-antwoord
+   (HTTP 200!) markeert de sessie als verlopen.
+5. Uitloggen is een formulier-`POST /logout` met CSRF, geen `fetch`: het antwoord is een redirect naar
+   Keycloak.
+
+Details van de backendkant staan in [arc42 8.1](../architectuur/arc42/08-dwarsdoorsnede-concepten.md) en
+[ADR 0024](./adr/0024-eigen-inlogpagina-en-afdwinging-van-inlogmiddelen.md).
+
+## 6. NL Design System en vormgeving
+
+- Componenten komen uit `@gemeente-denhaag/*` (Den Haag) en `@utrecht/*`, op basis van het
+  [NL Design System](https://nldesignsystem.nl/). Gebruik eerst een bestaand component voordat je een eigen
+  bouwt.
+- Vormgeving loopt via **design tokens** (CSS custom properties): de basis uit `@gemeente-denhaag/design-tokens`,
+  daarbovenop `app/src/styles/nl-portal-design-tokens.css` met NL Portal-tokens (`--nlportal-...`).
+- Een gemeente past de stijl runtime aan zonder code: logo en token-CSS via backend-configuratie, en een
+  thema-class op `<html>`. Zie [Eigen vormgeving](../gebruik-en-inrichting/eigen-vormgeving.md).
+- Nieuwe stijl hoort dus in tokens, niet als harde kleur of maat in een component, anders is hij niet per
+  tenant aan te passen.
+
+## 7. Teksten en meertaligheid
+
+`LocalizationProvider` laadt standaardberichten uit `packages/localization` en voegt de `customMessages`
+van de app toe (`app/src/i18n/custom-messages`). Componenten gebruiken `intl.formatMessage({ id })` of
+`<FormattedMessage>`; paginatitels gebruiken `pageTitles.<sleutel>`. Een gemeente kan teksten overschrijven
+via de custom messages.
+
+## 8. Voorbeeld: een pagina volgen
+
+`CasesPage` (`user-interface/src/pages/CasesPage.tsx`) als referentie:
+
+1. De pagina roept `useQuery(GetZakenDocument, { variables })` aan; het document komt uit `@nl-portal/nl-portal-api`.
+2. De query staat in `api/src/queries/get-zaken.ts`; `pnpm codegen` in `packages/api` genereert de types en
+   documenten. De gegenereerde uitvoer is gecommit; codegen vraagt een bereikbare backend.
+3. Feature-toggles uit `AppContext` (bijvoorbeeld `casesPartialSearchEnabled`) bepalen gedrag.
+4. De lijst zelf is een gedeeld component (`components/CasesList`); stijl staat in `*.module.scss`.
+5. Mocks en tests staan onder `user-interface/src/tests`.
+
+Het vervolg van deze flow aan backendkant staat in de
+[algemene walkthrough, voorbeeldslice](./walkthrough.md#voorbeeldslice-het-zaken-overzicht).
+
+## 9. Lokaal draaien en testen
+
+```shell
+mise run frontend:test    # vitest, workspace-breed
+mise run frontend:lint    # ESLint en Stylelint
+mise run frontend:check   # CI-poort: bouwen, typecheck, Prettier
+```
+
+In `frontend/`: `pnpm install`, dan `pnpm dev` (dev-app op poort 3000; bibliotheken in watch-modus) of
+`pnpm app:dev` voor de shippable app. Er moet een backend en Keycloak draaien (`mise run dev:diensten`). Zie
+[frontend/README.md](https://github.com/pinkroccade/nl-portal/blob/main/frontend/README.md).
+
+## Open punten
+
+1. **Datalaag in `user-interface`:** pagina's roepen Apollo rechtstreeks aan en herhalen laad- en
+   foutafhandeling ([arc42 5.3](../architectuur/arc42/05-bouwblokkenzicht.md), review-kandidaten 3-6). Er is
+   geen besluit of een gedeelde data-fetching-laag komt.
+2. **Foutafhandeling van GraphQL:** niet vastgelegd hoe de frontend foutcodes uit de backend vertaalt naar
+   meldingen ([arc42 8.3](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)).
+3. **Uitbreidbaarheid voor gemeenten:** wat een gemeente mag aanpassen (tokens, teksten, logo) is beschreven;
+   wat ze aan pagina's en routes mogen toevoegen zonder fork is dat niet (de `app-dev`-sandbox is bedoeld voor
+   ontwikkeling, niet als extensiepunt).
+4. **WCAG-niveau:** P-11 noemt AA als eis en AAA als streven; het is niet vastgelegd welke pagina's AAA
+   moeten halen.
+5. **Productiestatus van de eigen inlogpagina:** de inlogpagina met een kaart per inlogmiddel is net gebouwd
+   (#491); de browsertoets van de sessiecookie staat open (zie arc42 8.1, #524).

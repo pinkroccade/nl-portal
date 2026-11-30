@@ -2,6 +2,7 @@
 
 Voor engineers en AI-agents die aan NL Portal werken.
 
+- [Begin hier: walkthrough](./walkthrough.md) — doel, componenten, techniek, principes en navigeren; [frontend-walkthrough](./walkthrough-frontend.md)
 - [Workflows](./workflows/index.md) — spec-driven development, dependency-updates, security, SBOM, periodieke checks
 - [ADR's](./adr/index.md) — architectuurbeslissingen
 - [Glossarium](./glossarium.md) — projecttaal (domeintermen)

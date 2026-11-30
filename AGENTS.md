@@ -141,6 +141,9 @@ pnpm-workspace) leeft onder `frontend/`. Backend-tooling (Gradle, Spotless/ktlin
   model (`mise run likec4:start` to preview it).
 - [site/development/workflows/performance-testing.md](site/development/workflows/performance-testing.md) — k6-performancetesten:
   lokaal meten, baseline bijwerken, omslagpunt vaststellen, nachtelijke run lezen (`mise tasks` toont de `perf:*`-taken).
+- [site/development/walkthrough.md](site/development/walkthrough.md) en
+  [walkthrough-frontend.md](site/development/walkthrough-frontend.md) — leesroute voor nieuwe developers. Werk ze
+  bij als een wijziging modules, packages, de opstartketen, authenticatie of de voorbeeldslice raakt.
 - [GLOSSARY.md](GLOSSARY.md) — canonical domain terminology (Dutch), kept free of implementation
   details. Use `domain-modeling` to sharpen a term when its usage drifts from this, or to add one
   when a module gets named after it.
