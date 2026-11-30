@@ -24,13 +24,24 @@ export default defineConfig({
   srcDir: ".",
   // GitHub Pages serveert onder /nl-portal/; lokaal en in CI-validatie blijft het "/".
   base: process.env.DOCS_BASE ?? "/",
+  lang: "nl-NL",
   cleanUrls: true,
   // Fail the build on any broken internal link or anchor — load-bearing while
   // ~80 files moved from the old docs/ and documentation/ trees into this site.
   ignoreDeadLinks: false,
   head: [["link", { rel: "icon", type: "image/svg+xml", href: `${process.env.DOCS_BASE ?? "/"}logo-light.svg` }]],
+  // Datum van de laatste git-commit per pagina; vraagt de volledige historie (fetch-depth: 0 in CI).
+  lastUpdated: true,
   themeConfig: {
     nav,
+    editLink: {
+      pattern: "https://github.com/pinkroccade/nl-portal/edit/main/site/:path",
+      text: "Bewerk deze pagina op GitHub",
+    },
+    lastUpdated: {
+      text: "Laatst bijgewerkt",
+      formatOptions: { dateStyle: "long" },
+    },
     sidebar,
     footer: {
       message: `<a href="${footerComplianceLink.link}">${footerComplianceLink.text}</a>`,

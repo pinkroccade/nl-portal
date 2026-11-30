@@ -22,12 +22,14 @@ import { h } from "vue";
 import DefaultTheme from "vitepress/theme";
 import { withBase, type Theme } from "vitepress";
 import { footerComplianceLink } from "../sections";
+import ArtikelStatus from "./ArtikelStatus.vue";
 import "./custom.css";
 
 export default {
   extends: DefaultTheme,
   Layout: () =>
     h(DefaultTheme.Layout, null, {
+      "doc-before": () => h(ArtikelStatus),
       "layout-bottom": () =>
         h("footer", { class: "compliance-footer" }, [
           h("img", { class: "footer-logo footer-logo-light", src: withBase("/logo-light.svg"), alt: "Pink Common Ground" }),
