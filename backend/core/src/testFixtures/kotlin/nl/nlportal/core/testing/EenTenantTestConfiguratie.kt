@@ -18,13 +18,11 @@ package nl.nlportal.core.testing
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.TenantDirectory
 import org.springframework.context.annotation.Bean
-import org.springframework.context.annotation.Configuration
 
 /**
  * De gedeelde testtenant voor module-ITs zonder eigen koppelingen: één tenant Bosrand zonder koppelingen of modules, waarvoor elk request
- * als die tenant draait. Importeer hem met `@Import` (de beans komen zo uit de testhulp, niet uit een eigen definitie per module).
+ * als die tenant draait. Importeer hem met `@Import`; hij draagt bewust geen `@Configuration`, anders pakt de componentscan van elke test in `:core` en `:app` hem op en botsen de beans met die van de test zelf.
  */
-@Configuration
 open class EenTenantTestConfiguratie {
     @Bean
     open fun tenantDirectory(): TenantDirectory = TestTenants.directory(TestTenants.tenant())
