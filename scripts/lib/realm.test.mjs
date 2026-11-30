@@ -21,7 +21,9 @@ const OTA = { ...DEV, omgevingstype: "test", domeinen: ["mijn.test.example"] };
 const ACC = { oin: OIN, naam: "Gemeente De Bosrand", omgevingstype: "acceptatie", domeinen: ["mijn.debosrand.example"], thema: { titel: "Mijn De Bosrand" }, inlogmiddelen: ["digid", "yivi"], minimumNiveau: "midden" };
 const PRD = { ...ACC, omgevingstype: "productie", inlogmiddelen: ["digid"], minimumNiveau: "substantieel" };
 const PRD_WALLET = { ...PRD, inlogmiddelen: ["digid", "yivi"] };
-const DEV_VERID = { ...DEV, inlogmiddelen: ["gebruikersnaam", "verid"] };
+const DEV_VERID = { ...DEV, inlogmiddelen: ["gebruikersnaam", "yivi"] };
+/** Yivi via de broker Ver.iD (#676): de koppelingsgegevens zijn vast, alleen de broker wordt gekozen. */
+const IDP_VERID = { yivi: { broker: "verid" } };
 
 const IDP = {
   digid: { singleSignOnServiceUrl: "https://digid.example/sso", idpEntityId: "https://digid.example/idp", signingCertificate: "MIIBcertificaat" },
@@ -32,7 +34,7 @@ const basis = (tenant, extra = {}) => ({
   realm: "nlportal",
   brokerUrl: tenant.omgevingstype === "ontwikkeling" ? DEV_BROKER_URL : "https://login.example",
   clientSleutels: [sleutel.publiek],
-  idp: IDP,
+  idp: tenant === DEV_VERID ? IDP_VERID : IDP,
   ...extra,
 });
 const realm = (tenant, extra) => genereerRealm(basis(tenant, extra));
@@ -424,8 +426,8 @@ test("het OIN is precies twintig cijfers (het gaat in redirect-URI's en de back-
   assert.doesNotThrow(() => realm(ACC));
 });
 
-test("Ver.iD (OIDC, alleen ontwikkeling): vaste Ver.iD-adressen, PKCE S256, gevalideerde handtekening, scope nin, geen geheim in het realm", () => {
-  const verid = realm(DEV_VERID).identityProviders.find((i) => i.alias === "verid");
+test("Yivi via Ver.iD (OIDC, alleen ontwikkeling): vaste Ver.iD-adressen, PKCE S256, gevalideerde handtekening, scope nin, geen geheim in het realm", () => {
+  const verid = realm(DEV_VERID).identityProviders.find((i) => i.alias === "yivi");
   assert.equal(verid.providerId, "oidc");
   assert.equal(verid.config.authorizationUrl, "https://ssi.oauth.ver.id/authorization/oauth/request");
   assert.equal(verid.config.tokenUrl, "https://ssi.oauth.ver.id/token/grant");
@@ -442,8 +444,8 @@ test("Ver.iD (OIDC, alleen ontwikkeling): vaste Ver.iD-adressen, PKCE S256, geva
   assert.equal(verid.config.clientSecret, "$(env:KEYCLOAK_VERID_CLIENT_SECRET)");
 });
 
-test("Ver.iD: het BSN komt uit nin.identifier in de sessienotitie acting_subject_id en het niveau staat vast op laag", () => {
-  const mappers = idpMappers(realm(DEV_VERID), "verid");
+test("Yivi via Ver.iD: het BSN komt uit nin.identifier in de sessienotitie acting_subject_id en het niveau staat vast op laag", () => {
+  const mappers = idpMappers(realm(DEV_VERID), "yivi");
   const acting = mappers.find((m) => m.config.note === "acting_subject_id");
   assert.equal(acting.identityProviderMapper, "nlportal-oidc-claim-note-mapper");
   assert.equal(acting.config["claim.name"], "nin.identifier");
@@ -454,8 +456,14 @@ test("Ver.iD: het BSN komt uit nin.identifier in de sessienotitie acting_subject
   assert.equal(legal.config["claim.name"], "nlportal-nooit-legal_subject_id");
 });
 
-test("Ver.iD is alleen toegestaan in ontwikkeling: elders weigert de generator het realm", () => {
+test("Yivi via Ver.iD is alleen toegestaan in ontwikkeling: elders weigert de generator het realm", () => {
   for (const [naam, tenant] of Object.entries({ acceptatie: ACC, test: OTA, productie: PRD })) {
-    assert.throws(() => realm({ ...tenant, inlogmiddelen: [...tenant.inlogmiddelen, "verid"] }), /verid.*ontwikkeling/, naam);
+    assert.throws(() => realm({ ...tenant, inlogmiddelen: ["yivi"] }, { idp: IDP_VERID }), /Ver.iD.*ontwikkeling/, naam);
   }
+});
+
+test("zonder broker verid gebruikt yivi het generieke fragment met de koppelingsgegevens van de tenant", () => {
+  const yivi = realm(PRD_WALLET).identityProviders.find((i) => i.alias === "yivi");
+  assert.equal(yivi.config.clientId, "nl-portal");
+  assert.equal(yivi.config.authorizationUrl, "https://wallet.example/auth");
 });

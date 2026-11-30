@@ -1,10 +1,15 @@
-# Ver.iD-demo (#676): de BRP-mock krijgt, naast de demodata van compose.demo.yaml, Merel Kooyman onder het BSN uit
-# DEMO_BSN in docker-compose/.env. `mise run dev:setup` genereert dat bestand (gitignored, .generated/haalcentraal).
+# Yivi via Ver.iD in de demo (#676): `mise run dev:setup` genereert twee gitignored dingen uit docker-compose/.env (zie .env.example):
+#  - een tenantvariant waarin base.yaml het inlogmiddel yivi erbij heeft (.generated/tenants-verid), voor de backend;
+#  - personen-test-data.json voor de BRP-mock: de demodata plus Merel Kooyman onder DEMO_BSN (.generated/haalcentraal).
 #
 #   docker compose -f compose.yaml -f compose.demo.yaml -f compose.verid.yaml up -d
 #
-# Zonder DEMO_BSN bestaat het bestand niet: gebruik deze overlay dan niet.
+# Zonder KEYCLOAK_VERID_CLIENT_ID en DEMO_BSN in .env bestaan die bestanden niet: gebruik deze overlay dan niet.
 services:
+    nl-portal-backend:
+        volumes:
+            - ./.generated/tenants-verid:/etc/nl-portal/imports/tenants:ro
+
     nl-portal-haalcentraal-personen:
         volumes:
             - ./.generated/haalcentraal/personen-test-data.json:/app/Data/test-data.json:ro

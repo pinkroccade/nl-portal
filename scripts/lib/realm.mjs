@@ -29,8 +29,12 @@ const MAX_ABSOLUUT = 8 * 60 * 60;
 /** Inlogmiddelen met een koppeling naar een externe IdP; `gebruikersnaam` heeft een fragment zonder koppeling (de demo-gebruikers komen alleen in ontwikkeling, zie `genereerRealm`). */
 const KOPPELINGEN = { digid: ["singleSignOnServiceUrl", "idpEntityId", "signingCertificate"], yivi: ["authorizationUrl", "tokenUrl", "jwksUrl", "issuer", "clientId"] };
 const URL_VELDEN = { digid: ["singleSignOnServiceUrl", "idpEntityId"], yivi: ["authorizationUrl", "tokenUrl", "jwksUrl", "issuer"] };
-/** Ver.iD (wallet-broker, #676): vaste adressen en geheimen via kcc-substitutie, geen tenantgegevens; alleen in ontwikkeling (de demo). */
-const BEKEND = new Set(["gebruikersnaam", "verid", ...Object.keys(KOPPELINGEN)]);
+const BEKEND = new Set(["gebruikersnaam", ...Object.keys(KOPPELINGEN)]);
+/**
+ * Yivi kan via een broker binnenkomen (`idp.yivi.broker`). Ver.iD (#676) heeft vaste adressen en geheimen via kcc-substitutie, geen
+ * tenantgegevens, en levert geen betrouwbaarheidsniveau (vast demo-niveau, zie #529): daarom alleen in ontwikkeling.
+ */
+const yiviViaVerid = (idp) => idp?.yivi?.broker === "verid";
 
 const leesJson = (pad) => JSON.parse(readFileSync(join(TEMPLATE_MAP, pad), "utf8"));
 
@@ -118,7 +122,7 @@ function controleerKoppeling(naam, gegevens, metTls) {
  * @param {string} p.realm naam van het realm
  * @param {string} p.brokerUrl publieke basis-URL van Keycloak, zonder slash
  * @param {object[]} p.clientSleutels publieke JWK's van `nl-portal-backend` (twee tijdens rotatie)
- * @param {object} p.idp koppelingsgegevens per inlogmiddel (`digid`, `yivi`)
+ * @param {object} p.idp koppelingsgegevens per inlogmiddel (`digid`, `yivi`); voor yivi kan `{ broker: "verid" }` volstaan
  */
 export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = {} }) {
   const { oin, naam, omgevingstype, domeinen, inlogmiddelen } = tenant;
@@ -130,10 +134,10 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
   for (const d of domeinen) if (typeof d !== "string" || !DOMEIN.test(d)) throw new Error(`Ongeldig domein ${JSON.stringify(d)}: alleen een hostnaam in kleine letters`);
   if (!ontwikkeling && !String(brokerUrl).startsWith("https://")) throw new Error("De broker-URL moet https zijn buiten ontwikkeling");
   for (const middel of inlogmiddelen) if (!BEKEND.has(middel)) throw new Error(`Inlogmiddel ${middel} heeft nog geen realm-fragment`);
-  if (inlogmiddelen.includes("verid") && !ontwikkeling) throw new Error("Inlogmiddel verid is alleen toegestaan in ontwikkeling (vast demo-niveau, geen echt betrouwbaarheidsniveau; zie #529)");
+  if (inlogmiddelen.includes("yivi") && yiviViaVerid(idp) && !ontwikkeling) throw new Error("Yivi via Ver.iD is alleen toegestaan in ontwikkeling (vast demo-niveau, geen echt betrouwbaarheidsniveau; zie #529)");
   if (productie && inlogmiddelen.includes("gebruikersnaam")) throw new Error("Gebruikersnaam en wachtwoord zijn niet toegestaan in productie");
   controleerClientSleutels(clientSleutels);
-  for (const middel of inlogmiddelen.filter((m) => m in KOPPELINGEN)) controleerKoppeling(middel, idp[middel], !ontwikkeling);
+  for (const middel of inlogmiddelen.filter((m) => m in KOPPELINGEN && !(m === "yivi" && yiviViaVerid(idp)))) controleerKoppeling(middel, idp[middel], !ontwikkeling);
 
   // Ontwikkeling draait de frontend op poort 3000 over http; alle andere omgevingen zitten achter TLS op het gemeentedomein.
   const origins = domeinen.map((d) => (ontwikkeling ? `http://${d}:3000` : `https://${d}`));
@@ -165,8 +169,10 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
   };
 
   let uit = leesJson("realm.json");
-  for (const middel of inlogmiddelen.filter((m) => m in KOPPELINGEN)) uit = voegSamen(uit, leesJson(`inlogmiddel/${middel}.json`));
-  if (inlogmiddelen.includes("verid")) uit = voegSamen(uit, leesJson("inlogmiddel/verid.json"));
+  for (const middel of inlogmiddelen.filter((m) => m in KOPPELINGEN)) {
+    const fragment = middel === "yivi" && yiviViaVerid(idp) ? "yivi-via-verid" : middel;
+    uit = voegSamen(uit, leesJson(`inlogmiddel/${fragment}.json`));
+  }
   // Testinlogmiddel: de mappers die claims uit gebruikersattributen schrijven (B-M1), in elke omgeving waar het middel aan staat behalve productie.
   if (inlogmiddelen.includes("gebruikersnaam")) uit = voegSamen(uit, leesJson("inlogmiddel/gebruikersnaam.json"));
   // Alleen in ontwikkeling: de demo-gebruikers met vaste wachtwoorden (hashes in Git).

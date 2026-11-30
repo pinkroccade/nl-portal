@@ -149,7 +149,7 @@ services:
             IMPORT_VAR_SUBSTITUTION_UNDEFINED_THROWS_EXCEPTIONS: "true"
             # Zodra een tenant het inlogmiddel yivi aanzet hoort hier ook KEYCLOAK_YIVI_CLIENT_SECRET: kcc breekt anders op de
             # ontbrekende variabele (UNDEFINED_THROWS_EXCEPTIONS).
-            # Ver.iD (demo, #676): leeg zolang het realm geen verid-koppeling heeft; dev:setup zet verid alleen in het realm als
+            # Ver.iD (demo, #676): leeg zolang het realm geen Yivi-via-Ver.iD-koppeling heeft; dev:setup zet die alleen in het realm als
             # KEYCLOAK_VERID_CLIENT_ID in .env staat.
             KEYCLOAK_VERID_CLIENT_ID: ${KEYCLOAK_VERID_CLIENT_ID:-}
             KEYCLOAK_VERID_CLIENT_SECRET: ${KEYCLOAK_VERID_CLIENT_SECRET:-}
