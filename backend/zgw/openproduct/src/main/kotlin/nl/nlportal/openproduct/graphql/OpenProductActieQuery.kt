@@ -30,7 +30,7 @@ import org.springframework.stereotype.Controller
 import tools.jackson.core.type.TypeReference
 import tools.jackson.databind.node.ObjectNode
 
-@ModuleEndpoint("openproduct", overgang = true)
+@ModuleEndpoint("openproduct")
 @Controller
 class OpenProductActieQuery(
     val openProductService: OpenProductService,
