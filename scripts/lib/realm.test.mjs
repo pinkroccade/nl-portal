@@ -106,7 +106,9 @@ for (const [naam, tenant] of Object.entries(ALLE)) {
     const gelezen = noteMappers(client(r, "nl-portal-backend")).map((m) => m.config["user.session.note"]).filter((n) => n !== "identity_provider");
     for (const idp of r.identityProviders) {
       const gezet = idpMappers(r, idp.alias).map((m) => m.config.note ?? m.config.attribute).filter(Boolean);
-      for (const notitie of gelezen) assert.ok(gezet.includes(notitie), `${idp.alias}: geen mapper voor ${notitie}`);
+      // Yivi via Ver.iD zet bewust geen notitie legal_subject_id (zie de test daarvoor): een lege claim telt voor de BFF als aanwezig.
+      const uitzondering = tenant === DEV_VERID && idp.alias === "yivi" ? ["legal_subject_id"] : [];
+      for (const notitie of gelezen.filter((n) => !uitzondering.includes(n))) assert.ok(gezet.includes(notitie), `${idp.alias}: geen mapper voor ${notitie}`);
       assert.equal(idp.linkOnly, false);
       assert.equal(idp.storeToken, false);
       assert.equal(idp.trustEmail, false);
@@ -444,7 +446,7 @@ test("Yivi via Ver.iD (OIDC, alleen ontwikkeling): vaste Ver.iD-adressen, PKCE S
   assert.equal(verid.config.clientSecret, "$(env:KEYCLOAK_VERID_CLIENT_SECRET)");
 });
 
-test("Yivi via Ver.iD: het BSN komt uit nin.identifier in de sessienotitie acting_subject_id en het niveau staat vast op laag", () => {
+test("Yivi via Ver.iD: het BSN komt uit nin.identifier in de sessienotitie acting_subject_id en het niveau staat vast op laag (vertegenwoordiging: zie de test hieronder)", () => {
   const mappers = idpMappers(realm(DEV_VERID), "yivi");
   const acting = mappers.find((m) => m.config.note === "acting_subject_id");
   assert.equal(acting.identityProviderMapper, "nlportal-oidc-claim-note-mapper");
@@ -452,8 +454,6 @@ test("Yivi via Ver.iD: het BSN komt uit nin.identifier in de sessienotitie actin
   const acr = mappers.find((m) => m.identityProviderMapper === "hardcoded-user-session-attribute-idp-mapper");
   assert.equal(acr.config.attribute, "acr");
   assert.equal(acr.config["attribute.value"], "http://eidas.europa.eu/LoA/low");
-  const legal = mappers.find((m) => m.config.note === "legal_subject_id");
-  assert.equal(legal.config["claim.name"], "nlportal-nooit-legal_subject_id");
 });
 
 test("Yivi via Ver.iD is alleen toegestaan in ontwikkeling: elders weigert de generator het realm", () => {
@@ -466,4 +466,10 @@ test("zonder broker verid gebruikt yivi het generieke fragment met de koppelings
   const yivi = realm(PRD_WALLET).identityProviders.find((i) => i.alias === "yivi");
   assert.equal(yivi.config.clientId, "nl-portal");
   assert.equal(yivi.config.authorizationUrl, "https://wallet.example/auth");
+});
+
+test("Yivi via Ver.iD zet geen sessienotitie legal_subject_id: een lege notitie geeft een lege claim en de BFF weigert die als vertegenwoordiging", () => {
+  const mappers = idpMappers(realm(DEV_VERID), "yivi");
+  assert.equal(mappers.some((m) => m.config.note === "legal_subject_id" || m.config["claim.name"]?.includes("legal_subject_id")), false);
+  assert.ok(mappers.some((m) => m.config.note === "acting_subject_id"), "het BSN-pad blijft staan");
 });
