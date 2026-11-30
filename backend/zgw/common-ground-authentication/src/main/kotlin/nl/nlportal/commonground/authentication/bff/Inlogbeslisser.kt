@@ -42,13 +42,15 @@ sealed interface Inlogbeslissing {
  * handtekening, `iss`, `aud`, `exp` en `nonce`; hier volgen de eisen van NL Portal:
  *
  *  - inlogmiddel uit een claim die een IdP-mapper zet (nooit uit de hint), en het middel staat aan voor de tenant;
- *  - yivi, digid-machtigen en eHerkenning worden geweigerd (yivi tot #529; eHerkenning is nog niet gebouwd);
+ *  - digid-machtigen en eHerkenning worden geweigerd (eHerkenning is nog niet gebouwd); yivi komt via een broker (Ver.iD, #677)
+ *    met een vast niveau laag (eIDAS) tot #529 vaststelt welk niveau een wallet echt levert;
  *  - geen BSN-claim (`acting_subject_id`) in het ID-token: die hoort alleen in de userinfo, anders weigert de login;
  *  - geen vertegenwoordiging (`legal_subject_id`) en geen KvK-identiteit zolang machtigen en eHerkenning uit staan;
  *  - betrouwbaarheidsniveau uit `acr` via de volgordetabel van het inlogmiddel, minstens het minimum van de tenant; een
  *    onbekende of lege waarde geldt als afwezig en wordt geweigerd;
  *  - het BSN uit de claim `acting_subject_id` van de userinfo (nooit uit het ID-token: dat gaat als `id_token_hint` de browser in): bij DigiD de `NameID` met de sectorprefix `s00000000:` (precies gestript; een andere
- *    prefix is een ander soort nummer, bijvoorbeeld een pseudoniem), negen cijfers met geldige elfproef;
+ *    prefix is een ander soort nummer, bijvoorbeeld een pseudoniem), bij yivi en gebruikersnaam het nummer zelf, zonder prefix;
+ *    negen cijfers met geldige elfproef;
  *  - een verse login: `auth_time` is niet ouder dan het begin van de login (`prompt=login`), zodat Keycloak niet stil
  *    een bestaande sessie teruggeeft.
  */
@@ -108,7 +110,7 @@ class Inlogbeslisser {
         val waarde = claim as? String ?: return null
         val nummer =
             when (middel) {
-                Inlogmiddel.GEBRUIKERSNAAM -> waarde
+                Inlogmiddel.GEBRUIKERSNAAM, Inlogmiddel.YIVI -> waarde
                 else -> waarde.takeIf { it.startsWith(BSN_SECTORPREFIX) }?.removePrefix(BSN_SECTORPREFIX)
             } ?: return null
         return nummer.takeIf { geldigBsn(it) }
@@ -127,7 +129,7 @@ class Inlogbeslisser {
         /** Keycloak mag `auth_time` iets eerder zetten dan ons begin van de login (klokverschil). */
         val AUTH_TIME_MARGE: Duration = Duration.ofSeconds(60)
 
-        private val ONDERSTEUND = setOf(Inlogmiddel.DIGID, Inlogmiddel.GEBRUIKERSNAAM)
+        private val ONDERSTEUND = setOf(Inlogmiddel.DIGID, Inlogmiddel.YIVI, Inlogmiddel.GEBRUIKERSNAAM)
 
         private const val SAML = "urn:oasis:names:tc:SAML:2.0:ac:classes:"
         private const val EIDAS = "http://eidas.europa.eu/LoA/" // NOSONAR: eIDAS-LoA-identifier (URI-naam), geen netwerkverbinding

@@ -112,16 +112,49 @@ class InlogbeslisserTest {
     }
 
     @Test
-    fun `yivi en eHerkenning worden geweigerd ook als de tenant ze aan heeft staan`() {
-        assertThat(
-            reden(
-                token {
-                    put("inlogmiddel", "yivi")
-                    put("acr", "http://eidas.europa.eu/LoA/substantial")
-                },
-            ),
-        ).isEqualTo(Reden.INLOGMIDDEL_NIET_ONDERSTEUND)
+    fun `eHerkenning en DigiD machtigen worden geweigerd ook als de tenant ze aan heeft staan`() {
         assertThat(reden(token { put("inlogmiddel", "eherkenning") })).isEqualTo(Reden.INLOGMIDDEL_NIET_ONDERSTEUND)
+        assertThat(reden(token { put("inlogmiddel", "digid-machtigen") }, tenant(setOf(Inlogmiddel.DIGID_MACHTIGEN)))).isEqualTo(Reden.INLOGMIDDEL_NIET_ONDERSTEUND)
+    }
+
+    /** Yivi komt via een broker (#677): het BSN zonder DigiD-sectorprefix en het niveau vast op laag (eIDAS), zie #529. */
+    private fun yiviToken(wijzig: MutableMap<String, Any>.() -> Unit = {}) =
+        token {
+            put("inlogmiddel", "yivi")
+            put("acr", "http://eidas.europa.eu/LoA/low")
+            wijzig()
+        }
+
+    @Test
+    fun `een Yivi-token geeft een burger met het BSN zonder sectorprefix en niveau Basis`() {
+        val beslissing = beslisser.beslis(tenant(), yiviToken(), userInfo("999993653"), nu) as Inlogbeslissing.Toegestaan
+
+        assertThat(beslissing.identiteit.vertegenwoordigde.identificatie).isEqualTo("999993653")
+        assertThat(beslissing.identiteit.gebruiker.inlogmiddel).isEqualTo(Inlogmiddel.YIVI)
+        assertThat(beslissing.identiteit.gebruiker.niveau).isEqualTo(Betrouwbaarheidsniveau.BASIS)
+    }
+
+    @Test
+    fun `een Yivi-BSN met DigiD-sectorprefix, met een ongeldig nummer of zonder BSN wordt geweigerd`() {
+        assertThat(reden(yiviToken(), userInfo = userInfo("s00000000:999993653"))).isEqualTo(Reden.BSN_ONGELDIG)
+        assertThat(reden(yiviToken(), userInfo = userInfo("123456789"))).isEqualTo(Reden.BSN_ONGELDIG)
+        assertThat(reden(yiviToken(), userInfo = userInfo(null))).isEqualTo(Reden.BSN_ONGELDIG)
+    }
+
+    @Test
+    fun `een Yivi-token met een onbekende of ontbrekende acr wordt geweigerd`() {
+        assertThat(reden(yiviToken { put("acr", "iets-anders") }, userInfo = userInfo("999993653"))).isEqualTo(Reden.NIVEAU_ONBEKEND)
+        assertThat(reden(yiviToken { remove("acr") }, userInfo = userInfo("999993653"))).isEqualTo(Reden.NIVEAU_ONTBREEKT)
+    }
+
+    @Test
+    fun `een tenant met minimumniveau substantieel weigert Yivi op het vaste niveau laag`() {
+        assertThat(reden(yiviToken(), tenant(minimum = Betrouwbaarheidsniveau.SUBSTANTIEEL), userInfo = userInfo("999993653"))).isEqualTo(Reden.NIVEAU_TE_LAAG)
+    }
+
+    @Test
+    fun `Yivi met een BSN in het ID-token wordt geweigerd`() {
+        assertThat(reden(yiviToken { put("acting_subject_id", "999993653") }, userInfo = userInfo("999993653"))).isEqualTo(Reden.BSN_IN_ID_TOKEN)
     }
 
     @Test
