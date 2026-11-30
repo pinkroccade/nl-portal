@@ -1,3 +1,7 @@
+---
+status: needs-review
+---
+
 # Patronen
 
 NL Portal integreert zowel met de datalaag als met omliggende componenten. In deze paragraaf worden eerst algemene principes uitgelegd. NL Portal ondersteunt twee manieren van integratie: synchrone en asynchrone communicatie.

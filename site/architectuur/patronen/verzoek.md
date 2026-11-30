@@ -1,3 +1,7 @@
+---
+status: needs-review
+---
+
 # Verzoek
 
 Een verzoek is de informatie en trigger die mogelijk leidt tot het leveren van een product of dienst. Een verzoek kan afkomstig zijn van een klant in de vorm van een natuurlijk persoon, een gemachtigde of een organisatie.

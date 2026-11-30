@@ -1,3 +1,7 @@
+---
+status: needs-review
+---
+
 # Keycloak configuratie
 
 NL Portal gebruikt Keycloak als OIDC-broker voor DigiD (en later eHerkenning en de wallet). De backend is de
