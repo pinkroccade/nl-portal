@@ -39,11 +39,17 @@ describe("package boundaries (import/no-internal-modules)", () => {
     ).toEqual([]);
   });
 
+  it("allows the declared index.css subpath of authentication", () => {
+    expect(
+      lint(`import "@nl-portal/nl-portal-authentication/index.css";`),
+    ).toEqual([]);
+  });
+
   it.each([
     "@nl-portal/nl-portal-user-interface/src/components/Foo",
     "@nl-portal/nl-portal-user-interface/other.css",
     "@nl-portal/nl-portal-user-interface/dist/index.css",
-    "@nl-portal/nl-portal-authentication/index.css",
+    "@nl-portal/nl-portal-authentication/dist/index.css",
     "@nl-portal/nl-portal-authentication/src/internal",
     "@nl-portal/nl-portal-api/dist/index.js",
   ])("rejects the internal import %s", (specifier) => {

@@ -21,15 +21,17 @@ import importPlugin from "eslint-plugin-import";
 // Package boundaries: a package in packages/* may only import another package's
 // public export (the bare package name), never an internal file path.
 //
-// The one exception is the declared public subpath export
-// "@nl-portal/nl-portal-user-interface/index.css" (see user-interface's package.json
-// "exports"). `forbid` cannot express an exception, and minimatch's `!(...)` does not
+// The one exception is the declared public subpath export "index.css" of
+// user-interface and authentication (see their package.json "exports"). `forbid` cannot express an exception, and minimatch's `!(...)` does not
 // reliably exclude a package name in the middle of a path, so the forbidden patterns
 // are generated per package: everything for every package, except that user-interface
 // only has index.css as allowed subpath. Do NOT add eslint-disable comments or widen
 // this: add a new public subpath to the package's "exports" and to the exception
 // here, with a test in package-boundaries.test.ts.
-const PUBLIC_SUBPATH_PACKAGE = "@nl-portal/nl-portal-user-interface";
+const PUBLIC_SUBPATH_PACKAGES = new Set([
+  "@nl-portal/nl-portal-user-interface",
+  "@nl-portal/nl-portal-authentication",
+]);
 const PUBLIC_SUBPATH = "index.css";
 
 const packagesDir = join(
@@ -50,7 +52,7 @@ function workspacePackageNames() {
 }
 
 export const forbiddenInternalPaths = workspacePackageNames().flatMap((name) =>
-  name === PUBLIC_SUBPATH_PACKAGE
+  PUBLIC_SUBPATH_PACKAGES.has(name)
     ? [`${name}/!(${PUBLIC_SUBPATH})`, `${name}/*/**`]
     : [`${name}/**`],
 );

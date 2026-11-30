@@ -15,6 +15,7 @@
  */
 import "@gemeente-denhaag/design-tokens";
 import "@nl-portal/nl-portal-user-interface/index.css";
+import "@nl-portal/nl-portal-authentication/index.css";
 import "./styles/nl-portal-design-tokens.css";
 import { SessionProvider } from "@nl-portal/nl-portal-authentication";
 import { LocalizationProvider } from "@nl-portal/nl-portal-localization";
