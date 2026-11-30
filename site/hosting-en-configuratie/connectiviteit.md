@@ -1,3 +1,7 @@
+---
+status: needs-review
+---
+
 # Connectiviteit
 
 NL Portal koppelt met alle common ground systemen op laag 1 zoals OpenZaak en de Open Object. Het koppelen van deze systemen verloopt altijd op ongeveer dezelfde manier:

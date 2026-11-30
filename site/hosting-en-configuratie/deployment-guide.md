@@ -3,6 +3,7 @@ description: >-
   Met deze stappen moet het mogelijk worden om de NL Portal app images te
   deployen naar je gewenste omgeving, mocht dat Azure, AWS of een Kubernetes
   cluster zijn.
+status: needs-review
 ---
 
 # Deployment guide

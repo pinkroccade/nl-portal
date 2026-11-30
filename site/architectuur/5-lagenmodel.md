@@ -1,3 +1,7 @@
+---
+status: needs-review
+---
+
 # 5-lagenmodel
 
 Het 5-lagenmodel van Common Ground is een architectuuraanpak ontwikkeld door de Nederlandse gemeenten om de gemeentelijke IT-architectuur te moderniseren en efficiënter te maken. Twee belangrijke aspecten zijn:

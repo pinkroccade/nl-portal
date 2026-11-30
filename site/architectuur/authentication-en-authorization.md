@@ -1,5 +1,6 @@
 ---
 description: Standaard werkt NL Portal met zowel DigiD als eHerkenning.
+status: needs-review
 ---
 
 # Authentication en authorization

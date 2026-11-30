@@ -185,3 +185,40 @@
 .compliance-footer .footer-copyright {
   color: var(--vp-c-text-2);
 }
+
+/* Artikelstatus-badge bovenaan een pagina (frontmatter `status`). */
+.artikel-status {
+  margin: 0 0 1.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--vp-c-divider);
+  border-left-width: 4px;
+  border-radius: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.artikel-status-label {
+  margin-right: 0.4em;
+  padding: 0.1em 0.5em;
+  border-radius: 0.3em;
+  color: var(--vp-c-white);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.artikel-status-outdated {
+  border-color: var(--vp-c-danger-1);
+  background: var(--vp-c-danger-soft);
+}
+
+.artikel-status-outdated .artikel-status-label {
+  background: var(--vp-c-danger-3);
+}
+
+.artikel-status-needs-review {
+  border-color: var(--vp-c-warning-1);
+  background: var(--vp-c-warning-soft);
+}
+
+.artikel-status-needs-review .artikel-status-label {
+  background: var(--vp-c-warning-3);
+}

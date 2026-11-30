@@ -1,3 +1,7 @@
+---
+status: needs-review
+---
+
 # Zaak
 
 Mijn lopende zaken worden getoond voor klanten. De informatie wordt uit de bron OpenZaak gehaald. Voor natuurlijk personen gebeurt dit op basis van het BSN, voor organisaties op basis van het KVK-nummer.

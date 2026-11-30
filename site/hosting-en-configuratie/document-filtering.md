@@ -1,3 +1,7 @@
+---
+status: needs-review
+---
+
 # Document filtering
 
 Het is mogelijk om te bepalen welke Documenten een gebruiker te zien krijgt. Documenten worden gefilterd voor dat ze geretourneerd worden.

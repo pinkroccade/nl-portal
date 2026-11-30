@@ -15,6 +15,7 @@ zit) en `site/likec4` (het diagrammodel).
 | [Een release maken](./release.md) | How-to: een geteste build promoveren tot release; zie ook [uitleg](./release-uitleg.md) en [referentie](./release-referentie.md) |
 | [Module-flag](./module-gate-patroon.md) | Een backendmodule per request aan of uit zetten met een feature flag |
 | [Performancetesten](./performance-testing.md) | Lokaal meten met k6, baseline bijwerken en de nachtelijke resultaten lezen |
+| [Documentatie onderhouden](./documentatie-onderhoud.md) | Bewerklink, laatst-bijgewerktdatum en de artikelstatus-badge (`outdated`, `needs-review`) |
 | [Feature-spec sjabloon](./feature-spec-template.md) | Kopieer dit in een issue van deze repository |
 
 Begin bij [spec-driven-development.md](./spec-driven-development.md) als je nieuwe functionaliteit
