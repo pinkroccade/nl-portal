@@ -15,6 +15,6 @@ features:
     details: Installatie, deployment en Keycloak-configuratie voor ops.
     link: /hosting-en-configuratie/
   - title: Development
-    details: SDLC, ADR's, workflows en de glossary voor engineers en agents.
+    details: Walkthrough voor nieuwe developers, plus SDLC, ADR's, workflows en de glossary.
     link: /development/
 ---
