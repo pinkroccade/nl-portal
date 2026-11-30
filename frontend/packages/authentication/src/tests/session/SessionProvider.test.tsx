@@ -135,6 +135,21 @@ describe("SessionProvider", () => {
     );
   });
 
+  it("stuurt een keuze voor yivi met het inlogmiddel yivi naar de backend (de broker kiest de backend)", async () => {
+    const navigeer = await render(
+      Promise.resolve(anoniem(["gebruikersnaam", "yivi"])),
+    );
+
+    const knop = Array.from(container.querySelectorAll("button")).find(
+      (k) => k.textContent === "yivi",
+    );
+    act(() => knop!.click());
+
+    expect(navigeer).toHaveBeenCalledWith(
+      "/oauth2/authorization/00000099000000000001?inlogmiddel=yivi&returnTo=%2Fzaken",
+    );
+  });
+
   it("toont na een mislukte login een melding in plaats van opnieuw door te sturen", async () => {
     window.history.replaceState({}, "", "/?inloggen=mislukt");
 
