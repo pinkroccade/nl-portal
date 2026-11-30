@@ -333,6 +333,16 @@ export const NL_NL_MESSAGES: Messages = {
       "Uw sessie is verlopen. Log opnieuw in om verder te gaan.",
     "auth.login.fout":
       "We kunnen nu niet nagaan of u bent ingelogd. Probeer het later opnieuw.",
+    "auth.login.intro": "Kies hoe u wilt inloggen.",
+    "auth.login.omschrijving.yivi": "Log in met de Yivi-app op uw telefoon.",
+    "auth.login.omschrijving.eherkenning": "Log in namens uw bedrijf.",
+    "auth.login.omschrijving.gebruikersnaam":
+      "Log in met het account dat u bij deze organisatie heeft.",
+    "auth.login.kaart.digid": "DigiD",
+    "auth.login.kaart.digid-machtigen": "DigiD, als gemachtigde",
+    "auth.login.kaart.yivi": "Yivi",
+    "auth.login.kaart.eherkenning": "eHerkenning",
+    "auth.login.kaart.gebruikersnaam": "Gebruikersnaam en wachtwoord",
     "auth.login.button.digid": "Inloggen met DigiD",
     "auth.login.button.digid-machtigen": "Inloggen als gemachtigde met DigiD",
     "auth.login.button.yivi": "Inloggen met Yivi",

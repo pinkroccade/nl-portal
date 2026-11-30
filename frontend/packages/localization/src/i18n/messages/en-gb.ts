@@ -325,6 +325,16 @@ export const EN_GB_MESSAGES: Messages = {
       "Your session has expired. Log in again to continue.",
     "auth.login.fout":
       "We cannot check whether you are logged in right now. Please try again later.",
+    "auth.login.intro": "Choose how you want to log in.",
+    "auth.login.omschrijving.yivi": "Log in with the Yivi app on your phone.",
+    "auth.login.omschrijving.eherkenning": "Log in on behalf of your company.",
+    "auth.login.omschrijving.gebruikersnaam":
+      "Log in with the account you have at this organisation.",
+    "auth.login.kaart.digid": "DigiD",
+    "auth.login.kaart.digid-machtigen": "DigiD, as authorised representative",
+    "auth.login.kaart.yivi": "Yivi",
+    "auth.login.kaart.eherkenning": "eHerkenning",
+    "auth.login.kaart.gebruikersnaam": "Username and password",
     "auth.login.button.digid": "Log in with DigiD",
     "auth.login.button.digid-machtigen":
       "Log in as authorised representative with DigiD",

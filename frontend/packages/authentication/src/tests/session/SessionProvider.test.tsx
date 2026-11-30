@@ -135,6 +135,35 @@ describe("SessionProvider", () => {
     );
   });
 
+  it("toont elk inlogmiddel in een eigen kaart met een kop en een knop", async () => {
+    await render(Promise.resolve(anoniem(["digid", "gebruikersnaam"])));
+
+    const kaarten = Array.from(container.querySelectorAll("section"));
+    expect(
+      kaarten.map((k) => [
+        k.querySelector("h2")?.textContent,
+        k.querySelectorAll("button").length,
+      ]),
+    ).toEqual([
+      ["digid", 1],
+      ["gebruikersnaam", 1],
+    ]);
+  });
+
+  it("geeft elke kaart de kop als toegankelijke naam", async () => {
+    await render(Promise.resolve(anoniem(["digid", "gebruikersnaam"])));
+
+    const kaarten = Array.from(container.querySelectorAll("section"));
+    expect(kaarten).toHaveLength(2);
+    for (const kaart of kaarten) {
+      const kopId = kaart.getAttribute("aria-labelledby");
+      expect(kopId).toBeTruthy();
+      expect(container.querySelector(`#${CSS.escape(kopId!)}`)?.tagName).toBe(
+        "H2",
+      );
+    }
+  });
+
   it("stuurt een keuze voor yivi met het inlogmiddel yivi naar de backend (de broker kiest de backend)", async () => {
     const navigeer = await render(
       Promise.resolve(anoniem(["gebruikersnaam", "yivi"])),

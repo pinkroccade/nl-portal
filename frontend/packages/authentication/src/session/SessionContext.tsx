@@ -18,10 +18,19 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useState,
 } from "react";
-import { FormattedMessage } from "react-intl";
+import {
+  Alert,
+  Button,
+  Heading1,
+  Heading2,
+  Paragraph,
+} from "@utrecht/component-library-react";
+import { FormattedMessage, useIntl } from "react-intl";
+import stijl from "./LoginPagina.module.css";
 import ProtectedApp from "../components/ProtectedApp";
 import {
   haalSessie,
@@ -68,34 +77,73 @@ const LoginPagina = ({
   sessie?: SessieStatus;
   melding?: Melding;
   navigeer: (url: string) => void;
-}) => (
-  <main>
-    <h1>
-      <FormattedMessage id="auth.login.title" />
-    </h1>
-    {melding && (
-      <p role="alert">
-        <FormattedMessage id={`auth.login.${melding}`} />
-      </p>
-    )}
-    {sessie?.loginPad &&
-      sessie.inlogmiddelen?.map((middel) => (
-        <p key={middel}>
-          <button
-            type="button"
-            onClick={() =>
-              navigeer(loginUrl(sessie.loginPad!, middel, huidigPad()))
-            }
-          >
-            <FormattedMessage
-              id={`auth.login.button.${middel}`}
-              defaultMessage={middel}
-            />
-          </button>
-        </p>
-      ))}
-  </main>
-);
+}) => {
+  const idVoorvoegsel = useId();
+  const intl = useIntl();
+  return (
+    <main className={stijl.pagina}>
+      <header className={stijl.kop}>
+        <Heading1>
+          <FormattedMessage id="auth.login.title" />
+        </Heading1>
+        <Paragraph className={stijl.intro}>
+          <FormattedMessage id="auth.login.intro" defaultMessage=" " />
+        </Paragraph>
+      </header>
+      {melding && (
+        <div className={stijl.melding}>
+          <Alert type="error" role="alert">
+            <FormattedMessage id={`auth.login.${melding}`} />
+          </Alert>
+        </div>
+      )}
+      <div className={stijl.kaarten}>
+        {sessie?.loginPad &&
+          sessie.inlogmiddelen?.map((middel) => {
+            const kopId = `${idVoorvoegsel}-${middel}`;
+            const omschrijving = intl.formatMessage({
+              id: `auth.login.omschrijving.${middel}`,
+              defaultMessage: "",
+            });
+            return (
+              <section
+                key={middel}
+                aria-labelledby={kopId}
+                className={stijl.kaart}
+              >
+                <div className={stijl["kaart-kop"]}>
+                  <Heading2 id={kopId} className={stijl["kaart-titel"]}>
+                    <FormattedMessage
+                      id={`auth.login.kaart.${middel}`}
+                      defaultMessage={middel}
+                    />
+                  </Heading2>
+                </div>
+                <div className={stijl["kaart-inhoud"]}>
+                  {omschrijving && <Paragraph>{omschrijving}</Paragraph>}
+                </div>
+                <div className={stijl["kaart-voet"]}>
+                  <Button
+                    type="button"
+                    appearance="primary-action-button"
+                    className={stijl.knop}
+                    onClick={() =>
+                      navigeer(loginUrl(sessie.loginPad!, middel, huidigPad()))
+                    }
+                  >
+                    <FormattedMessage
+                      id={`auth.login.button.${middel}`}
+                      defaultMessage={middel}
+                    />
+                  </Button>
+                </div>
+              </section>
+            );
+          })}
+      </div>
+    </main>
+  );
+};
 
 /**
  * Vervangt de OIDC-afhandeling in de browser: de gebruikersstatus komt uit het sessie-endpoint. Niet ingelogd en een enkel
