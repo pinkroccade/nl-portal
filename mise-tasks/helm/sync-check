@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Controleer dat de Helm-chart elke env-sleutel van docker-compose/imports/backend.env en frontend.env rendert (uitzonderingen met reden: helm/sync-allowlist.json)"
+#MISE tools={ helm = "{{vars.helm}}" }
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."

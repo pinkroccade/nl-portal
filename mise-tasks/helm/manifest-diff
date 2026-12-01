@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Render de chart (elk scenario in helm/nl-portal/ci; de kale standaard-values renderen niet, het schema eist waarden) van BASE_REF (standaard origin/main) en van de werkboom, en schrijf het diff-comment naar stdout (marker voor bijwerken in de PR)"
+#MISE tools={ helm = "{{vars.helm}}" }
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."

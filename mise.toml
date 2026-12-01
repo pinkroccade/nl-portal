@@ -1,8 +1,16 @@
+# Hier staat alleen wat vrijwel elke taak nodig heeft. De overige tools declareert de taak die ze
+# gebruikt zelf onder `tools`, met de versie uit [vars]. Zo resolvet een backend- of frontendjob de
+# Helm- en beveiligingstools niet, en legt een kapotte upstream-release van zo'n tool geen job plat
+# die hem niet gebruikt (#703).
 [tools]
 # Keep in sync with frontend/package.json's "packageManager" field.
 pnpm = "11.29.0"
 # javaVersion in backend/gradle.properties is leading; `mise run java:check-version` (CI) fails on a mismatch.
 java = "temurin-25"
+
+# Versies van de taakgebonden tools; een taak verwijst ernaar met tools = { <tool> = "{{vars.<naam>}}" }.
+# Een bestandstaak onder mise-tasks/ doet hetzelfde in zijn `#MISE tools={...}`-kop.
+[vars]
 syft = "1.57.2"
 grype = "0.122.1"
 gitleaks = "8.30.1"
@@ -15,13 +23,17 @@ zizmor = "1.33.1"
 shellcheck = "0.11.0"
 helm = "3.22.1"
 # Genereert de values-tabel in helm/nl-portal/README.md; `mise run helm:docs` schrijft, `helm:docs-check` controleert.
-"aqua:norwoodj/helm-docs" = "1.14.2"
+# helm-docs komt van aqua:norwoodj/helm-docs.
+helm_docs = "1.15.1"
 kubeconform = "0.8.0"
 # Best-practice-controle van de gerenderde Helm-chart; `mise run helm:kube-linter`.
-kube-linter = "0.8.3"
-"github:helm-unittest/helm-unittest" = "1.3.0"
+# kube-linter komt van aqua:stackrox/kube-linter.
+kube_linter = "0.8.3"
+# helm-unittest komt van github:helm-unittest/helm-unittest en levert het commando `untt`.
+helm_unittest = "1.3.0"
 # Versiebump-controle per chart-PR (`mise run helm:ct-lint`) en installatie op kind (`mise run helm:kind-install`).
-"aqua:helm/chart-testing" = "3.15.0"
+# chart-testing komt van aqua:helm/chart-testing en levert het commando `ct`.
+chart_testing = "3.15.0"
 kind = "0.33.0"
 kubectl = "1.37.3"
 
@@ -231,6 +243,7 @@ run = 'node --test "performance/lib/*.test.ts" "performance/seed/*.test.ts"'
 
 [tasks."perf:check"]
 description = "Controleer dat de k6-scripts laden (syntax en imports), zonder stack"
+tools = { k6 = "{{vars.k6}}" }
 run = "k6 inspect -e PERF_USERNAME=check -e PERF_PASSWORD=check performance/scenarios/smoke.ts && k6 inspect -e PERF_PROFILE=smoke -e PERF_PASSWORD=check performance/scenarios/journeys.ts && k6 inspect -e PERF_PROFILE=load -e PERF_PASSWORD=check performance/scenarios/journeys.ts && k6 inspect -e PERF_PROFILE=stress -e PERF_PASSWORD=check performance/scenarios/journeys.ts"
 
 [tasks."perf:seed"]
@@ -243,24 +256,29 @@ run = "node performance/seed/brp.ts"
 
 [tasks."perf:smoke"]
 description = "Draai de k6-smoke-test (1 gebruiker) tegen de draaiende compose-stack; faalt bij een fout of gemiste threshold. Vereist PERF_USERNAME en PERF_PASSWORD"
+tools = { k6 = "{{vars.k6}}" }
 run = "k6 run performance/scenarios/smoke.ts"
 
 [tasks."perf:journeys"]
 description = "Draai de read-only journeys (inloggen, zakenlijst, zaakdetail, taken, profiel) met profiel PERF_PROFILE (standaard smoke). Vereist PERF_PASSWORD en geseede gebruikers"
+tools = { k6 = "{{vars.k6}}" }
 run = "k6 run performance/scenarios/journeys.ts"
 
 [tasks."perf:load"]
 description = "Draai de journeys onder gemiddelde belasting (profiel load, piek PERF_PEAK_VUS, standaard 10); thresholds signaleren alleen. Vereist PERF_PASSWORD"
+tools = { k6 = "{{vars.k6}}" }
 env = { PERF_PROFILE = "load" }
 run = "k6 run performance/scenarios/journeys.ts"
 
 [tasks."perf:stress"]
 description = "Draai de journeys in oplopende stappen tot het piekaantal (profiel stress, PERF_PEAK_VUS, standaard 100); thresholds signaleren alleen. Vereist PERF_PASSWORD"
+tools = { k6 = "{{vars.k6}}" }
 env = { PERF_PROFILE = "stress" }
 run = "k6 run performance/scenarios/journeys.ts"
 
 [tasks."perf:meet"]
 description = "Draai de journeys PERF_RUNS keer (standaard 3) met profiel PERF_PROFILE (standaard load) en bewaar de k6-summaries in performance/resultaten/. Vereist PERF_PASSWORD"
+tools = { k6 = "{{vars.k6}}" }
 run = "node performance/baseline/meet.ts"
 
 [tasks."perf:baseline"]
@@ -273,13 +291,15 @@ run = "node performance/baseline/vergelijken.ts"
 
 [tasks."perf:omslagpunt"]
 description = "Stel het omslagpunt per GraphQL-operation vast: de journeys per aantal gelijktijdige gebruikers uit PERF_STAPPEN (standaard 5,10,15,20,30,40,60,80), elk PERF_STAP_SECONDEN (standaard 90); legt performance/baseline/omslagpunt.json vast. Vereist PERF_PASSWORD"
+tools = { k6 = "{{vars.k6}}" }
 run = "node performance/baseline/omslagpunt.ts"
 
 # --- Scripts, docs, architectuurmodel, compliance ---
 
 [tasks."workflows:lint"]
 description = "Controleer de GitHub-workflows met actionlint (syntax, expressies, verwijzingen naar acties en secrets) en zizmor (beveiliging: injectie, rechten, gepinde acties)"
-run = ["actionlint", "zizmor --no-progress --format plain .github/workflows"]
+tools = { actionlint = "{{vars.actionlint}}", zizmor = "{{vars.zizmor}}", shellcheck = "{{vars.shellcheck}}" }
+run = ["actionlint", "zizmor --no-progress --format plain .github/workflows .github/actions"]
 
 [tasks."scripts:test"]
 description = "Draai de tests van de repo-scripts (scripts/*.test.mjs)"
@@ -384,12 +404,14 @@ run = "pnpm update -r"
 
 [tasks."sbom:backend"]
 description = "Genereer een CycloneDX-SBOM voor de backend (bouwt eerst; dependencies moeten kunnen worden opgelost)"
+tools = { syft = "{{vars.syft}}" }
 dir = "backend"
 shell = "bash -c"
 run = ["./gradlew assemble", "syft dir:. -o cyclonedx-json=sbom.cyclonedx.json"]
 
 [tasks."sbom:frontend"]
 description = "Genereer een CycloneDX-SBOM voor de frontend (leest pnpm-lock.yaml, geen build nodig)"
+tools = { syft = "{{vars.syft}}" }
 dir = "frontend"
 run = "syft dir:. -o cyclonedx-json=sbom.cyclonedx.json"
 
@@ -399,29 +421,35 @@ depends = ["sbom:backend", "sbom:frontend"]
 
 [tasks."security:secrets-scan"]
 description = "Scan de werkmap op secrets (niet de git-historie; allowlist in .gitleaks.toml)"
+tools = { gitleaks = "{{vars.gitleaks}}" }
 run = "gitleaks detect --source . --no-banner --no-git --config .gitleaks.toml"
 
 [tasks."security:secrets-scan-history"]
 description = "Scan de git-historie van HEAD op secrets; bestaande bevindingen staan in .gitleaks-baseline.json, alleen nieuwe laten falen"
+tools = { gitleaks = "{{vars.gitleaks}}" }
 run = "gitleaks git --no-banner --config .gitleaks.toml --baseline-path .gitleaks-baseline.json --redact --log-opts=HEAD"
 
 [tasks."sbom:keycloak-image"]
 description = "Genereer een CycloneDX-SBOM van het eigen Keycloak-image (keycloak/sbom.cyclonedx.json); bouwt het image eerst"
+tools = { syft = "{{vars.syft}}" }
 depends = ["keycloak:image"]
 run = "syft docker:nl-portal-keycloak:dev -o cyclonedx-json=keycloak/sbom.cyclonedx.json"
 
 [tasks."security:keycloak-vuln-scan"]
 description = "Genereer de SBOM van het eigen Keycloak-image en scan die op bekende kwetsbaarheden (faalt op high/critical waarvoor een fix bestaat; uitzonderingen met reden en herzieningsdatum staan in keycloak/.grype.yaml)"
+tools = { grype = "{{vars.grype}}" }
 depends = ["sbom:keycloak-image"]
 run = "grype sbom:keycloak/sbom.cyclonedx.json --config keycloak/.grype.yaml --fail-on high --only-fixed"
 
 [tasks."security:frontend-vuln-scan"]
 description = "Genereer de frontend-SBOM en scan die op bekende kwetsbaarheden (faalt op high/critical)"
+tools = { grype = "{{vars.grype}}" }
 depends = ["sbom:frontend"]
 run = "grype sbom:frontend/sbom.cyclonedx.json --fail-on high"
 
 [tasks."security:backend-vuln-scan"]
 description = "Genereer de backend-SBOM en scan die op bekende kwetsbaarheden (faalt op high/critical)"
+tools = { grype = "{{vars.grype}}" }
 depends = ["sbom:backend"]
 run = "grype sbom:backend/sbom.cyclonedx.json --fail-on high"
 
@@ -444,6 +472,50 @@ shell = "bash -c"
 run = "./gradlew checkLicense"
 
 # security:strix-scan staat in mise-tasks/security/strix-scan
+
+[tasks."sbom:image"]
+description = "Genereer een CycloneDX-SBOM van een image in een register (IMAGE, bijvoorbeeld ghcr.io/…/nl-portal-backend:1.2.3); schrijft naar SBOM_OUT, standaard image-sbom.cyclonedx.json"
+tools = { syft = "{{vars.syft}}" }
+shell = "bash -c"
+run = 'syft "registry:${IMAGE:?Zet IMAGE}" -o "cyclonedx-json=${SBOM_OUT:-image-sbom.cyclonedx.json}"'
+
+[tasks."security:frontend-vuln-report"]
+description = "Schrijf het grype-rapport van de frontend-SBOM als JSON naar frontend/grype-results.json (signalerend, laat niets falen; security:frontend-vuln-scan is de poort)"
+tools = { grype = "{{vars.grype}}" }
+shell = "bash -c"
+run = "grype sbom:frontend/sbom.cyclonedx.json -o json > frontend/grype-results.json"
+
+[tasks."security:secrets-report"]
+description = "Schrijf de bevindingen van de werkmapscan als JSON naar gitleaks-report.json (signalerend, exitcode 0; security:secrets-scan is de poort)"
+tools = { gitleaks = "{{vars.gitleaks}}" }
+shell = "bash -c"
+run = "gitleaks detect --source . --no-banner --no-git --config .gitleaks.toml --redact --report-format json --report-path gitleaks-report.json --exit-code 0"
+
+# --- Helm-chartregister (OCI) ---
+
+[tasks."helm:registry-login"]
+description = "Log in op het OCI-chartregister (REGISTRY, standaard ghcr.io) met ACTOR en het token op stdin"
+tools = { helm = "{{vars.helm}}" }
+shell = "bash -c"
+run = 'helm registry login "${REGISTRY:-ghcr.io}" --username "${ACTOR:?Zet ACTOR}" --password-stdin'
+
+[tasks."helm:show-chart"]
+description = "Toon de chart-metadata van CHART_VERSION in CHART_REPOSITORY; faalt als die versie er niet is (zo stelt de releaseworkflow vast of er al gepubliceerd is)"
+tools = { helm = "{{vars.helm}}" }
+shell = "bash -c"
+run = 'helm show chart "oci://${CHART_REPOSITORY:?Zet CHART_REPOSITORY}/nl-portal" --version "${CHART_VERSION:?Zet CHART_VERSION}"'
+
+[tasks."helm:package"]
+description = "Pak de chart in CHART_DIR in als tgz onder dist/"
+tools = { helm = "{{vars.helm}}" }
+shell = "bash -c"
+run = 'helm package "${CHART_DIR:?Zet CHART_DIR}" --destination dist'
+
+[tasks."helm:push"]
+description = "Push dist/nl-portal-<VERSION>.tgz naar CHART_REPOSITORY"
+tools = { helm = "{{vars.helm}}" }
+shell = "bash -c"
+run = 'helm push "dist/nl-portal-${VERSION:?Zet VERSION}.tgz" "oci://${CHART_REPOSITORY:?Zet CHART_REPOSITORY}"'
 
 # --- Onderhoud en release ---
 
@@ -477,3 +549,8 @@ description = "Stop de perf-stack en verwijder de volumes"
 dir = "docker-compose"
 shell = "bash -c"
 run = 'NL_PORTAL_NETWORK=nl-portal-perf COMPOSE_PROFILES=tracing docker compose -p nl-portal-perf -f compose.yaml -f compose.demo.yaml -f compose.perf.yaml down -v'
+
+[settings]
+# Legt per tool de exacte download-URL en checksum vast in mise.lock, zodat een opnieuw geuploade
+# upstream-release een bewuste bump wordt in plaats van een rode build (#703).
+lockfile = true

@@ -41,7 +41,7 @@ jobs:
                 with:
                     node-version: ${{ inputs.nodeVersion }}
             -   name: Set up mise (java uit mise.toml, voor de Keycloak-provider)
-                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+                uses: ./.github/actions/setup-mise
                 with:
                     install_args: "java"
             -   name: Set up Gradle

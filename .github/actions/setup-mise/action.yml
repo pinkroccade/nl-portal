@@ -1,0 +1,63 @@
+name: Setup mise
+description: >
+    Installeert mise met de instellingen die de toolchain-downloads stabiel houden: een GitHub-token voor
+    alle mise-stappen (niet alleen deze), een cache die ook de tools bewaart die een taak zelf installeert,
+    en herhaling van de installatie bij een netwerkfout.
+
+inputs:
+    install_args:
+        description: >
+            Tools die deze stap alvast installeert, zoals "java" of "pnpm". Leeg laten installeert alles uit
+            [tools]; taken declareren hun eigen tools in mise.toml en mise installeert die bij het draaien.
+        required: false
+        default: ""
+    install:
+        description: 'Zet op "false" in een job die alleen `mise run` draait en vooraf geen tool nodig heeft.'
+        required: false
+        default: "true"
+    cache:
+        description: 'Zet op "false" in een workflow die publiceert of ondertekent: die gebruikt geen cache die een andere run kan vullen.'
+        required: false
+        default: "true"
+
+runs:
+    using: composite
+    steps:
+        -   uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+            with:
+                # De installatie doet de stap hieronder, zodat een netwerkfout een herhaling krijgt in
+                # plaats van de job te laten vallen.
+                install: false
+                cache: ${{ inputs.cache }}
+                # Zonder dit geldt het token alleen binnen deze stap, en halen latere `mise run`-stappen hun
+                # tools anoniem op. Dat loopt op gedeelde runner-IP's tegen de ratelimit van github.com, en
+                # mise leest de foutpagina dan als een checksum- of handtekeningfout (#703).
+                persist_github_token: true
+                # Taken installeren hun eigen tools (mise.toml), dus pas na afloop van de job staat vast wat
+                # er nodig was. Zonder dit bewaart de cache alleen wat deze stap installeerde en haalt elke
+                # volgende run de rest opnieuw op.
+                cache_save_post: true
+                # GitHub beantwoordt cacheverkeer onder druk met een 429; wachten is goedkoper dan de tools
+                # opnieuw ophalen.
+                cache_restore_retry_budget: 60s
+                cache_save_retry_budget: 60s
+        -   name: Installeer de tools (opnieuw bij een netwerkfout)
+            if: ${{ inputs.install != 'false' }}
+            shell: bash
+            env:
+                INSTALL_ARGS: ${{ inputs.install_args }}
+            run: |
+                locked=""
+                [ -f mise.lock ] && locked="--locked"
+                for poging in 1 2 3; do
+                  # Woordsplitsing is hier gewenst: INSTALL_ARGS kan meer dan een tool noemen.
+                  # shellcheck disable=SC2086
+                  if mise install ${locked} ${INSTALL_ARGS}; then exit 0; fi
+                  if [ "${poging}" -lt 3 ]; then
+                    wacht=$((poging * 10))
+                    echo "::warning::mise install faalde (poging ${poging}/3); opnieuw over ${wacht}s"
+                    sleep "${wacht}"
+                  fi
+                done
+                echo "::error::mise install faalde na 3 pogingen"
+                exit 1

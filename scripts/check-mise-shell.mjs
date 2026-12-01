@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const KOP = /^\[tasks\.(?:"([^"]+)"|([A-Za-z0-9_:-]+))\]\s*$/;
 // Sleutels die geen commando bevatten; hun waarde telt niet mee.
-const GEEN_COMMANDO = /^(description|depends|depends_post|wait_for|dir|env|alias|hide|sources|outputs|shell|usage|confirm)\s*=/;
+const GEEN_COMMANDO = /^(description|depends|depends_post|wait_for|dir|env|tools|alias|hide|sources|outputs|shell|usage|confirm)\s*=/;
 const BASH_SYNTAXIS = [
   /\$\{/, // ${VAR:-x}
   /\$\(/, // $(commando)

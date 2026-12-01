@@ -1,0 +1,19 @@
+name: Cache pnpm store
+description: >
+    Bewaart de pnpm-store tussen runs, zodat een frontendjob de packages niet elke keer opnieuw bij het
+    register ophaalt. Draai dit na de mise-stap die pnpm installeert, en voor `pnpm install`.
+
+runs:
+    using: composite
+    steps:
+        -   name: Bepaal het pad van de pnpm-store
+            id: store
+            shell: bash
+            run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+        -   uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+            with:
+                path: ${{ steps.store.outputs.path }}
+                # Eén store voor beide pnpm-werkruimten (frontend en site), dus ook één sleutel.
+                key: pnpm-store-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml', 'site/pnpm-lock.yaml') }}
+                # Een store van een eerdere lockfile scheelt nog steeds de meeste downloads.
+                restore-keys: pnpm-store-${{ runner.os }}-

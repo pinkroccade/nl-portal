@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Lint de Helm-chart nl-portal: helm lint --strict en kubeconform over elk scenario in helm/nl-portal/ci (values.schema.json wordt daarbij toegepast)"
+#MISE tools={ helm = "{{vars.helm}}", kubeconform = "{{vars.kubeconform}}" }
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
