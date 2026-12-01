@@ -15,6 +15,7 @@
  */
 package nl.nlportal.openklant.graphql
 
+import nl.nlportal.openklant.MetOpenKlantVlaggen
 import tools.jackson.databind.JsonNode
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.commonground.authentication.WithBurgerUser
@@ -36,6 +37,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 
+@MetOpenKlantVlaggen
 @SpringBootTest
 @AutoConfigureHttpGraphQlTester
 @Tag("integration")

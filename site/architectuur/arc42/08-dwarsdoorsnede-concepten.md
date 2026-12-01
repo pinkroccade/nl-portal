@@ -153,8 +153,8 @@ via een rolling update wordt uitgerold, niet via hot reload; een andere OpenFeat
   ArchUnit-regel bewaakt de registratie. Een module is bruikbaar als de flag voor de tenant aan staat én het tenantbestand de
   configuratie bevat; de `modules`-lijst en de modulematrix op de beheerpoort volgen dezelfde beoordeling. Een module-flag
   declareert de flags die hij vereist (berichten vereist documentenapis); een uitgeschakelde afhankelijkheid maakt de module
-  fail-closed niet beschikbaar; zie [het patroon](../../development/workflows/module-gate-patroon.md). De andere modules staan
-  als overgang geregistreerd en volgen per module (#521, [ADR 0026](../../development/adr/0026-least-functionality-in-een-gedeelde-runtime.md)).
+  fail-closed niet beschikbaar; zie [het patroon](../../development/workflows/module-gate-patroon.md). Alle backendmodules staan
+  op de gate; de overgangslijst is leeg (#521, #664, [ADR 0026](../../development/adr/0026-least-functionality-in-een-gedeelde-runtime.md)).
 - **Grens**: credentials en andere secrets horen niet in een flag-systeem.
 
 ## 8.9 Tenantscheiding en configuratiemodel (voorgesteld)

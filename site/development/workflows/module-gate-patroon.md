@@ -8,11 +8,9 @@ resource roept de gate zelf niet aan. Het ontwerp staat in
 module op de centrale gate en het voorbeeld voor de andere.
 
 ::: warning Overgang
-Berichten (met de afhankelijkheid documentenapis), BRP (`haalcentraal-brp`), taak, zaken (ook met documentenapis) payment-direct (inclusief de postsale-webhook), KvK (`kvk`) en besluiten staan nu op de gate. De andere modules (openklant, openproduct) dragen op hun controllers
-`@ModuleEndpoint("<module>", overgang = true)`: hun endpoints blijven bereikbaar zoals voorheen, en een ArchUnit-ratchet
-(`ModuleGateRegels`) laat het aantal overgangsregistraties alleen kleiner worden. Elke module gaat in een eigen stap over (T22,
-[#521](https://github.com/pinkroccade/nl-portal/issues/521)); daarna gaan de oude module-properties weg
-([#162](https://github.com/pinkroccade/nl-portal/issues/162)).
+Berichten (met de afhankelijkheid documentenapis), BRP (`haalcentraal-brp`), taak, zaken (ook met documentenapis) payment-direct (inclusief de postsale-webhook), KvK (`kvk`), besluiten, openklant en openproduct staan nu op de gate: de overgangslijst is leeg. Een nieuwe module registreert
+vanaf het begin zonder `overgang = true`; de ArchUnit-ratchet (`ModuleGateRegels`, `OVERGANG_MAX = 0`) bewaakt dat. De oude
+module-properties gaan weg met [#162](https://github.com/pinkroccade/nl-portal/issues/162).
 :::
 
 ## Wat de gate doet
@@ -56,7 +54,7 @@ class BerichtenQuery(private val berichtenService: BerichtenService) { ... }
 @RestController
 class FrontendConfigurationResource(...) { ... }
 
-@ModuleEndpoint("besluiten", overgang = true) // nog niet op de gate (zie de waarschuwing hierboven)
+@ModuleEndpoint("besluiten")             // een module met een ModuleFlag-bean; geen overgang meer mogelijk
 @Controller
 class BesluitenQuery(...) { ... }
 ```
@@ -133,7 +131,7 @@ waar zijn beans om vragen: berichten heeft nog steeds `documentenapis.enabled` n
 
 Test op de applicatiegrens: start de applicatie met een flagbestand en doe een echt GraphQL- of REST-request. `BerichtenQueryIT` en
 `BerichtDocumentResourceIT` doen dat voor aan, uit en een uitgeschakelde afhankelijkheid. Let op: OpenFeature is een globale singleton
-in de JVM. Laat alle testcontexts van een module daarom hetzelfde flagbestand gebruiken (`ModuleFlagBestand` uit de testFixtures van core; berichten gebruikt nog `BerichtenFlagFile`) in plaats van elk een
+in de JVM. Laat alle testcontexts van een module daarom hetzelfde flagbestand gebruiken (`ModuleFlagBestand` uit de testFixtures van core, per module in een eigen `<Module>FlagFile`; openklant en openproduct zetten het via de meta-annotatie `Met<Module>Vlaggen` in elke IT, en een module zonder eigen koppelingen haalt zijn testtenant uit `EenTenantTestConfiguratie` van core) in plaats van elk een
 eigen bestand. Een test met twee tenants zet de flag voor één OIN aan (zie `ModuleGateTest`).
 
 ## Een module overzetten

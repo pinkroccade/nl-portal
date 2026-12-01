@@ -36,7 +36,7 @@ import org.springframework.graphql.data.method.annotation.QueryMapping
 import org.springframework.graphql.data.method.annotation.SchemaMapping
 import org.springframework.stereotype.Controller
 
-@ModuleEndpoint("openproduct", overgang = true)
+@ModuleEndpoint("openproduct")
 @Controller
 class OpenProductQuery(
     val openProductService: OpenProductService,
