@@ -18,13 +18,16 @@ enkele REST-aanroepen (`/api/...`), allemaal same-origin. Ze praat nooit zelf me
 Welke functies zichtbaar zijn, komt uit de backend: bij het opstarten haalt `AppProvider` de
 frontend-configuratie (feature-toggles, thema, logo) op. De frontend verbergt dus wat een tenant niet mag; de
 echte afdwinging blijft in de backend ([ADR 0026](./adr/0026-least-functionality-in-een-gedeelde-runtime.md)).
+Die ophaling loopt via `loadAndApplyFrontendConfig` (`user-interface/src/utils/frontend-config.ts`):
+één gedeelde helper met een time-out en een paar herpogingen. Mislukt het alsnog, dan toont het portaal
+een foutscherm met een herhaalknop in plaats van een skelet dat blijft staan.
 
 ## 2. Randvoorwaarden en constraints
 
 | Constraint | Gevolg voor jou | Bron |
 |---|---|---|
-| De browser krijgt nooit een token | Geen token in `localStorage`, geen `Authorization`-header; alleen het sessiecookie | P-02, [ADR 0022](./adr/0022-backend-for-frontend-als-authenticatiepatroon.md) |
-| Muterende aanroepen vragen een CSRF-token | Gebruik de bestaande `ApiProvider` (die zet de header); een eigen `fetch` zonder `csrfHeaders` krijgt een 403 | [arc42 8.1](../architectuur/arc42/08-dwarsdoorsnede-concepten.md) |
+| De browser krijgt nooit een token | Geen token in `localStorage`, geen `Authorization`-header; alleen het sessiecookie. ESLint keurt `localStorage` en `sessionStorage` in `packages/**` af | P-02, [ADR 0022](./adr/0022-backend-for-frontend-als-authenticatiepatroon.md) |
+| Muterende aanroepen vragen een CSRF-token | Gebruik de bestaande `ApiProvider` (die zet de header); een eigen `fetch` zonder `csrfHeaders` krijgt een 403. ESLint keurt kale `fetch` en `XMLHttpRequest` in `packages/**` af | [arc42 8.1](../architectuur/arc42/08-dwarsdoorsnede-concepten.md) |
 | Alles is same-origin | Geen CORS-oplossingen; de nginx van de frontend proxiet naar de backend | [arc42 7](../architectuur/arc42/07-verdelingszicht.md) |
 | Strenge CSP via nginx | Geen inline scripts, geen externe scripts of stijlen zonder aanpassing van de nginx-config | arc42 8.1 |
 | Eén image voor alle tenants | Configuratie en thema zijn runtime (`config.js`, backend-config), geen build per klant | [ADR 0016](./adr/0016-stateless-configuratie-en-thema-via-bestanden.md), [ADR 0021](./adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md) |

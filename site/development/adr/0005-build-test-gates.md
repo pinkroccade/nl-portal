@@ -22,8 +22,9 @@ post-merge `_stage-fe.yml` daadwerkelijk afdwingen:
   volledige `./gradlew build`; frontend **alleen** `pnpm -r build` + `pnpm test` — geen lint,
   lint:css, typecheck of prettier.
 - **Lokale git-hooks** (`frontend/.husky/`): pre-commit → `lint-staged` (Prettier op staged
-  bestanden); pre-push → `pnpm lint` (inclusief copyright-header-check) + backend `./gradlew
-  spotlessCheck`.
+  bestanden); pre-push → `pnpm lint` (inclusief copyright-header-check), `pnpm lint:css` en `pnpm
+  typecheck` + backend `./gradlew spotlessCheck`. `typecheck` leest de `dist` van de andere
+  packages; die staat er na een build of een dev-run (#707).
 - **Post-merge stage-pipeline** (`_stage-fe.yml`, draait ná merge op `main`/`release/*.x`): `pnpm
   lint`.
 

@@ -8,6 +8,7 @@ import typescriptPlugin from "@typescript-eslint/eslint-plugin";
 import prettierConfig from "eslint-config-prettier";
 import { packageBoundariesConfig } from "./eslint-rules/package-boundaries.mjs";
 import { copyrightHeaderConfig } from "./eslint-rules/copyright-header.mjs";
+import { browserPlatformConfig } from "./eslint-rules/browser-platform.mjs";
 
 const reactRule = {
   "react/react-in-jsx-scope": "off",
@@ -88,6 +89,9 @@ export default [
   },
   // Package boundaries (import/no-internal-modules), see eslint-rules/package-boundaries.mjs
   ...packageBoundariesConfig,
+  // Browserplatform-poort (geen kale fetch/XMLHttpRequest, geen browseropslag),
+  // see eslint-rules/browser-platform.mjs
+  ...browserPlatformConfig,
   // Copyright headers (ADR 0015), see eslint-rules/copyright-header.mjs
   ...copyrightHeaderConfig(),
   prettierConfig,

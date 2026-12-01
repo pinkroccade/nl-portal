@@ -23,7 +23,7 @@ app_dev ..> localization #orange : gat (7)
 app_dev ..> user_interface #orange : gat (11)
 user_interface ..> api #orange : gat (55)
 user_interface ..> authentication #orange : gat (6)
-user_interface ..> localization #orange : gat (19)
+user_interface ..> localization #orange : gat (20)
 legend right
   oranje gestippeld: de richting van deze import wordt door geen regel bewaakt; het getal is het aantal imports
   rood gestippeld: onderdeel van een cyclus, ook niet bewaakt

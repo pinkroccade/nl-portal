@@ -21,5 +21,14 @@ if command -v mise >/dev/null 2>&1; then run="mise exec --"; else run=""; fi
 echo "▶ Frontend: pnpm lint (includes copyright header check)"
 (cd frontend && $run pnpm lint)
 
+echo "▶ Frontend: pnpm lint:css"
+(cd frontend && $run pnpm lint:css)
+
+# typecheck leest de dist van de andere packages. Die staat er na een build of een
+# dev-run; ontbreekt hij, draai dan eerst `mise run frontend:build`. De build zelf
+# hoort niet in een pre-push: die duurt minuten.
+echo "▶ Frontend: pnpm typecheck"
+(cd frontend && $run pnpm typecheck)
+
 echo "▶ Backend: ./gradlew spotlessCheck"
 (cd backend && $run ./gradlew spotlessCheck)
