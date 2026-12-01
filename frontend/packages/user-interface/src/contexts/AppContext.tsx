@@ -34,11 +34,8 @@ import { stringToSlug } from "../utils/string-to-slug";
 import RouterContext from "./RouterContext";
 import UserContext from "./UserContext";
 import FullscreenSkeleton from "../components/FullscreenSkeleton";
-import {
-  Features,
-  loadFrontendConfig,
-  applyFrontendTheme,
-} from "../utils/frontend-config";
+import FrontendConfigError from "../components/FrontendConfigError";
+import { Features, loadAndApplyFrontendConfig } from "../utils/frontend-config";
 
 type Themes =
   GetOpenProductHoofdThemasByProductenQuery["getOpenProductHoofdThemasByProducten"];
@@ -65,12 +62,15 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
   const { restUri } = useContext(ApiContext);
   const [features, setFeatures] = useState<Features | undefined>(undefined);
   const [loadingConfig, startTransition] = useTransition();
+  const [configFout, setConfigFout] = useState(false);
+  const [configPoging, setConfigPoging] = useState(0);
   const { initNavigationItems, updateNavigationItems } =
     useContext(RouterContext);
   const { isLoading: loadingUser } = useContext(UserContext);
 
   const history = useMemo<string[]>(() => {
     const stored = JSON.parse(
+      // eslint-disable-next-line no-restricted-properties -- navigatiegeschiedenis (alleen paden) voor de terug-link; geen sessie- of persoonsgegeven, en hij mag een herlaad overleven.
       localStorage.getItem("history") || "[]",
     ) as string[];
 
@@ -88,15 +88,21 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
     if (features) return;
     startTransition(async () => {
       try {
-        const json = await loadFrontendConfig(restUri);
-
-        applyFrontendTheme(json);
-        setFeatures(json);
+        setFeatures(await loadAndApplyFrontendConfig(restUri));
       } catch (err) {
+        // De helper heeft hier al met time-out en backoff gewacht. Lukt het dan
+        // nog niet, dan is een foutscherm met een herhaalknop eerlijker dan een
+        // skelet dat nooit verdwijnt.
         console.error("Failed to load features:", err);
+        setConfigFout(true);
       }
     });
-  }, [features, restUri, startTransition]);
+  }, [features, restUri, startTransition, configPoging]);
+
+  const probeerConfigOpnieuw = () => {
+    setConfigFout(false);
+    setConfigPoging((poging) => poging + 1);
+  };
 
   const {
     loading: loadingThemes,
@@ -145,6 +151,7 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
   const loading = loadingConfig || loadingThemes || loadingUser;
 
   useEffect(() => {
+    // eslint-disable-next-line no-restricted-properties -- zie hierboven: alleen paden voor de terug-link.
     localStorage.setItem("history", JSON.stringify(history));
   }, [history]);
 
@@ -153,6 +160,8 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFirstLoad(false);
   }, [loading]);
+
+  if (configFout) return <FrontendConfigError onRetry={probeerConfigOpnieuw} />;
 
   if (loading || firstLoad) return <FullscreenSkeleton />;
 

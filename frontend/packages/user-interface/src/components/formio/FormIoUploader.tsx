@@ -86,6 +86,7 @@ export const PortalFileUpload = ({
     );
 
   const uploadFile = (file: File) => {
+    // eslint-disable-next-line no-restricted-properties -- deze component draait binnen Form.io, buiten de React-boom, en kan ApiContext dus niet lezen; ApiProvider legt het REST-pad (geen sessiegegeven) hier neer. Zie #707.
     const restUri = sessionStorage.getItem("REST_URI");
     const uploadLink = `${restUri}/taak/${taakId}/document/content`;
     setError(false);
@@ -109,6 +110,7 @@ export const PortalFileUpload = ({
 
     setFileList((prev) => (multiple ? [tempItem, ...prev] : [tempItem]));
 
+    // eslint-disable-next-line no-restricted-syntax -- multipart-upload buiten de React-boom (Form.io); stuurt zelf credentials: "same-origin" en csrfHeaders() mee, net als ApiProvider.
     const upload = fetch(uploadLink, {
       method: "POST",
       credentials: "same-origin",
