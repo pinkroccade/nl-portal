@@ -7,11 +7,8 @@ resource roept de gate zelf niet aan. Het ontwerp staat in
 [ADR 0020](../adr/0020-levenscyclus-feature-flags-en-privacy-evaluatiecontext.md). Berichten (`:zgw:berichten`) is de eerste
 module op de centrale gate en het voorbeeld voor de andere.
 
-::: warning Overgang
-Berichten (met de afhankelijkheid documentenapis), BRP (`haalcentraal-brp`), taak, zaken (ook met documentenapis) payment-direct (inclusief de postsale-webhook), KvK (`kvk`), besluiten, openklant en openproduct staan nu op de gate: de overgangslijst is leeg. Een nieuwe module registreert
-vanaf het begin zonder `overgang = true`; de ArchUnit-ratchet (`ModuleGateRegels`, `OVERGANG_MAX = 0`) bewaakt dat. De oude
-module-properties gaan weg met [#162](https://github.com/pinkroccade/nl-portal/issues/162).
-:::
+Alle backendmodules staan op de gate. Een controller zonder `@ModuleEndpoint` is niet bereikbaar en laat de build falen
+(`ModuleGateRegels`). De oude module-properties gaan weg met [#162](https://github.com/pinkroccade/nl-portal/issues/162).
 
 ## Wat de gate doet
 
@@ -54,7 +51,7 @@ class BerichtenQuery(private val berichtenService: BerichtenService) { ... }
 @RestController
 class FrontendConfigurationResource(...) { ... }
 
-@ModuleEndpoint("besluiten")             // een module met een ModuleFlag-bean; geen overgang meer mogelijk
+@ModuleEndpoint("besluiten")             // een module met een ModuleFlag-bean
 @Controller
 class BesluitenQuery(...) { ... }
 ```
@@ -137,9 +134,9 @@ eigen bestand. Een test met twee tenants zet de flag voor één OIN aan (zie `Mo
 ## Een module overzetten
 
 1. Declareer de `ModuleFlag` met `koppelingen` en `moduleConfiguratie` en registreer hem als bean.
-2. Zet `@ModuleEndpoint("<module>")` op elke controller van de module (haal `overgang = true` weg) en verwijder de `ModuleGate`-parameter
+2. Zet `@ModuleEndpoint("<module>")` op elke controller van de module en verwijder de `ModuleGate`-parameter
    en elke `require`-aanroep.
 3. Voeg `permission.<module>.enabled` toe aan `default.flagd.json` (uit) en aan de flagbestanden van compose en de tenants (aan).
 4. Declareer de vereiste modules met `requires`, schrijf de tests voor aan, uit, een uitgeschakelde afhankelijkheid en een tweede tenant,
    en neem de flag en de afhankelijkheid op in de [feature flags-referentie](../../hosting-en-configuratie/feature-flags.md).
-5. Haal de module uit `ModuleGateRegels.OVERGANG` (de ratchet) en de oude `<module>.enabled`-property uit de autoconfiguratie (#162).
+5. Haal de oude `<module>.enabled`-property uit de autoconfiguratie (#162).

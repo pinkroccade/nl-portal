@@ -32,7 +32,6 @@ import nl.nlportal.openproduct.graphql.OpenProductTypeQuery
 import nl.nlportal.zakenapi.client.ZakenApiClient
 import nl.nlportal.zgw.taak.TAAK_MODULE
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
 class OpenProductModuleTest {
@@ -50,7 +49,7 @@ class OpenProductModuleTest {
     }
 
     @Test
-    fun `every openproduct controller is registered at the gate without transition`() {
+    fun `every openproduct controller is registered at the gate`() {
         listOf(
             OpenProductActieQuery::class.java,
             OpenProductBestandQuery::class.java,
@@ -67,7 +66,6 @@ class OpenProductModuleTest {
             val registratie = it.getAnnotation(ModuleEndpoint::class.java)
 
             assertEquals("openproduct", registratie.module)
-            assertFalse(registratie.overgang)
         }
     }
 }

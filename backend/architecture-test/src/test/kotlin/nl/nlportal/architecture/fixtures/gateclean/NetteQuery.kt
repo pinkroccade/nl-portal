@@ -18,7 +18,7 @@ package nl.nlportal.architecture.fixtures.gateclean
 import nl.nlportal.core.modulegate.ModuleEndpoint
 import org.springframework.stereotype.Controller
 
-/** Een geregistreerde controller van een module op de gate, een van de kern en een van een module in overgang. */
+/** Een geregistreerde controller van een module op de gate en een van de kern. */
 @ModuleEndpoint("berichten")
 @Controller
 class NetteQuery
@@ -26,7 +26,3 @@ class NetteQuery
 @ModuleEndpoint(ModuleEndpoint.KERN)
 @Controller
 class KernResource
-
-@ModuleEndpoint("zaken", overgang = true)
-@Controller
-class ZakenInOvergang

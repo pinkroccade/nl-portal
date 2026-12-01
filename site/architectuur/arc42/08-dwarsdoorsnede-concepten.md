@@ -154,7 +154,7 @@ via een rolling update wordt uitgerold, niet via hot reload; een andere OpenFeat
   configuratie bevat; de `modules`-lijst en de modulematrix op de beheerpoort volgen dezelfde beoordeling. Een module-flag
   declareert de flags die hij vereist (berichten vereist documentenapis); een uitgeschakelde afhankelijkheid maakt de module
   fail-closed niet beschikbaar; zie [het patroon](../../development/workflows/module-gate-patroon.md). Alle backendmodules staan
-  op de gate; de overgangslijst is leeg (#521, #664, [ADR 0026](../../development/adr/0026-least-functionality-in-een-gedeelde-runtime.md)).
+  op de gate (#521, #664, [ADR 0026](../../development/adr/0026-least-functionality-in-een-gedeelde-runtime.md)).
 - **Grens**: credentials en andere secrets horen niet in een flag-systeem.
 
 ## 8.9 Tenantscheiding en configuratiemodel (voorgesteld)

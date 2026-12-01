@@ -20,7 +20,6 @@ import nl.nlportal.besluiten.graphql.BesluitenQuery
 import nl.nlportal.core.modulegate.ModuleEndpoint
 import nl.nlportal.documentenapi.DOCUMENTENAPIS_MODULE
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 
@@ -39,11 +38,10 @@ class BesluitenModuleTest {
     }
 
     @Test
-    fun `the besluiten controller is registered at the gate without transition`() {
+    fun `the besluiten controller is registered at the gate`() {
         val query = BesluitenQuery(besluitenService = mock(), catalogiApiService = mock())
         val registratie = query::class.java.getAnnotation(ModuleEndpoint::class.java)
 
         assertEquals("besluiten", registratie.module)
-        assertFalse(registratie.overgang)
     }
 }

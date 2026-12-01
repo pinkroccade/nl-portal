@@ -35,16 +35,4 @@ class ModuleGateRegelsTest {
     fun `no registered endpoint calls the module gate itself`() {
         ModuleGateRegels.production.registeredEndpointsDoNotCallTheGate().check(classes)
     }
-
-    @Test
-    fun `only modules in the transition list register as transitional`() {
-        ModuleGateRegels.production.onlyListedModulesMayBeTransitional().check(classes)
-    }
-
-    @Test
-    fun `the transition list only gets shorter`() {
-        org.assertj.core.api.Assertions
-            .assertThat(ModuleGateRegels.OVERGANG)
-            .hasSizeLessThanOrEqualTo(ModuleGateRegels.OVERGANG_MAX)
-    }
 }

@@ -21,7 +21,6 @@ import nl.nlportal.openklant.graphql.DigitaleAdresMutation
 import nl.nlportal.openklant.graphql.DigitaleAdresQuery
 import nl.nlportal.openklant.graphql.KlantContactQuery
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
 class OpenKlantModuleTest {
@@ -39,12 +38,11 @@ class OpenKlantModuleTest {
     }
 
     @Test
-    fun `every openklant controller is registered at the gate without transition`() {
+    fun `every openklant controller is registered at the gate`() {
         listOf(DigitaleAdresQuery::class.java, DigitaleAdresMutation::class.java, KlantContactQuery::class.java).forEach {
             val registratie = it.getAnnotation(ModuleEndpoint::class.java)
 
             assertEquals("openklant", registratie.module)
-            assertFalse(registratie.overgang)
         }
     }
 }

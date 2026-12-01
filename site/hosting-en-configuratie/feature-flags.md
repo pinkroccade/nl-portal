@@ -56,7 +56,7 @@ Zet de flag voor een tenant aan met targeting op de OIN (zie de [deployment guid
 | `permission.payment-direct.enabled` | permission | uit | Zet de payment-direct-module aan voor een tenant: de GraphQL-query `getDirectPaymentStatus`, de mutatie `doDirectPayment` en de postsale-webhook `POST /api/public/payment/direct/postsale` die de bank aanroept (de gate beslist per tenant, die volgt uit de host; bij een uitgeschakelde module antwoordt de webhook 503). Bruikbaar als de tenant `modules.payment-direct` heeft; elk profiel verwijst naar een koppeling onder `koppelingen`, wat de tenantvalidatie bewaakt. De webhook heeft daarnaast `koppelingen.objectenapi` en `nl-portal.config.objectenapi.enabled` nodig. De eigenschap `nl-portal.config.payment.direct.enabled` bestaat niet meer. |
 | `permission.documentenapis.enabled` | permission | uit | Afhankelijkheidsvlag van de documenten API. Modules die documenten serveren (nu berichten) vereisen hem; de tenant moet `modules.documenten-api` hebben. De module zelf wordt er nog niet door aan- of uitgezet; dat gebeurt nog met `nl-portal.config.documentenapis.enabled`. |
 
-Alle backendmodules staan op de gate; de overgangslijst (`ModuleGateRegels.OVERGANG`) is leeg. De oude opstartinstelling
+Alle backendmodules staan op de gate. De oude opstartinstelling
 `nl-portal.config.<module>.enabled` bepaalt nog of de beans van een module er zijn, tot #162 haar verwijdert.
 
 ### Modulematrix en overzicht

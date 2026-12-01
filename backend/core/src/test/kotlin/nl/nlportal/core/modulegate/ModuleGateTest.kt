@@ -241,13 +241,12 @@ class ModuleGateTest {
     }
 
     @Test
-    fun `an endpoint without registration is denied, the core and a transitional module are let through`() {
+    fun `an endpoint without registration is denied, the core is let through`() {
         val gate = gateWith(emptyMap())
 
         TestTenants.metTenant(a) {
             assertThrows<EndpointNietGeregistreerdException> { gate.controleer(null, "Onbekend") }
             assertDoesNotThrow { gate.controleer(EndpointToewijzing.Kern, "Kern") }
-            assertDoesNotThrow { gate.controleer(EndpointToewijzing.Overgang("zaken"), "Zaken") }
         }
     }
 

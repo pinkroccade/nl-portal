@@ -38,7 +38,7 @@ import java.time.Duration
 /**
  * De centrale gate op de applicatiegrens, met twee tenants (Bosrand en Wijde Veld) die elk op hun eigen host binnenkomen: de gate
  * beslist per tenant, weigert een endpoint zonder registratie (deny by default), een module zonder configuratie van de tenant en een
- * module waarvan de flag uit staat, en laat de kern en een module in overgang door.
+ * module waarvan de flag uit staat en laat de kern door.
  */
 @SpringBootTest(properties = ["nl-portal.test.eigen-tenants=true"])
 @AutoConfigureWebTestClient(timeout = "36000")
@@ -73,13 +73,6 @@ class ModuleGateHttpTest(
         class KernResource {
             @GetMapping("/gate-test/kern")
             fun get() = "kern"
-        }
-
-        @ModuleEndpoint("oud", overgang = true)
-        @RestController
-        class OvergangResource {
-            @GetMapping("/gate-test/overgang")
-            fun get() = "overgang"
         }
 
         @RestController
@@ -128,13 +121,12 @@ class ModuleGateHttpTest(
     }
 
     @Test
-    fun `an unregistered endpoint is denied, the core and a transitional module are let through`() {
+    fun `an unregistered endpoint is denied, the core is let through`() {
         schrijfVlaggen(voorbeeldVoor = TestTenants.BOSRAND.value)
 
         listOf(BOSRAND_HOST, WIJDE_VELD_HOST).forEach { host ->
             get("/gate-test/ongeregistreerd", host).expectStatus().isNotFound
             get("/gate-test/kern", host).expectStatus().isOk
-            get("/gate-test/overgang", host).expectStatus().isOk
         }
     }
 
