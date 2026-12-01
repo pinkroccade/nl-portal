@@ -56,16 +56,34 @@ Geef `install: false` mee als de job alleen taken draait en vooraf geen tool nod
 `install_args: "java"` of `"pnpm"` als hij die wel direct gebruikt (Gradle, pnpm). `cache: false` hoort
 bij workflows die publiceren of ondertekenen.
 
-**4. `mise.lock` legt `[tools]` vast.** `lockfile = true` in `mise.toml` pint download-URL en checksum
-van `pnpm` en `java` per platform, zodat een opnieuw geüploade upstream-release een bewuste bump wordt.
-Werk hem bij met:
+**4. `mise.lock` legt álle tools vast en een taakaanroep raakt hem niet aan.** `lockfile = true` pint
+download-URL en checksum per platform; `locked = true` (beide in `[settings]` van `mise.toml`) zorgt dat
+mise de lock nooit zelf aanvult. De lock dekt `[tools]` én elke tool die een taak declareert, voor
+`linux-x64`, `macos-arm64` en `windows-x64`:
 
 ```shell
 mise lock -p linux-x64,windows-x64,macos-arm64
 ```
 
-Let op: `mise lock` dekt alleen `[tools]`. De taakgebonden tools staan op een exacte versie in `[vars]`,
-maar niet op checksum. Dat is bewust: hun blast radius is één taak.
+Draai dit na elke versiebump in `[tools]` of `[vars]`, en na elke nieuwe tool op een taak, en commit
+`mise.lock`. `mise run mise:lock-check` (CI, job `mise-shell-consistent`) faalt als de lock niet meer
+klopt; staat alles erin, dan is die controle een lokale vergelijking zonder netwerk.
+
+Waarom beide instellingen? Zonder `locked = true` vult mise de lock bij **elke** aanroep aan met elke
+tool die in een taak staat, voor alle platformen in de lock. Een job die `mise run frontend:build`
+draaide downloadde dan Windows- en macOS-artefacten van syft, grype en zizmor, puur voor provenance-
+verificatie; een HTTP 500 op `syft_…_windows_amd64.zip` legde zo de frontendjob plat (PR #717, #718).
+Mét `locked = true` haalt een taak alleen de tools op die ze zelf declareert, alleen voor het eigen
+platform. Staat een gedeclareerde tool niet (of in een andere versie) in de lock, dan faalt alleen
+die taak, met `No lockfile URL found … Run mise lock`.
+
+Gevolg: een platform buiten de drie hierboven (bijvoorbeeld `linux-arm64`) heeft geen lock-regels en
+faalt in `locked`-modus. Voeg het toe aan het `-p`-lijstje en aan `mise:lock-check` als het nodig is.
+
+Een taakaanroep in CI krijgt geen eigen retry-lus: `setup-mise` herhaalt `mise install` omdat daar
+alleen de installatie gebeurt, maar een taak opnieuw draaien herhaalt ook zijn werk (build, scan, push).
+Dankzij `locked` downloadt een taak nog maar één artefact, voor één platform; een storing daar raakt
+alleen de job die die tool gebruikt, en een herstart van die job lost hem op.
 
 **5. Netwerkfouten worden opnieuw geprobeerd, niet rood.** `backend/gradle.properties` zet de
 retry- en timeout-instellingen van Gradle's dependency-resolutie; `frontend/.npmrc` doet hetzelfde voor
@@ -77,6 +95,6 @@ vóór `pnpm install`.
 1. Lees de log: staat er een checksum- of cosign-fout, dan is de download beschadigd (meestal een
    foutpagina). Controleer of de stap via `setup-mise` draait en of een latere stap het token heeft.
 2. Staat er `no checksum entry found` of een stabiele mismatch, dan is de upstream-release vervangen.
-   Dat is geen ratelimit: bump de versie in `[vars]`.
+   Dat is geen ratelimit: bump de versie in `[vars]` en draai `mise lock -p linux-x64,windows-x64,macos-arm64` (punt 4).
 3. Raakt het alleen één domein (helm, security, perf), dan doet de scoping zijn werk — de rest van CI
    blijft groen en je kunt de bump rustig doen.
