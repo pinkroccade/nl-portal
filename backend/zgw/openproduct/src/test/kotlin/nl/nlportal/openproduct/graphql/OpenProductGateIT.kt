@@ -18,6 +18,7 @@ package nl.nlportal.openproduct.graphql
 import nl.nlportal.commonground.authentication.WithBurgerUser
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.testing.TestTenants
+import nl.nlportal.documentenapi.DOCUMENTENAPIS_MODULE
 import nl.nlportal.openproduct.OPENPRODUCT_MODULE
 import nl.nlportal.openproduct.OpenProductFlagBasis
 import nl.nlportal.zgw.taak.TAAK_MODULE
@@ -72,6 +73,19 @@ class OpenProductGateIT(
     @WithBurgerUser("123")
     fun `een openproduct-query is niet beschikbaar als de vereiste taakmodule uit staat`() {
         vlaggen.zet(TAAK_MODULE, aan = false, gate = moduleGate)
+
+        httpGraphQlTester
+            .document(query)
+            .execute()
+            .errors()
+            .expect { it.extensions["code"] == "MODULE_NOT_AVAILABLE" }
+            .verify()
+    }
+
+    @Test
+    @WithBurgerUser("123")
+    fun `een openproduct-query is niet beschikbaar als de vereiste documentenapis-module uit staat`() {
+        vlaggen.zet(DOCUMENTENAPIS_MODULE, aan = false, gate = moduleGate)
 
         httpGraphQlTester
             .document(query)
