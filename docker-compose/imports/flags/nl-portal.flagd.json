@@ -33,6 +33,22 @@
       },
       "defaultVariant": "on"
     },
+    "permission.openklant.enabled": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "on"
+    },
+    "permission.openproduct.enabled": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "on"
+    },
     "permission.kvk.enabled": {
       "state": "ENABLED",
       "variants": {

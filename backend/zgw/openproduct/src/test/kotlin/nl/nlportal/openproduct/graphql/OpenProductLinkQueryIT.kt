@@ -15,6 +15,7 @@
  */
 package nl.nlportal.openproduct.graphql
 
+import nl.nlportal.openproduct.OpenProductFlagBasis
 import tools.jackson.databind.JsonNode
 import java.net.URI
 import kotlinx.coroutines.test.runTest
@@ -47,7 +48,7 @@ import org.springframework.test.context.DynamicPropertySource
 class OpenProductLinkQueryIT(
     @Autowired private val httpGraphQlTester: HttpGraphQlTester,
     @Autowired private val openProductModuleConfiguration: OpenProductModuleConfiguration,
-) {
+) : OpenProductFlagBasis() {
     companion object {
         @JvmStatic
         var server: MockWebServer? = null

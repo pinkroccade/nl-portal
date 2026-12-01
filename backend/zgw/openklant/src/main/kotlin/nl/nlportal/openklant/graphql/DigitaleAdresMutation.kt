@@ -33,7 +33,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Controller
 import org.springframework.web.server.ResponseStatusException
 
-@ModuleEndpoint("openklant", overgang = true)
+@ModuleEndpoint("openklant")
 @Controller
 class DigitaleAdresMutation(
     private val openklant2Service: OpenKlant2Service,

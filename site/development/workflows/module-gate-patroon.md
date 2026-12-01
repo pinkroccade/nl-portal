@@ -7,13 +7,7 @@ resource roept de gate zelf niet aan. Het ontwerp staat in
 [ADR 0020](../adr/0020-levenscyclus-feature-flags-en-privacy-evaluatiecontext.md). Berichten (`:zgw:berichten`) is de eerste
 module op de centrale gate en het voorbeeld voor de andere.
 
-::: warning Overgang
-Berichten (met de afhankelijkheid documentenapis), BRP (`haalcentraal-brp`), taak, zaken (ook met documentenapis) payment-direct (inclusief de postsale-webhook), KvK (`kvk`) en besluiten staan nu op de gate. De andere modules (openklant, openproduct) dragen op hun controllers
-`@ModuleEndpoint("<module>", overgang = true)`: hun endpoints blijven bereikbaar zoals voorheen, en een ArchUnit-ratchet
-(`ModuleGateRegels`) laat het aantal overgangsregistraties alleen kleiner worden. Elke module gaat in een eigen stap over (T22,
-[#521](https://github.com/pinkroccade/nl-portal/issues/521)); daarna gaan de oude module-properties weg
-([#162](https://github.com/pinkroccade/nl-portal/issues/162)).
-:::
+Alle backendmodules staan op de gate. Zolang een module nog geen tenantconfiguratie heeft (besluiten, openklant, openproduct: #514-#516), is "bruikbaar" de flag plus de vereiste modules en weigert `NietGemigreerdeModule` het opstarten bij meer dan één tenant. De oude module-properties gaan weg met [#162](https://github.com/pinkroccade/nl-portal/issues/162).
 
 ## Wat de gate doet
 
@@ -56,7 +50,7 @@ class BerichtenQuery(private val berichtenService: BerichtenService) { ... }
 @RestController
 class FrontendConfigurationResource(...) { ... }
 
-@ModuleEndpoint("besluiten", overgang = true) // nog niet op de gate (zie de waarschuwing hierboven)
+@ModuleEndpoint("besluiten")
 @Controller
 class BesluitenQuery(...) { ... }
 ```

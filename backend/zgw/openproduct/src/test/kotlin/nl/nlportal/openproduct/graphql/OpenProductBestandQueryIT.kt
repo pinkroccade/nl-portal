@@ -15,6 +15,7 @@
  */
 package nl.nlportal.openproduct.graphql
 
+import nl.nlportal.openproduct.OpenProductFlagBasis
 import tools.jackson.databind.JsonNode
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.commonground.authentication.WithBurgerUser
@@ -47,7 +48,7 @@ import org.springframework.graphql.test.tester.HttpGraphQlTester
 class OpenProductBestandQueryIT(
     @Autowired private val httpGraphQlTester: HttpGraphQlTester,
     @Autowired private val openProductModuleConfiguration: OpenProductModuleConfiguration,
-) {
+) : OpenProductFlagBasis() {
     companion object {
         @JvmStatic
         var server: MockWebServer? = null

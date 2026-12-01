@@ -15,6 +15,7 @@
  */
 package nl.nlportal.openklant.graphql
 
+import nl.nlportal.openklant.OpenKlantFlagBasis
 import tools.jackson.databind.JsonNode
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.commonground.authentication.WithBedrijfUser
@@ -44,7 +45,7 @@ import org.springframework.graphql.test.tester.HttpGraphQlTester
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
 class OpenKlant2DigitaleAdresQueryIT(
     @Autowired private val httpGraphQlTester: HttpGraphQlTester,
-) {
+) : OpenKlantFlagBasis() {
     @MockitoSpyBean
     lateinit var openKlant2Service: OpenKlant2Service
 
