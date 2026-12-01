@@ -524,7 +524,7 @@ description = "Toon open SonarCloud-Bug-issues van beide projecten, gegroepeerd 
 run = "node scripts/sonar-issues.mjs"
 
 [tasks."release:cut-rc"]
-description = "Bepaal de volgende SemVer-versie uit Conventional Commits sinds de laatste tag, werk version.txt + CHANGELOG.md bij en commit beide op een nieuwe rc/<versie>-branch (pusht niet; zie ADR 0004)"
+description = "Bepaal de volgende SemVer-versie uit Conventional Commits sinds de laatste tag, werk CHANGELOG.md en de chart bij en commit die op een nieuwe rc/<versie>-branch (pusht niet; zie ADR 0004)"
 run = "node scripts/release-cut-rc.mjs"
 
 # --- Performance-stack (overlay docker-compose/compose.perf.yaml) ---

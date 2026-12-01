@@ -20,15 +20,22 @@ Je bouwt niets: elke merge op `main` heeft al een geteste build opgeleverd. Een 
 
    De bovenste regel is de standaardkeuze. Open die run: de job summary toont de build-tag en de digest per image. Staat er geen
    groene run voor de commit die je zoekt, dan is die commit niet te promoveren.
-2. **Kies de versie.** Lees de vorige release (`gh release list --limit 3`) en bepaal de volgende `x.y.z`. Zolang de versie nog uit
-   `version.txt` komt, geef je haar altijd expliciet mee.
+2. **Kies de versie.** De versie volgt uit de tags: de build-tag `<versie>-<sha>` bevat al de volgende versie uit de Conventional Commits
+   sinds de laatste `x.y.z`-tag (`feat` minor; `fix`, `refactor` en `perf` patch; breaking major). Zonder tag telt de afleiding vanaf `0.0.0`.
+   Wil je een andere versie, geef die dan mee met `-f version=x.y.z`. Wat de afleiding oplevert, zie je met:
+
+   ```shell
+   node scripts/versie-uit-tags.mjs volgende
+   ```
 3. **Start de promotie** vanaf `main`:
 
    ```shell
-   gh workflow run promote.yml --ref main -f version=0.1.0
+   gh workflow run promote.yml --ref main
    ```
 
-   Een bepaalde build in plaats van de nieuwste: voeg `-f build=<commit-sha of build-tag>` toe.
+   Een bepaalde build in plaats van de nieuwste: voeg `-f build=<commit-sha of build-tag>` toe. De GitHub Release krijgt de changelog-sectie
+   van die versie; een bot-PR (`chore(release): changelog x.y.z`) zet dezelfde sectie in `CHANGELOG.md` op `main` en merget zichzelf zodra
+   `ci-required` groen is.
 4. **Keur de `release`-environment goed.** Open de run (`gh run list --workflow promote.yml --limit 1`), kies Review deployments en keur goed.
    Pas daarna retagt, ondertekent en publiceert de workflow.
 5. **Controleer het resultaat.** Wacht tot de run groen is (`gh run watch`) en controleer:

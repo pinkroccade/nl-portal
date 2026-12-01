@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,7 +30,7 @@ function initRepo({ tag = true } = {}) {
   // has no GPG key available, so disable signing locally (the real repo's own config is untouched).
   git(dir, ["config", "commit.gpgsign", "false"]);
   git(dir, ["config", "tag.gpgsign", "false"]);
-  commit(dir, "version.txt", "1.0.0\n", "chore: init");
+  commit(dir, "init.txt", "init\n", "chore: init");
   if (tag) git(dir, ["tag", "1.0.0"]);
   return dir;
 }
@@ -50,7 +50,7 @@ test("release:cut-rc cuts an rc branch with the right version and changelog", ()
     assert.match(output, /Cut rc\/1\.1\.0/);
 
     assert.equal(git(dir, ["rev-parse", "--abbrev-ref", "HEAD"]), "rc/1.1.0");
-    assert.equal(readFileSync(join(dir, "version.txt"), "utf8"), "1.1.0\n");
+    assert.equal(existsSync(join(dir, "version.txt")), false, "version.txt vervalt: de tag is de bron");
 
     const changelog = readFileSync(join(dir, "CHANGELOG.md"), "utf8");
     assert.match(changelog, /## \[1\.1\.0\]/);
@@ -81,7 +81,6 @@ test("release:cut-rc refuses when there is nothing user-facing to release", () =
 
     assert.throws(() => runScript(dir), /Command failed/);
     assert.equal(git(dir, ["rev-parse", "--abbrev-ref", "HEAD"]), "main");
-    assert.equal(readFileSync(join(dir, "version.txt"), "utf8"), "1.0.0\n");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -121,8 +120,8 @@ test("release:cut-rc on a release/<major>.x line bumps from that line's own last
 
     // main races ahead to a 2.0.0 that release/1.x never sees.
     git(dir, ["switch", "main"]);
-    writeFileSync(join(dir, "version.txt"), "2.0.0\n");
-    git(dir, ["add", "version.txt"]);
+    writeFileSync(join(dir, "major.txt"), "2\n");
+    git(dir, ["add", "major.txt"]);
     git(dir, ["commit", "-m", "feat(x)!: rework thing"]);
     git(dir, ["tag", "2.0.0"]);
 
@@ -135,7 +134,6 @@ test("release:cut-rc on a release/<major>.x line bumps from that line's own last
     assert.match(output, /1\.0\.0 -> 1\.0\.1/);
 
     assert.equal(git(dir, ["rev-parse", "--abbrev-ref", "HEAD"]), "rc/1.0.1");
-    assert.equal(readFileSync(join(dir, "version.txt"), "utf8"), "1.0.1\n");
 
     const changelog = readFileSync(join(dir, "CHANGELOG.md"), "utf8");
     assert.match(changelog, /## \[1\.0\.1\]/);
@@ -155,7 +153,6 @@ test("release:cut-rc --version forceert de versie, ook zonder eerdere tag", () =
     assert.match(output, /Cut rc\/0\.1\.0/);
 
     assert.equal(git(dir, ["rev-parse", "--abbrev-ref", "HEAD"]), "rc/0.1.0");
-    assert.equal(readFileSync(join(dir, "version.txt"), "utf8"), "0.1.0\n");
     const changelog = readFileSync(join(dir, "CHANGELOG.md"), "utf8");
     assert.match(changelog, /## \[0\.1\.0\]/);
     assert.match(changelog, /add thing/);
@@ -215,7 +212,6 @@ test("release:cut-rc werkt de Helm-chart bij: appVersion, image-annotatie en min
     assert.deepEqual(git(dir, ["show", "--name-only", "--format=", "HEAD"]).split("\n").sort(), [
       "CHANGELOG.md",
       "helm/nl-portal/Chart.yaml",
-      "version.txt",
     ]);
   } finally {
     rmSync(dir, { recursive: true, force: true });

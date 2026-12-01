@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // `mise run release:cut-rc` - see site/development/adr/0004-changelog-release-proces.md.
+// Vervalt met het rc-model (#609); de versie komt sinds #608 uit de tags (`version.txt` bestaat niet meer).
 //
 // Computes the next SemVer version from the Conventional Commits merged since the previous
-// release tag, updates version.txt and CHANGELOG.md, and commits both on a new rc/<version>
+// release tag, updates CHANGELOG.md and the chart, and commits them on a new rc/<version>
 // branch cut from the line you currently have checked out: "main" for a regular release, or a
 // "release/<major>.x" line for a hotfix (falling back to the local branch if there's no "origin"
 // remote, which is only the case in tests/scratch checkouts). Does not push - that stays a
@@ -12,34 +13,13 @@
 // or a release without feat/fix commits). The changelog still lists every user-facing commit since the
 // previous tag, or since the start of history when there is none.
 
-import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import {
-  parseConventionalCommit,
-  nextBump,
-  applyBump,
-  categorize,
-  renderSection,
-  insertSection,
-} from "./lib/changelog.mjs";
+import { categorize, renderSection, insertSection } from "./lib/changelog.mjs";
+import { git, tryGit, vorigeTag, commitsSinds } from "./lib/git-versie.mjs";
 import { updateChartForRelease } from "./lib/helm-chart.mjs";
+import { volgendeVersie } from "./lib/versie.mjs";
 
 const CHART_PATH = "helm/nl-portal/Chart.yaml";
-
-const RECORD_SEP = "\x1e";
-const FIELD_SEP = "\x1f";
-
-function git(args) {
-  return execFileSync("git", args, { encoding: "utf8" }).trim();
-}
-
-function tryGit(args) {
-  try {
-    return git(args);
-  } catch {
-    return null;
-  }
-}
 
 function assertCleanWorkingTree() {
   const status = git(["status", "--porcelain"]);
@@ -67,46 +47,6 @@ function resolveBaseRef() {
   return tryGit(["rev-parse", "--verify", `origin/${branch}`]) ? `origin/${branch}` : branch;
 }
 
-function compareSemver(a, b) {
-  const pa = a.split(".").map(Number);
-  const pb = b.split(".").map(Number);
-  for (let i = 0; i < 3; i++) {
-    if (pa[i] !== pb[i]) return pa[i] - pb[i];
-  }
-  return 0;
-}
-
-function resolveLatestTag(baseRef) {
-  // --merged scopes this to the line being released: a release/<major>.x hotfix must bump from
-  // that line's own last tag, not the globally highest tag (which may only exist on main).
-  const tags = (tryGit(["tag", "--merged", baseRef]) ?? "")
-    .split("\n")
-    .map((t) => t.trim())
-    .filter((t) => /^\d+\.\d+\.\d+$/.test(t));
-  if (tags.length === 0) return null;
-  return tags.sort(compareSemver).at(-1);
-}
-
-function parseGitLog(raw) {
-  return raw
-    .split(RECORD_SEP)
-    .map((record) => record.trim())
-    .filter(Boolean)
-    .map((record) => {
-      const [hash, subject, body] = record.split(FIELD_SEP);
-      return { hash: hash.slice(0, 7), subject, body: body ?? "" };
-    });
-}
-
-function commitsSince(latestTag, baseRef) {
-  const range = latestTag ? `${latestTag}..${baseRef}` : baseRef;
-  const raw = git(["log", range, `--pretty=tformat:%H${FIELD_SEP}%s${FIELD_SEP}%b${RECORD_SEP}`]);
-  if (!raw) return [];
-  return parseGitLog(raw)
-    .map(({ hash, subject, body }) => parseConventionalCommit({ hash, subject, body }))
-    .filter(Boolean);
-}
-
 function readFileAtRef(ref, path) {
   return tryGit(["show", `${ref}:${path}`]);
 }
@@ -132,23 +72,18 @@ function main() {
   const forcedVersion = parseVersionArg(process.argv.slice(2));
   assertCleanWorkingTree();
   const baseRef = resolveBaseRef();
-  const latestTag = resolveLatestTag(baseRef);
-  const commits = commitsSince(latestTag, baseRef);
+  const latestTag = vorigeTag(baseRef);
+  const commits = commitsSinds(latestTag, baseRef);
 
-  const bump = forcedVersion ? "forced" : nextBump(commits);
-  if (bump === "none") {
+  const { bump, versie } = volgendeVersie(latestTag, commits);
+  if (bump === "none" && !forcedVersion) {
     console.log(
       `No feat/fix/refactor/perf/breaking commits since ${latestTag ?? "the start of history"} on ${baseRef} - nothing to release.`,
     );
     process.exitCode = 1;
     return;
   }
-
-  const currentVersion = readFileAtRef(baseRef, "version.txt")?.trim();
-  if (!currentVersion) {
-    throw new Error(`Could not read version.txt from ${baseRef}.`);
-  }
-  const nextVersion = forcedVersion ?? applyBump(currentVersion, bump);
+  const nextVersion = forcedVersion ?? versie;
 
   const date = new Date().toISOString().slice(0, 10);
   const section = renderSection(nextVersion, date, categorize(commits));
@@ -165,10 +100,9 @@ function main() {
 
   git(["switch", "-c", branch, baseRef]);
 
-  writeFileSync("version.txt", `${nextVersion}\n`);
   writeFileSync("CHANGELOG.md", newChangelog);
 
-  const files = ["version.txt", "CHANGELOG.md"];
+  const files = ["CHANGELOG.md"];
   if (chart) {
     writeFileSync(CHART_PATH, chart.text);
     files.push(CHART_PATH);
@@ -177,7 +111,7 @@ function main() {
   git(["add", ...files]);
   git(["commit", "-m", `chore(release): ${nextVersion}`]);
 
-  console.log(`Cut ${branch} (${currentVersion} -> ${nextVersion}, bump: ${bump}).`);
+  console.log(`Cut ${branch} (${latestTag ?? "none"} -> ${nextVersion}, bump: ${forcedVersion ? "forced" : bump}).`);
   if (chart) console.log(`Chart nl-portal: appVersion ${nextVersion}, chart ${readChartVersion(existingChart)} -> ${chart.chartVersion}.`);
   console.log("");
   console.log(section.trimEnd());

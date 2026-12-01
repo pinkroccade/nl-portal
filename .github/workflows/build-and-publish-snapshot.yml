@@ -23,10 +23,14 @@ jobs:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
                 with:
                     persist-credentials: false
+                    fetch-depth: 0 # de basisversie volgt uit de tags
+            -   uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                with:
+                    node-version: "24"
             -   name: Compute snapshot version
                 id: v
                 run: |
-                    base=$(cat version.txt)
+                    base=$(node scripts/versie-uit-tags.mjs volgende | jq -r .versie)
                     branch="${GITHUB_REF_NAME//[^a-zA-Z0-9]/-}"
                     sha="${GITHUB_SHA::8}"
                     ts=$(date +%s)

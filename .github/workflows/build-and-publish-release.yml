@@ -31,7 +31,7 @@ jobs:
             -   name: Read release version
                 id: v
                 run: |
-                    version=$(cat version.txt)
+                    version="${GITHUB_REF_NAME#rc/}" # de rc-branch heet rc/<versie>; version.txt bestaat niet meer
                     echo "version=${version}" >> "$GITHUB_OUTPUT"
                     echo "minor=${version%.*}" >> "$GITHUB_OUTPUT"
                     echo "major=${version%%.*}" >> "$GITHUB_OUTPUT"

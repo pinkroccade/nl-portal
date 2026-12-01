@@ -1,7 +1,7 @@
 name: Release Cut
 
 # Stap 1 van een release (zie site/development/workflows/release.md): maakt de rc/<versie>-branch vanaf main
-# (version.txt + CHANGELOG.md, via scripts/release-cut-rc.mjs) en start de RC-bouw. Publiceert zelf niets
+# (CHANGELOG.md + chart, via scripts/release-cut-rc.mjs) en start de RC-bouw. Publiceert zelf niets
 # buiten die RC; de release (stap 2) blijft een aparte, handmatige dispatch achter de release-environment.
 
 on:
@@ -64,7 +64,8 @@ jobs:
                     else
                       node scripts/release-cut-rc.mjs
                     fi
-                    echo "version=$(cat version.txt)" >> "$GITHUB_OUTPUT"
+                    branch=$(git rev-parse --abbrev-ref HEAD)
+                    echo "version=${branch#rc/}" >> "$GITHUB_OUTPUT"
             -   name: Push the rc branch
                 env:
                     VERSION: ${{ steps.cut.outputs.version }}

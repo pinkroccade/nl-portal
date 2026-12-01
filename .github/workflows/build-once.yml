@@ -27,6 +27,10 @@ on:
             - ".github/workflows/_smoke-stack.yml"
             - ".github/workflows/_build-app-image.yml"
             - "scripts/build-tag.mjs"
+            - "scripts/versie-uit-tags.mjs"
+            - "scripts/lib/versie.mjs"
+            - "scripts/lib/git-versie.mjs"
+            - "scripts/lib/changelog.mjs"
     workflow_dispatch:
         inputs:
             publish:
@@ -52,6 +56,7 @@ jobs:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
                 with:
                     persist-credentials: false
+                    fetch-depth: 0 # de versie volgt uit de tags en de commits sinds de laatste tag
             -   name: Set up Node.js
                 uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
                 with:
@@ -62,7 +67,9 @@ jobs:
                     EVENT: ${{ github.event_name }}
                     PUBLISH_INPUT: ${{ inputs.publish }}
                 run: |
-                    tag=$(node scripts/build-tag.mjs version.txt "${GITHUB_SHA}")
+                    # De tag is de bron van de versie (ADR 0019, besluit 5): volgende versie uit de commits sinds de laatste x.y.z-tag.
+                    version=$(node scripts/versie-uit-tags.mjs volgende --ref "${GITHUB_SHA}" | jq -r .versie)
+                    tag=$(node scripts/build-tag.mjs "${version}" "${GITHUB_SHA}")
                     # Een push op main publiceert altijd; een dispatch alleen met publish=true.
                     if [ "${EVENT}" = "push" ] || [ "${PUBLISH_INPUT}" = "true" ]; then publish=true; else publish=false; fi
                     echo "tag=${tag}" >> "${GITHUB_OUTPUT}"
