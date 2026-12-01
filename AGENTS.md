@@ -178,8 +178,9 @@ of truth. Three rules bind:
   only works when the tool is installed globally, which is exactly what we don't do. No task yet? Add
   one. (`node` is the exception: it comes from the runner image or `actions/setup-node`, not mise.)
 - Every workflow sets mise up through `./.github/actions/setup-mise`, never `jdx/mise-action` directly.
-  Bumping `[tools]` means rerunning `mise lock -p linux-x64,windows-x64,macos-arm64` and committing
-  `mise.lock`.
+  Bumping a tool in `[tools]` or `[vars]`, or adding one to a task, means rerunning
+  `mise lock -p linux-x64,windows-x64,macos-arm64` and committing `mise.lock`; `mise.lock` covers all tools and
+  `locked = true` keeps a task call from topping it up (`mise run mise:lock-check` guards this in CI).
 
 ## Contributing
 

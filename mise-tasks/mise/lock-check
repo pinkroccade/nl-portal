@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="Faal als mise.lock niet alle tools uit mise.toml en mise-tasks/ voor linux-x64, macos-arm64 en windows-x64 dekt; herstel met: mise lock -p linux-x64,windows-x64,macos-arm64 (#718)"
+set -euo pipefail
+
+# Staat alles in de lock, dan is dit een lokale vergelijking zonder netwerk. Mist er iets, dan haalt mise
+# het op om te kunnen vergelijken; dat is dan al een reden om de lock bij te werken.
+uit=$(mise lock --dry-run -p linux-x64,windows-x64,macos-arm64 2>&1)
+echo "$uit"
+
+if grep -qE "Dry run - would" <<<"$uit"; then
+  echo "mise.lock is niet actueel. Draai 'mise lock -p linux-x64,windows-x64,macos-arm64' en commit mise.lock." >&2
+  exit 1
+fi

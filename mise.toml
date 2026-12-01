@@ -554,3 +554,7 @@ run = 'NL_PORTAL_NETWORK=nl-portal-perf COMPOSE_PROFILES=tracing docker compose 
 # Legt per tool de exacte download-URL en checksum vast in mise.lock, zodat een opnieuw geuploade
 # upstream-release een bewuste bump wordt in plaats van een rode build (#703).
 lockfile = true
+# Een taakaanroep vult de lock niet aan en haalt dus geen artefacten op van tools die de taak niet gebruikt.
+# Een tool die niet (of in een andere versie) in mise.lock staat laat alleen de taak falen die hem declareert.
+# Na een versiebump: mise lock -p linux-x64,windows-x64,macos-arm64; `mise run mise:lock-check` bewaakt dat (#718).
+locked = true

@@ -236,6 +236,8 @@ jobs:
                     install: false
             -   name: Check that inline mise tasks with bash syntax set a shell
                 run: mise run mise:check-shell
+            -   name: Check that mise.lock covers every tool
+                run: mise run mise:lock-check
 
     copyright-headers:
         needs: changes
