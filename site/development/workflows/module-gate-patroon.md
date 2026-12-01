@@ -76,7 +76,7 @@ suspend fun besluiten(zaak: Zaak): List<Besluit> = ...
 
 ### Een module zonder tenantconfiguratie
 
-Besluiten, openklant en openproduct hebben nog geen `modules.<naam>` of koppeling in het tenantbestand (T15 tot en met T17, uitgesteld tot na de
+Openklant en openproduct hebben nog geen `modules.<naam>` of koppeling in het tenantbestand (T16 en T17, uitgesteld tot na de
 livegang). Hun `ModuleFlag` heeft dan geen `koppelingen` en geen `moduleConfiguratie`: bruikbaar is de flag plus de vereiste modules. De
 startweigering `NietGemigreerdeModule` blijft: de gegevens komen uit gedeelde properties en een eigen client, en een flag per tenant voorkomt niet dat de ene
 gemeente de bron van de andere raakt. De gate beslist wie de module mag gebruiken; de weigering bewaakt dat er maar één bron is.

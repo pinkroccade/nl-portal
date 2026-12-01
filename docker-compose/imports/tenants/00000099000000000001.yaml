@@ -62,6 +62,12 @@ koppelingen:
             type: zgw-jwt
             clientId: nl-portal
             secret: 00000099000000000001.catalogiapi-secret
+    besluitenapi:
+        url: http://localhost:8001
+        auth:
+            type: zgw-jwt
+            clientId: nl-portal
+            secret: 00000099000000000001.besluitenapi-secret
     # De Objecten API (Open Object) kent alleen "Authorization: Token <token>": een api-key-header, waarvan het geheim "Token <token>" is.
     objectenapi:
         url: http://nl-portal-open-object:8010

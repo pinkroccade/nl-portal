@@ -31,8 +31,6 @@ spec:
     # - secretKey: NLPORTAL_BEHEER_WACHTWOORDHASH
     #   remoteRef: { key: nl-portal/beheer, property: wachtwoordhash }
     # Per module die dit nodig heeft (zie de referentie):
-    # - secretKey: NLPORTAL_CONFIG_BESLUITENAPI_PROPERTIES_SECRET
-    #   remoteRef: { key: nl-portal/debosrand, property: besluiten-secret }
     # - secretKey: NLPORTAL_CONFIG_OPENKLANT2_PROPERTIES_TOKEN
     #   remoteRef: { key: nl-portal/debosrand, property: openklant-token }
     # - secretKey: NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_TOKEN

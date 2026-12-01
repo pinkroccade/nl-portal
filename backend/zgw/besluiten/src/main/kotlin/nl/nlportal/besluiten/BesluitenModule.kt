@@ -15,14 +15,14 @@
  */
 package nl.nlportal.besluiten
 
+import nl.nlportal.besluiten.client.BesluitenApiClient
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.documentenapi.DOCUMENTENAPIS_MODULE
 
 /**
  * De permission-flag van de besluitenmodule: `permission.besluiten.enabled`. Besluiten heeft geen root-velden: de module wordt
  * bereikt via `Zaak.besluiten` (zakenmodule, geregistreerd met `@ModuleVeld("besluiten")`) en serveert besluitdocumenten, dus hij
- * vereist documentenapis. Besluiten heeft nog geen tenantconfiguratie (`modules.besluiten`) en geen koppeling in het tenantbestand
- * (T15, uitgesteld tot na de livegang): "bruikbaar" is hier de flag plus de vereiste modules. De bron komt nog uit gedeelde
- * instellingen; daarom blijft `NietGemigreerdeModule` het opstarten weigeren bij meer dan één tenant.
+ * vereist documentenapis. Besluiten heeft per gemeente alleen een koppeling (`koppelingen.besluitenapi`) en geen `modules.besluiten`: "bruikbaar"
+ * is de flag plus de koppeling plus de vereiste modules.
  */
-val BESLUITEN_MODULE = ModuleFlag("besluiten", requires = listOf(DOCUMENTENAPIS_MODULE))
+val BESLUITEN_MODULE = ModuleFlag("besluiten", requires = listOf(DOCUMENTENAPIS_MODULE), koppelingen = setOf(BesluitenApiClient.MODULE))

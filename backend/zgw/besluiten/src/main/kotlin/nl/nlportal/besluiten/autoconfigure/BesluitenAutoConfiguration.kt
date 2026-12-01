@@ -17,38 +17,38 @@ package nl.nlportal.besluiten.autoconfigure
 
 import nl.nlportal.besluiten.BESLUITEN_MODULE
 import nl.nlportal.besluiten.client.BesluitenApiClient
-import nl.nlportal.besluiten.client.BesluitenApiConfig
 import nl.nlportal.besluiten.graphql.BesluitenQuery
 import nl.nlportal.besluiten.service.BesluitenService
 import nl.nlportal.catalogiapi.service.CatalogiApiService
 import nl.nlportal.core.modulegate.ModuleFlag
-import nl.nlportal.core.tenancy.NietGemigreerdeModule
+import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
+import nl.nlportal.core.koppeling.KoppelingRegister
+import nl.nlportal.core.tenancy.TenantDirectory
+import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
-import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
-import org.springframework.web.reactive.function.client.WebClient
 
-@AutoConfiguration
-@EnableConfigurationProperties(BesluitenApiConfig::class)
+@AutoConfiguration(after = [KoppelingAutoConfiguration::class])
 @ConditionalOnProperty(prefix = "nl-portal.config", name = ["besluitenapi.enabled", "documentenapis.enabled", "zakenapi.enabled"], havingValue = "true")
 class BesluitenAutoConfiguration {
     /** Laat de gate, de frontend-modulelijst en de modulematrix de permission-flag van de module kennen. */
     @Bean
     fun besluitenModuleFlag(): ModuleFlag = BESLUITEN_MODULE
 
-    /** Besluiten leest nog gedeelde instellingen (T15, uitgesteld tot na de livegang): niet aan in een runtime met meer dan één tenant. */
-    @Bean
-    fun besluitenNietGemigreerd() = NietGemigreerdeModule("besluiten")
-
     @Bean
     @ConditionalOnMissingBean(BesluitenApiClient::class)
-    fun besluitenApiClient(
-        besluitenApiConfig: BesluitenApiConfig,
-        webClientBuilder: WebClient.Builder,
-    ): BesluitenApiClient = BesluitenApiClient(besluitenApiConfig.properties, webClientBuilder)
+    fun besluitenApiClient(koppelingRegister: KoppelingRegister): BesluitenApiClient = BesluitenApiClient(koppelingRegister)
+
+    /** Aan zonder een tenant met `koppelingen.besluitenapi` weigert het opstarten. */
+    @Bean
+    fun besluitenApiKoppelingControle(directory: TenantDirectory) = BesluitenApiKoppelingControle(directory)
+
+    /** De oude `...properties.*` (url, clientId, secret) zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
+    @Bean
+    fun besluitenApiVervallenProperties() = VervallenProperties(BesluitenApiClient.MODULE, "nl-portal.config.besluitenapi.properties", vervanging = "koppelingen.${BesluitenApiClient.MODULE}")
 
     @Bean
     @ConditionalOnMissingBean(BesluitenService::class)

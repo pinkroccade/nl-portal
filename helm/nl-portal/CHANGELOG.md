@@ -35,3 +35,10 @@ naar de OIN (#175, #521). `backend.featureFlagContext.environment` blijft.
 Documentatie: ook `haalcentraal-brp` wordt aan- en uitgezet met een feature flag (`permission.haalcentraal-brp.enabled` in
 `backend.featureFlags`, standaard uit). Zet de flag aan voor tenants die BRP gebruiken, anders is de BRP-query na de upgrade niet
 beschikbaar (#521).
+
+## 0.3.0
+
+**Breaking (values):** `backend.besluitenapi` kent alleen nog `enabled`. `url`, `clientId` en `secretKey` zijn verwijderd en de
+backend-Deployment zet de env `NLPORTAL_CONFIG_BESLUITENAPI_PROPERTIES_*` niet meer. De Besluiten API is een koppeling in het
+tenantbestand (`koppelingen.besluitenapi`) met het secret uit `NL_PORTAL_GEHEIMEN_<OIN>_BESLUITENAPI_SECRET`. Haal de sleutels uit je
+values, voeg de koppeling toe aan elk tenantbestand en zet het secret; met de oude properties weigert de backend op te starten (#514).

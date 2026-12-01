@@ -58,11 +58,10 @@ tests:
   - it: een module met verplichte URL faalt zonder die URL
     template: deployment-backend.yaml
     set:
-      backend.modules.besluitenapi.enabled: true
-      backend.modules.besluitenapi.clientId: nl-portal
+      backend.modules.openklant2.enabled: true
     asserts:
       - failedTemplate:
-          errorPattern: "besluitenapi.url is required"
+          errorPattern: "openklant2.contactgegevensApiUrl is required"
   - it: een ongeldige URL wordt door het schema geweigerd
     template: deployment-backend.yaml
     set:

@@ -20,7 +20,7 @@ modulegegevens in het tenantbestand, en de geheimen in het Secret.
        taak: { enabled: true }
    ```
 
-2. **Vul de modulegegevens in** als de module ze in de chart wil (bijvoorbeeld `backend.modules.besluitenapi.url` en `clientId`,
+2. **Vul de modulegegevens in** als de module ze in de chart wil (bijvoorbeeld
    `backend.modules.clamav.hostname`). Welke modules welke velden eisen, staat in de [values-referentie](./referentie-values.md); de chart weigert een
    ingeschakelde module met een ontbrekende verplichte waarde.
 

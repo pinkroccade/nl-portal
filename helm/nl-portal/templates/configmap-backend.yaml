@@ -30,10 +30,6 @@
 {{- range $module, $suffix := $switches -}}
 {{- if (index $m $module).enabled }}{{ $_ = set $env (printf "NLPORTAL_CONFIG_%s_ENABLED" $suffix) true }}{{ end -}}
 {{- end -}}
-{{- if $m.besluitenapi.enabled -}}
-{{- $_ = set $env "NLPORTAL_CONFIG_BESLUITENAPI_PROPERTIES_URL" (required "backend.modules.besluitenapi.url is required when the module is enabled" $m.besluitenapi.url) -}}
-{{- $_ = set $env "NLPORTAL_CONFIG_BESLUITENAPI_PROPERTIES_CLIENTID" (required "backend.modules.besluitenapi.clientId is required when the module is enabled" $m.besluitenapi.clientId) -}}
-{{- end -}}
 {{- if $m.openklant2.enabled -}}
 {{- $_ = set $env "NLPORTAL_CONFIG_OPENKLANT2_PROPERTIES_CONTACTGEGEVENSAPIURL" (required "backend.modules.openklant2.contactgegevensApiUrl is required when the module is enabled" $m.openklant2.contactgegevensApiUrl) -}}
 {{- $_ = set $env "NLPORTAL_CONFIG_OPENKLANT2_PROPERTIES_KLANTINTERACTIESAPIURL" (required "backend.modules.openklant2.klantinteractiesApiUrl is required when the module is enabled" $m.openklant2.klantinteractiesApiUrl) -}}

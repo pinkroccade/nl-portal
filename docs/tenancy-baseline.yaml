@@ -55,8 +55,7 @@ modules:
     omvang: S
     risico: middel
     toelichting: Client per tenant.
-    signalen:
-      config: BesluitenApiConfig is een singleton.
+    signalen: {}
   ":zgw:catalogi-api":
     omvang: S
     risico: laag
