@@ -33,7 +33,7 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up mise (k6, node en java uit mise.toml)
-                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+                uses: ./.github/actions/setup-mise
             -   name: Genereer de dev-omgeving (willekeurige secrets)
                 run: mise run dev:setup
             -   name: Start de perf-stack (zonder tracing)

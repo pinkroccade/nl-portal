@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Draai de unittests van de Helm-chart nl-portal (helm-unittest: conventies, secrets, modules, management-poort, securityContext, Ingress, labels, tenants)"
+#MISE tools={ helm = "{{vars.helm}}", "github:helm-unittest/helm-unittest" = "{{vars.helm_unittest}}" }
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."

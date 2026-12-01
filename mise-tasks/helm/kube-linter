@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Controleer de gerenderde Helm-chart nl-portal op best practices met kube-linter (config: helm/kube-linter.yaml), per scenario in helm/nl-portal/ci"
+#MISE tools={ helm = "{{vars.helm}}", kube-linter = "{{vars.kube_linter}}" }
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."

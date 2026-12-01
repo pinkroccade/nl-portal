@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Draai chart-testing (ct lint) op de chart: faalt als de chart wijzigt zonder versiebump in Chart.yaml t.o.v. origin/main"
+#MISE tools={ helm = "{{vars.helm}}", "aqua:helm/chart-testing" = "{{vars.chart_testing}}" }
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."

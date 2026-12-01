@@ -110,10 +110,10 @@ jobs:
                 with:
                     persist-credentials: false
                     fetch-depth: 0
-            -   name: Set up mise (node uit mise.toml)
-                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+            -   name: Set up Node.js
+                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
                 with:
-                    install_args: "node"
+                    node-version: "24"
             -   name: Install Cosign
                 uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
             -   name: Set up Docker Buildx
@@ -140,7 +140,7 @@ jobs:
             -   name: Plan the tags
                 run: |
                     mapfile -t existing < <(git tag --list | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true)
-                    mise exec -- node scripts/promote-tags.mjs "${VERSION}" "${existing[@]}" > tags.txt
+                    node scripts/promote-tags.mjs "${VERSION}" "${existing[@]}" > tags.txt
                     echo "::notice::Tags die schuiven: $(paste -sd' ' tags.txt)"
 
             -   name: Generate GitHub App token
@@ -239,7 +239,7 @@ jobs:
                       echo "::notice::Release ${VERSION} bestaat al - overgeslagen."
                     else
                       # De changelog-sectie hoort bij de release; ontbreekt hij nog (de changelog-bot is #608), dan genereert GitHub de notes.
-                      if mise exec -- node scripts/changelog-section.mjs "${VERSION}" > release-notes.md 2> /dev/null; then
+                      if node scripts/changelog-section.mjs "${VERSION}" > release-notes.md 2> /dev/null; then
                         gh release create "${VERSION}" --verify-tag "${latest}" --title "${VERSION}" --notes-file release-notes.md
                       else
                         gh release create "${VERSION}" --verify-tag "${latest}" --title "${VERSION}" --generate-notes

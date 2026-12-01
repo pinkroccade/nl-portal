@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Faal als helm/nl-portal/README.md afwijkt van wat helm-docs uit values.yaml genereert (schrijft niets weg)"
+#MISE tools={ "aqua:norwoodj/helm-docs" = "{{vars.helm_docs}}" }
 set -euo pipefail
 
 cd "$(dirname "$0")/../../helm/nl-portal"

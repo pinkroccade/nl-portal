@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="Installeer de chart als subchart van een dummy-base-chart op kind (ct install), in een namespace met Pod Security restricted; bewijst dat backend en frontend ready worden. Vereist Docker; KIND_KEEP=1 laat het cluster staan"
+#MISE tools={ helm = "{{vars.helm}}", "aqua:helm/chart-testing" = "{{vars.chart_testing}}", kind = "{{vars.kind}}", kubectl = "{{vars.kubectl}}" }
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."

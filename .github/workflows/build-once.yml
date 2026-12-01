@@ -52,17 +52,17 @@ jobs:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
                 with:
                     persist-credentials: false
-            -   name: Set up mise (node uit mise.toml)
-                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+            -   name: Set up Node.js
+                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
                 with:
-                    install_args: "node"
+                    node-version: "24"
             -   name: Compute build tag
                 id: v
                 env:
                     EVENT: ${{ github.event_name }}
                     PUBLISH_INPUT: ${{ inputs.publish }}
                 run: |
-                    tag=$(mise exec -- node scripts/build-tag.mjs version.txt "${GITHUB_SHA}")
+                    tag=$(node scripts/build-tag.mjs version.txt "${GITHUB_SHA}")
                     # Een push op main publiceert altijd; een dispatch alleen met publish=true.
                     if [ "${EVENT}" = "push" ] || [ "${PUBLISH_INPUT}" = "true" ]; then publish=true; else publish=false; fi
                     echo "tag=${tag}" >> "${GITHUB_OUTPUT}"

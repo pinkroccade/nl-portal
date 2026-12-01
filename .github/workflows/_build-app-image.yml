@@ -131,15 +131,15 @@ jobs:
             # die haalt de releasepagina van GitHub op en faalde op een HTTP 504 daarvan.
             -   name: Set up Syft
                 if: ${{ inputs.push }}
-                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+                uses: ./.github/actions/setup-mise
                 with:
-                    install_args: "syft"
+                    install: false # sbom:image installeert syft zelf
                     cache: false # image wordt gepusht en ondertekend; geen cache die een andere run kan vergiftigen
             -   name: Generate the image SBOM with Syft
                 if: ${{ inputs.push }}
                 env:
                     IMAGE: ${{ inputs.primaryTag }}@${{ steps.build-and-push.outputs.digest }}
-                run: syft "registry:${IMAGE}" -o cyclonedx-json=image-sbom.cyclonedx.json
+                run: mise run sbom:image
 
             -   name: Attest the SBOM on the image digest
                 if: ${{ inputs.push }}

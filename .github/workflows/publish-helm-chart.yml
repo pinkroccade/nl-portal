@@ -45,17 +45,22 @@ jobs:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
                 with:
                     persist-credentials: false
-            -   name: Set up mise (helm, kubeconform, helm-unittest)
-                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+            -   name: Set up mise (de helm-taken installeren hun eigen tools)
+                uses: ./.github/actions/setup-mise
                 with:
-                    install_args: "helm kubeconform github:helm-unittest/helm-unittest"
+                    install: false
                     cache: false # een release-workflow gebruikt geen cache die een andere run kan vergiftigen
+            -   name: Set up Node.js
+                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                with:
+                    node-version: "24"
+                    package-manager-cache: false # een releaseworkflow gebruikt geen cache die een andere run kan vullen
             -   name: Log in op ghcr
                 env:
                     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                     ACTOR: ${{ github.actor }}
                 run: |
-                    echo "${GITHUB_TOKEN}" | mise exec -- helm registry login ghcr.io --username "${ACTOR}" --password-stdin
+                    echo "${GITHUB_TOKEN}" | mise run helm:registry-login
             -   name: Bepaal of er gepubliceerd moet worden
                 id: decide
                 env:
@@ -68,7 +73,7 @@ jobs:
                     app_version=$(sed -n 's/^appVersion: *//p' "${CHART_DIR}/Chart.yaml" | tr -d '"')
                     tag="chart-nl-portal-${chart_version}"
 
-                    if out=$(mise exec -- helm show chart "oci://${CHART_REPOSITORY}/nl-portal" --version "${chart_version}" 2>&1); then
+                    if out=$(CHART_VERSION="${chart_version}" mise run helm:show-chart 2>&1); then
                       oci_exists=true
                     elif grep -qiE 'not found|404|manifest unknown' <<< "${out}"; then
                       oci_exists=false
@@ -90,7 +95,7 @@ jobs:
                       export EVENT=push
                     fi
                     OCI_EXISTS="${oci_exists}" TAG_EXISTS="${tag_exists}" IMAGES_EXIST="${images_exist}" \
-                      mise exec -- node scripts/chart-release.mjs decide >> "$GITHUB_OUTPUT"
+                      node scripts/chart-release.mjs decide >> "$GITHUB_OUTPUT"
             -   name: Valideer de chart
                 if: steps.decide.outputs.publish == 'true'
                 run: |
@@ -105,9 +110,11 @@ jobs:
                 env:
                     VERSION: ${{ steps.decide.outputs.version }}
                 run: |
-                    mise exec -- helm package "${CHART_DIR}" --destination dist
-                    mise exec -- helm push "dist/nl-portal-${VERSION}.tgz" "oci://${CHART_REPOSITORY}" 2>&1 | tee push.log
-                    digest=$(sed -n 's/^Digest: *//p' push.log)
+                    mise run helm:package
+                    mise run helm:push 2>&1 | tee push.log
+                    # grep op de hele regel, niet verankerd aan het begin: `mise run` kan er zijn eigen
+                    # uitvoer voor zetten.
+                    digest=$(grep -oE 'sha256:[0-9a-f]{64}' push.log | tail -1)
                     [ -n "${digest}" ] || { echo "::error::Geen digest in de uitvoer van helm push."; exit 1; }
                     echo "digest=${digest}" >> "$GITHUB_OUTPUT"
             -   name: Onderteken de chart met het GitHub OIDC-token
@@ -140,7 +147,7 @@ jobs:
                     SHA: ${{ github.sha }}
                 run: |
                     tag="chart-nl-portal-${VERSION}"
-                    mise exec -- node scripts/chart-release.mjs notes > release-notes.md
+                    node scripts/chart-release.mjs notes > release-notes.md
                     if gh release view "${tag}" > /dev/null 2>&1; then
                       echo "::notice::Release ${tag} bestaat al; notes ongemoeid gelaten."
                     else

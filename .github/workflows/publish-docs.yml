@@ -28,7 +28,9 @@ jobs:
                     persist-credentials: false
                     fetch-depth: 0 # lastUpdated leest de git-historie per pagina
             -   name: Set up mise
-                uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+                uses: ./.github/actions/setup-mise
+            -   name: Cache de pnpm-store
+                uses: ./.github/actions/cache-pnpm-store
             -   name: Build docs site (navigation tests, dead-link and anchor check)
                 run: mise run docs:build
                 env:

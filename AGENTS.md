@@ -166,6 +166,21 @@ pnpm-workspace) leeft onder `frontend/`. Backend-tooling (Gradle, Spotless/ktlin
   commit `backend/gradle/verification-metadata.xml` via `mise run security:verify-dependencies` —
   this is not automated, and CI fails closed until it's done.
 
+## CI-toolchain
+
+[site/development/workflows/ci-toolchain.md](site/development/workflows/ci-toolchain.md) is the source
+of truth. Three rules bind:
+
+- A new tool goes in `[vars]` and on the task that uses it (`tools = { … }`, or `#MISE tools={…}` for a
+  file task under `mise-tasks/`), **not** in `[tools]` — that holds only `pnpm` and `java`. A tool in
+  `[tools]` is resolved by every job and takes the whole pipeline down when its upstream release breaks.
+- A CI step reaches a **mise tool** through `mise run <task>`, never as a bare binary: a bare binary
+  only works when the tool is installed globally, which is exactly what we don't do. No task yet? Add
+  one. (`node` is the exception: it comes from the runner image or `actions/setup-node`, not mise.)
+- Every workflow sets mise up through `./.github/actions/setup-mise`, never `jdx/mise-action` directly.
+  Bumping `[tools]` means rerunning `mise lock -p linux-x64,windows-x64,macos-arm64` and committing
+  `mise.lock`.
+
 ## Contributing
 
 Open an issue before a non-trivial PR, and give the PR title a valid
