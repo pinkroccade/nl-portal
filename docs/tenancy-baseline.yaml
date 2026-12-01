@@ -70,10 +70,8 @@ modules:
   ":zgw:openklant":
     omvang: M
     risico: middel
-    toelichting: Client per tenant; contactgegevens zijn persoonsgegevens.
-    signalen:
-      config: OpenKlantModuleConfiguration is een singleton.
-      webclient: Client bouwt zelf een WebClient.
+    toelichting: Gemigreerd (T16 #515); de bron is de koppeling openklant van de tenant, referentie en codeRegister zijn tenantconfiguratie (modules.openklant); contactgegevens zijn persoonsgegevens.
+    signalen: {}
   ":zgw:openproduct":
     omvang: M
     risico: middel

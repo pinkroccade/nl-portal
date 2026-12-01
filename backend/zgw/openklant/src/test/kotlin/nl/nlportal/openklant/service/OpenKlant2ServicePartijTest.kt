@@ -16,16 +16,15 @@
 package nl.nlportal.openklant.service
 
 import java.util.UUID
-import kotlinx.coroutines.test.runTest
 import nl.nlportal.commonground.authentication.JwtBuilder
 import nl.nlportal.openklant.TestHelper
+import nl.nlportal.openklant.openKlantService
+import nl.nlportal.openklant.openKlantTestTenant
+import nl.nlportal.openklant.runAlsTenant
 import nl.nlportal.openklant.TestHelper.mockJsonResponse
 import nl.nlportal.openklant.TestHelper.singlePartij
 import nl.nlportal.openklant.TestHelper.singlePartijPage
 import nl.nlportal.openklant.TestHelper.url
-import nl.nlportal.openklant.autoconfigure.OpenKlantModuleConfiguration
-import nl.nlportal.openklant.autoconfigure.OpenKlantModuleConfiguration.OpenKlantConfigurationProperties
-import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
 import nl.nlportal.openklant.client.domain.OpenKlant2Identificator
 import nl.nlportal.openklant.client.domain.OpenKlant2Partij
 import nl.nlportal.openklant.client.domain.OpenKlant2PartijIdentificator
@@ -47,9 +46,7 @@ import org.junit.jupiter.api.assertThrows
  * back when the identificator fails), and what happens when OpenKlant2 or the authentication type misbehaves.
  */
 class OpenKlant2ServicePartijTest {
-    private lateinit var openklantModuleConfiguration: OpenKlantModuleConfiguration
     private lateinit var mockServer: MockWebServer
-    private lateinit var openKlant2Client: OpenKlant2KlantinteractiesClient
     private lateinit var service: OpenKlant2Service
 
     @BeforeEach
@@ -57,18 +54,8 @@ class OpenKlant2ServicePartijTest {
         mockServer = MockWebServer()
         mockServer.start()
 
-        openklantModuleConfiguration =
-            OpenKlantModuleConfiguration().apply {
-                enabled = true
-                properties =
-                    OpenKlantConfigurationProperties(
-                        klantinteractiesApiUrl = mockServer.url("/myapi/v1").toUri(),
-                        token = "SuperSecretToken1234",
-                    )
-            }
-
-        openKlant2Client = OpenKlant2KlantinteractiesClient(openklantModuleConfiguration.properties)
-        service = OpenKlant2Service(openKlant2Client, openklantModuleConfiguration.properties)
+        val tenant = openKlantTestTenant(mockServer.url("/myapi/v1").toString())
+        service = openKlantService(tenant)
     }
 
     @AfterEach
@@ -78,7 +65,7 @@ class OpenKlant2ServicePartijTest {
 
     @Test
     fun `findPartijByAuthentication returns null when the client call fails`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(MockResponse().setResponseCode(500))
 
             val partij =
@@ -91,7 +78,7 @@ class OpenKlant2ServicePartijTest {
 
     @Test
     fun `findPartijByAuthentication scopes the search to a vestigingsnummer when present`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(singlePartijPage(PARTIJ_ID)))
 
             val partij =
@@ -106,7 +93,7 @@ class OpenKlant2ServicePartijTest {
 
     @Test
     fun `getPartij returns null when the client call fails`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(MockResponse().setResponseCode(404))
 
             assertNull(service.getPartij(UUID.fromString(PARTIJ_ID)))
@@ -114,7 +101,7 @@ class OpenKlant2ServicePartijTest {
 
     @Test
     fun `createPartijWithIdentificator rolls back the created Partij when the identificator fails`() =
-        runTest {
+        runAlsTenant {
             // Partij is created successfully...
             mockServer.enqueue(mockJsonResponse(singlePartij(PARTIJ_ID)))
             // ...but attaching the PartijIdentificator fails...

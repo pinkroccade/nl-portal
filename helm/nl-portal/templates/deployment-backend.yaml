@@ -90,13 +90,6 @@ spec:
                   name: {{ $secret }}
                   key: {{ $b.secretKeys.beheerPasswordHash }}
             {{- end }}
-            {{- if $m.openklant2.enabled }}
-            - name: NLPORTAL_CONFIG_OPENKLANT2_PROPERTIES_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $secret }}
-                  key: {{ $b.secretKeys.openklant2Token }}
-            {{- end }}
             {{- if $m.openproduct.enabled }}
             - name: NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_TOKEN
               valueFrom:

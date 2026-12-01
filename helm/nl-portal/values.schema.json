@@ -157,8 +157,6 @@
               "x-secret": { "nodig": "optioneel", "betekenis": "`true` of `false`; overschrijft `backend.redis.ssl`" } },
             "beheerPasswordHash": { "type": "string", "minLength": 1,
               "x-secret": { "nodig": "`backend.beheer.enabled`", "betekenis": "Wachtwoordhash van de beheergebruiker, met prefix (`{bcrypt}$2a$...`)" } },
-            "openklant2Token": { "type": "string", "minLength": 1,
-              "x-secret": { "nodig": "`modules.openklant2.enabled`", "betekenis": "API-token van OpenKlant 2" } },
             "openproductToken": { "type": "string", "minLength": 1,
               "x-secret": { "nodig": "`modules.openproduct.enabled`", "betekenis": "API-token van OpenProduct" } }
           },
@@ -231,15 +229,7 @@
             "documentenapis": { "$ref": "#/definitions/enabledOnly" },
             "objectenapi": { "$ref": "#/definitions/enabledOnly" },
             "besluitenapi": { "$ref": "#/definitions/enabledOnly" },
-            "openklant2": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "enabled": { "type": "boolean" },
-                "contactgegevensApiUrl": { "type": "string", "pattern": "^(https?://.+)?$" },
-                "klantinteractiesApiUrl": { "type": "string", "pattern": "^(https?://.+)?$" }
-              }
-            },
+            "openklant2": { "$ref": "#/definitions/enabledOnly" },
             "openproduct": {
               "type": "object",
               "additionalProperties": false,

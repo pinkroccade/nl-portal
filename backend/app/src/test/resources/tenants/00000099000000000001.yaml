@@ -62,6 +62,13 @@ koppelingen:
             type: api-key
             headerNaam: Authorization
             waarde: 00000099000000000001.objectenapi-token
+    # OpenKlant 2 (Klantinteracties API): "Authorization: Token <token>", een api-key-header, waarvan het geheim "Token <token>" is.
+    openklant:
+        url: http://localhost:56789/klantinteracties/api/v1
+        auth:
+            type: api-key
+            headerNaam: Authorization
+            waarde: 00000099000000000001.openklant-token
     # Betalen via Worldline Direct, zodat de :app-tests de module met echte waarden laden. De geheimen staan in application.yml van de tests.
     payment-direct:
         url: http://localhost:56789/payment
@@ -93,6 +100,11 @@ modules:
         nnpKvkQueryIdentificatoren: false
     taak:
         objectTypeUrl: http://localhost:56789/api/v2/objecttypes/00000000-0000-0000-0000-000000000001
+    openklant:
+        digitaleAdressenReferentie: portaal
+        klantContactCodeRegister:
+            zaak: open-zaak
+            product: open-product
     berichten:
         berichtObjectTypeUrl: http://localhost:56789/api/v2/objecttypes/00000000-0000-0000-0000-000000000002
     payment-direct:

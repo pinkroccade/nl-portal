@@ -58,10 +58,7 @@ backend:
     documentenapis: {enabled: true}
     objectenapi: {enabled: true}
     besluitenapi: {enabled: true}
-    openklant2:
-      enabled: true
-      contactgegevensApiUrl: https://klant.example.nl/contactgegevens/api/v1
-      klantinteractiesApiUrl: https://klant.example.nl/klantinteracties/api/v1
+    openklant2: {enabled: true}
     openproduct:
       enabled: true
       productApiUrl: https://product.example.nl/producten/api/v1

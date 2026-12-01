@@ -16,13 +16,13 @@
 package nl.nlportal.openklant.client.path
 
 import nl.nlportal.openklant.client.domain.OpenKlant2Filters
-import org.springframework.web.util.UriBuilder
 
 open class KlantInteractiesPath {
     open val path: String = "/"
 
-    fun UriBuilder.applyFilters(filters: List<Pair<OpenKlant2Filters, Any>>? = null): UriBuilder =
-        apply {
-            filters?.forEach { queryParam(it.first.toString(), it.second.toString()) }
-        }
+    /** De filters als queryparameters van de koppeling; een filter dat vaker voorkomt geeft meerdere waarden. */
+    protected fun List<Pair<OpenKlant2Filters, Any>>?.query(): Map<String, List<String>> =
+        this
+            .orEmpty()
+            .groupBy({ it.first.toString() }, { it.second.toString() })
 }

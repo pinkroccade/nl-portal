@@ -34,7 +34,7 @@ De chart maakt geen NetworkPolicy; je base-chart moet de egress van de backend-p
 | Open Zaak (Zaken-, Catalogi-, Documenten-API) | 443 | `zakenapi`, `catalogiapi`, `documentenapis` |
 | Open Object (Objecten API) | 443 | `objectenapi` en de modules die daarop bouwen (`taak`, `berichten`, `formulieren`, `product`, `prefill`) |
 | Besluiten API | 443 | `besluitenapi` |
-| OpenKlant 2 | 443 | `openklant2` (`contactgegevensApiUrl`, `klantinteractiesApiUrl`) |
+| OpenKlant 2 | 443 | `openklant2` |
 | OpenProduct | 443 | `openproduct` (`productApiUrl`, `productTypeApiUrl`) |
 | Haal Centraal BRP | 443 | `haalcentraalBrp` |
 | KvK (Handelsregister) | 443 | `kvk` |

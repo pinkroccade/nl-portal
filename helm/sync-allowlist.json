@@ -46,10 +46,6 @@
       "reason": "Niet gemodelleerd in de chart; zet via backend.extraEnv."
     },
     {
-      "key": "NLPORTAL_CONFIG_OPENKLANT2_PROPERTIES_DIGITALADRESSENREFERENTIE",
-      "reason": "Niet gemodelleerd in de chart; zet via backend.extraEnv."
-    },
-    {
       "key": "NLPORTAL_CONFIG_THEME_LOGO",
       "reason": "Niet gemodelleerd in de chart; zet via backend.extraEnv."
     },

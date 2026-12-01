@@ -58,10 +58,10 @@ tests:
   - it: een module met verplichte URL faalt zonder die URL
     template: deployment-backend.yaml
     set:
-      backend.modules.openklant2.enabled: true
+      backend.modules.openproduct.enabled: true
     asserts:
       - failedTemplate:
-          errorPattern: "openklant2.contactgegevensApiUrl is required"
+          errorPattern: "openproduct.productApiUrl is required"
   - it: een ongeldige URL wordt door het schema geweigerd
     template: deployment-backend.yaml
     set:
@@ -76,7 +76,7 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "onbekend"
-  - it: ClamAV en OpenKlant krijgen hun niet-geheime instellingen
+  - it: ClamAV krijgt zijn niet-geheime instellingen
     template: configmap-backend.yaml
     documentIndex: 0
     values:
@@ -88,9 +88,6 @@ tests:
       - equal:
           path: data.NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_PORT
           value: "3310"
-      - equal:
-          path: data.NLPORTAL_CONFIG_OPENKLANT2_PROPERTIES_KLANTINTERACTIESAPIURL
-          value: https://klant.example.nl/klantinteracties/api/v1
   - it: feature-flags komen als bestand in een eigen ConfigMap en de backend wijst ernaar
     template: configmap-backend.yaml
     values:

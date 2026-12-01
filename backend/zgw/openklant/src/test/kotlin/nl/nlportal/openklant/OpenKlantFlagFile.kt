@@ -15,7 +15,6 @@
  */
 package nl.nlportal.openklant
 
-import nl.nlportal.core.testing.EenTenantTestConfiguratie
 import nl.nlportal.core.testing.ModuleFlagBestand
 import org.springframework.boot.test.util.TestPropertyValues
 import org.springframework.context.annotation.Import
@@ -40,6 +39,6 @@ class OpenKlantFlagInitializer : ApplicationContextInitializer<ConfigurableAppli
 
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
-@Import(EenTenantTestConfiguratie::class)
+@Import(OpenKlantTestTenantConfiguratie::class)
 @ContextConfiguration(initializers = [OpenKlantFlagInitializer::class])
 annotation class MetOpenKlantVlaggen

@@ -66,6 +66,8 @@ object TestBeans {
             "kvk/kotlin/nl/nlportal/kvk/graphql/KvkQueryIT.kt" to 3,
             "kvk/kotlin/nl/nlportal/kvk/graphql/KvkQueryZonderKoppelingIT.kt" to 3,
             "objectenapi/kotlin/nl/nlportal/zgw/objectenapi/autoconfiguration/ObjectsApiAutoConfigurationTest.kt" to 3,
+            "openklant/kotlin/nl/nlportal/openklant/OpenKlantTestTenant.kt" to 3,
+            "openklant/kotlin/nl/nlportal/openklant/autoconfigure/OpenKlantAutoConfigurationTest.kt" to 3,
             "openproduct/kotlin/nl/nlportal/openproduct/OpenProductTestTenantConfiguratie.kt" to 3,
             "payment-direct/kotlin/nl/nlportal/payment/direct/PaymentTestConfiguration.kt" to 3,
             "payment-direct/kotlin/nl/nlportal/payment/direct/autoconfiguration/DirectPaymentAutoConfigurationTest.kt" to 2,

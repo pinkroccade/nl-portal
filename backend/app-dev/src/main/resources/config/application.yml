@@ -57,11 +57,12 @@ nl-portal:
     # De demo-tenant van de compose-stack (koppelingen en modulegegevens, zoals de Documenten API); de geheimen komen uit .env.properties.
     tenancy:
         directory: ${NL_PORTAL_TENANTS_DIRECTORY:../../docker-compose/.generated/tenants-host}
-    # De secret store van deze dev-app: de geheimen van de koppelingen in het tenantbestand (zakenapi, catalogiapi, besluitenapi, objectenapi en documenten).
+    # De secret store van deze dev-app: de geheimen van de koppelingen in het tenantbestand (zakenapi, catalogiapi, besluitenapi, objectenapi, openklant en documenten).
     geheimen:
         "00000099000000000001.zaken-secret": ${OPENZAAK_NLPORTAL_SECRET}
         "00000099000000000001.catalogiapi-secret": ${OPENZAAK_NLPORTAL_SECRET}
         "00000099000000000001.besluitenapi-secret": ${OPENZAAK_NLPORTAL_SECRET}
+        "00000099000000000001.openklant-token": Token ${OPENKLANT_API_TOKEN}
         "00000099000000000001.documenten-api-secret": ${OPENZAAK_NLPORTAL_SECRET}
         "00000099000000000001.objectenapi-token": Token ${OBJECTS_API_TOKEN}
         "00000099000000000001.documenten-dummydoc-secret": ${OPENZAAK_NLPORTAL_SECRET}
@@ -104,10 +105,6 @@ nl-portal:
             enabled: true
         openklant2:
             enabled: true
-            properties:
-                contactgegevens-api-url: http://localhost:8014/contactgegevens/api/v1
-                klantinteracties-api-url: http://localhost:8014/klantinteracties/api/v1
-                token: ${OPENKLANT_API_TOKEN}
         haalcentraal-brp:
             enabled: true
         kvk:

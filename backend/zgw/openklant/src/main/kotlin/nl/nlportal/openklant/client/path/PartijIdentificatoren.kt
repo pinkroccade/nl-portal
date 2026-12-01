@@ -15,83 +15,30 @@
  */
 package nl.nlportal.openklant.client.path
 
-import java.util.UUID
+import nl.nlportal.core.koppeling.get
+import nl.nlportal.core.koppeling.post
+import nl.nlportal.core.koppeling.typeReferentie
 import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
+import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient.Companion.CRS_HEADERS
 import nl.nlportal.openklant.client.domain.OpenKlant2PartijIdentificator
 import nl.nlportal.openklant.client.domain.OpenKlant2PartijIdentificatorenFilters
 import nl.nlportal.openklant.client.domain.ResultPage
-import org.springframework.http.MediaType
-import org.springframework.web.reactive.function.BodyInserters
-import org.springframework.web.reactive.function.client.awaitBodilessEntity
-import org.springframework.web.reactive.function.client.awaitBody
-import org.springframework.web.reactive.function.client.awaitBodyOrNull
+import java.util.UUID
 
 class PartijIdentificatoren(
     val client: OpenKlant2KlantinteractiesClient,
 ) : KlantInteractiesPath() {
     override val path: String = "/partij-identificatoren"
 
-    suspend fun get(searchFilters: List<Pair<OpenKlant2PartijIdentificatorenFilters, Any>>? = null): List<OpenKlant2PartijIdentificator> {
-        val response: ResultPage<OpenKlant2PartijIdentificator> =
-            client
-                .webClient()
-                .get()
-                .uri { uriBuilder ->
-                    uriBuilder
-                        .path(path)
-                        .applyFilters(searchFilters)
-                    uriBuilder.build()
-                }.accept(MediaType.APPLICATION_JSON)
-                .retrieve()
-                .awaitBody()
-
-        return response.results
-    }
-
-    suspend fun create(partijIdentificatorRequest: OpenKlant2PartijIdentificator): OpenKlant2PartijIdentificator {
-        val response: OpenKlant2PartijIdentificator =
-            client
-                .webClient()
-                .post()
-                .uri { uriBuilder ->
-                    uriBuilder
-                        .path(path)
-                        .build()
-                }.body(BodyInserters.fromValue(partijIdentificatorRequest))
-                .accept(MediaType.APPLICATION_JSON)
-                .retrieve()
-                .awaitBody()
-
-        return response
-    }
-
-    suspend fun put(partijIdentificatorRequest: OpenKlant2PartijIdentificator): OpenKlant2PartijIdentificator? {
-        val response: OpenKlant2PartijIdentificator? =
-            client
-                .webClient()
-                .put()
-                .uri { uriBuilder ->
-                    uriBuilder
-                        .path("$path/${partijIdentificatorRequest.uuid}")
-                        .build()
-                }.body(BodyInserters.fromValue(partijIdentificatorRequest))
-                .accept(MediaType.APPLICATION_JSON)
-                .retrieve()
-                .awaitBodyOrNull()
-
-        return response
-    }
-
-    suspend fun delete(uuid: UUID) {
+    suspend fun get(searchFilters: List<Pair<OpenKlant2PartijIdentificatorenFilters, Any>>? = null): List<OpenKlant2PartijIdentificator> =
         client
-            .webClient()
-            .delete()
-            .uri { uriBuilder ->
-                uriBuilder
-                    .path("$path/$uuid")
-                    .build()
-            }.accept(MediaType.APPLICATION_JSON)
-            .retrieve()
-            .awaitBodilessEntity()
-    }
+            .koppeling()
+            .get<ResultPage<OpenKlant2PartijIdentificator>>(path, searchFilters.query(), CRS_HEADERS)
+            .results
+
+    suspend fun create(partijIdentificatorRequest: OpenKlant2PartijIdentificator): OpenKlant2PartijIdentificator = client.koppeling().post(path, partijIdentificatorRequest, CRS_HEADERS)
+
+    suspend fun put(partijIdentificatorRequest: OpenKlant2PartijIdentificator): OpenKlant2PartijIdentificator = client.koppeling().put("$path/${partijIdentificatorRequest.uuid}", partijIdentificatorRequest, typeReferentie(), CRS_HEADERS)
+
+    suspend fun delete(uuid: UUID) = client.koppeling().delete("$path/$uuid", CRS_HEADERS)
 }

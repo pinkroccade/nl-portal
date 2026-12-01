@@ -15,28 +15,25 @@
  */
 package nl.nlportal.openklant.autoconfigure
 
+import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
+import nl.nlportal.core.koppeling.KoppelingRegister
+import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
 import nl.nlportal.openklant.service.OpenKlant2Service
+import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
-import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 
-@EnableConfigurationProperties(
-    OpenKlantModuleConfiguration::class,
-)
+@AutoConfiguration(after = [KoppelingAutoConfiguration::class])
 class OpenKlantAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(OpenKlant2KlantinteractiesClient::class)
-    fun openKlant2Client(openklantModuleConfiguration: OpenKlantModuleConfiguration): OpenKlant2KlantinteractiesClient = OpenKlant2KlantinteractiesClient(openKlantConfigurationProperties = openklantModuleConfiguration.properties)
+    fun openKlant2Client(koppelingRegister: KoppelingRegister): OpenKlant2KlantinteractiesClient = OpenKlant2KlantinteractiesClient(koppelingRegister)
 
     @Bean
     @ConditionalOnMissingBean(OpenKlant2Service::class)
     fun openKlant2Service(
         openklant2Client: OpenKlant2KlantinteractiesClient,
-        openKlantModuleConfiguration: OpenKlantModuleConfiguration,
-    ): OpenKlant2Service =
-        OpenKlant2Service(
-            openKlant2Client = openklant2Client,
-            openKlantConfigurationProperties = openKlantModuleConfiguration.properties,
-        )
+        tenantDirectory: TenantDirectory,
+    ): OpenKlant2Service = OpenKlant2Service(openKlant2Client = openklant2Client, tenantDirectory = tenantDirectory)
 }

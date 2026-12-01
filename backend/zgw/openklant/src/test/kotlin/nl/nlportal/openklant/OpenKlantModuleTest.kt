@@ -25,11 +25,11 @@ import org.junit.jupiter.api.Test
 
 class OpenKlantModuleTest {
     @Test
-    fun `the openklant flag needs no other module and no tenant configuration yet`() {
+    fun `the openklant flag needs the openklant koppeling and modules openklant`() {
         assertEquals("permission.openklant.enabled", OPENKLANT_MODULE.flag.key)
         assertEquals(emptyList<Any>(), OPENKLANT_MODULE.requires)
-        assertEquals(emptySet<String>(), OPENKLANT_MODULE.koppelingen)
-        assertEquals(null, OPENKLANT_MODULE.moduleConfiguratie)
+        assertEquals(setOf("openklant"), OPENKLANT_MODULE.koppelingen)
+        assertEquals("openklant", OPENKLANT_MODULE.moduleConfiguratie)
     }
 
     @Test

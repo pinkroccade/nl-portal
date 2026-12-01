@@ -61,7 +61,6 @@ backend:
     # Needed when backend.beheer.enabled.
     beheerPasswordHash: NLPORTAL_BEHEER_WACHTWOORDHASH
     # Needed by the module of the same name.
-    openklant2Token: NLPORTAL_CONFIG_OPENKLANT2_PROPERTIES_TOKEN
     openproductToken: NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_TOKEN
   # -- Changes the pod template (and so restarts the pods) when you bump it. Use it after rotating a value in the Secret,
   # or use a secret reloader via podAnnotations.
@@ -137,8 +136,6 @@ backend:
       enabled: false
     openklant2:
       enabled: false
-      contactgegevensApiUrl: ""
-      klantinteractiesApiUrl: ""
     openproduct:
       enabled: false
       productApiUrl: ""

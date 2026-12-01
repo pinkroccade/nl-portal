@@ -176,7 +176,6 @@ class HttpClientRules(
          */
         val NOT_YET_MIGRATED =
             arrayOf(
-                "nl.nlportal.openklant..",
                 "nl.nlportal.openproduct..",
             )
 

@@ -35,6 +35,7 @@ nl-portal:
             catalogiapi-secret: testwaarde-catalogi-geheim-voor-de-app-test-0123456789
             besluitenapi-secret: testwaarde-besluiten-geheim-voor-de-app-test-0123456789
             objectenapi-token: Token 0000000000000000000000000000000000000000
+            openklant-token: Token 0000000000000000000000000000000000000000
             payment-direct-api-geheim: test-api-geheim
             payment-direct-webhook-geheim: test-webhook-geheim
             verificatie-secret: testwaarde-verificatie-geheim-voor-de-app-test-0123456789
@@ -60,9 +61,6 @@ nl-portal:
             enabled: true
         openklant2:
             enabled: true
-            properties:
-                klantinteracties-api-url: http://localhost:56789/klantinteracties/api/v1
-                token: 0000000000000000000000000000000000000000
         haalcentraal-brp:
             enabled: true
         kvk:
