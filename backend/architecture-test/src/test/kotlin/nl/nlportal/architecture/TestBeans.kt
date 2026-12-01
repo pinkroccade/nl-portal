@@ -52,6 +52,7 @@ object TestBeans {
         mapOf(
             "berichten/kotlin/nl/nlportal/berichten/BerichtenTestTenantConfiguratie.kt" to 3,
             "berichten/kotlin/nl/nlportal/berichten/autoconfigure/BerichtenAutoConfigurationTest.kt" to 1,
+            "besluiten/kotlin/nl/nlportal/besluiten/autoconfigure/BesluitenAutoConfigurationTest.kt" to 2,
             "catalogi-api/kotlin/nl/nlportal/catalogiapi/autoconfigure/CatalogiApiAutoConfigurationTest.kt" to 3,
             "common-ground-authentication/kotlin/nl/nlportal/commonground/authentication/bff/BffTestOmgeving.kt" to 1,
             "common-ground-authentication/kotlin/nl/nlportal/commonground/authentication/bff/BffVereistTest.kt" to 1,

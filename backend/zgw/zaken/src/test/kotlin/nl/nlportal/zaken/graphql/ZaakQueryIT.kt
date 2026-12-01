@@ -17,7 +17,6 @@ package nl.nlportal.zaken.graphql
 
 import tools.jackson.databind.JsonNode
 import nl.nlportal.besluiten.BESLUITEN_MODULE
-import nl.nlportal.besluiten.client.BesluitenApiConfig
 import nl.nlportal.commonground.authentication.WithBedrijfUser
 import nl.nlportal.commonground.authentication.WithBurgerUser
 import nl.nlportal.core.modulegate.ModuleGate
@@ -51,7 +50,6 @@ import org.springframework.test.context.DynamicPropertySource
 @TestInstance(PER_METHOD)
 internal class ZaakQueryIT(
     @Autowired private val httpGraphQlTester: HttpGraphQlTester,
-    @Autowired private val besluitenApiConfig: BesluitenApiConfig,
     @Autowired private val moduleGate: ModuleGate,
 ) {
     companion object {
@@ -64,7 +62,6 @@ internal class ZaakQueryIT(
         @JvmStatic
         @DynamicPropertySource
         fun properties(propsRegistry: DynamicPropertyRegistry) {
-            propsRegistry.add("nl-portal.config.besluitenapi.properties.url") { url }
             ZakenFlagFile.vlaggen.registreer(propsRegistry)
         }
 
@@ -90,8 +87,6 @@ internal class ZaakQueryIT(
     internal fun setUp() {
         setupMockOpenZaakServer()
         url = server?.url("/").toString()
-
-        besluitenApiConfig.properties.url = url
     }
 
     @AfterEach

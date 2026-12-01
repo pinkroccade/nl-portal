@@ -157,8 +157,6 @@
               "x-secret": { "nodig": "optioneel", "betekenis": "`true` of `false`; overschrijft `backend.redis.ssl`" } },
             "beheerPasswordHash": { "type": "string", "minLength": 1,
               "x-secret": { "nodig": "`backend.beheer.enabled`", "betekenis": "Wachtwoordhash van de beheergebruiker, met prefix (`{bcrypt}$2a$...`)" } },
-            "besluitenapiSecret": { "type": "string", "minLength": 1,
-              "x-secret": { "nodig": "`modules.besluitenapi.enabled`", "betekenis": "Client-secret van de Besluiten API" } },
             "openklant2Token": { "type": "string", "minLength": 1,
               "x-secret": { "nodig": "`modules.openklant2.enabled`", "betekenis": "API-token van OpenKlant 2" } },
             "openproductToken": { "type": "string", "minLength": 1,
@@ -168,7 +166,7 @@
             {
               "key": "NL_PORTAL_GEHEIMEN_<OIN>_<NAAM>",
               "nodig": "per tenantbestand",
-              "betekenis": "De geheimen waar het tenantbestand naar verwijst, bijvoorbeeld `NL_PORTAL_GEHEIMEN_00000099000000000001_ZAKEN_SECRET`, `..._CATALOGIAPI_SECRET`, `..._OBJECTENAPI_TOKEN` (waarde `Token <token>`), `..._DOCUMENTEN_API_SECRET`, `..._VERIFICATIE_SECRET`"
+              "betekenis": "De geheimen waar het tenantbestand naar verwijst, bijvoorbeeld `NL_PORTAL_GEHEIMEN_00000099000000000001_ZAKEN_SECRET`, `..._CATALOGIAPI_SECRET`, `..._BESLUITENAPI_SECRET`, `..._OBJECTENAPI_TOKEN` (waarde `Token <token>`), `..._DOCUMENTEN_API_SECRET`, `..._VERIFICATIE_SECRET`"
             }
           ]
         },
@@ -232,15 +230,7 @@
             "catalogiapi": { "$ref": "#/definitions/enabledOnly" },
             "documentenapis": { "$ref": "#/definitions/enabledOnly" },
             "objectenapi": { "$ref": "#/definitions/enabledOnly" },
-            "besluitenapi": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "enabled": { "type": "boolean" },
-                "url": { "type": "string", "pattern": "^(https?://.+)?$" },
-                "clientId": { "type": "string" }
-              }
-            },
+            "besluitenapi": { "$ref": "#/definitions/enabledOnly" },
             "openklant2": {
               "type": "object",
               "additionalProperties": false,

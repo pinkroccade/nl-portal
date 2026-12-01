@@ -25,10 +25,10 @@ import org.mockito.kotlin.mock
 
 class BesluitenModuleTest {
     @Test
-    fun `the besluiten flag requires documentenapis and needs no tenant configuration yet`() {
+    fun `the besluiten flag requires documentenapis and needs the besluitenapi koppeling`() {
         assertEquals("permission.besluiten.enabled", BESLUITEN_MODULE.flag.key)
         assertEquals(listOf(DOCUMENTENAPIS_MODULE), BESLUITEN_MODULE.requires)
-        assertEquals(emptySet<String>(), BESLUITEN_MODULE.koppelingen)
+        assertEquals(setOf("besluitenapi"), BESLUITEN_MODULE.koppelingen)
         assertEquals(null, BESLUITEN_MODULE.moduleConfiguratie)
     }
 

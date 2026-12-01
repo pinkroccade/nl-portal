@@ -41,6 +41,7 @@ dependencies {
     testImplementation(TestDependencies.okHttpMockWebserver)
     testImplementation(TestDependencies.okHttp)
     testImplementation(project(":zgw:common-ground-authentication-test"))
+    testImplementation(testFixtures(project(":core")))
 }
 
 val jar: Jar by tasks

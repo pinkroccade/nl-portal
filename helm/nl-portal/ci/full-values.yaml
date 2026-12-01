@@ -57,7 +57,7 @@ backend:
     catalogiapi: {enabled: true}
     documentenapis: {enabled: true}
     objectenapi: {enabled: true}
-    besluitenapi: {enabled: true, url: https://zaken.example.nl, clientId: nl-portal}
+    besluitenapi: {enabled: true}
     openklant2:
       enabled: true
       contactgegevensApiUrl: https://klant.example.nl/contactgegevens/api/v1

@@ -90,13 +90,6 @@ spec:
                   name: {{ $secret }}
                   key: {{ $b.secretKeys.beheerPasswordHash }}
             {{- end }}
-            {{- if $m.besluitenapi.enabled }}
-            - name: NLPORTAL_CONFIG_BESLUITENAPI_PROPERTIES_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $secret }}
-                  key: {{ $b.secretKeys.besluitenapiSecret }}
-            {{- end }}
             {{- if $m.openklant2.enabled }}
             - name: NLPORTAL_CONFIG_OPENKLANT2_PROPERTIES_TOKEN
               valueFrom:
