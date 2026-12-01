@@ -59,10 +59,7 @@ backend:
     objectenapi: {enabled: true}
     besluitenapi: {enabled: true}
     openklant2: {enabled: true}
-    openproduct:
-      enabled: true
-      productApiUrl: https://product.example.nl/producten/api/v1
-      productTypeApiUrl: https://product.example.nl/producttypen/api/v1
+    openproduct: {enabled: true}
     haalcentraalBrp: {enabled: true}
     clamav: {enabled: true, hostname: clamav.example.svc}
     taak: {enabled: true}

@@ -36,6 +36,7 @@ nl-portal:
             besluitenapi-secret: testwaarde-besluiten-geheim-voor-de-app-test-0123456789
             objectenapi-token: Token 0000000000000000000000000000000000000000
             openklant-token: Token 0000000000000000000000000000000000000000
+            openproduct-token: Token 0000000000000000000000000000000000000000
             payment-direct-api-geheim: test-api-geheim
             payment-direct-webhook-geheim: test-webhook-geheim
             verificatie-secret: testwaarde-verificatie-geheim-voor-de-app-test-0123456789
@@ -69,10 +70,6 @@ nl-portal:
             enabled: true
         openproduct:
             enabled: true
-            properties:
-                token: 0000000000000000000000000000000000000000
-                product-api-url: http://localhost:56789/producten/api/v1
-                product-type-api-url: http://localhost:56789/producttypen/api/v1
         product:
             enabled: true
             properties:

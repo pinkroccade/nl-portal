@@ -15,12 +15,11 @@
  */
 package nl.nlportal.openproduct.client.path
 
+import nl.nlportal.core.koppeling.get
 import nl.nlportal.openproduct.client.OpenProductTypeClient
 import nl.nlportal.openproduct.client.domain.OpenProductBestand
 import nl.nlportal.openproduct.client.domain.OpenProductBestandenFilters
 import nl.nlportal.openproduct.client.domain.ResultPage
-import org.springframework.http.MediaType
-import org.springframework.web.reactive.function.client.awaitBody
 import java.util.UUID
 
 class Bestanden(
@@ -28,28 +27,7 @@ class Bestanden(
 ) : OpenProductPath() {
     override val path: String = "/bestanden"
 
-    suspend fun get(searchFilters: List<Pair<OpenProductBestandenFilters, Any>>? = null): ResultPage<OpenProductBestand> =
-        client
-            .webClient
-            .get()
-            .uri { uriBuilder ->
-                uriBuilder
-                    .path(path)
-                    .applyFilters(searchFilters)
-                uriBuilder.build()
-            }.accept(MediaType.APPLICATION_JSON)
-            .retrieve()
-            .awaitBody()
+    suspend fun get(searchFilters: List<Pair<OpenProductBestandenFilters, Any>>? = null): ResultPage<OpenProductBestand> = client.koppeling().get(path, searchFilters.query(), CRS_HEADERS)
 
-    suspend fun get(id: UUID): OpenProductBestand? =
-        client
-            .webClient
-            .get()
-            .uri { uriBuilder ->
-                uriBuilder
-                    .path("$path/$id")
-                    .build()
-            }.accept(MediaType.APPLICATION_JSON)
-            .retrieve()
-            .awaitBody()
+    suspend fun get(id: UUID): OpenProductBestand? = client.koppeling().get("$path/$id", headers = CRS_HEADERS)
 }

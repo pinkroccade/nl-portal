@@ -16,19 +16,17 @@
 package nl.nlportal.openproduct.graphql
 
 import nl.nlportal.openproduct.MetOpenProductVlaggen
+import nl.nlportal.openproduct.OpenProductMockServer
 import tools.jackson.databind.JsonNode
-import java.net.URI
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.commonground.authentication.WithBedrijfUser
 import nl.nlportal.commonground.authentication.WithBurgerUser
 import nl.nlportal.openproduct.TestHelper
 import nl.nlportal.openproduct.TestHelper.readFileAsString
-import nl.nlportal.openproduct.autoconfigure.OpenProductModuleConfiguration
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
-import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
@@ -39,8 +37,6 @@ import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureH
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.graphql.test.tester.HttpGraphQlTester
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
 
 @MetOpenProductVlaggen
 @SpringBootTest
@@ -49,7 +45,6 @@ import org.springframework.test.context.DynamicPropertySource
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
 class OpenProductThemaQueryIT(
     @Autowired private val httpGraphQlTester: HttpGraphQlTester,
-    @Autowired private val openProductModuleConfiguration: OpenProductModuleConfiguration,
 ) {
     companion object {
         @JvmStatic
@@ -59,24 +54,10 @@ class OpenProductThemaQueryIT(
         var url: String = ""
 
         @JvmStatic
-        @DynamicPropertySource
-        fun properties(propsRegistry: DynamicPropertyRegistry) {
-            propsRegistry.add("nl-portal.config.openproduct.properties.product-type-api-url") { url }
-            propsRegistry.add("nl-portal.config.openproduct.properties.product-api-url") { url }
-        }
-
-        @JvmStatic
         @BeforeAll
         fun beforeAll() {
-            server = MockWebServer()
-            server?.start(9000)
+            server = OpenProductMockServer.server
             url = server?.url("/").toString()
-        }
-
-        @JvmStatic
-        @AfterAll
-        fun afterAll() {
-            server?.shutdown()
         }
     }
 
@@ -84,8 +65,6 @@ class OpenProductThemaQueryIT(
     internal fun setUp() {
         setupMockServer()
         url = server?.url("/").toString()
-        openProductModuleConfiguration.properties.productTypeApiUrl = URI(url)
-        openProductModuleConfiguration.properties.productApiUrl = URI(url)
     }
 
     @Test

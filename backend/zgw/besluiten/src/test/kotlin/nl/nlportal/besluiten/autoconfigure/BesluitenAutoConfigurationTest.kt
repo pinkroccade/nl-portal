@@ -19,7 +19,6 @@ import nl.nlportal.besluiten.client.BesluitenApiClient
 import nl.nlportal.besluiten.service.BesluitenService
 import nl.nlportal.catalogiapi.service.CatalogiApiService
 import nl.nlportal.core.koppeling.KoppelingRegister
-import nl.nlportal.core.tenancy.NietGemigreerdeModule
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
@@ -64,11 +63,6 @@ internal class BesluitenAutoConfigurationTest {
     @Test
     fun `er is niets beschikbaar als de module uit staat`() {
         metKoppeling.run { context -> assertThat(context).doesNotHaveBean(BesluitenApiClient::class.java) }
-    }
-
-    @Test
-    fun `de module is gemigreerd en registreert geen NietGemigreerdeModule meer`() {
-        metKoppeling.withPropertyValues(*schakelaars).run { context -> assertThat(context).doesNotHaveBean(NietGemigreerdeModule::class.java) }
     }
 
     @Test

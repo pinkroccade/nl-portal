@@ -80,12 +80,6 @@ class TenancyAutoConfiguration {
 
     /** Een niet-gemigreerde module (besluiten, openklant, openproduct) kan niet aan staan in een runtime met meer dan één tenant. */
     @Bean
-    fun nietGemigreerdeModulesControle(
-        directory: TenantDirectory,
-        modules: ObjectProvider<NietGemigreerdeModule>,
-    ) = InitializingBean { NietGemigreerdeModule.controleer(directory.tenants.size, modules.orderedStream().toList()) }
-
-    @Bean
     fun managementExposureGuard(environment: Environment) = ManagementExposureGuard(environment)
 
     @Bean

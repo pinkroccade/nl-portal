@@ -170,16 +170,7 @@ class HttpClientRules(
                 "org.eclipse.jetty.client..",
             )
 
-        /**
-         * Modules die nog een eigen client bouwen. Elk migratieticket (T9 tot en met T21) haalt zijn pakket hier weg;
-         * deze lijst mag alleen korter worden.
-         */
-        val NOT_YET_MIGRATED =
-            arrayOf(
-                "nl.nlportal.openproduct..",
-            )
-
         /** De regels voor de echte code. */
-        val production = HttpClientRules(notYetMigrated = NOT_YET_MIGRATED)
+        val production = HttpClientRules()
     }
 }

@@ -25,13 +25,16 @@ import kotlin.Pair
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.domain.Vertegenwoordigde
 import nl.nlportal.core.util.Mapper
-import nl.nlportal.openproduct.autoconfigure.OpenProductModuleConfiguration.OpenProductConfigurationProperties.OpenProductPrefillConfigurationProperties
+import nl.nlportal.core.tenancy.TenantDirectory
+import nl.nlportal.core.util.requireConfigured
 import nl.nlportal.openproduct.client.domain.OpenProductActiesFilters
 import nl.nlportal.openproduct.client.domain.OpenProductPrefillObject
 import nl.nlportal.openproduct.client.domain.OpenProductPrefillObjectIdentificatie
 import nl.nlportal.openproduct.client.domain.OpenProductPrefillObjectIdentificatieType
 import nl.nlportal.openproduct.client.domain.OpenProductPrefillResponse
 import nl.nlportal.openproduct.client.domain.OpenProductProductenFilters
+import nl.nlportal.openproduct.tenant.OpenProductConfiguratie
+import nl.nlportal.openproduct.tenant.OpenProductTenantConfiguratie
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.objectenapi.domain.CreateObjectsApiObjectRequest
 import nl.nlportal.zgw.objectenapi.domain.CreateObjectsApiObjectRequestRecord
@@ -42,7 +45,7 @@ import tools.jackson.databind.node.ObjectNode
 class OpenProductPrefillService(
     val objectsApiClient: ObjectsApiClient,
     val openProductService: OpenProductService,
-    val openProductPrefillConfigurationProperties: OpenProductPrefillConfigurationProperties,
+    val tenantDirectory: TenantDirectory,
 ) {
     suspend fun prefill(
         authentication: PortalAuthentication,
@@ -105,7 +108,10 @@ class OpenProductPrefillService(
         val createRequest =
             CreateObjectsApiObjectRequest(
                 UUID.randomUUID(),
-                openProductPrefillConfigurationProperties.typeUrl,
+                tenantDirectory
+                    .module<OpenProductConfiguratie>()
+                    .prefillObjectTypeUrl
+                    .requireConfigured(OpenProductTenantConfiguratie.NAAM, "prefillObjectTypeUrl"),
                 CreateObjectsApiObjectRequestRecord(
                     typeVersion = 1,
                     data = prefill,

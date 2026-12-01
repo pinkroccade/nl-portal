@@ -74,12 +74,14 @@ bovenliggende object zoals GraphQL voorschrijft).
 suspend fun besluiten(zaak: Zaak): List<Besluit> = ...
 ```
 
-### Een module zonder tenantconfiguratie
+### Elke module heeft tenantconfiguratie
 
-Openproduct heeft nog geen `modules.<naam>` of koppeling in het tenantbestand (T17, uitgesteld tot na de
-livegang). Zijn `ModuleFlag` heeft dan geen `koppelingen` en geen `moduleConfiguratie`: bruikbaar is de flag plus de vereiste modules. De
-startweigering `NietGemigreerdeModule` blijft: de gegevens komen uit gedeelde properties en een eigen client, en een flag per tenant voorkomt niet dat de ene
-gemeente de bron van de andere raakt. De gate beslist wie de module mag gebruiken; de weigering bewaakt dat er maar één bron is.
+Alle modules met een externe bron (besluiten, openklant en openproduct als laatste) lezen hun bronnen uit het tenantbestand: een
+`ModuleFlag` noemt de `koppelingen` en de `moduleConfiguratie` die de tenant nodig heeft, en bruikbaar is de flag plus de vereiste
+modules plus die koppelingen en configuratie. De startweigering `NietGemigreerdeModule` en de uitzonderingenlijst
+`HttpClientRules.NOT_YET_MIGRATED` bestaan niet meer (epic #644): een nieuwe module zonder tenantconfiguratie en `KoppelingClient`
+haalt de architectuurchecks niet. Een optionele koppeling (zoals `openproduct-dmn`) staat niet in `koppelingen`: de module gebruikt hem alleen
+waar hij hem nodig heeft en faalt zonder de koppeling met een duidelijke fout op dat pad.
 
 ## De module-flag
 

@@ -19,7 +19,7 @@ import kotlinx.coroutines.reactor.ReactorContext
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.commonground.authentication.JwtBuilder
-import nl.nlportal.openproduct.autoconfigure.OpenProductModuleConfiguration.OpenProductConfigurationProperties.OpenProductPrefillConfigurationProperties
+import nl.nlportal.openproduct.tenant.OpenProductConfiguratie
 import nl.nlportal.openproduct.client.domain.OpenProductActie
 import nl.nlportal.openproduct.client.domain.OpenProductProduct
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
@@ -61,7 +61,7 @@ class OpenProductPrefillServiceTest {
             OpenProductPrefillService(
                 ObjectsApiClient(TestTenants.register(TestTenants.tenant(koppelingen = mapOf("objectenapi" to TestTenants.koppeling(mockServer.url("/").toString().trimEnd('/')))))),
                 openProductService,
-                OpenProductPrefillConfigurationProperties().apply { typeUrl = "https://objecttypes.example.nl/prefill" },
+                TestTenants.directory(TestTenants.tenant(modules = mapOf("openproduct" to OpenProductConfiguratie(prefillObjectTypeUrl = "https://objecttypes.example.nl/prefill")))),
             )
     }
 

@@ -75,10 +75,8 @@ modules:
   ":zgw:openproduct":
     omvang: M
     risico: middel
-    toelichting: Drie clients per tenant; DMN- en prefillconfiguratie per tenant.
-    signalen:
-      config: OpenProductModuleConfiguration is een singleton.
-      webclient: Clients bouwen zelf een WebClient.
+    toelichting: Gemigreerd (T17 #516); de bronnen zijn de koppelingen openproduct, openproduct-producttypen en (optioneel) openproduct-dmn van de tenant, het prefill-objecttype is tenantconfiguratie (modules.openproduct).
+    signalen: {}
   ":zgw:verificatie":
     omvang: S
     risico: laag

@@ -15,56 +15,23 @@
  */
 package nl.nlportal.openproduct.client
 
-import nl.nlportal.core.util.requireConfigured
-import io.netty.handler.logging.LogLevel
-import kotlin.reflect.full.primaryConstructor
-import nl.nlportal.core.util.Mapper
-import nl.nlportal.openproduct.autoconfigure.OpenProductModuleConfiguration.OpenProductConfigurationProperties
+import nl.nlportal.core.koppeling.KoppelingClient
+import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.openproduct.client.path.OpenProductPath
-import org.springframework.http.client.reactive.ReactorClientHttpConnector
-import org.springframework.http.codec.json.JacksonJsonDecoder
-import org.springframework.http.codec.json.JacksonJsonEncoder
-import org.springframework.web.reactive.function.client.ExchangeStrategies
-import org.springframework.web.reactive.function.client.WebClient
-import reactor.netty.http.client.HttpClient
-import reactor.netty.transport.logging.AdvancedByteBufFormat
+import nl.nlportal.openproduct.tenant.OpenProductTenantConfiguratie
+import kotlin.reflect.full.primaryConstructor
 
+/** De Producttypen API van OpenProduct van de huidige tenant, via de koppeling `openproduct-producttypen`; verder als [OpenProductClient]. */
 class OpenProductTypeClient(
-    val openProductConfigurationProperties: OpenProductConfigurationProperties,
+    private val register: KoppelingRegister,
 ) {
     inline fun <reified P : OpenProductPath> path(): P = P::class.primaryConstructor!!.call(this)
 
-    val webClient: WebClient by lazy {
-        WebClient
-            .builder()
-            .clone()
-            .clientConnector(
-                ReactorClientHttpConnector(
-                    HttpClient.create().wiretap(
-                        "reactor.netty.http.client.HttpClient",
-                        LogLevel.TRACE,
-                        AdvancedByteBufFormat.TEXTUAL,
-                    ),
-                ),
-            ).baseUrl(openProductConfigurationProperties.productTypeApiUrl.requireConfigured("openproduct", "productTypeApiUrl").toString())
-            .apply {
-                it.defaultHeader("Authorization", "Token ${openProductConfigurationProperties.token.requireConfigured("openproduct", "token")}")
-                it.defaultHeader("Accept-Crs", "EPSG:4326")
-                it.defaultHeader("Content-Crs", "EPSG:4326")
-            }.exchangeStrategies(
-                ExchangeStrategies
-                    .builder()
-                    .codecs { configurer ->
-                        with(configurer.defaultCodecs()) {
-                            maxInMemorySize(16 * 1024 * 1024)
-                            jacksonJsonEncoder(
-                                JacksonJsonEncoder(Mapper.get()),
-                            )
-                            jacksonJsonDecoder(
-                                JacksonJsonDecoder(Mapper.get()),
-                            )
-                        }
-                    }.build(),
-            ).build()
+    // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
+    suspend fun koppeling(): KoppelingClient = register.current(OpenProductTenantConfiguratie.NAAM, MODULE)
+
+    companion object {
+        /** Naam van de koppeling in het tenantbestand. */
+        const val MODULE = OpenProductTenantConfiguratie.KOPPELING_PRODUCTTYPEN
     }
 }

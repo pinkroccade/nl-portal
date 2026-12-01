@@ -19,7 +19,11 @@ import kotlinx.coroutines.test.runTest
 import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
 import nl.nlportal.commonground.authentication.JwtBuilder
 import nl.nlportal.documentenapi.service.DocumentenApiService
-import nl.nlportal.openproduct.autoconfigure.OpenProductModuleConfiguration.OpenProductConfigurationProperties
+import kotlinx.coroutines.reactor.ReactorContext
+import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.testing.TestTenants
+import nl.nlportal.openproduct.openProductGeheimen
+import nl.nlportal.openproduct.openProductTestTenant
 import nl.nlportal.openproduct.client.OpenProductClient
 import nl.nlportal.openproduct.client.OpenProductTypeClient
 import nl.nlportal.openproduct.client.domain.OpenProductUrl
@@ -38,8 +42,6 @@ import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
-import org.springframework.web.reactive.function.client.WebClientResponseException
-import java.net.URI
 import java.time.LocalDate
 import java.util.UUID
 import kotlin.test.assertFailsWith
@@ -73,21 +75,11 @@ class OpenProductServiceTest {
         mockServer = MockWebServer()
         mockServer.start()
         val host = "http://${mockServer.hostName}:${mockServer.port}"
+        val tenant = openProductTestTenant(host)
+        val register = TestTenants.register(tenant, geheimen = openProductGeheimen(tenant))
 
-        openProductTypeClient =
-            OpenProductTypeClient(
-                OpenProductConfigurationProperties().apply {
-                    productTypeApiUrl = URI.create(host)
-                    token = "test-token"
-                },
-            )
-        val openProductClient =
-            OpenProductClient(
-                OpenProductConfigurationProperties().apply {
-                    productApiUrl = URI.create(host)
-                    token = "test-token"
-                },
-            )
+        openProductTypeClient = OpenProductTypeClient(register)
+        val openProductClient = OpenProductClient(register)
 
         openProductService =
             OpenProductService(
@@ -109,7 +101,7 @@ class OpenProductServiceTest {
 
     @Test
     fun `getProductType - upstream 404 becomes null`() =
-        runTest {
+        runTest(ReactorContext(TestTenants.tenantContext())) {
             mockServer.enqueue(MockResponse().setResponseCode(404))
 
             val result = openProductService.getProductType(UUID.randomUUID())
@@ -119,12 +111,12 @@ class OpenProductServiceTest {
 
     @Test
     fun `getProductType - upstream 500 propagates instead of being swallowed to null`() =
-        runTest {
+        runTest(ReactorContext(TestTenants.tenantContext())) {
             // red, pre-ADR-0003: this used to be caught by a blanket catch(Exception) and logged
             // away to null, indistinguishable from a legitimate "not found".
             mockServer.enqueue(MockResponse().setResponseCode(500))
 
-            assertFailsWith<WebClientResponseException> {
+            assertFailsWith<KoppelingException> {
                 openProductService.getProductType(UUID.randomUUID())
             }
         }
@@ -133,12 +125,12 @@ class OpenProductServiceTest {
 
     @Test
     fun `getActies - upstream failure propagates instead of a silent empty page`() =
-        runTest {
+        runTest(ReactorContext(TestTenants.tenantContext())) {
             // red, pre-ADR-0003: this used to be caught by a blanket catch(Exception) and logged
             // away to an empty ResultPage, indistinguishable from "no acties configured".
             mockServer.enqueue(MockResponse().setResponseCode(500))
 
-            assertFailsWith<WebClientResponseException> {
+            assertFailsWith<KoppelingException> {
                 openProductService.getActies(pageNumber = 1, pageSize = 10)
             }
         }
@@ -147,7 +139,7 @@ class OpenProductServiceTest {
 
     @Test
     fun `getProductZaken - a failing zaak is skipped, the rest of the list survives`() =
-        runTest {
+        runTest(ReactorContext(TestTenants.tenantContext())) {
             val authentication = JwtBuilder().vertegenwoordigdeBsn("123456789").buildAuthentication()
             val okZaakId = UUID.randomUUID()
             val brokenZaakId = UUID.randomUUID()

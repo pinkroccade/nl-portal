@@ -51,3 +51,14 @@ secret-sleutel `backend.secretKeys.openklant2Token` zijn verwijderd en de backen
 `api-key` met header `Authorization`) met het token uit `NL_PORTAL_GEHEIMEN_<OIN>_OPENKLANT_TOKEN` (waarde `Token <token>`); de referentie van
 digitale adressen en het codeRegister staan onder `modules.openklant`. Haal de sleutels uit je values, voeg koppeling en module toe aan
 elk tenantbestand en zet het secret; met de oude properties weigert de backend op te starten (#515).
+
+## 0.5.0
+
+**Breaking (values):** `backend.modules.openproduct` kent alleen nog `enabled`. `productApiUrl`, `productTypeApiUrl` en de secret-sleutel
+`backend.secretKeys.openproductToken` zijn verwijderd en de backend-Deployment zet de env `NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_*` niet meer.
+OpenProduct zijn koppelingen in het tenantbestand: `koppelingen.openproduct` (Producten API) en `koppelingen.openproduct-producttypen`
+(Producttypen API), beide met auth-type `api-key` en header `Authorization`, en optioneel `koppelingen.openproduct-dmn` voor de DMN-engine
+(auth-type `zgw-jwt`, of `api-key` met een `Basic`-waarde). Het token komt uit `NL_PORTAL_GEHEIMEN_<OIN>_OPENPRODUCT_TOKEN` (waarde
+`Token <token>`); het objecttype van de prefill staat onder `modules.openproduct.prefillObjectTypeUrl`. De DMN-instellingen (client-id, secret,
+gebruikersnaam, wachtwoord) en de SSL-sleutel van de DMN-client zijn vervallen: de cloud gateway doet de mTLS. Haal de sleutels uit je values,
+voeg koppelingen en module toe aan elk tenantbestand en zet het secret; met de oude properties weigert de backend op te starten (#516).

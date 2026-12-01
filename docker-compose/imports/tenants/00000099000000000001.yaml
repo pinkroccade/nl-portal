@@ -82,6 +82,27 @@ koppelingen:
             type: api-key
             headerNaam: Authorization
             waarde: 00000099000000000001.openklant-token
+    # OpenProduct: de Producten en de Producttypen API zijn twee koppelingen, "Authorization: Token <token>" als api-key-header (het geheim is "Token <token>").
+    openproduct:
+        url: http://nl-portal-openproduct:8015/producten/api/v1
+        auth:
+            type: api-key
+            headerNaam: Authorization
+            waarde: 00000099000000000001.openproduct-token
+    openproduct-producttypen:
+        url: http://nl-portal-openproduct:8015/producttypen/api/v1
+        auth:
+            type: api-key
+            headerNaam: Authorization
+            waarde: 00000099000000000001.openproduct-token
+    # DMN-engine voor de beslissingen van productacties (optioneel): haal de commentaartekens weg en zet het geheim in compose.yaml. De URL van een actie
+    # moet onder deze basis-URL vallen. Auth: zgw-jwt (clientId en secret) of een api-key-header Authorization met als geheim "Basic <base64>".
+    # openproduct-dmn:
+    #     url: http://nl-portal-camunda:8080/engine-rest
+    #     auth:
+    #         type: zgw-jwt
+    #         clientId: nl-portal
+    #         secret: 00000099000000000001.openproduct-dmn-secret
     # Betalen via Worldline Direct (optioneel): haal de commentaartekens weg, ook bij modules hieronder, en zet de geheimen in backend.env.
     # payment-direct:
     #     url: https://payment.preprod.direct.worldline-solutions.com
@@ -125,6 +146,9 @@ modules:
         klantContactCodeRegister:
             zaak: open-zaak
             product: open-product
+    openproduct:
+        # Het objecttype waarin de prefill van een productactie als object wordt vastgelegd (Objecten API).
+        prefillObjectTypeUrl: http://nl-portal-open-object:8010/api/v2/objecttypes/e3cb704f-4091-40c7-a1ee-e8443e74ed0e
     berichten:
         berichtObjectTypeUrl: http://nl-portal-open-object:8010/api/v2/objecttypes/78731088-430f-49fd-9a4c-80ddd42ded28
     # payment-direct:
