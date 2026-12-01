@@ -9,6 +9,12 @@ import { fileURLToPath } from "node:url";
 const HOOK = fileURLToPath(new URL("../frontend/.husky/pre-push", import.meta.url));
 const ZERO = "0".repeat(40);
 const SHA = "a".repeat(40);
+const VERWACHTE_AANROEPEN = [
+  "exec -- pnpm lint",
+  "exec -- pnpm lint:css",
+  "exec -- pnpm typecheck",
+  "exec -- ./gradlew spotlessCheck",
+];
 
 // Draait de hook in een lege repo-root met een nep-`mise` die elke aanroep logt in plaats van te linten.
 function runHook(stdin) {
@@ -54,13 +60,13 @@ test("slaat over bij lege stdin", () => {
   assert.deepEqual(calls, []);
 });
 
-test("draait lint en spotless bij een gewone push", () => {
+test("draait lint, lint:css, typecheck en spotless bij een gewone push", () => {
   const { status, calls } = runHook(`refs/heads/feat ${SHA} refs/heads/feat ${ZERO}\n`);
   assert.equal(status, 0);
-  assert.deepEqual(calls, ["exec -- pnpm lint", "exec -- ./gradlew spotlessCheck"]);
+  assert.deepEqual(calls, VERWACHTE_AANROEPEN);
 });
 
-test("draait lint en spotless als een push verwijderingen en updates mengt", () => {
+test("draait lint, lint:css, typecheck en spotless als een push verwijderingen en updates mengt", () => {
   const { calls } = runHook(`(delete) ${ZERO} refs/heads/oud ${SHA}\nrefs/heads/feat ${SHA} refs/heads/feat ${SHA}\n`);
-  assert.deepEqual(calls, ["exec -- pnpm lint", "exec -- ./gradlew spotlessCheck"]);
+  assert.deepEqual(calls, VERWACHTE_AANROEPEN);
 });
