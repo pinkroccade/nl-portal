@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test
 /** Bewijst dat elke gateregel het foute patroon vangt en een nette module laat staan. */
 class ModuleGateRegelsProofTest {
     private val base = "nl.nlportal.architecture.fixtures"
-    private val regels = ModuleGateRegels(overgang = setOf("zaken"))
+    private val regels = ModuleGateRegels()
 
     @Test
     fun `a controller without @ModuleEndpoint fails`() {
@@ -43,20 +43,10 @@ class ModuleGateRegelsProofTest {
     }
 
     @Test
-    fun `a module outside the transition list cannot register as transitional`() {
-        val klassen = ClassFileImporter().importPackages("$base.gatevio.overgang")
-
-        assertThatThrownBy { regels.onlyListedModulesMayBeTransitional().check(klassen) }
-            .isInstanceOf(AssertionError::class.java)
-            .hasMessageContaining("OnbekendeOvergangQuery")
-    }
-
-    @Test
-    fun `registered endpoints, the core and a listed transitional module pass`() {
+    fun `registered endpoints and the core pass`() {
         val klassen = ClassFileImporter().importPackages("$base.gateclean")
 
         regels.everyEndpointIsRegistered().check(klassen)
         regels.registeredEndpointsDoNotCallTheGate().check(klassen)
-        regels.onlyListedModulesMayBeTransitional().check(klassen)
     }
 }

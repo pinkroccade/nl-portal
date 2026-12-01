@@ -90,8 +90,8 @@ class ModuleGate(
     }
 
     /**
-     * The decision for a request to an endpoint with [toewijzing]: no registration is denied, the core and modules that are not on
-     * the gate yet are let through, a module needs to be usable for the tenant of the current request.
+     * The decision for a request to an endpoint with [toewijzing]: no registration is denied, the core is let
+     * through, a module needs to be usable for the tenant of the current request.
      */
     suspend fun controleer(
         toewijzing: EndpointToewijzing?,
@@ -99,7 +99,7 @@ class ModuleGate(
     ) {
         when (toewijzing) {
             null -> throw EndpointNietGeregistreerdException(endpoint)
-            EndpointToewijzing.Kern, is EndpointToewijzing.Overgang -> Unit
+            EndpointToewijzing.Kern -> Unit
             is EndpointToewijzing.Module -> require(toewijzing.module)
         }
     }

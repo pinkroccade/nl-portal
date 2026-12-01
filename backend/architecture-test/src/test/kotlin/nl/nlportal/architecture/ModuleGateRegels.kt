@@ -28,15 +28,9 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
  *
  * Elke GraphQL-controller en REST-resource draagt `@ModuleEndpoint`: zonder registratie weigert de gate het endpoint, en deze regel
  * laat de build falen voordat dat in een request gebeurt. Een endpoint dat `@ModuleEndpoint` draagt roept `ModuleGate` niet zelf
- * aan: de gate beslist centraal. Een registratie met `overgang = true` is een tussenstap voor een module die nog niet op de gate
- * staat; zo'n module moet in [overgang] staan, en die lijst mag alleen korter worden (elke module die overgaat haalt zijn naam
- * hier weg).
- *
- * @param overgang de modulenamen die nog met `overgang = true` mogen registreren.
+ * aan: de gate beslist centraal.
  */
-class ModuleGateRegels(
-    private val overgang: Set<String> = emptySet(),
-) {
+class ModuleGateRegels {
     private fun JavaClass.registratie() = tryGetAnnotationOfType(MODULE_ENDPOINT).orElse(null)
 
     /** Elke controller of resource is bij de gate geregistreerd. */
@@ -78,39 +72,12 @@ class ModuleGateRegels(
             ).allowEmptyShould(false)
             .because("een vergeten of verkeerde aanroep per resolver is een open endpoint; de gate beslist centraal (ADR 0026)")
 
-    /** Alleen een module in [overgang] mag met `overgang = true` registreren: de lijst mag alleen korter worden. */
-    fun onlyListedModulesMayBeTransitional(): ArchRule =
-        classes()
-            .that()
-            .areAnnotatedWith(MODULE_ENDPOINT)
-            .should(
-                object : ArchCondition<JavaClass>("be transitional only for a module in the transition list") {
-                    override fun check(
-                        item: JavaClass,
-                        events: ConditionEvents,
-                    ) {
-                        val registratie = item.registratie() ?: return
-                        val isOvergang = registratie.get("overgang").orElse(false) as Boolean
-                        val module = registratie.get("module").orElse("") as String
-                        val toegestaan = !isOvergang || module in overgang
-                        events.add(SimpleConditionEvent(item, toegestaan, "${item.name} registreert module '$module' met overgang = true, maar die module staat niet (meer) in ModuleGateRegels.OVERGANG; zet hem op de gate"))
-                    }
-                },
-            ).allowEmptyShould(false)
-            .because("de overgangslijst mag alleen korter worden: elke module die overgaat haalt zijn naam eruit")
-
     companion object {
         private const val CONTROLLER = "org.springframework.stereotype.Controller"
         private const val MODULE_ENDPOINT = "nl.nlportal.core.modulegate.ModuleEndpoint"
         private const val MODULE_GATE = "nl.nlportal.core.modulegate.ModuleGate"
 
-        /** Het maximale aantal modules in [OVERGANG]; alleen dalen (ratchet), [ModuleGateRegelsTest] pint het vast. */
-        const val OVERGANG_MAX = 0
-
-        /** De modules die nog niet op de gate staan (#521-vervolg); elke overgang haalt zijn naam hier weg. */
-        val OVERGANG = emptySet<String>()
-
         /** De regels voor de echte code. */
-        val production = ModuleGateRegels(overgang = OVERGANG)
+        val production = ModuleGateRegels()
     }
 }

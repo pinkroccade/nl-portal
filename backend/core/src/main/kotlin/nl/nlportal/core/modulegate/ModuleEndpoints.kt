@@ -19,13 +19,9 @@ import org.springframework.beans.factory.ListableBeanFactory
 import org.springframework.core.annotation.AnnotationUtils
 import org.springframework.util.ClassUtils
 
-/** Where an endpoint is registered at the gate: the core, a module that is not on the gate yet, or a module with a flag. */
+/** Where an endpoint is registered at the gate: the core or a module with a flag. */
 sealed interface EndpointToewijzing {
     data object Kern : EndpointToewijzing
-
-    data class Overgang(
-        val module: String,
-    ) : EndpointToewijzing
 
     data class Module(
         val module: ModuleFlag,
@@ -73,12 +69,7 @@ class ModuleEndpoints(
     ): EndpointToewijzing =
         when {
             annotatie.module == ModuleEndpoint.KERN -> {
-                check(!annotatie.overgang) { "${type.name}: de kern kent geen overgang" }
                 EndpointToewijzing.Kern
-            }
-
-            annotatie.overgang -> {
-                EndpointToewijzing.Overgang(annotatie.module)
             }
 
             else -> {

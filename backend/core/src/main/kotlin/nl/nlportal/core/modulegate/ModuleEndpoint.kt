@@ -21,15 +21,12 @@ package nl.nlportal.core.modulegate
  *
  * - `@ModuleEndpoint("berichten")`: reachable when the module is usable for the tenant of the request (flag and configuration).
  * - `@ModuleEndpoint(ModuleEndpoint.KERN)`: part of the core, reachable for every tenant.
- * - `@ModuleEndpoint("zaken", overgang = true)`: the module is not on the gate yet (follow-up of #521); its endpoints stay
- *   reachable as before. The ArchUnit ratchet only lets the number of transitional endpoints shrink.
  */
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.RUNTIME)
 @MustBeDocumented
 annotation class ModuleEndpoint(
     val module: String,
-    val overgang: Boolean = false,
 ) {
     companion object {
         /** The "module" of endpoints that belong to the core and are never switched off. */
