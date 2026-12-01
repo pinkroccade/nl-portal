@@ -23,6 +23,7 @@ const useDownload = (href: string, filename?: string) => {
     event.preventDefault();
     setLoading(true);
 
+    // eslint-disable-next-line no-restricted-syntax -- binaire download: de respons moet een Blob worden, wat niet via de GraphQL-client van ApiProvider kan. Stuurt wel credentials: "same-origin" en csrfHeaders() mee, net als ApiProvider.
     const response = await fetch(href, {
       credentials: "same-origin",
       headers: csrfHeaders({ url: href }),

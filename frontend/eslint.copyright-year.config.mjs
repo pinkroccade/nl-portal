@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 import typescriptParser from "@typescript-eslint/parser";
+import typescriptPlugin from "@typescript-eslint/eslint-plugin";
+import hooksPlugin from "eslint-plugin-react-hooks";
 import { copyrightHeaderConfig } from "./eslint-rules/copyright-header.mjs";
 
 // Lint-staged only (ADR 0015): brings the PinkRoccade end year of committed files up to date.
@@ -22,6 +24,20 @@ export default [
   {
     files: ["**/*.{ts,tsx}"],
     languageOptions: { parser: typescriptParser },
+    // Geen regel hiervan staat aan; ze zijn alleen geregistreerd zodat een
+    // `eslint-disable` voor zo'n regel in een staged bestand oplost. Zonder die
+    // registratie faalt de pre-commit met "Definition for rule ... was not found".
+    plugins: {
+      "@typescript-eslint": typescriptPlugin,
+      "react-hooks": hooksPlugin,
+    },
+    // En omdat die regels hier uitstaan, lijkt elke `eslint-disable` ervoor
+    // ongebruikt. Deze pas draait met `--fix` en zou ze anders weggooien.
+    linterOptions: { reportUnusedDisableDirectives: "off" },
+  },
+  {
+    files: ["**/*.{js,jsx,mjs}"],
+    linterOptions: { reportUnusedDisableDirectives: "off" },
   },
   ...copyrightHeaderConfig({ bumpYear: true }),
 ];

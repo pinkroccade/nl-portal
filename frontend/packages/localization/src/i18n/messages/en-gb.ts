@@ -77,6 +77,10 @@ export const EN_GB_MESSAGES: Messages = {
     "titles.currentCases": "Current procedures",
     "titles.completedCases": "Completed procedures",
     "noMatchPage.title": "Page not found",
+    "frontendConfigError.title": "The portal cannot be loaded right now",
+    "frontendConfigError.description":
+      "We could not retrieve the portal settings. This is usually a temporary problem. Please try again, or come back later.",
+    "frontendConfigError.retry": "Try again",
     "unexpectedError.title": "Something went wrong",
     "unexpectedError.description":
       "<p>We cannot display this page right now. Try reloading the page or go to the <link>home page</link>.</p><p>If the problem persists, please try again later.</p>",

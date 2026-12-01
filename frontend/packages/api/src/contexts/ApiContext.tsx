@@ -76,6 +76,7 @@ export const ApiProvider = ({
         uri: formattedGraphqlUri,
         credentials: "same-origin",
         fetch: async (input, init) => {
+          // eslint-disable-next-line no-restricted-syntax -- dit ís de plek waar de browserplatform-poort naar verwijst: hier wordt het CSRF-token aan elke aanroep toegevoegd.
           const response = await fetch(input, {
             ...init,
             headers: {
@@ -109,6 +110,7 @@ export const ApiProvider = ({
       }),
   );
 
+  // eslint-disable-next-line no-restricted-properties -- het REST-pad (geen sessiegegeven) voor FormIoUploader, die buiten de React-boom draait en ApiContext niet kan lezen. Zie #707.
   sessionStorage.setItem("REST_URI", formattedRestUri);
 
   return (
