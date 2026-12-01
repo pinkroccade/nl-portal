@@ -100,12 +100,10 @@ spotless {
 
 allprojects {
     repositories {
-        // In CI (and in Renovate's artifact update, which sets NL_PORTAL_MAVEN_MIRROR) first ask Google's mirror of
-        // Maven Central: Central rate-limits (HTTP 429) shared runner IPs.
+        // Always first ask Google's mirror of Maven Central: Central rate-limits (HTTP 429) shared runner IPs (CI and
+        // Renovate's artifact update, which cannot pass an environment variable from the repository config).
         // A 404 falls through to mavenCentral(); artifact hashes are still checked by gradle/verification-metadata.xml.
-        if (System.getenv("CI") == "true" || System.getenv("NL_PORTAL_MAVEN_MIRROR") == "true") {
-            maven(URI("https://maven-central.storage-download.googleapis.com/maven2/"))
-        }
+        maven(URI("https://maven-central.storage-download.googleapis.com/maven2/"))
         mavenCentral()
         // The legacy repositories below are only consulted for non-OpenFeature artifacts: the OpenFeature flagd
         // provider uses dynamic version ranges, and listing those in an unreachable repository fails the build.

@@ -16,6 +16,15 @@
 rootProject.name = "backend"
 
 pluginManagement {
+    repositories {
+        // Zelfde mirror als in build.gradle.kts en buildSrc/settings.gradle.kts: de Plugin Portal
+        // verwijst door naar Maven Central, dat gedeelde runner-IP's afknijpt (HTTP 429).
+        maven(uri("https://maven-central.storage-download.googleapis.com/maven2/")) {
+            // Plugin-markers komen van de Plugin Portal: de kopie op Central heeft andere bytes (verification-metadata).
+            content { excludeModuleByRegex(".*", ".*[.]gradle[.]plugin") }
+        }
+        gradlePluginPortal()
+    }
     val kotlinVersion: String =
         providers.gradleProperty("kotlinVersion").get()
     val springBootVersion: String =

@@ -21,10 +21,8 @@ plugins {
 }
 
 repositories {
-    // Same mirror and switches as in backend/build.gradle.kts (buildSrc cannot share that script).
-    if (System.getenv("CI") == "true" || System.getenv("NL_PORTAL_MAVEN_MIRROR") == "true") {
-        maven(uri("https://maven-central.storage-download.googleapis.com/maven2/"))
-    }
+    // Same mirror as in backend/build.gradle.kts (buildSrc cannot share that script).
+    maven(uri("https://maven-central.storage-download.googleapis.com/maven2/"))
     mavenCentral()
 }
 
