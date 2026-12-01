@@ -35,7 +35,7 @@ jobs:
                 env:
                     RC_NUMBER: ${{ inputs.rc_number }}
                 run: |
-                    base=$(cat version.txt)
+                    base="${GITHUB_REF_NAME#rc/}" # de rc-branch heet rc/<versie>; version.txt bestaat niet meer
                     version="${base}-RC-${RC_NUMBER}-SNAPSHOT"
                     echo "version=${version}" >> "$GITHUB_OUTPUT"
                     echo "::notice::RC version ${version}"

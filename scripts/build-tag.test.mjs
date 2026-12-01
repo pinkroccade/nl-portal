@@ -1,23 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SCRIPT = fileURLToPath(new URL("./build-tag.mjs", import.meta.url));
 const SHA = "1e4215856c0ffee1234567890abcdef123456789";
 
-function run(versionTxt, args) {
-  const dir = mkdtempSync(join(tmpdir(), "build-tag-"));
-  try {
-    const file = join(dir, "version.txt");
-    writeFileSync(file, versionTxt);
-    return spawnSync("node", [SCRIPT, file, ...args], { encoding: "utf8" });
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+function run(versie, args) {
+  return spawnSync("node", [SCRIPT, versie, ...args], { encoding: "utf8" });
 }
 
 test("geeft <versie>-<sha> met de eerste 12 tekens van de sha", () => {

@@ -238,12 +238,10 @@ jobs:
                     if gh release view "${VERSION}" > /dev/null 2>&1; then
                       echo "::notice::Release ${VERSION} bestaat al - overgeslagen."
                     else
-                      # De changelog-sectie hoort bij de release; ontbreekt hij nog (de changelog-bot is #608), dan genereert GitHub de notes.
-                      if node scripts/changelog-section.mjs "${VERSION}" > release-notes.md 2> /dev/null; then
-                        gh release create "${VERSION}" --verify-tag "${latest}" --title "${VERSION}" --notes-file release-notes.md
-                      else
-                        gh release create "${VERSION}" --verify-tag "${latest}" --title "${VERSION}" --generate-notes
-                      fi
+                      # De changelog-sectie komt uit de Conventional Commits tussen de vorige tag en de gepromoveerde commit (ADR 0019,
+                      # besluit 5). Dezelfde sectie gaat via de bot-PR (job changelog) naar CHANGELOG.md op main.
+                      node scripts/versie-uit-tags.mjs changelog "${VERSION}" --ref "${COMMIT}" > release-notes.md
+                      gh release create "${VERSION}" --verify-tag "${latest}" --title "${VERSION}" --notes-file release-notes.md
                     fi
             -   name: Attach the image SBOMs to the GitHub release
                 env:
@@ -286,3 +284,79 @@ jobs:
                       echo "- backend \`${BACKEND_REF}\`"
                       echo "- frontend \`${FRONTEND_REF}\`"
                     } >> "${GITHUB_STEP_SUMMARY}"
+
+    # Changelog-bot (#608): zet de sectie van deze release via een PR in CHANGELOG.md op main. De tag staat op de geteste commit en bevat
+    # zijn eigen sectie dus niet (ADR 0019); deze commit volgt daarna. De PR merget zichzelf zodra ci-required groen is (auto-merge staat
+    # uit op de repository). Een commit die alleen CHANGELOG.md raakt start build-once niet (paths-ignore), dus er volgt geen nieuwe build.
+    changelog:
+        needs: [resolve, promote]
+        if: github.repository_owner == 'pinkroccade'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+        env:
+            VERSION: ${{ needs.resolve.outputs.version }}
+            COMMIT: ${{ needs.resolve.outputs.commit }}
+        steps:
+            -   name: Generate GitHub App token
+                id: token
+                uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+                with:
+                    client-id: ${{ secrets.NL_PORTAL_APP_CLIENT_ID }}
+                    private-key: ${{ secrets.NL_PORTAL_APP_PRIVATE_KEY }}
+                    permission-contents: write # branch pushen
+                    permission-pull-requests: write # PR maken en mergen
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+                    ref: main
+                    fetch-depth: 0
+            -   name: Set up Node.js
+                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                with:
+                    node-version: "24"
+            -   name: Add the release section to CHANGELOG.md
+                id: wijzig
+                run: |
+                    node scripts/versie-uit-tags.mjs changelog "${VERSION}" --ref "${COMMIT}" > sectie.md
+                    node scripts/versie-uit-tags.mjs changelog-bijwerken sectie.md
+                    if [ -z "$(git status --porcelain -- CHANGELOG.md)" ]; then
+                      echo "::notice::CHANGELOG.md bevat ${VERSION} al - niets te doen."
+                      echo "gewijzigd=false" >> "${GITHUB_OUTPUT}"
+                    else
+                      echo "gewijzigd=true" >> "${GITHUB_OUTPUT}"
+                    fi
+            -   name: Open the changelog PR and merge it
+                if: steps.wijzig.outputs.gewijzigd == 'true'
+                env:
+                    GH_TOKEN: ${{ steps.token.outputs.token }}
+                run: |
+                    branch="chore/changelog-${VERSION}"
+                    git config user.name "nl-portal-bot"
+                    git config user.email "nl-portal-bot@users.noreply.github.com"
+                    git switch -c "${branch}"
+                    git add CHANGELOG.md
+                    git commit -m "chore(release): changelog ${VERSION}"
+                    git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${branch}"
+                    pr=$(gh pr list --head "${branch}" --state open --json number --jq '.[0].number // empty')
+                    if [ -z "${pr}" ]; then
+                      gh pr create --base main --head "${branch}" --title "chore(release): changelog ${VERSION}" \
+                        --body "Changelog-sectie van release ${VERSION}, gegenereerd door promote.yml. Merget zichzelf zodra ci-required groen is." > /dev/null
+                      pr=$(gh pr list --head "${branch}" --state open --json number --jq '.[0].number')
+                    fi
+                    # Wacht op ci-required (maximaal 30 minuten) en squash-merge dan, zoals mise run pr:merge.
+                    for _ in $(seq 1 90); do
+                      conclusie=$(gh pr view "${pr}" --json statusCheckRollup --jq '[.statusCheckRollup[]? | select(.name=="ci-required")][0].conclusion // ""')
+                      case "${conclusie}" in
+                        SUCCESS)
+                          gh pr merge "${pr}" --squash --delete-branch
+                          echo "::notice::Changelog-PR ${pr} voor ${VERSION} is gemerged."
+                          exit 0 ;;
+                        FAILURE|CANCELLED|TIMED_OUT)
+                          echo "::error::ci-required is ${conclusie} op changelog-PR ${pr}; merge hem handmatig."
+                          exit 1 ;;
+                      esac
+                      sleep 20
+                    done
+                    echo "::error::ci-required op changelog-PR ${pr} is na 30 minuten nog niet klaar; merge hem handmatig."
+                    exit 1

@@ -44,8 +44,8 @@ NL Portal follows a Spring-style branch model:
   two lines are kept alive at once: the current major and the previous one.
 - **`rc/*`** - ephemeral release-candidate branches cut from `main` when preparing a release. Cut
   with `mise run release:cut-rc`, which computes the next SemVer version from the Conventional
-  Commits merged since the previous release tag, updates `version.txt` and `CHANGELOG.md`, and
-  commits both locally - review the result, then push and dispatch
+  Commits merged since the previous release tag, updates `CHANGELOG.md` and the chart, and
+  commits them locally - review the result, then push and dispatch
   `build-and-publish-release-candidate.yml` yourself (see
   [ADR 0004](site/development/adr/0004-changelog-release-proces.md)). `CHANGELOG.md` is generated this way at
   release time; it isn't hand-edited between releases.

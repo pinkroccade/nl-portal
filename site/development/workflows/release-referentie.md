@@ -20,7 +20,15 @@ Proefrun van de poorten op een branch: `gh workflow run build-once.yml --ref <br
 | Invoer | Standaard | Betekenis |
 |---|---|---|
 | `build` | leeg: nieuwste geslaagde push-run van `build-once.yml` op `main` | Commit-sha (kort of volledig, minstens 7 tekens) of build-tag `<versie>-<sha>` |
-| `version` | de versie uit de build-tag | Release-versie `x.y.z`. De versie in de build-tag komt uit `version.txt`; geef haar expliciet mee zolang die niet per release oploopt |
+| `version` | de versie uit de build-tag | Release-versie `x.y.z`. De versie in de build-tag volgt uit de tags en de Conventional Commits (`node scripts/versie-uit-tags.mjs volgende`); `version.txt` bestaat niet meer |
+
+## Changelog-bot
+
+`promote.yml` maakt de GitHub Release met de changelog-sectie van de commits tussen de vorige `x.y.z`-tag en de gepromoveerde commit. De job
+`changelog` zet dezelfde sectie via een PR (`chore/changelog-<versie>`, titel `chore(release): changelog <versie>`) in `CHANGELOG.md` op `main`
+en squash-merget die zodra `ci-required` groen is. Opnieuw starten is veilig: staat de versie al in `CHANGELOG.md`, dan gebeurt er niets. De
+GitHub App `NL_PORTAL_APP_*` heeft hiervoor `contents: write` en `pull-requests: write` nodig. Een commit die alleen `CHANGELOG.md` raakt start
+`build-once.yml` niet (paths-ignore).
 
 ## Tags per image
 
