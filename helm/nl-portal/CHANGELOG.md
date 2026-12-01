@@ -42,3 +42,12 @@ beschikbaar (#521).
 backend-Deployment zet de env `NLPORTAL_CONFIG_BESLUITENAPI_PROPERTIES_*` niet meer. De Besluiten API is een koppeling in het
 tenantbestand (`koppelingen.besluitenapi`) met het secret uit `NL_PORTAL_GEHEIMEN_<OIN>_BESLUITENAPI_SECRET`. Haal de sleutels uit je
 values, voeg de koppeling toe aan elk tenantbestand en zet het secret; met de oude properties weigert de backend op te starten (#514).
+
+## 0.4.0
+
+**Breaking (values):** `backend.modules.openklant2` kent alleen nog `enabled`. `contactgegevensApiUrl`, `klantinteractiesApiUrl` en de
+secret-sleutel `backend.secretKeys.openklant2Token` zijn verwijderd en de backend-Deployment zet de env
+`NLPORTAL_CONFIG_OPENKLANT2_PROPERTIES_*` niet meer. OpenKlant is een koppeling in het tenantbestand (`koppelingen.openklant`, auth-type
+`api-key` met header `Authorization`) met het token uit `NL_PORTAL_GEHEIMEN_<OIN>_OPENKLANT_TOKEN` (waarde `Token <token>`); de referentie van
+digitale adressen en het codeRegister staan onder `modules.openklant`. Haal de sleutels uit je values, voeg koppeling en module toe aan
+elk tenantbestand en zet het secret; met de oude properties weigert de backend op te starten (#515).

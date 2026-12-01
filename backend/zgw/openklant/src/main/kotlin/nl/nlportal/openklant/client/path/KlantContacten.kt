@@ -15,14 +15,13 @@
  */
 package nl.nlportal.openklant.client.path
 
-import java.util.UUID
+import nl.nlportal.core.koppeling.get
 import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
+import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient.Companion.CRS_HEADERS
 import nl.nlportal.openklant.client.domain.OpenKlant2Klantcontact
 import nl.nlportal.openklant.client.domain.OpenKlant2KlantcontactenFilters
 import nl.nlportal.openklant.client.domain.ResultPage
-import org.springframework.http.MediaType
-import org.springframework.web.reactive.function.client.awaitBody
-import org.springframework.web.reactive.function.client.awaitBodyOrNull
+import java.util.UUID
 
 class KlantContacten(
     val client: OpenKlant2KlantinteractiesClient,
@@ -31,27 +30,9 @@ class KlantContacten(
 
     suspend fun get(searchFilters: List<Pair<OpenKlant2KlantcontactenFilters, Any>>? = null): List<OpenKlant2Klantcontact> =
         client
-            .webClient()
-            .get()
-            .uri { uriBuilder ->
-                uriBuilder
-                    .path(path)
-                    .applyFilters(searchFilters)
-                uriBuilder.build()
-            }.accept(MediaType.APPLICATION_JSON)
-            .retrieve()
-            .awaitBody<ResultPage<OpenKlant2Klantcontact>>()
+            .koppeling()
+            .get<ResultPage<OpenKlant2Klantcontact>>(path, searchFilters.query(), CRS_HEADERS)
             .results
 
-    suspend fun get(klantContactId: UUID): OpenKlant2Klantcontact? =
-        client
-            .webClient()
-            .get()
-            .uri { uriBuilder ->
-                uriBuilder
-                    .path("$path/$klantContactId")
-                    .build()
-            }.accept(MediaType.APPLICATION_JSON)
-            .retrieve()
-            .awaitBodyOrNull()
+    suspend fun get(klantContactId: UUID): OpenKlant2Klantcontact = client.koppeling().get("$path/$klantContactId", headers = CRS_HEADERS)
 }

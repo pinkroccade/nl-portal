@@ -6,13 +6,6 @@ nl-portal:
     config:
       openklant2:
           enabled: true
-          properties:
-              klantinteracties-api-url: http://localhost:9007/klantinteracties/api/v1
-              token: ac045222c9e7cde8120b48735560f9b920bb58cd
-              #digital-adressen-referentie: portaal
-              klant-contact-code-register:
-                  product: open-product
-                  zaak: open-zaak
       verificatie:
         enabled: false
 
@@ -40,17 +33,3 @@ nl-portal:
         openklant2:
             enabled: false
 
----
-
-spring:
-    config:
-        activate:
-            on-profile: openklant-misconfigured
-
-nl-portal:
-    config:
-        openklant2:
-            enabled: true
-            properties:
-                klantinteracties-api-url:
-                token:

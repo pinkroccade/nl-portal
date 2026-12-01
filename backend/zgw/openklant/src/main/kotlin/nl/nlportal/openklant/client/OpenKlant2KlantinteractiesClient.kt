@@ -15,57 +15,29 @@
  */
 package nl.nlportal.openklant.client
 
-import nl.nlportal.core.util.requireConfigured
-import io.netty.handler.logging.LogLevel.TRACE
-import kotlin.reflect.full.primaryConstructor
-import nl.nlportal.core.util.Mapper
-import nl.nlportal.openklant.autoconfigure.OpenKlantModuleConfiguration.OpenKlantConfigurationProperties
+import nl.nlportal.core.koppeling.KoppelingClient
+import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.openklant.client.path.KlantInteractiesPath
-import org.springframework.http.client.reactive.ReactorClientHttpConnector
-import org.springframework.http.codec.json.JacksonJsonDecoder
-import org.springframework.http.codec.json.JacksonJsonEncoder
-import org.springframework.web.reactive.function.client.ExchangeStrategies
-import org.springframework.web.reactive.function.client.WebClient
-import reactor.netty.http.client.HttpClient
-import reactor.netty.transport.logging.AdvancedByteBufFormat.TEXTUAL
+import nl.nlportal.openklant.tenant.OpenKlantTenantConfiguratie
+import kotlin.reflect.full.primaryConstructor
 
+/**
+ * De Klantinteracties API van de huidige tenant. De bron (URL en authenticatie) komt per aanroep uit het [KoppelingRegister] en volgt
+ * de tenant uit de context; een aanroep gaat dus nooit naar de bron van een andere tenant. Er wordt niets per tenant bewaard.
+ */
 class OpenKlant2KlantinteractiesClient(
-    private val openKlantConfigurationProperties: OpenKlantConfigurationProperties,
+    private val register: KoppelingRegister,
 ) {
     inline fun <reified P : KlantInteractiesPath> path(): P = P::class.primaryConstructor!!.call(this)
 
-    fun webClient(): WebClient =
-        webclientBuilder
-            .baseUrl(openKlantConfigurationProperties.klantinteractiesApiUrl.requireConfigured("openklant", "klantinteractiesApiUrl").toString())
-            .defaultHeader("Accept-Crs", "EPSG:4326")
-            .defaultHeader("Content-Crs", "EPSG:4326")
-            .defaultHeader("Authorization", "Token ${openKlantConfigurationProperties.token.requireConfigured("openklant", "token")}")
-            .build()
+    // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
+    suspend fun koppeling(): KoppelingClient = register.current(MODULE)
 
-    private val webclientBuilder =
-        WebClient
-            .builder()
-            .clientConnector(
-                ReactorClientHttpConnector(
-                    HttpClient.create().wiretap(
-                        "reactor.netty.http.client.HttpClient",
-                        TRACE,
-                        TEXTUAL,
-                    ),
-                ),
-            ).exchangeStrategies(
-                ExchangeStrategies
-                    .builder()
-                    .codecs { configurer ->
-                        with(configurer.defaultCodecs()) {
-                            maxInMemorySize(16 * 1024 * 1024)
-                            jacksonJsonEncoder(
-                                JacksonJsonEncoder(Mapper.get()),
-                            )
-                            jacksonJsonDecoder(
-                                JacksonJsonDecoder(Mapper.get()),
-                            )
-                        }
-                    }.build(),
-            )
+    companion object {
+        /** Modulenaam en naam van de koppeling in het tenantbestand. */
+        const val MODULE = OpenKlantTenantConfiguratie.KOPPELING
+
+        /** Wat OpenKlant vraagt voor de coördinaten van geometrie; stond voorheen als standaardheader op de client. */
+        val CRS_HEADERS = mapOf("Accept-Crs" to "EPSG:4326", "Content-Crs" to "EPSG:4326")
+    }
 }

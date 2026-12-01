@@ -16,14 +16,13 @@
 package nl.nlportal.openklant.service
 
 import java.util.UUID
-import kotlinx.coroutines.test.runTest
 import nl.nlportal.commonground.authentication.JwtBuilder
 import nl.nlportal.openklant.TestHelper
+import nl.nlportal.openklant.openKlantService
+import nl.nlportal.openklant.openKlantTestTenant
+import nl.nlportal.openklant.runAlsTenant
 import nl.nlportal.openklant.TestHelper.mockJsonResponse
 import nl.nlportal.openklant.TestHelper.url
-import nl.nlportal.openklant.autoconfigure.OpenKlantModuleConfiguration
-import nl.nlportal.openklant.autoconfigure.OpenKlantModuleConfiguration.OpenKlantConfigurationProperties
-import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.jupiter.api.AfterEach
@@ -36,30 +35,16 @@ import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 
 class OpenKlant2ServiceTest {
-    private lateinit var openklantModuleConfiguration: OpenKlantModuleConfiguration
     private lateinit var mockServer: MockWebServer
-    private lateinit var openKlant2Client: OpenKlant2KlantinteractiesClient
-    private lateinit var hostUrl: String
-    private lateinit var apiUrl: String
+    private lateinit var service: OpenKlant2Service
 
     @BeforeEach
     fun setUp() {
         mockServer = MockWebServer()
         mockServer.start()
 
-        hostUrl = "http://${mockServer.hostName}:${mockServer.port}/"
-        apiUrl = "http://${mockServer.hostName}:${mockServer.port}/myapi/v1"
-        openklantModuleConfiguration =
-            OpenKlantModuleConfiguration().apply {
-                enabled = true
-                properties =
-                    OpenKlantConfigurationProperties(
-                        klantinteractiesApiUrl = mockServer.url("/myapi/v1").toUri(),
-                        token = "SuperSecretToken1234",
-                    )
-            }
-
-        openKlant2Client = OpenKlant2KlantinteractiesClient(openklantModuleConfiguration.properties)
+        val tenant = openKlantTestTenant(mockServer.url("/myapi/v1").toString())
+        service = openKlantService(tenant)
     }
 
     @AfterEach
@@ -69,8 +54,7 @@ class OpenKlant2ServiceTest {
 
     @Test
     fun `should delete DigitaleAdres that belongs to the authenticated user`() =
-        runTest {
-            val service = OpenKlant2Service(openKlant2Client, openklantModuleConfiguration.properties)
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(digitaleAdressenPage))
             mockServer.enqueue(MockResponse().setResponseCode(204))
 
@@ -90,8 +74,7 @@ class OpenKlant2ServiceTest {
 
     @Test
     fun `should not delete DigitaleAdres of another user`() =
-        runTest {
-            val service = OpenKlant2Service(openKlant2Client, openklantModuleConfiguration.properties)
+        runAlsTenant {
             // the scoped search of the other user does not return the digitale adres
             mockServer.enqueue(mockJsonResponse(TestHelper.emptyPage))
 
@@ -111,8 +94,7 @@ class OpenKlant2ServiceTest {
 
     @Test
     fun `findDigitaleAdressen returns an empty list when the client call fails`() =
-        runTest {
-            val service = OpenKlant2Service(openKlant2Client, openklantModuleConfiguration.properties)
+        runAlsTenant {
             mockServer.enqueue(MockResponse().setResponseCode(500))
 
             val result =
@@ -125,8 +107,7 @@ class OpenKlant2ServiceTest {
 
     @Test
     fun `findDigitalAdres returns null when the Digitale Adres can not be found`() =
-        runTest {
-            val service = OpenKlant2Service(openKlant2Client, openklantModuleConfiguration.properties)
+        runAlsTenant {
             mockServer.enqueue(MockResponse().setResponseCode(404))
 
             assertNull(service.findDigitalAdres(UUID.fromString(DIGITALE_ADRES_ID)))

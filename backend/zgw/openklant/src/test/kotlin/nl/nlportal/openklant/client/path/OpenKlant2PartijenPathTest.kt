@@ -15,9 +15,10 @@
  */
 package nl.nlportal.openklant.client.path
 
-import kotlinx.coroutines.test.runTest
-import nl.nlportal.openklant.autoconfigure.OpenKlantModuleConfiguration
-import nl.nlportal.openklant.autoconfigure.OpenKlantModuleConfiguration.OpenKlantConfigurationProperties
+import nl.nlportal.core.testing.TestTenants
+import nl.nlportal.openklant.openKlantGeheimen
+import nl.nlportal.openklant.openKlantTestTenant
+import nl.nlportal.openklant.runAlsTenant
 import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
 import nl.nlportal.openklant.client.domain.OpenKlant2PartijenFilters
 import nl.nlportal.openklant.client.domain.OpenKlant2PartijenFilters.PARTIJ_IDENTIFICATOR_OBJECT_ID
@@ -31,7 +32,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 class OpenKlant2PartijenPathTest {
-    private lateinit var openklantModuleConfiguration: OpenKlantModuleConfiguration
     private lateinit var mockServer: MockWebServer
     private lateinit var openKlant2Client: OpenKlant2KlantinteractiesClient
 
@@ -40,16 +40,8 @@ class OpenKlant2PartijenPathTest {
         mockServer = MockWebServer()
         mockServer.start()
 
-        openklantModuleConfiguration =
-            OpenKlantModuleConfiguration().apply {
-                enabled = true
-                properties =
-                    OpenKlantConfigurationProperties(
-                        klantinteractiesApiUrl = mockServer.url(API_PATH).toUri(),
-                        token = "SuperSecretToken1234",
-                    )
-            }
-        openKlant2Client = OpenKlant2KlantinteractiesClient(openklantModuleConfiguration.properties)
+        val tenant = openKlantTestTenant(mockServer.url(API_PATH).toString())
+        openKlant2Client = OpenKlant2KlantinteractiesClient(TestTenants.register(tenant, geheimen = openKlantGeheimen(tenant)))
     }
 
     @AfterEach
@@ -59,12 +51,13 @@ class OpenKlant2PartijenPathTest {
 
     @Test
     fun `should apply path to request`() =
-        runTest {
+        runAlsTenant {
             // when
             mockServer.enqueue(
                 MockResponse()
                     .setResponseCode(200)
-                    .addHeader("Content-Type", "application/json"),
+                    .addHeader("Content-Type", "application/json")
+                    .setBody("""{"count":0,"next":null,"previous":null,"results":[]}"""),
             )
 
             // given
@@ -77,7 +70,7 @@ class OpenKlant2PartijenPathTest {
 
     @Test
     fun `get - should apply query parameters to request`() =
-        runTest {
+        runAlsTenant {
             // when
             val filters =
                 listOf(
@@ -88,7 +81,8 @@ class OpenKlant2PartijenPathTest {
             mockServer.enqueue(
                 MockResponse()
                     .setResponseCode(200)
-                    .addHeader("Content-Type", "application/json"),
+                    .addHeader("Content-Type", "application/json")
+                    .setBody("""{"count":0,"next":null,"previous":null,"results":[]}"""),
             )
 
             // given

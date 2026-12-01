@@ -75,6 +75,13 @@ koppelingen:
             type: api-key
             headerNaam: Authorization
             waarde: 00000099000000000001.objectenapi-token
+    # OpenKlant 2 (Klantinteracties API): "Authorization: Token <token>", een api-key-header, waarvan het geheim "Token <token>" is.
+    openklant:
+        url: http://nl-portal-openklant-2:8014/klantinteracties/api/v1
+        auth:
+            type: api-key
+            headerNaam: Authorization
+            waarde: 00000099000000000001.openklant-token
     # Betalen via Worldline Direct (optioneel): haal de commentaartekens weg, ook bij modules hieronder, en zet de geheimen in backend.env.
     # payment-direct:
     #     url: https://payment.preprod.direct.worldline-solutions.com
@@ -112,6 +119,12 @@ modules:
     taak:
         # Het objecttype waarin de taken van deze gemeente staan (Open Object); de taken lopen via de koppeling objectenapi.
         objectTypeUrl: http://nl-portal-open-object:8010/api/v2/objecttypes/b4a617af-6969-45e8-9afd-d51e170716d5
+    openklant:
+        # Optioneel: de referentie waaronder digitale adressen van het portaal in OpenKlant staan, en het codeRegister van een zaak of product.
+        # digitaleAdressenReferentie: portaal
+        klantContactCodeRegister:
+            zaak: open-zaak
+            product: open-product
     berichten:
         berichtObjectTypeUrl: http://nl-portal-open-object:8010/api/v2/objecttypes/78731088-430f-49fd-9a4c-80ddd42ded28
     # payment-direct:

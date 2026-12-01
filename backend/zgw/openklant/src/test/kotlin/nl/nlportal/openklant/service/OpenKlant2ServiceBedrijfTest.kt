@@ -15,15 +15,14 @@
  */
 package nl.nlportal.openklant.service
 
-import kotlinx.coroutines.test.runTest
 import nl.nlportal.commonground.authentication.JwtBuilder
 import nl.nlportal.openklant.TestHelper.emptyPage
 import nl.nlportal.openklant.TestHelper.mockJsonResponse
 import nl.nlportal.openklant.TestHelper.singlePartij
 import nl.nlportal.openklant.TestHelper.url
-import nl.nlportal.openklant.autoconfigure.OpenKlantModuleConfiguration
-import nl.nlportal.openklant.autoconfigure.OpenKlantModuleConfiguration.OpenKlantConfigurationProperties
-import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
+import nl.nlportal.openklant.openKlantService
+import nl.nlportal.openklant.openKlantTestTenant
+import nl.nlportal.openklant.runAlsTenant
 import nl.nlportal.openklant.client.domain.OpenKlant2DigitaleAdres
 import nl.nlportal.openklant.client.domain.OpenKlant2Partij
 import nl.nlportal.openklant.client.domain.OrganisatieIdentificatie
@@ -56,17 +55,7 @@ class OpenKlant2ServiceBedrijfTest {
     fun setUp() {
         mockServer = MockWebServer()
         mockServer.start()
-        val properties =
-            OpenKlantModuleConfiguration()
-                .apply {
-                    enabled = true
-                    this.properties =
-                        OpenKlantConfigurationProperties(
-                            klantinteractiesApiUrl = mockServer.url("/myapi/v1").toUri(),
-                            token = "SuperSecretToken1234",
-                        )
-                }.properties
-        service = OpenKlant2Service(OpenKlant2KlantinteractiesClient(properties), properties)
+        service = openKlantService(openKlantTestTenant(mockServer.url("/myapi/v1").toString()))
     }
 
     @AfterEach
@@ -76,7 +65,7 @@ class OpenKlant2ServiceBedrijfTest {
 
     @Test
     fun `a partij search for a bedrijf asks for an organisatie with the KvK number`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(emptyPage))
 
             service.findPartijByAuthentication(bedrijfZonderVestiging)
@@ -88,7 +77,7 @@ class OpenKlant2ServiceBedrijfTest {
 
     @Test
     fun `a partij search for a burger asks for a persoon with the BSN`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(emptyPage))
 
             service.findPartijByAuthentication(burger)
@@ -100,7 +89,7 @@ class OpenKlant2ServiceBedrijfTest {
 
     @Test
     fun `partij identificatoren of a bedrijf are searched by KvK number in the HR`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(emptyPage))
 
             service.findPartijIdentificatorenFromAuthentication(bedrijfZonderVestiging)
@@ -118,7 +107,7 @@ class OpenKlant2ServiceBedrijfTest {
 
     @Test
     fun `partij identificatoren of a bedrijf with a vestiging are searched by vestigingsnummer`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(emptyPage))
 
             service.findPartijIdentificatorenFromAuthentication(bedrijfMetVestiging)
@@ -136,7 +125,7 @@ class OpenKlant2ServiceBedrijfTest {
 
     @Test
     fun `partij identificatoren of a burger are searched by BSN in the BRP`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(emptyPage))
 
             service.findPartijIdentificatorenFromAuthentication(burger)
@@ -154,7 +143,7 @@ class OpenKlant2ServiceBedrijfTest {
 
     @Test
     fun `digitale adressen of a bedrijf with a vestiging are searched by vestigingsnummer`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(emptyPage))
 
             service.findDigitaleAdressen(bedrijfMetVestiging)
@@ -172,7 +161,7 @@ class OpenKlant2ServiceBedrijfTest {
 
     @Test
     fun `digitale adressen of a bedrijf without vestiging are searched by KvK number`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(emptyPage))
 
             service.findDigitaleAdressen(bedrijfZonderVestiging)
@@ -184,7 +173,7 @@ class OpenKlant2ServiceBedrijfTest {
 
     @Test
     fun `klantcontacten of a bedrijf with a vestiging are searched by vestigingsnummer`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(emptyPage))
 
             service.findKlantContacten(bedrijfMetVestiging)
@@ -202,7 +191,7 @@ class OpenKlant2ServiceBedrijfTest {
 
     @Test
     fun `klantcontacten of a burger are searched by BSN`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(emptyPage))
 
             service.findKlantContacten(burger)
@@ -212,7 +201,7 @@ class OpenKlant2ServiceBedrijfTest {
 
     @Test
     fun `a partij for a bedrijf with a vestiging is linked to the existing partij identificator of the KvK number`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(page(partijIdentificatorJson(KVK_IDENTIFICATOR_ID, KVK_PARTIJ_ID))))
             mockServer.enqueue(mockJsonResponse(singlePartij(PARTIJ_ID)))
             mockServer.enqueue(mockJsonResponse(partijIdentificatorJson(VESTIGING_IDENTIFICATOR_ID, PARTIJ_ID)))
@@ -234,7 +223,7 @@ class OpenKlant2ServiceBedrijfTest {
 
     @Test
     fun `a partij for a bedrijf with a vestiging creates the partij of the KvK number first when it does not exist`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(emptyPage))
             mockServer.enqueue(mockJsonResponse(singlePartij(KVK_PARTIJ_ID)))
             mockServer.enqueue(mockJsonResponse(partijIdentificatorJson(KVK_IDENTIFICATOR_ID, KVK_PARTIJ_ID)))
@@ -257,7 +246,7 @@ class OpenKlant2ServiceBedrijfTest {
 
     @Test
     fun `a digitaal adres for a bedrijf without a partij creates an organisatie partij named after the KvK number`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(emptyPage))
             mockServer.enqueue(mockJsonResponse(singlePartij(PARTIJ_ID)))
             mockServer.enqueue(mockJsonResponse(partijIdentificatorJson(KVK_IDENTIFICATOR_ID, PARTIJ_ID)))
@@ -279,7 +268,7 @@ class OpenKlant2ServiceBedrijfTest {
 
     @Test
     fun `a digitaal adres for a burger without a partij creates a persoon partij`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(emptyPage))
             mockServer.enqueue(mockJsonResponse(singlePartij(PARTIJ_ID)))
             mockServer.enqueue(mockJsonResponse(partijIdentificatorJson(KVK_IDENTIFICATOR_ID, PARTIJ_ID)))
@@ -295,7 +284,7 @@ class OpenKlant2ServiceBedrijfTest {
 
     @Test
     fun `a digitaal adres is not created when the partij of the bedrijf can not be created`() =
-        runTest {
+        runAlsTenant {
             mockServer.enqueue(mockJsonResponse(emptyPage))
             mockServer.enqueue(MockResponse().setResponseCode(500))
 

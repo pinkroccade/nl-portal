@@ -183,7 +183,7 @@ via een rolling update wordt uitgerold, niet via hot reload; een andere OpenFeat
   browser: het bericht van een `KoppelingException` is generiek met een correlatie-ID, en de GraphQL-foutafhandelaar
   toont alleen dat. Koppelingen staan per tenant in het tenantbestand (`koppelingen.<naam>`, zie de volgende bullet); het register bouwt `perTenant` uit `TenantDefinition.koppelingen`.
   Tussenfase (tot de laatste module is gemigreerd): een nog niet gemigreerde module leest nog `nl-portal.koppelingen` (bij meer dan één tenant weigert het opstarten); dezelfde naam in het tenantbestand en in `nl-portal.koppelingen` weigert het opstarten. De migratie van elke module (T9 tot en met T21) haalt ook zijn
-  pakket uit `HttpClientRules.NOT_YET_MIGRATED`.
+  pakket uit `HttpClientRules.NOT_YET_MIGRATED`. Op dit moment is alleen openproduct (T17) nog niet gemigreerd.
   Architectuurchecks (`backend/architecture-test`, `HttpClientRules`) bewaken dat buiten `core.koppeling` niemand een
   `WebClient` (of `RestClient`, `RestTemplate`, het JDK-`HttpClient`, OkHttp, Apache of Jetty) bouwt of kent, `wiretap` aanzet, verzoekdetails logt of een `KoppelingClient` in een veld bewaart; elke regel heeft een overtredende fixture. De enige uitzondering is `core.modulestatus`, dat alleen het type `ExchangeFilterFunction` kent (alleen vrijgesteld van de typeregel, niet van de andere). `NOT_YET_MIGRATED` is een ratchet: een test faalt zodra een vermeld pakket geen overtreding meer heeft, en `nl.nlportal.form` en `nl.nlportal.commonground.authentication` staan er nog in zonder migratieticket (aandachtspunt voor het BFF-ticket en de formulieren).
 - **Modulegegevens en koppelingen in het tenantbestand.** Een module draagt zijn getypeerde configuratieklasse bij met de SPI

@@ -18,7 +18,8 @@ package nl.nlportal.openklant.service
 import io.github.oshai.kotlinlogging.KotlinLogging
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.domain.Vertegenwoordigde
-import nl.nlportal.openklant.autoconfigure.OpenKlantModuleConfiguration.OpenKlantConfigurationProperties
+import nl.nlportal.core.tenancy.TenantDirectory
+import nl.nlportal.openklant.tenant.OpenKlantConfiguratie
 import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
 import nl.nlportal.openklant.client.domain.Contactnaam
 import nl.nlportal.openklant.client.domain.OpenKlant2DigitaleAdres
@@ -48,21 +49,21 @@ import nl.nlportal.openklant.client.path.PartijIdentificatoren
 import nl.nlportal.openklant.client.path.Partijen
 import nl.nlportal.openklant.graphql.domain.OnderwerpObjectIndentificatorType
 import org.springframework.http.HttpStatus
-import org.springframework.web.reactive.function.client.WebClientResponseException
+import nl.nlportal.core.koppeling.KoppelingException
 import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 class OpenKlant2Service(
     private val openKlant2Client: OpenKlant2KlantinteractiesClient,
-    private val openKlantConfigurationProperties: OpenKlantConfigurationProperties,
+    private val tenantDirectory: TenantDirectory,
 ) {
     suspend fun findPartijByAuthentication(authentication: PortalAuthentication): OpenKlant2Partij? {
         val searchVariables = searchVariablesPartij(authentication)
 
         try {
-            return openKlant2Client.path<Partijen>().get(searchVariables)?.singleOrNull()
-        } catch (ex: WebClientResponseException) {
-            logger.warn(ex) { "Failed to find Partij: ${ex.responseBodyAsString}" }
+            return openKlant2Client.path<Partijen>().get(searchVariables).singleOrNull()
+        } catch (ex: KoppelingException) {
+            logger.warn { "Failed to find Partij: ${ex.soort} (referentie ${ex.correlatieId})" }
             return null
         }
     }
@@ -70,8 +71,8 @@ class OpenKlant2Service(
     suspend fun getPartij(partijId: UUID): OpenKlant2Partij? {
         try {
             return openKlant2Client.path<Partijen>().get(partijId)
-        } catch (ex: WebClientResponseException) {
-            logger.error(ex) { "Failed to find Partij: ${ex.responseBodyAsString}" }
+        } catch (ex: KoppelingException) {
+            logger.error { "Failed to find Partij: ${ex.soort} (referentie ${ex.correlatieId})" }
             return null
         }
     }
@@ -95,14 +96,14 @@ class OpenKlant2Service(
                                             identificeerdePartij = OpenKlant2IdentificeerdePartij(it.uuid!!),
                                         ),
                                 )
-                        } catch (ex: WebClientResponseException) {
-                            logger.error(ex) { "Failed to create PartijIdentificator: ${ex.responseBodyAsString}" }
+                        } catch (ex: KoppelingException) {
+                            logger.error { "Failed to create PartijIdentificator: ${ex.soort} (referentie ${ex.correlatieId})" }
                             openKlant2Client.path<Partijen>().delete(it.uuid!!)
                             throw ex
                         }
                     }
-            } catch (ex: WebClientResponseException) {
-                logger.error(ex) { "Failed to create Partij: ${ex.responseBodyAsString}" }
+            } catch (ex: KoppelingException) {
+                logger.error { "Failed to create Partij: ${ex.soort} (referentie ${ex.correlatieId})" }
                 return null
             }
         return getPartij(partijResponse.uuid!!)
@@ -199,8 +200,8 @@ class OpenKlant2Service(
     ): List<OpenKlant2PartijIdentificator>? {
         try {
             return openKlant2Client.path<PartijIdentificatoren>().get(searchFilters)
-        } catch (ex: WebClientResponseException) {
-            logger.error(ex) { "Failed to find Partij Identificatoren: ${ex.responseBodyAsString}" }
+        } catch (ex: KoppelingException) {
+            logger.error { "Failed to find Partij Identificatoren: ${ex.soort} (referentie ${ex.correlatieId})" }
             return null
         }
     }
@@ -212,7 +213,7 @@ class OpenKlant2Service(
     ): List<OpenKlant2DigitaleAdres> {
         val searchVariables = searchVariablesDigitaleAdressen(authentication).toMutableList()
 
-        openKlantConfigurationProperties.digitalAdressenReferentie?.let {
+        configuratie().digitaleAdressenReferentie?.let {
             searchVariables.add(OpenKlant2DigitaleAdressenFilters.REFERENTIE to it)
         }
 
@@ -227,8 +228,8 @@ class OpenKlant2Service(
         val response =
             try {
                 openKlant2Client.path<DigitaleAdressen>().get(searchVariables)
-            } catch (ex: WebClientResponseException) {
-                logger.error(ex) { "Failed to get Partij with DigitaleAdressen: ${ex.responseBodyAsString}" }
+            } catch (ex: KoppelingException) {
+                logger.error { "Failed to get Partij with DigitaleAdressen: ${ex.soort} (referentie ${ex.correlatieId})" }
                 return emptyList()
             }
 
@@ -275,7 +276,7 @@ class OpenKlant2Service(
                 digitaleAdres
                     .copy(
                         verstrektDoorPartij = OpenKlant2UUID(userPartijId!!),
-                        referentie = openKlantConfigurationProperties.digitalAdressenReferentie ?: "",
+                        referentie = configuratie().digitaleAdressenReferentie ?: "",
                     ),
             )
     }
@@ -289,13 +290,13 @@ class OpenKlant2Service(
                     openKlant2Client
                         .path<DigitaleAdressen>()
                         .get(uuid = uuid)
-                } catch (ex: WebClientResponseException) {
-                    logger.debug(ex) { "Failed to find DigitaleAdres: ${ex.responseBodyAsString}" }
+                } catch (ex: KoppelingException) {
+                    logger.debug { "Failed to find DigitaleAdres: ${ex.soort} (referentie ${ex.correlatieId})" }
                     return null
                 }
             return digitaleAdresResponse
-        } catch (ex: WebClientResponseException) {
-            logger.error(ex) { "Failed to find DigitaleAdres for uuid - $uuid: ${ex.responseBodyAsString}" }
+        } catch (ex: KoppelingException) {
+            logger.error { "Failed to find DigitaleAdres for uuid - $uuid: ${ex.soort} (referentie ${ex.correlatieId})" }
             return null
         }
     }
@@ -316,8 +317,8 @@ class OpenKlant2Service(
                     .patch(
                         digitaleAdres,
                     )
-            } catch (ex: WebClientResponseException) {
-                logger.debug(ex) { "Failed to update DigitaleAdres: ${ex.responseBodyAsString}" }
+            } catch (ex: KoppelingException) {
+                logger.debug { "Failed to update DigitaleAdres: ${ex.soort} (referentie ${ex.correlatieId})" }
                 return null
             }
 
@@ -338,8 +339,8 @@ class OpenKlant2Service(
             openKlant2Client
                 .path<DigitaleAdressen>()
                 .delete(digitaleAdresId)
-        } catch (ex: WebClientResponseException) {
-            logger.error(ex) { "Failed to delete DigitaleAdres: ${ex.responseBodyAsString}" }
+        } catch (ex: KoppelingException) {
+            logger.error { "Failed to delete DigitaleAdres: ${ex.soort} (referentie ${ex.correlatieId})" }
             return
         }
 
@@ -369,8 +370,8 @@ class OpenKlant2Service(
 
         return try {
             openKlant2Client.path<KlantContacten>().get(searchVariables)
-        } catch (ex: WebClientResponseException) {
-            logger.error(ex) { "Failed to get Partij with Klantcontacten: ${ex.responseBodyAsString}" }
+        } catch (ex: KoppelingException) {
+            logger.error { "Failed to get Partij with Klantcontacten: ${ex.soort} (referentie ${ex.correlatieId})" }
             emptyList()
         }
     }
@@ -482,14 +483,17 @@ class OpenKlant2Service(
             }
         }
 
-    private fun getKlantContactCodeRegister(
+    private suspend fun getKlantContactCodeRegister(
         identificatorType: OnderwerpObjectIndentificatorType? = null,
     ): String? =
         when (identificatorType) {
-            OnderwerpObjectIndentificatorType.PRODUCT -> openKlantConfigurationProperties.klantContactCodeRegister?.product
-            OnderwerpObjectIndentificatorType.ZAAK -> openKlantConfigurationProperties.klantContactCodeRegister?.zaak
+            OnderwerpObjectIndentificatorType.PRODUCT -> configuratie().klantContactCodeRegister?.product
+            OnderwerpObjectIndentificatorType.ZAAK -> configuratie().klantContactCodeRegister?.zaak
             else -> null
         }
+
+    /** De OpenKlant-instellingen van de huidige tenant (`modules.openklant`); nooit bewaard, want ze horen bij één tenant. */
+    private suspend fun configuratie(): OpenKlantConfiguratie = tenantDirectory.module<OpenKlantConfiguratie>()
 
     /** Hoe OpenKlant een bedrijf kent: de vestiging als het token er een heeft, anders het KvK-nummer. */
     private data class BedrijfIdentificator(

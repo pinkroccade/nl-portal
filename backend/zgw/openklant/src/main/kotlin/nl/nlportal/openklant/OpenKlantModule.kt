@@ -16,10 +16,16 @@
 package nl.nlportal.openklant
 
 import nl.nlportal.core.modulegate.ModuleFlag
+import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
+import nl.nlportal.openklant.tenant.OpenKlantTenantConfiguratie
 
 /**
- * De permission-flag van de openklantmodule: `permission.openklant.enabled`. Openklant heeft geen vereiste modules en nog geen
- * tenantconfiguratie (`modules.openklant`) of koppeling in het tenantbestand (T16, uitgesteld): "bruikbaar" is hier de flag. De
- * bron komt nog uit gedeelde instellingen; daarom blijft `NietGemigreerdeModule` het opstarten weigeren bij meer dan één tenant.
+ * De permission-flag van de openklantmodule: `permission.openklant.enabled`. De module is alleen bruikbaar voor een tenant met
+ * `koppelingen.openklant` en `modules.openklant` in het tenantbestand (ADR 0021, 0026).
  */
-val OPENKLANT_MODULE = ModuleFlag("openklant")
+val OPENKLANT_MODULE =
+    ModuleFlag(
+        "openklant",
+        koppelingen = setOf(OpenKlant2KlantinteractiesClient.MODULE),
+        moduleConfiguratie = OpenKlantTenantConfiguratie.NAAM,
+    )
