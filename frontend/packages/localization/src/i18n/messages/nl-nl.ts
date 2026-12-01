@@ -76,6 +76,10 @@ export const NL_NL_MESSAGES: Messages = {
     "modal.close": "Sluiten",
     "titles.currentCases": "Lopende zaken",
     "titles.completedCases": "Afgeronde zaken",
+    "frontendConfigError.title": "Het portaal kan nu niet worden geladen",
+    "frontendConfigError.description":
+      "We konden de instellingen van het portaal niet ophalen. Dit komt meestal door een tijdelijke storing. Probeer het opnieuw, of kom later terug.",
+    "frontendConfigError.retry": "Opnieuw proberen",
     "unexpectedError.title": "Er ging iets mis",
     "unexpectedError.description":
       "<p>We kunnen deze pagina op dit moment niet tonen. Probeer de pagina opnieuw te laden of ga naar de <link>overzichtspagina</link>.</p><p>Blijft het probleem bestaan? Probeer het later opnieuw.</p>",

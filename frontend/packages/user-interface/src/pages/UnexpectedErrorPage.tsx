@@ -30,10 +30,7 @@ import {
 import { ErrorBoundary } from "react-error-boundary";
 import PageGrid from "../components/PageGrid";
 import FullscreenSkeleton from "../components/FullscreenSkeleton";
-import {
-  loadFrontendConfig,
-  applyFrontendTheme,
-} from "../utils/frontend-config";
+import { loadAndApplyFrontendConfig } from "../utils/frontend-config";
 
 interface Props {
   customMessages?: Messages;
@@ -45,6 +42,7 @@ const getLocale = () => {
   let locale = document.documentElement.lang;
 
   try {
+    // eslint-disable-next-line no-restricted-properties -- taalvoorkeur, geschreven door LocalizationProvider; geen sessie- of persoonsgegeven.
     locale = localStorage.getItem("NL_PORTAL_LANG") || locale;
   } catch (err) {
     console.warn("Failed to read locale from localStorage:", err);
@@ -77,9 +75,13 @@ const ErrorPageContent = ({
 
     const loadTheme = async () => {
       try {
-        const features = await loadFrontendConfig(window.REST_URI);
+        // Deze pagina is zelf al het vangnet: één snelle poging zonder herpoging,
+        // want het thema is hier een verfraaiing, geen voorwaarde.
+        const features = await loadAndApplyFrontendConfig(window.REST_URI, {
+          timeoutMs: 3000,
+          pogingen: 1,
+        });
 
-        applyFrontendTheme(features);
         setLogoUrl(features.theme?.logo);
       } catch (err) {
         console.warn("Failed to load error page theme:", err);

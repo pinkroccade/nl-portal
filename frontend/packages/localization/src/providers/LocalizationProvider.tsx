@@ -35,6 +35,7 @@ const LocalizationProvider = ({
   customLocales,
 }: Props) => {
   const LOCAL_STORAGE_LANG_KEY = "NL_PORTAL_LANG";
+  // eslint-disable-next-line no-restricted-properties -- taalvoorkeur: geen sessie- of persoonsgegeven, en hij moet een herlaad en een nieuwe sessie overleven.
   const savedLocale = localStorage.getItem(LOCAL_STORAGE_LANG_KEY);
 
   const messages = customMessages
@@ -56,6 +57,7 @@ const LocalizationProvider = ({
   const hrefLang = currentLocale.toLocaleLowerCase().split("-")[0];
 
   useEffect(() => {
+    // eslint-disable-next-line no-restricted-properties -- zie hierboven: alleen de taalvoorkeur.
     localStorage.setItem(LOCAL_STORAGE_LANG_KEY, currentLocale);
     document.documentElement.lang = hrefLang;
   }, [currentLocale, hrefLang]);
