@@ -1,0 +1,29 @@
+{
+  "oin": "00000099000000000002",
+  "naam": "Gemeente Het Wijde Veld",
+  "domeinen": [
+    "hetwijdeveld.localhost"
+  ],
+  "thema": {
+    "titel": "Mijn Het Wijde Veld"
+  },
+  "authenticatie": {
+    "issuer": "http://localhost:8082/realms/00000099000000000002",
+    "interneBasisUrl": "http://nl-portal-keycloak:8082/realms/00000099000000000002",
+    "sleutelBestand": "00000099000000000002/clientsleutel.jwk.json"
+  },
+  "koppelingen": {
+    "brp": {
+      "url": "http://nl-portal-haalcentraal-personen-wijdeveld:5012/haalcentraal/api/brp",
+      "leverancier": "Haal Centraal BRP-mock Het Wijde Veld",
+      "auth": {
+        "type": "geen"
+      }
+    }
+  },
+  "modules": {
+    "brp": {
+      "toegestaneWoonplaatsenBewoning": []
+    }
+  }
+}
