@@ -25,6 +25,12 @@ class FeatureFlagProperties {
     /** How often the flag file is checked for changes, in milliseconds. */
     var pollIntervalMs: Int = 5000
 
+    /**
+     * How long the flagd provider may take to initialise before startup fails, in milliseconds. Defaults to the flagd provider's own default;
+     * raise it on slow or heavily loaded machines (the tests do).
+     */
+    var initTimeoutMs: Int? = null
+
     /** Fixed parts of the evaluation context; see [FeatureContextFactory]. */
     var context: Context = Context()
 

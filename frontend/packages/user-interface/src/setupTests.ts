@@ -18,7 +18,12 @@
 // expect(element).toHaveTextContent(/react/i)
 // learn more: https://github.com/testing-library/jest-dom
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 import { vi } from "vitest";
+
+// waitFor/findBy wachten op een gebeurtenis, geen vaste tijd; de bovengrens is ruim zodat een belaste machine of CI-runner
+// de test niet laat falen op de standaard 1000 ms (#562).
+configure({ asyncUtilTimeout: 10_000 });
 
 // Stub the backend features endpoint (GET /api/public/features) that AppProvider
 // fetches on mount. Contact moments are enabled and the current-cases preview

@@ -133,6 +133,7 @@ als veilige startpositie. Je wijzigt flags door een eigen flagbestand aan te wij
 |---|---|---|
 | `nl-portal.feature-flags.file` | `NLPORTAL_FEATUREFLAGS_FILE` | Pad naar je eigen flagbestand. Zonder deze instelling wordt het meegeleverde bestand gebruikt. |
 | `nl-portal.feature-flags.poll-interval-ms` | `NLPORTAL_FEATUREFLAGS_POLLINTERVALMS` | Hoe vaak het bestand op wijzigingen wordt gecontroleerd (standaard 5000). Reken hier niet op: een flagwijziging rol je uit met een rolling update. |
+| `nl-portal.feature-flags.init-timeout-ms` | `NLPORTAL_FEATUREFLAGS_INITTIMEOUTMS` | Hoe lang de flagd-provider mag doen over zijn start, in milliseconden. Zonder deze instelling geldt de standaard van de provider; verhoog hem op een trage of zwaar belaste machine. |
 
 Het bestand heeft het [flagd-formaat](https://flagd.dev/reference/flag-definitions/). Het meegeleverde
 bestand is het uitgangspunt: kopieer het uit de broncode van NL Portal

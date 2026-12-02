@@ -37,15 +37,7 @@ import org.springframework.core.io.ClassPathResource
 class FeatureFlagAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(FeatureProvider::class)
-    fun featureProvider(properties: FeatureFlagProperties): FeatureProvider =
-        FlagdProvider(
-            FlagdOptions
-                .builder()
-                .resolverType(Config.Resolver.FILE)
-                .offlineFlagSourcePath(properties.file ?: bundledFlagFile())
-                .offlinePollIntervalMs(properties.pollIntervalMs)
-                .build(),
-        )
+    fun featureProvider(properties: FeatureFlagProperties): FeatureProvider = FlagdProvider(flagdOpties(properties, properties.file ?: bundledFlagFile()))
 
     @Bean
     @ConditionalOnMissingBean(OpenFeatureAPI::class)
@@ -58,6 +50,20 @@ class FeatureFlagAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(FeatureContextFactory::class)
     fun featureContextFactory(properties: FeatureFlagProperties): FeatureContextFactory = FeatureContextFactory(properties.context)
+
+    companion object {
+        internal fun flagdOpties(
+            properties: FeatureFlagProperties,
+            flagBestand: String,
+        ): FlagdOptions =
+            FlagdOptions
+                .builder()
+                .resolverType(Config.Resolver.FILE)
+                .offlineFlagSourcePath(flagBestand)
+                .offlinePollIntervalMs(properties.pollIntervalMs)
+                .apply { properties.initTimeoutMs?.let { deadline(it) } }
+                .build()
+    }
 
     // The flagd file provider reads a file system path, so the bundled flag file is copied out of the classpath.
     private fun bundledFlagFile(): String {
