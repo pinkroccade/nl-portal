@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEV_BROKER_URL, TENANTS_MAP } from "../dev-setup.mjs";
 import { maakClientSleutel } from "./clientsleutel.mjs";
-import { genereerRealm } from "./realm.mjs";
+import { BSN_NAME_QUALIFIER, genereerRealm } from "./realm.mjs";
 import { leesTenantbestanden } from "./tenantbestand.mjs";
 
 const sleutel = maakClientSleutel();
@@ -255,6 +255,25 @@ test("DigiD (SAML): handtekening gecontroleerd, vastgepind certificaat, minimum 
       ["nlportal-saml-authncontext-note-mapper", "acr", undefined],
     ],
   );
+});
+
+// #550: de BSN-mappers weigeren een NameID zonder de NameQualifier van een BSN; buiten ontwikkeling staat die eis altijd aan.
+const bsnMappers = (r) => idpMappers(r, "digid").filter((m) => m.identityProviderMapper === "nlportal-saml-attribute-note-mapper");
+for (const [naam, tenant] of Object.entries({ acceptatie: ACC, productie: PRD, "productie met wallet": PRD_WALLET })) {
+  test(`${naam}: beide BSN-mappers van DigiD eisen de NameQualifier van een BSN`, () => {
+    const mappers = bsnMappers(realm(tenant));
+    assert.equal(mappers.length, 2);
+    for (const m of mappers) {
+      assert.equal(m.config["nameid.qualifier"], BSN_NAME_QUALIFIER);
+      assert.equal(m.config.oin, tenant.oin, "het OIN van de gemeente staat in de mapper voor het beveiligingsevent");
+    }
+  });
+}
+
+test("in ontwikkeling is de eis van de NameQualifier leeg: de DigiD-simulator stuurt gewone tekstattributen", () => {
+  const mappers = bsnMappers(realm({ ...DEV, inlogmiddelen: ["digid"] }));
+  assert.equal(mappers.length, 2);
+  for (const m of mappers) assert.equal(m.config["nameid.qualifier"], "");
 });
 
 test("het minimumniveau van de tenant bepaalt de authnContextClassRef; zonder niveau geldt substantieel", () => {

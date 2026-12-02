@@ -145,8 +145,19 @@ en wie de OAuth-client is.
   ontwikkeling, geen persistentie, TTL op elke sleutel en een allowlist-serializer. Versleuteling op applicatieniveau (AES-GCM, de
   sessie-ID als AAD) is een criterium in T26 ([#525](https://github.com/pinkroccade/nl-portal/issues/525)) en moet vóór de eerste
   productie-uitrol af zijn.
-- **NameQualifier-controle van het BSN** is niet gebouwd; het BSN-pad controleert nu de sectorprefix. Dit blokkeert de livegang
-  met DigiD en heeft een eigen ticket ([#550](https://github.com/pinkroccade/nl-portal/issues/550)).
+- **NameQualifier-controle van het BSN** zit in de broker-mapper `nlportal-saml-attribute-note-mapper` (instelling
+  `nameid.qualifier`, bij DigiD en Toegang `urn:nl-eid-gdi:1.0:id:legacy-BSN`), niet in de backend. Reden: alleen de broker ziet de
+  SAML-assertie na de handtekeningcontrole; de userinfo die de backend leest, bevat alleen de waarde en geen kwalificatie, dus de
+  backend kan een pseudoniem of sectoraal nummer dat aan het formaat voldoet niet van een BSN onderscheiden. De mapper eist een
+  `NameID` met precies die `NameQualifier` (hoofdlettergevoelig); een andere of ontbrekende kwalificatie, of een gewone
+  tekstwaarde, laat de login falen en zet geen notitie. De weigering is een beveiligingsevent in de Keycloak-log (OIN van de gemeente, realm, koppeling en
+  uitgever van de assertie als actor; nooit de waarde of de NameID, want die bevat het BSN). De backend houdt zijn eigen vangnet
+  (sectorprefix `s00000000:`, negen cijfers, elfproef) en logt een weigering van de login met OIN en actor, nooit met BSN. Het
+  realm-template zet de eis buiten ontwikkeling altijd aan; in ontwikkeling is hij leeg omdat de DigiD-simulator (Keycloak) gewone
+  tekstattributen stuurt. Restrisico: de mapper controleert alleen als de instelling gevuld is (een handmatig gemaakte koppeling zonder
+  de instelling slaat de controle over; de realmtest bewaakt het template), en de werkelijke `NameQualifier` van de
+  DigiD-preproductie is nog niet geverifieerd tegen echt DigiD-verkeer ([#550](https://github.com/pinkroccade/nl-portal/issues/550)).
+  Een weigering in Keycloak bereikt de backend niet als aparte gebeurtenis: Keycloak toont een foutpagina en de backend logt de login niet.
 - **Back-channel logout is nog niet gebouwd.** De back-channel-URL staat niet meer in het realm; hij komt terug met T24 (#523), samen met de backend die hem beantwoordt.
 
 ## Gevolgen
