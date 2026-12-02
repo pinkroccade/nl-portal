@@ -1,3 +1,4 @@
+// Het toegestane subset en de pariteit met de Kotlin-lezer staan in site/hosting-en-configuratie/tenantbestand-flag-en-secret-store.md (#het-toegestane-yaml-subset); tenantbestand-pariteit.test.mjs dwingt ze af.
 // Leest de tenantbestanden (`base.yaml` + `<oin>.yaml`, zie backend/schema/tenant.schema.json) voor de dev-scripts.
 // Het repo heeft geen root-`package.json` en dus geen YAML-dependency; dit is een parser voor precies de vorm van het
 // tenantbestand: `sleutel: waarde`, geneste mappen, lijsten (blok en `[a, b]`), commentaar en gequote tekst. Alles daarbuiten
@@ -9,23 +10,77 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+// Gewone tekst die YAML 1.1 (SnakeYAML, de Kotlin-lezer) als iets anders leest dan tekst. Staat zoiets zonder aanhalingstekens in
+// het tenantbestand, dan weigert deze lezer het in plaats van te raden; zet de waarde tussen aanhalingstekens.
+const BOOLEAN_11 = /^(yes|no|on|off|true|false)$/i;
+const NULL_11 = /^(~|null)$/i;
+const GETAL_11 = /^[-+]?(\d[\d_]*|\.\d[\d_]*)(\.[\d_]*)?([eE][-+]?\d+)?$|^[-+]?0[xXbB][0-9a-fA-F_]+$|^[-+]?\d[\d_]*(:[0-5]?\d)+(\.\d*)?$|^[-+]?\.(inf|nan)$/i;
+const DATUM_11 = /^\d{4}-\d\d?-\d\d?([Tt ].*)?$/;
+
+/** Een gewone (niet-gequote) waarde: true, false, een gewoon geheel getal, of tekst. */
+function gewoneWaarde(s, regel) {
+  if (s === "true") return true;
+  if (s === "false") return false;
+  if (/^(0|-?[1-9]\d*)$/.test(s) && Number.isSafeInteger(Number(s))) return Number(s);
+  if (BOOLEAN_11.test(s) || NULL_11.test(s) || GETAL_11.test(s) || DATUM_11.test(s)) {
+    throw new Error(`Regel ${regel}: een gewone waarde die YAML als boolean, null, getal of datum leest; zet haar tussen aanhalingstekens`);
+  }
+  if (/^[@`%]/.test(s) || s.includes(": ") || s.endsWith(":")) throw new Error(`Regel ${regel}: gewone tekst begint niet met @, een backtick of % en bevat geen dubbele punt; zet haar tussen aanhalingstekens`);
+  return s;
+}
+
+/** Een gequote tekst, zonder escapes: `''` in enkele aanhalingstekens, geen backslash in dubbele. Na het sluitteken volgt niets. */
+function gequoteWaarde(s, regel) {
+  const q = s[0];
+  let tekst = "";
+  for (let i = 1; i < s.length; i++) {
+    const c = s[i];
+    if (q === '"' && c === "\\") throw new Error(`Regel ${regel}: een backslash in dubbele aanhalingstekens wordt niet ondersteund; gebruik enkele aanhalingstekens`);
+    if (c === q) {
+      if (q === "'" && s[i + 1] === "'") {
+        tekst += "'";
+        i++;
+        continue;
+      }
+      if (i !== s.length - 1) throw new Error(`Regel ${regel}: tekst na het sluitende aanhalingsteken`);
+      return tekst;
+    }
+    tekst += c;
+  }
+  throw new Error(`Regel ${regel}: tekst niet afgesloten`);
+}
+
+/** Splitst de binnenkant van een `[a, b]`-lijst op komma's buiten aanhalingstekens. */
+function lijstDelen(binnen) {
+  const delen = [];
+  let quote = null;
+  let begin = 0;
+  for (let i = 0; i < binnen.length; i++) {
+    const c = binnen[i];
+    if (quote) {
+      if (c === quote) quote = null;
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === ",") {
+      delen.push(binnen.slice(begin, i));
+      begin = i + 1;
+    }
+  }
+  delen.push(binnen.slice(begin));
+  return delen;
+}
+
 function waarde(ruw, regel) {
   const s = ruw.trim();
   if (s.startsWith("&") || s.startsWith("*")) throw new Error(`Regel ${regel}: alias of anker in YAML wordt niet ondersteund`);
+  if (s === "{}") return {};
   if (s.startsWith("{") || s.startsWith("|") || s.startsWith(">") || s.startsWith("!")) throw new Error(`Regel ${regel}: YAML-vorm buiten het tenantbestand`);
   if (s.startsWith("[")) {
     if (!s.endsWith("]")) throw new Error(`Regel ${regel}: lijst niet afgesloten`);
     const binnen = s.slice(1, -1).trim();
-    return binnen === "" ? [] : binnen.split(",").map((deel) => waarde(deel, regel));
+    return binnen === "" ? [] : lijstDelen(binnen).map((deel) => waarde(deel, regel));
   }
-  if (s.startsWith('"') || s.startsWith("'")) {
-    if (s.length < 2 || !s.endsWith(s[0])) throw new Error(`Regel ${regel}: tekst niet afgesloten`);
-    return s.slice(1, -1);
-  }
-  if (s === "true") return true;
-  if (s === "false") return false;
-  if (/^-?\d+$/.test(s)) return Number(s);
-  return s;
+  if (s.startsWith('"') || s.startsWith("'")) return gequoteWaarde(s, regel);
+  return gewoneWaarde(s, regel);
 }
 
 /** Haalt een commentaar aan het eind van de regel weg, buiten aanhalingstekens. */
@@ -75,6 +130,7 @@ export function parseTenantYaml(tekst) {
       const { tekst, nummer } = regels[positie++];
       const m = /^([A-Za-z0-9_.-]+):(?:\s+(.*))?$/.exec(tekst);
       if (!m) throw new Error(`Regel ${nummer}: verwacht 'sleutel: waarde'`);
+      if (typeof gewoneWaarde(m[1], nummer) !== "string") throw new Error(`Regel ${nummer}: een sleutel is tekst, geen getal of boolean`);
       if (Object.hasOwn(uit, m[1])) throw new Error(`Regel ${nummer}: dubbele sleutel ${m[1]}`);
       if (m[2] === undefined || m[2] === "") {
         const volgende = regels[positie];
@@ -87,7 +143,8 @@ export function parseTenantYaml(tekst) {
     return uit;
   }
 
-  if (regels.length === 0) return {};
+  if (regels.length === 0 || (regels.length === 1 && regels[0].tekst === "{}")) return {};
+  if (regels[0].tekst.startsWith("-")) throw new Error(`Regel ${regels[0].nummer}: een tenantbestand is een map van sleutels en waarden, geen lijst`);
   const uit = blok(regels[0].inspringing);
   if (positie < regels.length) throw new Error(`Regel ${regels[positie].nummer}: onverwachte inhoud`);
   return uit;

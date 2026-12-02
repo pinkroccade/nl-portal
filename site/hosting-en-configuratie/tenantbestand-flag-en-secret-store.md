@@ -233,6 +233,36 @@ Het JSON-schema staat in `backend/schema/tenant.schema.json` en wordt uit de Kot
 `mise run backend:tenant-validator` bouwt `backend/core/build/libs/nl-portal-tenant-validator.jar`, en
 `java -jar nl-portal-tenant-validator.jar <map>` geeft exitcode 0 bij een geldige map.
 
+## Het toegestane YAML-subset
+
+Twee lezers lezen het tenantbestand: de Kotlin-`TenantFileLoader` (runtime en validator-CLI, volledige YAML 1.1 via
+SnakeYAML) en `scripts/lib/tenantbestand.mjs` (de dev-scripts, zoals `mise run dev:setup`, zonder JVM of
+YAML-dependency). Dit is de ene plek waar het subset staat dat beide hetzelfde lezen. Schrijf tenantbestanden
+binnen dit subset; dan geven beide lezers dezelfde waarden.
+
+- **Map:** `sleutel: waarde` met sleutels van letters, cijfers, `_`, `.` en `-`, ingesprongen met spaties (nooit een tab).
+  Een lege waarde (`sleutel:`) is `null`; `{}` is een lege map, ook als hele bestand. Een dubbele sleutel is een fout.
+- **Lijst:** blok (`- waarde`) of op één regel (`[a, b]`, `[]`); een lijst van mappen (`- naam: x`) niet.
+- **Waarde:** gewone tekst, `true`, `false`, een geheel getal, of gequote tekst. Een gequote tekst kent geen escapes:
+  `''` in enkele aanhalingstekens, en geen backslash in dubbele.
+- **Tussen aanhalingstekens** zet je alles wat YAML 1.1 anders leest dan tekst: `yes`, `no`, `on`, `off`, `null`, `~`, getallen met
+  voorloopnul, komma of plusteken, `0x1F`, `1:30`, datums, en waarden die `: ` bevatten of met `@`, een backtick of `%` beginnen. Een OIN
+  staat altijd gequote. De scriptlezer weigert zulke ongequote waarden; de Kotlin-lezer zou ze stil als boolean, getal of datum lezen.
+- **Commentaar** (`# ...`) mag op een eigen regel en achter een waarde, niet binnen aanhalingstekens.
+- **Niet toegestaan** (de scriptlezer weigert het, de Kotlin-lezer kan het nog lezen): ankers en aliassen, tags, blokscalars (`|`, `>`),
+  een gevulde `{a: b}`, meerdere documenten (`---`), een lijst op het niveau van de sleutel, en gequote sleutels.
+- **Samenvoegen met `base.yaml`:** mappen diep, al het andere, ook lijsten, vervangt de basis.
+
+De pariteit is afgedwongen door een gedeeld corpus in `backend/core/src/test/resources/tenantbestand-pariteit`:
+`geldig/` (yaml met het verwachte resultaat in json), `geweigerd/` (beide lezers weigeren, met in een json ernaast de foutcode en, waar
+beide lezers dezelfde regel melden, die regel), `scriptsweigeren/` (alleen de scriptlezer weigert), `samenvoegen/` (basis, tenantbestand en
+verwachte samenvoeging, voor `voegSamen` in Kotlin en `voegTenantSamen` in de scripts) en `echt/` (de demo- en testtenantbestanden van de repo,
+met het verwachte resultaat). De berichttekst vergelijken de lezers niet: die verschilt per lezer. `TenantFileParityTest`
+(Kotlin) en `scripts/lib/tenantbestand-pariteit.test.mjs` (Node) lezen dezelfde bestanden; een nieuw tenantbestand in de repo
+moet in `echt/bestanden.json` staan, anders faalt de Kotlin-test. De scripts gebruiken bewust niet de validator-CLI: die toetst
+regels maar geeft geen waarden terug, en een JVM-opstart past niet bij een snel dev-script. De validatie van schema en regels blijft
+die van de Kotlin-lezer.
+
 ## Controles
 
 - **In CI:** elk tenantbestand wordt tegen een schema gevalideerd (onder andere gequote OIN's), domeinen en

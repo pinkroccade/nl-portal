@@ -81,6 +81,75 @@ class InvalidTenantConfigurationException(
     val violations: List<TenantFileViolation>,
 ) : IllegalStateException("Ongeldige tenantbestanden:\n" + violations.joinToString("\n") { " - $it" })
 
+/** De uitkomst van het lezen van één tenantbestand als YAML, nog zonder schema of regels. */
+internal sealed interface RuweInhoud {
+    data class Waarden(
+        val waarden: Map<String, Any?>,
+    ) : RuweInhoud
+
+    data class Geweigerd(
+        val code: Code,
+        val bericht: String,
+    ) : RuweInhoud
+}
+
+/**
+ * Leest de tekst van een tenantbestand als YAML-map. Dit is het YAML-subset dat `scripts/lib/tenantbestand.mjs` ook leest; het corpus in
+ * `src/test/resources/tenantbestand-pariteit` houdt beide lezers gelijk (zie TenantFileParityTest).
+ */
+internal fun leesRuweInhoud(tekst: String): RuweInhoud {
+    val opties =
+        LoaderOptions().apply {
+            isAllowDuplicateKeys = false
+            maxAliasesForCollections = 10
+            codePointLimit = MAX_BESTAND
+        }
+    return try {
+        when (val waarde = Yaml(SafeConstructor(opties)).load<Any?>(tekst)) {
+            null -> {
+                RuweInhoud.Waarden(emptyMap())
+            }
+
+            is Map<*, *> -> {
+                if (waarde.keys.any { it !is String }) {
+                    RuweInhoud.Geweigerd(Code.ONGELDIGE_WAARDE, "Elke sleutel is tekst")
+                } else {
+                    @Suppress("UNCHECKED_CAST")
+                    RuweInhoud.Waarden(waarde as Map<String, Any?>)
+                }
+            }
+
+            else -> {
+                RuweInhoud.Geweigerd(Code.ONLEESBAAR, "De inhoud is geen map van sleutels en waarden")
+            }
+        }
+    } catch (e: YAMLException) {
+        val regel = (e as? MarkedYAMLException)?.problemMark?.line?.plus(1)
+        RuweInhoud.Geweigerd(Code.ONLEESBAAR, "Geen geldige YAML${regel?.let { " (regel $it)" } ?: ""}")
+    }
+}
+
+/** Voegt de basis en een tenantbestand samen: mappen diep, al het andere (ook lijsten) vervangt de basis. Het zusterstuk is `voegTenantSamen` in `scripts/lib/tenantbestand.mjs`. */
+internal fun voegSamen(
+    basis: Map<String, Any?>,
+    eigen: Map<String, Any?>,
+): Map<String, Any?> {
+    val resultaat = LinkedHashMap(basis)
+    eigen.forEach { (sleutel, waarde) ->
+        val bestaand = resultaat[sleutel]
+        @Suppress("UNCHECKED_CAST")
+        resultaat[sleutel] =
+            if (bestaand is Map<*, *> && waarde is Map<*, *>) {
+                voegSamen(bestaand as Map<String, Any?>, waarde as Map<String, Any?>)
+            } else {
+                waarde
+            }
+    }
+    return resultaat
+}
+
+private const val MAX_BESTAND = 64 * 1024
+
 /**
  * Laadt de tenantbestanden uit een map: `base.yaml` (gedeelde basis van de omgeving, optioneel) en per tenant
  * `<oin>.yaml`, dat de basis overschrijft. Dezelfde code draait bij opstarten en als CLI ([TenantValidatorCli]).
@@ -432,39 +501,22 @@ class TenantFileLoader(
         violations: MutableList<TenantFileViolation>,
     ): Map<String, Any?>? {
         val naam = pad.fileName.toString()
-        val opties =
-            LoaderOptions().apply {
-                isAllowDuplicateKeys = false
-                maxAliasesForCollections = 10
-                codePointLimit = MAX_BESTAND
+        val tekst =
+            try {
+                Files.readString(pad)
+            } catch (e: java.io.IOException) {
+                violations += TenantFileViolation(Code.ONLEESBAAR, naam, null, "Het bestand is niet te lezen")
+                return null
             }
-        return try {
-            when (val waarde = Yaml(SafeConstructor(opties)).load<Any?>(Files.readString(pad))) {
-                null -> {
-                    emptyMap()
-                }
-
-                is Map<*, *> -> {
-                    if (waarde.keys.any { it !is String }) {
-                        violations += TenantFileViolation(Code.ONGELDIGE_WAARDE, naam, null, "Elke sleutel is tekst")
-                        return null
-                    }
-                    @Suppress("UNCHECKED_CAST")
-                    waarde as Map<String, Any?>
-                }
-
-                else -> {
-                    violations += TenantFileViolation(Code.ONLEESBAAR, naam, null, "De inhoud is geen map van sleutels en waarden")
-                    null
-                }
+        return when (val inhoud = leesRuweInhoud(tekst)) {
+            is RuweInhoud.Waarden -> {
+                inhoud.waarden
             }
-        } catch (e: YAMLException) {
-            val regel = (e as? MarkedYAMLException)?.problemMark?.line?.plus(1)
-            violations += TenantFileViolation(Code.ONLEESBAAR, naam, null, "Geen geldige YAML${regel?.let { " (regel $it)" } ?: ""}")
-            null
-        } catch (e: java.io.IOException) {
-            violations += TenantFileViolation(Code.ONLEESBAAR, naam, null, "Het bestand is niet te lezen")
-            null
+
+            is RuweInhoud.Geweigerd -> {
+                violations += TenantFileViolation(inhoud.code, naam, null, inhoud.bericht)
+                null
+            }
         }
     }
 
@@ -598,24 +650,6 @@ class TenantFileLoader(
         }
     }
 
-    private fun voegSamen(
-        basis: Map<String, Any?>,
-        eigen: Map<String, Any?>,
-    ): Map<String, Any?> {
-        val resultaat = LinkedHashMap(basis)
-        eigen.forEach { (sleutel, waarde) ->
-            val bestaand = resultaat[sleutel]
-            @Suppress("UNCHECKED_CAST")
-            resultaat[sleutel] =
-                if (bestaand is Map<*, *> && waarde is Map<*, *>) {
-                    voegSamen(bestaand as Map<String, Any?>, waarde as Map<String, Any?>)
-                } else {
-                    waarde
-                }
-        }
-        return resultaat
-    }
-
     private class Geladen(
         val bestand: String,
         val definition: TenantDefinition,
@@ -627,7 +661,6 @@ class TenantFileLoader(
         const val MEERDERE_TENANTS_TOEGESTAAN = false
 
         private const val BASIS = "base"
-        private const val MAX_BESTAND = 64 * 1024
 
         /** Eigenschappen die bij precies één tenant horen en dus nooit uit de gedeelde basis komen; credentials en sleutels volgen uit [GeheimVerwijzing] en [NietErfbaar]. */
         private val NIET_ERFBAAR = listOf("oin", "naam", "domeinen")
