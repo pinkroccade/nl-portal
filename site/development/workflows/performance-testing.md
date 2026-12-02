@@ -76,7 +76,7 @@ voorkeur de mediaan uit het artifact van een nachtelijke run als die de referent
 ## Nachtelijke resultaten lezen
 
 De workflow [`performance.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/performance.yml)
-draait elke nacht op `main`, bij elke push naar een `rc/*`-branch en handmatig. Hij bouwt de stack uit de
+draait elke nacht op `main` en handmatig. Hij bouwt de stack uit de
 broncode, seedt, meet 3 keer met profiel load en zet de vergelijking als tabel in de workflow-summary.
 Een verslechtering verschijnt als waarschuwing (`::warning::`) boven de summary; de workflow blijft groen.
 De k6-summaries staan als artifact `k6-summaries` bij de run.

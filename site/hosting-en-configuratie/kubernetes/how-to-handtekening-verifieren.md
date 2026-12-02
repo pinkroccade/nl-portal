@@ -3,11 +3,11 @@
 *Diátaxis: how-to.* Controleer dat een chart van PinkRoccade komt voor je hem uitrolt.
 
 De chart wordt door de workflow `publish-helm-chart.yml` gesigneerd met cosign, keyless via GitHub OIDC. Er is dus geen sleutel om te beheren: je
-controleert dat de handtekening is gezet door die workflow, op `main`, een `release/*.x`-branch of een chart-tag.
+controleert dat de handtekening is gezet door die workflow, op `main` of een chart-tag.
 
 ```shell
 cosign verify ghcr.io/pinkroccade/charts/nl-portal:0.1.0 \
-  --certificate-identity-regexp '^https://github.com/pinkroccade/nl-portal/.github/workflows/publish-helm-chart.yml@refs/(heads/(main|release/.+.x)|tags/chart-nl-portal-.+)
+  --certificate-identity-regexp '^https://github.com/pinkroccade/nl-portal/.github/workflows/publish-helm-chart.yml@refs/(heads/main|tags/chart-nl-portal-.+)
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 

@@ -22,11 +22,8 @@
     borgen (`dependency-license-report`-plugin is al aanwezig in `backend/settings.gradle.kts`).
 - **Issue-first workflow.** Elke PR (behalve typo's/docs/dependency-bumps) heeft een gekoppeld issue
   in een apart issues-repository; grotere features gaan via een RFC (`CONTRIBUTING.md`).
-- **Spring-achtig branchmodel** met `main`, `release/<major>.x` en `rc/*`; squash-merge met
+- **Trunk-based branchmodel**: `main` is de enige lijn (ADR 0019); squash-merge met
   Conventional Commit-titel (`CONTRIBUTING.md`).
-- **Twee onderhouden major-lijnen tegelijk.** Een fix moet mogelijk naar twee releaselijnen
-  propageren — dit is relevant voor hoofdstuk 9 (architectuurbeslissingen die backports
-  bemoeilijken, zijn een reëel risico, zie hoofdstuk 11).
 
 ## 2.3 Normatieve randvoorwaarden
 

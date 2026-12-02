@@ -20,10 +20,6 @@ waarom deze review is uitgevoerd):
 
 ## 11.2 Overige, niet uit de codereview afkomstige risico's
 
-- **Twee onderhouden major-releaselijnen tegelijk** (`CONTRIBUTING.md`): een architectuurwijziging
-  die moeilijk cherry-pickbaar is naar de vorige major, vertraagt security-/bugfix-propagatie. Geen
-  concreet incident gevonden, maar het is een structureel risico dat meeweegt bij elke grote
-  herstructurering (zie hoofdstuk 9 en [ADR 0002](../../development/adr/0002-zgw-client-consolidation.md)).
 - **SBOM-generatie is backend-only en release-only** (zie hoofdstuk 8.6): een kwetsbaarheid die
   alleen in een snapshot-/dev-afhankelijkheid zit, of alleen in de frontend, is niet zichtbaar in het
   huidige SBOM-proces. Wordt uitgewerkt in deliverable 5.

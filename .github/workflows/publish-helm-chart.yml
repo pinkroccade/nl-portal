@@ -4,9 +4,9 @@ name: Publish Helm Chart
 # maakt de tag `chart-nl-portal-X.Y.Z` en een GitHub Release met de changelog en het `cosign verify`-commando.
 #
 # Twee triggers, één pad:
-#   - push naar main of release/*.x die Chart.yaml wijzigt: een versiebump van de chart levert zonder handmatige tag
+#   - push naar main die Chart.yaml wijzigt: een versiebump van de chart levert zonder handmatige tag
 #     een release op (chartfix zonder app-release).
-#   - push van een tag `chart-nl-portal-*`: de app-release (build-and-publish-release.yml) tagt de chart nadat de
+#   - push van een tag `chart-nl-portal-*`: de promotie (promote.yml) tagt de chart nadat de
 #     images bestaan; die tag moet gelijk zijn aan `version` in Chart.yaml.
 # Idempotent: bestaat de chartversie al in het register, dan gebeurt er niets. De app-tags (X.Y.Z) blijven los.
 # Afweging van de triggers: site/hosting-en-configuratie/kubernetes/uitleg-ontwerpkeuzes.md.
@@ -15,7 +15,6 @@ on:
     push:
         branches:
             - main
-            - "release/*.x"
         paths:
             - helm/nl-portal/Chart.yaml
         tags:

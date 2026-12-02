@@ -36,48 +36,30 @@ independently.
 
 ## Branch model
 
-NL Portal follows a Spring-style branch model:
+NL Portal is trunk-based ([ADR 0019](site/development/adr/0019-trunk-based-continuous-delivery.md)):
 
-- **`main`** - the development trunk and default branch. All new work targets `main`.
-- **`release/<major>.x`** - a long-lived maintenance line per major version (for example
-  `release/3.x`, `release/4.x`). Minor and patch releases are **tags** on these branches. At most
-  two lines are kept alive at once: the current major and the previous one.
-- **`rc/*`** - ephemeral release-candidate branches cut from `main` when preparing a release. Cut
-  with `mise run release:cut-rc`, which computes the next SemVer version from the Conventional
-  Commits merged since the previous release tag, updates `CHANGELOG.md` and the chart, and
-  commits them locally - review the result, then push and dispatch
-  `build-and-publish-release-candidate.yml` yourself (see
-  [ADR 0004](site/development/adr/0004-changelog-release-proces.md)). `CHANGELOG.md` is generated this way at
-  release time; it isn't hand-edited between releases.
+- **`main`** - the only long-lived line and the default branch. All work targets `main`, including
+  bug fixes and security patches. Every merge builds the images once and tests them; a release
+  promotes one of those builds (see [the release how-to](site/development/workflows/release.md)).
+  Versions come from tags, and `CHANGELOG.md` is written by the changelog bot at promotion time; it
+  isn't hand-edited.
 
-Contributor branches are cut from `main`:
+Contributor branches are cut from `main` and merge back through a pull request:
 
 - **`feature/*`** - new functionality (optionally split into short-lived `story/*` branches that
   merge back into the feature branch).
-- **`bugfix/*`** - bug fixes targeting `main`.
-- **`chore/*`** - maintenance tasks targeting `main`: removals, cleanup, dependency and tooling upkeep
+- **`bugfix/*`** - bug fixes.
+- **`chore/*`** - maintenance tasks: removals, cleanup, dependency and tooling upkeep
   (e.g. `chore/remove-case-module-103`). This is the form `AGENTS.md` prescribes for AI-assisted work.
-- **`hotfix/*`** - urgent patches for a `release/<major>.x` line that cannot wait for the next
-  version. A hotfix is authored on the maintenance line and then propagated as described in
-  [Fix propagation](#fix-propagation).
 
-### Fix propagation
+### Fixes and security patches
 
-A fix must reach every supported line it affects. How it travels depends on the major:
+A fix follows the same path as any other change: pull request to `main`, the same gates, then a patch
+release by promoting the resulting build. There are no maintenance lines; one is created only when a
+second major version has to be supported in parallel.
 
-- **Current major** (the major `main` is still developing): author the fix on its
-  `release/<major>.x` line, then **merge that line up into `main`**. The merge preserves the fix
-  commit, which keeps the release line fast-forwardable at the next release. Maintainers perform
-  this merge.
-- **Previous major** (the older maintenance line): the fix stays on that line. If the same bug also
-  affects the current major, it is **cherry-picked and adapted** onto the current line (and then
-  follows the rule above). The two maintenance lines are otherwise independent.
-- The one merge that is **not** allowed is merging a previous-major line into `main` - their
-  histories have diverged too far, so such fixes are re-applied, not merged.
-
-Security fixes must reference the relevant vulnerability identifier **in the fix commit on each
-line** they apply to - that reference is how a vulnerability is confirmed patched everywhere it
-matters.
+Security fixes must reference the relevant vulnerability identifier in the fix commit - that
+reference is how a vulnerability is confirmed patched.
 
 ## Commit messages
 
