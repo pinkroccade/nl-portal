@@ -1,0 +1,19 @@
+{
+  "name": "nl-portal-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "license": "EUPL-1.2",
+  "type": "module",
+  "description": "Playwright-suite tegen de docker-compose-quickstart met de twee demo-tenants (#524 deel 2); draai via mise run e2e:test",
+  "scripts": {
+    "preinstall": "npx only-allow pnpm",
+    "e2e": "playwright test",
+    "browsers": "playwright install",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.10",
+    "typescript": "6.0.3"
+  }
+}

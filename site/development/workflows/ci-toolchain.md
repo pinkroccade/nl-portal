@@ -114,7 +114,8 @@ uitgebrachte release. Per stack (backend en frontend apart) geldt:
 
 Dezelfde `helm-image-*-build`-jobs leveren ook de images voor de job `keycloak-stack` (de smoke-stack met BFF-login en GraphQL, `_smoke-stack.yml` met
 `prebuilt: true`; #524). Die draait bij een wijziging onder `keycloak/` of `docker-compose/` en dwingt daarvoor de bouw af van beide images, ook zonder
-chartwijziging. De job `keycloak` (provider-tests, integratietest, scan) draait bij elke wijziging onder `keycloak/`.
+chartwijziging. De job `e2e-tenants` (de Playwright-suite, zie [E2E-suite](./e2e-tenants.md)) hergebruikt dezelfde images en dezelfde workflow met `e2e: true`.
+De job `keycloak` (provider-tests, integratietest, scan) draait bij elke wijziging onder `keycloak/`.
 
 Op `main` draait `helm-chart-install` niet: `build-once` test het image daar met de smoke-poort op de
 digest die daarna wordt gepubliceerd, en een chartwijziging is al op de PR getest tegen de laatste

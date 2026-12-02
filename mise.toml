@@ -39,7 +39,8 @@ kubectl = "1.37.3"
 
 # Taken heten <domein>:<actie>. De aggregaten zonder prefix (build, test, lint, arch-check) roepen via
 # `depends` de domeintaken aan. Taken van meer dan een regel staan als bestand onder mise-tasks/.
-# Er is bewust geen `e2e`-aggregaat: de repo heeft nog geen e2e-tests.
+# Er is bewust geen `e2e`-aggregaat: de Playwright-suite (e2e:test, e2e:run, e2e:browsers) vraagt Docker en images en draait dus niet
+# mee in `test`; zie site/development/workflows/e2e-tenants.md.
 # Inline taken met bash-syntaxis (VAR=x cmd, ${VAR:-x}, $(...), [ ], ./gradlew) hebben `shell = "bash -c"` nodig: onder
 # Windows draait mise anders cmd, en de instelling om dat te wijzigen negeert mise in een projectconfig.
 # `mise run mise:check-shell` (lint en CI) faalt op een taak die dat vergeet.
