@@ -14,8 +14,8 @@ Zie [`site/architectuur/authentication-en-authorization.md`](../authentication-e
 `nonce`, RFC 9207 `iss`) van het realm van de tenant die bij de host hoort. De browser heeft alleen cookies en nooit een token;
 de frontend vraagt `GET /api/public/sessie` om te weten of en als wie de gebruiker is ingelogd (zonder tokens of BSN). Na de
 callback toetst de `Inlogbeslisser` issuer, client, inlogmiddel, niveau, BSN (negen cijfers, elfproef) en vertegenwoordiging; een
-weigering is een securityevent met OIN en actor, nooit met BSN. De sessie staat in Redis (vluchtig, ADR 0017: ACL, geen
-persistentie, `noeviction`, TTL op elke sleutel) en bevat de afgeleide identiteit (met het BSN van de vertegenwoordigde: een restrisico, zie ADR 0022) en het ID-token voor RP-initiated logout.
+weigering is een securityevent met OIN en actor, nooit met BSN. De sessie staat in Redis (vluchtig, ADR 0017: ACL als allowlist van commando's met het wachtwoord als hash, geen
+persistentie, `noeviction`, TTL op elke sleutel, een limiet op login-starts per tenant en IP en een alarm op het geheugengebruik, #551) en bevat de afgeleide identiteit (met het BSN van de vertegenwoordigde: een restrisico, zie ADR 0022) en het ID-token voor RP-initiated logout.
 De herleiding van het BSN naar een BSN (en niet naar een pseudoniem of sectoraal nummer) gebeurt in de broker: de mapper voor
 `ActingSubjectID` en `LegalSubjectID` eist een `NameID` met de `NameQualifier` `urn:nl-eid-gdi:1.0:id:legacy-BSN` en laat anders de
 login falen, met een beveiligingsevent in de Keycloak-log met OIN, realm, koppeling en uitgever, zonder BSN (ADR 0022). De backend ziet de kwalificatie niet en houdt zijn

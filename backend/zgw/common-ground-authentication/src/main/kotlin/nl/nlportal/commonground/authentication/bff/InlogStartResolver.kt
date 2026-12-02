@@ -46,6 +46,7 @@ class InlogStartResolver(
     private val tenants: TenantDirectory,
     private val clock: Clock,
     private val gebeurtenissen: Beveiligingsgebeurtenissen,
+    private val limiet: InlogStartLimiet,
 ) : ServerOAuth2AuthorizationRequestResolver {
     override fun resolve(exchange: ServerWebExchange): Mono<OAuth2AuthorizationRequest> {
         val pad = exchange.request.path.value()
@@ -60,31 +61,53 @@ class InlogStartResolver(
     ): Mono<OAuth2AuthorizationRequest> =
         TenantContext.currentMono().flatMap { oin ->
             val tenant = tenants.forOin(oin) ?: return@flatMap Mono.empty()
-            val middel = kies(tenant, exchange.request.queryParams.getFirst("inlogmiddel"))
-            if (middel == null) {
-                gebeurtenissen.registreer(Beveiligingsgebeurtenis(GebeurtenisType.LOGIN_START_GEWEIGERD, oin.value, null, "geweigerd", Reden.INLOGMIDDEL_PARAMETER))
-                return@flatMap Mono.error(ResponseStatusException(HttpStatus.BAD_REQUEST))
-            }
-            val returnTo =
-                exchange.request.queryParams
-                    .getFirst("returnTo")
-                    ?.takeIf { BffNamen.VEILIG_PAD.matches(it) }
-            val loginStart = clock.instant().toEpochMilli().toString()
-            // Per verzoek een eigen resolver: de customizer kent het verzoek niet, en het object is goedkoop.
-            DefaultServerOAuth2AuthorizationRequestResolver(registraties)
-                .apply {
-                    setAuthorizationRequestCustomizer { builder ->
-                        builder
-                            .additionalParameters { parameters ->
-                                parameters["prompt"] = "login"
-                                if (middel != Inlogmiddel.GEBRUIKERSNAAM) parameters["kc_idp_hint"] = middel.waarde
-                            }.attributes { attributen ->
-                                attributen[BffNamen.LOGIN_START] = loginStart
-                                returnTo?.let { attributen[BffNamen.RETURN_TO] = it }
-                            }
+            limiet
+                .toegestaan(
+                    oin.value,
+                    exchange.request.remoteAddress
+                        ?.address
+                        ?.hostAddress ?: "onbekend",
+                ).flatMap { toegestaan ->
+                    if (toegestaan) {
+                        start(exchange, clientRegistrationId, tenant)
+                    } else {
+                        gebeurtenissen.registreer(Beveiligingsgebeurtenis(GebeurtenisType.LOGIN_START_GEWEIGERD, oin.value, null, "geweigerd", Reden.LIMIET))
+                        Mono.error(ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS))
                     }
-                }.resolve(exchange, clientRegistrationId)
+                }
         }
+
+    private fun start(
+        exchange: ServerWebExchange,
+        clientRegistrationId: String,
+        tenant: TenantDefinition,
+    ): Mono<OAuth2AuthorizationRequest> {
+        val oin = tenant.oin
+        val middel = kies(tenant, exchange.request.queryParams.getFirst("inlogmiddel"))
+        if (middel == null) {
+            gebeurtenissen.registreer(Beveiligingsgebeurtenis(GebeurtenisType.LOGIN_START_GEWEIGERD, oin.value, null, "geweigerd", Reden.INLOGMIDDEL_PARAMETER))
+            return Mono.error(ResponseStatusException(HttpStatus.BAD_REQUEST))
+        }
+        val returnTo =
+            exchange.request.queryParams
+                .getFirst("returnTo")
+                ?.takeIf { BffNamen.VEILIG_PAD.matches(it) }
+        val loginStart = clock.instant().toEpochMilli().toString()
+        // Per verzoek een eigen resolver: de customizer kent het verzoek niet, en het object is goedkoop.
+        return DefaultServerOAuth2AuthorizationRequestResolver(registraties)
+            .apply {
+                setAuthorizationRequestCustomizer { builder ->
+                    builder
+                        .additionalParameters { parameters ->
+                            parameters["prompt"] = "login"
+                            if (middel != Inlogmiddel.GEBRUIKERSNAAM) parameters["kc_idp_hint"] = middel.waarde
+                        }.attributes { attributen ->
+                            attributen[BffNamen.LOGIN_START] = loginStart
+                            returnTo?.let { attributen[BffNamen.RETURN_TO] = it }
+                        }
+                }
+            }.resolve(exchange, clientRegistrationId)
+    }
 
     private fun kies(
         tenant: TenantDefinition,

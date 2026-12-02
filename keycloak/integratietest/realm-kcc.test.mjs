@@ -143,6 +143,7 @@ describe("keycloak-config-cli laadt het realm-template", () => {
     assert.equal(c.publicClient, false);
     assert.equal(c.serviceAccountsEnabled, false);
     assert.equal(c.directAccessGrantsEnabled, false);
+    assert.equal(c.attributes["id.token.signed.response.alg"], "RS256", "de client verwacht RS256 voor het ID-token (BffNamen.ID_TOKEN_ALGORITME)");
     assert.equal(c.attributes["token.endpoint.auth.signing.alg"], "PS256");
     assert.equal(c.attributes["pkce.code.challenge.method"], "S256");
     assert.equal(c.attributes["access.token.header.type.rfc9068"], "true");

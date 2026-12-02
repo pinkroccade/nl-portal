@@ -9,7 +9,7 @@
 // services opnieuw starten met de nieuwe realms en fixtures en met lege databases.
 // Usage: node scripts/dev-setup.mjs [--root <repo-root>]
 
-import { pbkdf2Sync, randomBytes } from "node:crypto";
+import { createHash, pbkdf2Sync, randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -207,7 +207,12 @@ const huidigeGebruiker = () => (process.getuid ? gebruikerVoor(process.getuid(),
 
 export function devSetup(root, secrets = generateSecrets()) {
   const written = [];
-  const values = { ...secrets, OPENKLANT_ADMIN_PASSWORD_HASH: djangoPasswordHash(secrets.OPENKLANT_ADMIN_PASSWORD) };
+  const values = {
+    ...secrets,
+    OPENKLANT_ADMIN_PASSWORD_HASH: djangoPasswordHash(secrets.OPENKLANT_ADMIN_PASSWORD),
+    // Het ACL-bestand van Redis bevat het wachtwoord alleen als SHA-256 (`#<hash>`), nooit leesbaar.
+    REDIS_PASSWORD_SHA256: createHash("sha256").update(secrets.REDIS_PASSWORD).digest("hex"),
+  };
   for (const { template, output } of TEMPLATES) {
     write(root, output, render(readFileSync(join(root, template), "utf8"), values, template));
     written.push(output);

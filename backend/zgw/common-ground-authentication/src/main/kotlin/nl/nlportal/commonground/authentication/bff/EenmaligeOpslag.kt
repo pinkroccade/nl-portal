@@ -39,6 +39,12 @@ interface EenmaligeOpslag {
     fun neem(sleutel: String): Mono<String>
 
     fun verwijder(sleutel: String): Mono<Void>
+
+    /** Telt één op bij de teller van [sleutel] en geeft de nieuwe stand; de eerste telling zet de sleutel met een TTL van [venster]. */
+    fun tel(
+        sleutel: String,
+        venster: Duration,
+    ): Mono<Long>
 }
 
 /** Redis: `SET` met TTL en `GETDEL`; geen persistentie en ACL zijn een zaak van de Redis-instantie. */
@@ -56,6 +62,12 @@ class RedisEenmaligeOpslag(
     override fun neem(sleutel: String): Mono<String> = redis.opsForValue().getAndDelete(sleutel)
 
     override fun verwijder(sleutel: String): Mono<Void> = redis.delete(sleutel).then()
+
+    /** `SET NX` met TTL en daarna `INCR`: een teller zonder TTL (en dus zonder einde bij `noeviction`) kan niet ontstaan. */
+    override fun tel(
+        sleutel: String,
+        venster: Duration,
+    ): Mono<Long> = redis.opsForValue().setIfAbsent(sleutel, "0", venster).then(redis.opsForValue().increment(sleutel))
 }
 
 /** Geheugen met een injecteerbare klok: de adapter voor tests zonder Redis. */
@@ -83,6 +95,19 @@ class GeheugenEenmaligeOpslag(
     override fun neem(sleutel: String): Mono<String> = Mono.defer { Mono.justOrEmpty(geldig(items.remove(sleutel))) }
 
     override fun verwijder(sleutel: String): Mono<Void> = Mono.fromRunnable { items.remove(sleutel) }
+
+    override fun tel(
+        sleutel: String,
+        venster: Duration,
+    ): Mono<Long> =
+        Mono.fromSupplier {
+            val nu = clock.instant()
+            val item =
+                items.compute(sleutel) { _, oud ->
+                    if (oud == null || !nu.isBefore(oud.verloopt)) Item("1", nu.plus(venster)) else Item((oud.waarde.toLong() + 1).toString(), oud.verloopt)
+                }
+            checkNotNull(item).waarde.toLong()
+        }
 
     private fun geldig(item: Item?): String? = item?.takeIf { clock.instant().isBefore(it.verloopt) }?.waarde
 }

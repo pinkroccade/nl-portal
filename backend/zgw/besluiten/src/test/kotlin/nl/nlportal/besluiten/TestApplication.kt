@@ -15,18 +15,13 @@
  */
 package nl.nlportal.besluiten
 
-import nl.nlportal.core.security.OauthSecurityAutoConfiguration
-import org.springframework.boot.autoconfigure.SpringBootApplication
+import nl.nlportal.commonground.authentication.ModuleTestApplicatie
 import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Bean
 import org.springframework.security.config.web.server.ServerHttpSecurity
 import org.springframework.security.web.server.SecurityWebFilterChain
 
-@SpringBootApplication(
-    exclude = [
-        OauthSecurityAutoConfiguration::class,
-    ],
-)
+@ModuleTestApplicatie
 class TestApplication {
     fun main(args: Array<String>) {
         runApplication<TestApplication>(*args)

@@ -69,6 +69,9 @@ for (const [naam, tenant] of Object.entries(ALLE)) {
     assert.equal(c.standardFlowEnabled, true);
     for (const vlag of ["implicitFlowEnabled", "directAccessGrantsEnabled", "serviceAccountsEnabled"]) assert.equal(c[vlag], false, vlag);
     assert.equal(c.attributes["token.endpoint.auth.signing.alg"], "PS256");
+    // Het ID-token is RS256 en de client (BffNamen.ID_TOKEN_ALGORITME) verwacht dat expliciet (#551); gelijk aan het standaardalgoritme van het realm.
+    assert.equal(c.attributes["id.token.signed.response.alg"], "RS256");
+    assert.equal(c.attributes["id.token.signed.response.alg"], realm(tenant).defaultSignatureAlgorithm);
     assert.equal(c.attributes["pkce.code.challenge.method"], "S256");
     assert.equal(c.attributes["access.token.header.type.rfc9068"], "true");
     assert.equal(c.attributes["use.jwks.string"], "true");

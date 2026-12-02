@@ -15,6 +15,8 @@
  */
 package nl.nlportal.commonground.authentication.bff
 
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm
+
 /** Namen en paden van de BFF op één plek (de prototype-filters herhaalden ze). */
 object BffNamen {
     /** Verwijst naar de lopende login in Redis; `__Host-`, HttpOnly, Secure, `SameSite=Lax` (de callback is cross-site). */
@@ -40,6 +42,9 @@ object BffNamen {
 
     /** Begin van de login (voor de `auth_time`-controle van `prompt=login`). */
     const val LOGIN_START = "login_start"
+
+    /** Het algoritme van de ondertekening van het ID-token; gelijk aan `defaultSignatureAlgorithm` van het realm-template (realmtest). */
+    val ID_TOKEN_ALGORITME: SignatureAlgorithm = SignatureAlgorithm.RS256
 
     const val EXCHANGE_RETURN_TO = "nl.nlportal.bff.returnTo"
     const val EXCHANGE_UITLOG_URL = "nl.nlportal.bff.uitlogUrl"

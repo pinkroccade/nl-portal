@@ -66,12 +66,13 @@ Aandachtspunten:
 * **Interne route.** Bereikt de backend Keycloak intern, zet dan `interneBasisUrl`. Het token-endpoint, de sleutelset en de
   logout-URL volgen daaruit; de issuer blijft het publieke adres. Laat Keycloak de publieke URL in de tokens zetten (`KC_HOSTNAME` op de
   publieke URL en `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true`).
+* **ID-token.** Het ID-token is ondertekend met RS256 (`defaultSignatureAlgorithm` van het realm, en de client-instelling `id.token.signed.response.alg`); de backend verwacht dat algoritme expliciet en wijst een token met een ander algoritme af. De `PS256` van de clientsleutel is een ander ding: dat is de handtekening van de clientassertion richting Keycloak.
 * **Clientsleutel.** RSA van minimaal 3072 bit, JWK met `alg: PS256` en een `kid`; elke tenant heeft een eigen sleutel en de `kid` is uniek
   over alle tenants. Het bestand moet onder `<sleutelmap>/<OIN>/` liggen (symlinks worden opgelost; ontsnapping weigert het opstarten) en is
   alleen leesbaar voor de gebruiker van de backend (0600). Draait de container onder een andere uid dan de eigenaar van het bestand, dan
   kan hij de sleutel niet lezen en start de backend niet: geef het bestand die uid als eigenaar (in de docker-compose gebeurt dat via
   `LOCAL_UID`/`LOCAL_GID`, die `mise run dev:setup` in `docker-compose/.env` zet) of laat de secret store (ESO) het bestand met de juiste
-  eigenaar mounten. Verruim de rechten niet naar 0644.
+  eigenaar mounten. Verruim de rechten niet naar 0644: bij het opstarten toetst de runtime de rechten (POSIX: alleen de eigenaar, 0600 of 0400, en de eigenaar is het proces of root; mount een secret-store-bestand met `defaultMode: 0400`). Is het bestand te ruim, dan weigert de runtime het opstarten voor een tenant buiten de omgevingstype `ontwikkeling`; in ontwikkeling is het een waarschuwing. Op Windows (geen POSIX-rechten) slaat de controle over en zegt dat in de log.
 * **Rotatie.** Zet tijdens een sleutelrotatie beide publieke sleutels in de JWKS van het realm en wissel daarna het bestand.
 * **Gebruikersevents blijven uit** (`eventsEnabled: false`): de events bevatten de NameID (BSN) en het IP-adres. De backend logt zelf elke
   inlogpoging als securityevent met OIN en actor, zonder BSN.

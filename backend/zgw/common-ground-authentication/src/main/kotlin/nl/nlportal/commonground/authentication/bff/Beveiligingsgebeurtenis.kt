@@ -65,6 +65,7 @@ enum class Reden(
     ORIGIN("origin"),
     CSRF("csrf"),
     INLOGMIDDEL_PARAMETER("inlogmiddel_parameter"),
+    LIMIET("limiet"),
     GEEN("geen"),
 }
 

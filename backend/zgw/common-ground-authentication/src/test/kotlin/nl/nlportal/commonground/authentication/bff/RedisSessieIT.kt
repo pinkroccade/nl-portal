@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.springframework.boot.test.context.assertj.AssertableReactiveWebApplicationContext
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate
-import org.springframework.data.redis.core.ScanOptions
 import org.springframework.data.redis.serializer.RedisSerializer
 import org.springframework.session.ReactiveSessionRepository
 import org.springframework.session.Session
@@ -122,20 +121,10 @@ class RedisSessieIT {
             context.bewaar()
             context.opslag().zet("nlp:flow:ttl-test", "x", Duration.ofMinutes(5)).block()
 
-            val sleutels =
-                context
-                    .template()
-                    .scan(
-                        ScanOptions
-                            .scanOptions()
-                            .match("*")
-                            .count(1000)
-                            .build(),
-                    ).collectList()
-                    .block()!!
+            val sleutels = beheer("--scan").lines().filter { it.isNotBlank() }
             assertThat(sleutels).anyMatch { it.startsWith("spring:session:") }.anyMatch { it == "nlp:flow:ttl-test" }
             sleutels.forEach { sleutel ->
-                val ttl = context.template().getExpire(sleutel).block()!!
+                val ttl = beheer("TTL", sleutel).trim().toLong()
                 assertThat(ttl).describedAs("TTL van %s", sleutel).isPositive()
             }
         }
@@ -219,6 +208,34 @@ class RedisSessieIT {
     }
 
     @Test
+    fun `de ACL is een allowlist, alleen de commando's van Spring Session en de eenmalige opslag`() {
+        instantie { context ->
+            listOf(
+                listOf("KEYS", "*"),
+                listOf("SCAN", "0"),
+                listOf("CONFIG", "GET", "maxmemory"),
+                listOf("EVAL", "return 1", "0"),
+                listOf("FLUSHDB"),
+                listOf("SUBSCRIBE", "kanaal"),
+                listOf("ACL", "LIST"),
+                listOf("SAVE"),
+            ).forEach { assertThat(cli(*it.toTypedArray())).describedAs(it.first()).contains("NOPERM") }
+            assertThat(cli("INCR", "ander:teller")).contains("NOPERM")
+            context.opslag().tel("nlp:acl:teller", Duration.ofMinutes(1)).block()
+            assertThat(cli("INCR", "nlp:acl:teller").trim()).isEqualTo("2")
+        }
+    }
+
+    @Test
+    fun `de healthcheck van de compose werkt met het wachtwoord uit REDISCLI_AUTH`() {
+        val uitvoer =
+            redis.container
+                .execInContainer("sh", "-c", "REDISCLI_AUTH='${redis.wachtwoord}' redis-cli --user nlportal --no-auth-warning ping")
+                .stdout
+        assertThat(uitvoer).contains("PONG")
+    }
+
+    @Test
     fun `de default-gebruiker en een fout wachtwoord worden geweigerd`() {
         val client = RedisClient.create()
         assertThatThrownBy { client.connect(uri(null)).sync().ping() }.hasStackTraceContaining("NOAUTH")
@@ -242,4 +259,7 @@ class RedisSessieIT {
     }
 
     private fun cli(vararg opdracht: String): String = redis.container.execInContainer("redis-cli", "--user", "nlportal", "--pass", redis.wachtwoord, "--no-auth-warning", *opdracht).stdout
+
+    /** De testgebruiker met alle rechten (alleen in de testinstantie), voor wat de allowlist van `nlportal` niet toelaat. */
+    private fun beheer(vararg opdracht: String): String = redis.container.execInContainer("redis-cli", "--user", "toets", "--pass", "x", "--no-auth-warning", *opdracht).stdout
 }

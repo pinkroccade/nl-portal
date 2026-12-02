@@ -99,9 +99,21 @@ class BffAutoConfiguration {
         gebeurtenissen: Beveiligingsgebeurtenissen,
     ) = SessieBewakingFilter(clock, tenants, gebeurtenissen)
 
+    /** De limiet op login-starts per tenant en IP (#551); instelbaar met `nl-portal.authentication.bff.login-start-limiet.maximum` en `.venster`. */
+    @Bean
+    fun inlogStartLimiet(
+        opslag: EenmaligeOpslag,
+        environment: Environment,
+    ) = InlogStartLimiet(
+        opslag,
+        environment.getProperty("nl-portal.authentication.bff.login-start-limiet.maximum", Int::class.java, InlogStartLimiet.STANDAARD_MAXIMUM),
+        environment.getProperty("nl-portal.authentication.bff.login-start-limiet.venster", Duration::class.java, InlogStartLimiet.STANDAARD_VENSTER),
+    )
+
     @Bean
     fun bffSecurityConfigurer(
         registraties: TenantClientRegistraties,
+        limiet: InlogStartLimiet,
         preAuth: PreAutorisatieRepository,
         contextRepository: SessieSecurityContextRepository,
         tenants: TenantDirectory,
@@ -112,7 +124,7 @@ class BffAutoConfiguration {
         return BffSecurityConfigurer(
             registraties = registraties,
             preAuth = preAuth,
-            startResolver = InlogStartResolver(registraties, tenants, clock, gebeurtenissen),
+            startResolver = InlogStartResolver(registraties, tenants, clock, gebeurtenissen, limiet),
             manager = BffAuthenticationManager.voor(registraties, tenants),
             contextRepository = contextRepository,
             succes = InlogSuccesHandler(gebeurtenissen),
