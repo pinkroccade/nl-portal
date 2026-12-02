@@ -25,6 +25,7 @@ import nl.nlportal.core.koppeling.KoppelingProblem
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.util.ModuleNotConfiguredException
 import nl.nlportal.documentenapi.domain.Document
+import nl.nlportal.documentenapi.exceptions.BestandTeGrootException
 import nl.nlportal.documentenapi.exceptions.MimeTypeDeniedException
 import nl.nlportal.documentenapi.domain.VirusScanResult
 import nl.nlportal.documentenapi.domain.VirusScanStatus
@@ -41,7 +42,9 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
 import org.springframework.core.io.buffer.DataBuffer
 import org.springframework.core.io.buffer.DefaultDataBufferFactory
@@ -61,7 +64,10 @@ class TaakDocumentResourceTest {
 
     @BeforeEach
     fun setUp() {
-        runBlocking { whenever(documentenApiService.standaardDocumentApi()).thenReturn("openzaak") }
+        runBlocking {
+            whenever(documentenApiService.standaardDocumentApi()).thenReturn("openzaak")
+            whenever(documentenApiService.maximaleUploadgrootteBytes()).thenReturn(1024L)
+        }
         resource = TaakDocumentResource(taakService, documentenApiService, virusScanService)
     }
 
@@ -159,6 +165,26 @@ class TaakDocumentResourceTest {
 
             assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
             assertEquals(mapOf("code" to "MIME_TYPE_NIET_TOEGESTAAN"), response.body)
+        }
+
+    @Test
+    fun `een bestand boven de maximale grootte van de tenant is een 413 en wordt niet gescand of doorgestuurd`() =
+        runTest {
+            val response = resource.uploadDocument(UUID.randomUUID(), filePart("doc.pdf", ByteArray(1025)), null, authentication)
+
+            assertEquals(HttpStatus.CONTENT_TOO_LARGE, response.statusCode)
+            assertEquals(mapOf("code" to "BESTAND_TE_GROOT"), response.body)
+            verifyNoInteractions(virusScanService)
+            verify(documentenApiService, never()).uploadDocument(any(), any(), any(), anyOrNull())
+        }
+
+    @Test
+    fun `een te grote upload die de service weigert is ook een 413`() =
+        runTest {
+            val response = uploadMetFout(BestandTeGrootException("te groot"))
+
+            assertEquals(HttpStatus.CONTENT_TOO_LARGE, response.statusCode)
+            assertEquals(mapOf("code" to "BESTAND_TE_GROOT"), response.body)
         }
 
     @Test

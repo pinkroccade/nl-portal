@@ -114,9 +114,8 @@ class BerichtenService(
                     throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied")
                 }
 
-        val document = documentenApiService.getDocument(bijlageUrl)
-        val content = documentenApiService.getDocumentContentStreaming(bijlageUrl)
-        return document to content
+        // Dezelfde witlijsten als de documentlijst: een document daarbuiten geldt als niet gevonden (null).
+        return documentenApiService.getDocumentVoorDownload(bijlageUrl)
     }
 
     /**

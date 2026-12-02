@@ -26,6 +26,8 @@ import nl.nlportal.documentenapi.configuratie.DocumentenApiTenantConfiguratie
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.documentenapi.domain.DocumentStatus
 import nl.nlportal.documentenapi.domain.PostEnkelvoudiginformatieobjectRequest
+import nl.nlportal.documentenapi.exceptions.BestandTeGrootException
+import nl.nlportal.documentenapi.exceptions.DocumentNietGevondenException
 import nl.nlportal.documentenapi.exceptions.MimeTypeDeniedException
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import org.apache.tika.Tika
@@ -50,12 +52,36 @@ class DocumentenApiService(
 
     suspend fun getDocument(documentUrl: String): Document = documentenApiClient.getDocument(extractId(documentUrl), documentApiVoorUrl(documentUrl))
 
+    /**
+     * De inhoud als stroom, onder dezelfde witlijsten als de documentlijst: een document buiten de witlijst voor vertrouwelijkheid of
+     * status geeft [DocumentNietGevondenException] en de inhoud wordt dan niet opgehaald. Wie ook de documentgegevens nodig heeft,
+     * gebruikt [getDocumentVoorDownload] (een metadata-aanroep minder).
+     */
     suspend fun getDocumentContentStreaming(
         documentId: UUID,
         documentApi: String,
-    ): Flow<DataBuffer> = documentenApiClient.getDocumentContentStream(documentId, toetsDocumentApi(documentApi))
+    ): Flow<DataBuffer> = getDocumentVoorDownload(documentId, documentApi)?.second ?: throw DocumentNietGevondenException()
 
-    suspend fun getDocumentContentStreaming(informatieobjectUrl: String): Flow<DataBuffer> = documentenApiClient.getDocumentContentStream(extractId(informatieobjectUrl), documentApiVoorUrl(informatieobjectUrl))
+    /** Als [getDocumentContentStreaming] op id en document-API, maar dan op een document-URL. */
+    suspend fun getDocumentContentStreaming(informatieobjectUrl: String): Flow<DataBuffer> = getDocumentVoorDownload(informatieobjectUrl)?.second ?: throw DocumentNietGevondenException()
+
+    /** Document en inhoud voor een download, of `null` als het document buiten de witlijsten van de tenant valt (dan geldt het als niet gevonden). */
+    suspend fun getDocumentVoorDownload(
+        documentId: UUID,
+        documentApi: String,
+    ): Pair<Document, Flow<DataBuffer>>? {
+        val document = getDocument(documentId, documentApi)
+        return if (binnenWitlijsten(document)) document to documentenApiClient.getDocumentContentStream(documentId, documentApi) else null
+    }
+
+    /** Als [getDocumentVoorDownload] op id en document-API, maar dan op een document-URL. */
+    suspend fun getDocumentVoorDownload(documentUrl: String): Pair<Document, Flow<DataBuffer>>? {
+        val document = getDocument(documentUrl)
+        return if (binnenWitlijsten(document)) document to documentenApiClient.getDocumentContentStream(extractId(documentUrl), document.documentapi) else null
+    }
+
+    /** De grootste upload in bytes voor de huidige tenant, voor wie een bestand wil begrenzen voor het in het geheugen komt. */
+    suspend fun maximaleUploadgrootteBytes(): Long = directory.module<DocumentenApiConfiguratie>().maximaleUploadgrootteBytes
 
     /** De koppeling waar een upload naartoe gaat als de aanroeper er geen kiest. */
     suspend fun standaardDocumentApi(): String = directory.module<DocumentenApiConfiguratie>().standaardDocumentApi
@@ -75,11 +101,13 @@ class DocumentenApiService(
         val documentApiConfiguratie =
             configuratie.documentApis[documentApi].requireConfigured(DocumentenApiTenantConfiguratie.NAAM, "documentApis.$documentApi")
 
-        if (configuratie.toegestaneMimeTypes.isNotEmpty()) {
-            val mediaType = Tika().detect(content).split(";")[0].trim()
-            if (mediaType !in configuratie.toegestaneMimeTypes) {
-                throw MimeTypeDeniedException("$mediaType is not allowed for uploads.")
-            }
+        if (content.size > configuratie.maximaleUploadgrootteBytes) {
+            throw BestandTeGrootException("Upload is groter dan de maximale uploadgrootte van de tenant.")
+        }
+
+        val mediaType = Tika().detect(content).split(";")[0].trim()
+        if (mediaType !in configuratie.toegestaneMimeTypes) {
+            throw MimeTypeDeniedException("$mediaType is not allowed for uploads.")
         }
 
         return documentenApiClient.postDocument(
@@ -108,10 +136,15 @@ class DocumentenApiService(
         documents: List<Document>,
     ): List<Document> {
         val configuratie = directory.module<DocumentenApiConfiguratie>()
-        return documents.filter { document ->
-            document.status in configuratie.statusWitlijst &&
-                document.vertrouwelijkheidaanduiding in configuratie.vertrouwelijkheidsaanduidingWitlijst
-        }
+        return documents.filter { binnenWitlijsten(it, configuratie) }
+    }
+
+    private suspend fun binnenWitlijsten(
+        document: Document,
+        configuratie: DocumentenApiConfiguratie? = null,
+    ): Boolean {
+        val witlijsten = configuratie ?: directory.module<DocumentenApiConfiguratie>()
+        return document.status in witlijsten.statusWitlijst && document.vertrouwelijkheidaanduiding in witlijsten.vertrouwelijkheidsaanduidingWitlijst
     }
 
     /** Alleen een koppeling die als document-API van de tenant is aangewezen; een andere koppeling van de tenant krijgt nooit een documentverzoek. */

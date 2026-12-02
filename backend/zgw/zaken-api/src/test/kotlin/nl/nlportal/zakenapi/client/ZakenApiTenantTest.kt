@@ -513,8 +513,22 @@ class ZakenApiTenantTest {
                 }
 
             assertThat(fout.statusCode.value()).isEqualTo(404)
-            verify(documenten, never()).getDocument(any())
-            verify(documenten, never()).getDocumentContentStreaming(any())
+            verify(documenten, never()).getDocumentVoorDownload(any<String>())
+        }
+
+    @Test
+    fun `de inhoud van een document buiten de witlijsten van de tenant wordt niet geleverd`() =
+        runTest {
+            val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))
+            val machtigingen = mock<AuthenticationMachtigingsDienstService> { on { isAllowedZaakType(any(), any()) } doReturn true }
+            val documenten = mock<DocumentenApiService> { onBlocking { getDocumentVoorDownload(any<String>()) } doReturn null }
+            val service = ZakenApiService(client, documenten, mock<ObjectenApiService>(), machtigingen)
+            bosrandBron.dispatcher = zaakBron(UUID.randomUUID(), "https://eigen-catalogi.example.nl/catalogi/api/v1/zaaktypen/5f1c9a3e-2b7d-4c58-9d6a-0e8f4b1a7c33")
+
+            val (document, inhoud) = TestTenants.alsTenant(BOSRAND) { service.getZaakDocumentContent(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+
+            assertThat(document).isNull()
+            assertThat(inhoud).isNull()
         }
 
     @Test
@@ -532,7 +546,7 @@ class ZakenApiTenantTest {
                 }
 
             assertThat(fout.statusCode.value()).isEqualTo(401)
-            verify(documenten, never()).getDocumentContentStreaming(any())
+            verify(documenten, never()).getDocumentVoorDownload(any<String>())
         }
 
     private companion object {

@@ -149,8 +149,7 @@ class BerichtenTenantTest {
     fun `een bijlage wordt alleen gedownload voor een bericht van de eigen tenant`() {
         val document = mock<Document>()
         runTest(ReactorContext(TestTenants.tenantContext(TestTenants.WIJDE_VELD))) {
-            whenever(documenten.getDocument(any())).doReturn(document)
-            whenever(documenten.getDocumentContentStreaming(any())).doReturn(emptyFlow())
+            whenever(documenten.getDocumentVoorDownload(any<String>())).doReturn(document to emptyFlow())
             wijdeVeld.enqueue(bericht(TYPE_WIJDE_VELD, geopend = true, bijlage = BIJLAGE_URL))
 
             val resultaat = service.getBerichtDocumentContent(inwoner, BERICHT_ID, DOCUMENT_ID)
@@ -158,9 +157,20 @@ class BerichtenTenantTest {
             assertThat(resultaat?.first).isSameAs(document)
             assertThat(wijdeVeld.takeRequest().path).contains(BERICHT_ID.toString())
             assertThat(bosrand.requestCount).isZero()
-            verify(documenten).getDocument(BIJLAGE_URL)
+            verify(documenten).getDocumentVoorDownload(BIJLAGE_URL)
         }
     }
+
+    @Test
+    fun `een bijlage buiten de witlijsten van de tenant geldt bij download als niet gevonden`() =
+        runTest(ReactorContext(TestTenants.tenantContext(TestTenants.WIJDE_VELD))) {
+            whenever(documenten.getDocumentVoorDownload(any<String>())).doReturn(null)
+            wijdeVeld.enqueue(bericht(TYPE_WIJDE_VELD, geopend = true, bijlage = BIJLAGE_URL))
+
+            val resultaat = service.getBerichtDocumentContent(inwoner, BERICHT_ID, DOCUMENT_ID)
+
+            assertThat(resultaat).isNull()
+        }
 
     @Test
     fun `een bijlage van een bericht met het objecttype van een andere tenant wordt niet gedownload`() =
@@ -185,7 +195,7 @@ class BerichtenTenantTest {
             assertThrows<ModuleNotConfiguredException> { zonderService.getBerichtDocumentContent(inwoner, BERICHT_ID, DOCUMENT_ID) }
 
             assertThat(wijdeVeld.requestCount).isZero()
-            verify(documenten, never()).getDocument(any())
+            verify(documenten, never()).getDocumentVoorDownload(any<String>())
         }
 
     private fun bericht(

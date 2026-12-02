@@ -31,8 +31,13 @@ data class DocumentenApiConfiguratie(
     /** De koppeling waar een upload naartoe gaat als de aanroeper er geen kiest. */
     @NietErfbaar val standaardDocumentApi: String,
     @NietErfbaar val documentApis: Map<String, DocumentApiConfiguratie>,
-    /** Leeg: elk type is toegestaan. */
-    val toegestaneMimeTypes: Set<String> = emptySet(),
+    /**
+     * De mimetypes die een upload mag hebben. Weglaten geeft [STANDAARD_MIME_TYPES]; een lege lijst wordt bij het opstarten geweigerd
+     * (niets toegestaan is een vergissing, geen bedoelde instelling).
+     */
+    val toegestaneMimeTypes: Set<String> = STANDAARD_MIME_TYPES,
+    /** De grootste upload in bytes; weglaten geeft [STANDAARD_MAXIMALE_UPLOADGROOTTE_BYTES]. */
+    val maximaleUploadgrootteBytes: Long = STANDAARD_MAXIMALE_UPLOADGROOTTE_BYTES,
     val vertrouwelijkheidsaanduidingWitlijst: List<Vertrouwelijkheid> =
         listOf(
             Vertrouwelijkheid.OPENBAAR,
@@ -41,7 +46,25 @@ data class DocumentenApiConfiguratie(
             Vertrouwelijkheid.ZAAKVERTROUWELIJK,
         ),
     val statusWitlijst: List<DocumentStatus> = listOf(DocumentStatus.DEFINITIEF, DocumentStatus.GEARCHIVEERD),
-)
+) {
+    companion object {
+        /** 10 MiB: ruim genoeg voor een gescande bijlage, ver onder wat een inwoner nodig heeft om het geheugen van een pod te vullen. */
+        const val STANDAARD_MAXIMALE_UPLOADGROOTTE_BYTES: Long = 10L * 1024 * 1024
+
+        /** Veilige standaard: documenten en afbeeldingen die een inwoner bij een taak meestuurt, geen uitvoerbare bestanden of archieven. */
+        val STANDAARD_MIME_TYPES: Set<String> =
+            setOf(
+                "application/pdf",
+                "image/png",
+                "image/jpeg",
+                "text/plain",
+                "application/msword",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/vnd.ms-excel",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+    }
+}
 
 /** De gegevens bij één documenten-API voor uploads; de koppeling met dezelfde naam bepaalt waar de API staat. */
 data class DocumentApiConfiguratie(
@@ -63,6 +86,10 @@ class DocumentenApiTenantConfiguratie : TenantModuleConfiguratie<DocumentenApiCo
             if (configuratie.standaardDocumentApi !in configuratie.documentApis) {
                 add(ModuleOvertreding("standaardDocumentApi", "moet een van de sleutels van documentApis zijn"))
             }
+            if (configuratie.toegestaneMimeTypes.isEmpty()) {
+                add(ModuleOvertreding("toegestaneMimeTypes", "minstens een mimetype, of weglaten voor de standaardlijst"))
+            }
+            if (configuratie.maximaleUploadgrootteBytes <= 0) add(ModuleOvertreding("maximaleUploadgrootteBytes", "moet groter zijn dan nul"))
             configuratie.documentApis.keys.filter { it !in context.koppelingen }.forEach {
                 add(ModuleOvertreding("documentApis.$it", "er is geen koppeling met deze naam onder koppelingen"))
             }

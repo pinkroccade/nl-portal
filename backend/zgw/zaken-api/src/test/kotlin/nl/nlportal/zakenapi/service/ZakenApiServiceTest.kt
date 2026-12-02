@@ -90,10 +90,8 @@ class ZakenApiServiceTest {
                     .retrieveAll(),
             ).thenReturn(testRollen)
 
-            whenever(documentenApiService.getDocument(testZaakDocument.informatieobject))
-                .doReturn(testDocument)
-            whenever(documentenApiService.getDocumentContentStreaming(testZaakDocument.informatieobject))
-                .doReturn(getTestFileContent())
+            whenever(documentenApiService.getDocumentVoorDownload(testZaakDocument.informatieobject))
+                .doReturn(testDocument to getTestFileContent())
 
             // when
             val (document, content) = zakenApiService.getZaakDocumentContent(testZaakDocument.uuid, authentication)

@@ -24,11 +24,13 @@ import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.util.ModuleNotConfiguredException
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.documentenapi.domain.VirusScanStatus
+import nl.nlportal.documentenapi.exceptions.BestandTeGrootException
 import nl.nlportal.documentenapi.exceptions.MimeTypeDeniedException
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.documentenapi.service.VirusScanService
 import nl.nlportal.documentenapi.util.FilenameSanitizer
 import nl.nlportal.zgw.taak.service.TaakService
+import org.springframework.core.io.buffer.DataBufferLimitException
 import org.springframework.core.io.buffer.DataBufferUtils
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -62,14 +64,16 @@ class TaakDocumentResource(
         taakService.getTaakByIdV2(taakId, authentication)
 
         val sanitizedFilename = FilenameSanitizer.sanitize(file.filename())
-        val bufferedContent = bufferFileContent(file)
-
-        val virusScanResult = virusScanService?.scan(bufferedContent)
-        if (virusScanResult?.status == VirusScanStatus.VIRUS_FOUND) {
-            return ResponseEntity(virusScanResult, HttpStatus.BAD_REQUEST)
-        }
 
         return try {
+            // De grens van de tenant geldt al bij het inlezen, zodat een te groot bestand het geheugen niet vult.
+            val bufferedContent = bufferFileContent(file, documentenApiService.maximaleUploadgrootteBytes())
+
+            val virusScanResult = virusScanService?.scan(bufferedContent)
+            if (virusScanResult?.status == VirusScanStatus.VIRUS_FOUND) {
+                return ResponseEntity(virusScanResult, HttpStatus.BAD_REQUEST)
+            }
+
             ResponseEntity.ok(
                 documentenApiService.uploadDocument(
                     bufferedContent,
@@ -78,6 +82,8 @@ class TaakDocumentResource(
                     informatieobjecttype,
                 ),
             )
+        } catch (e: BestandTeGrootException) {
+            ResponseEntity(mapOf("code" to "BESTAND_TE_GROOT"), HttpStatus.CONTENT_TOO_LARGE)
         } catch (e: MimeTypeDeniedException) {
             ResponseEntity(mapOf("code" to "MIME_TYPE_NIET_TOEGESTAAN"), HttpStatus.BAD_REQUEST)
         } catch (e: KoppelingException) {
@@ -102,8 +108,16 @@ class TaakDocumentResource(
         return ResponseEntity(mapOf("code" to code, "correlatieId" to correlatieId), HttpStatus.INTERNAL_SERVER_ERROR)
     }
 
-    private suspend fun bufferFileContent(file: FilePart): ByteArray {
-        val dataBuffer = DataBufferUtils.join(file.content()).awaitSingle()
+    private suspend fun bufferFileContent(
+        file: FilePart,
+        maximaleGrootteBytes: Long,
+    ): ByteArray {
+        val dataBuffer =
+            try {
+                DataBufferUtils.join(file.content(), maximaleGrootteBytes.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()).awaitSingle()
+            } catch (e: DataBufferLimitException) {
+                throw BestandTeGrootException("Upload is groter dan de maximale uploadgrootte van de tenant.")
+            }
         return try {
             val bytes = ByteArray(dataBuffer.readableByteCount())
             dataBuffer.read(bytes)
