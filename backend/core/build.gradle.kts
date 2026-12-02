@@ -91,7 +91,14 @@ pitest {
             .map { it.split(",").toSet() }
             .orElse(setOf("nl.nlportal.core.*")),
     )
-    targetTests.set(setOf("nl.nlportal.core.*"))
+    // Lokaal beperkt `backend:pitest-diff` de testset (-PpitestTargetTests). Incrementele historie kan niet: pitest 1.30
+    // levert die alleen via de commerciële arcmutate-plugin ("no history plugin has been installed").
+    targetTests.set(
+        providers
+            .gradleProperty("pitestTargetTests")
+            .map { it.split(",").toSet() }
+            .orElse(setOf("nl.nlportal.core.*")),
+    )
     // Kotlin genereert null-checks en logging-aanroepen waarvan mutaties geen gedrag veranderen (equivalente mutanten).
     avoidCallsTo.set(setOf("kotlin.jvm.internal", "mu", "io.github.oshai.kotlinlogging", "org.slf4j"))
     threads.set(4)

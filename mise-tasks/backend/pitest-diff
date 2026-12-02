@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+#MISE description="Gerichte lokale pitest (#565): alleen core-klassen die t.o.v. origin/$BASE_REF gewijzigd zijn (ook ongecommitte), alleen de tests die ze noemen; drempel 80%"
+#MISE dir="{{config_root}}/backend"
+set -euo pipefail
+
+# Snelle lus voor agents en developers. CI draait de volledige variant (`backend:pitest-changed`) als poort.
+# Verschil: de testset is beperkt tot testbestanden die een gewijzigde klasse bij naam noemen (en ook ongecommitte
+# wijzigingen tellen mee). Een test die een klasse alleen indirect raakt, valt buiten de set en kan een mutant als
+# NO_COVERAGE tonen: draai `backend:pitest-changed` voor je pusht.
+base="${BASE_REF:-main}"
+git fetch -q origin "$base"
+root=$(git rev-parse --show-toplevel)
+main_dir="backend/core/src/main/kotlin"
+test_dir="backend/core/src/test/kotlin"
+
+# Gewijzigd t.o.v. de basis (ook ongecommit) plus nieuwe, nog niet getrackte bestanden
+files=$({
+  git -C "$root" diff --name-only --diff-filter=AMR "origin/$base" -- "$main_dir"
+  git -C "$root" ls-files --others --exclude-standard -- "$main_dir"
+} | { grep -E '\.kt$' || true; } | sort -u)
+if [ -z "$files" ]; then echo "Geen gewijzigde core-klassen."; exit 0; fi
+
+changed=$(echo "$files" | sed -E "s#^$main_dir/##; s#\.kt\$#*#; s#/#.#g" | paste -sd, -)
+
+# Testklassen die een gewijzigde klasse bij naam noemen
+tests=""
+while IFS= read -r f; do
+  name=$(basename "$f" .kt)
+  hits=$(grep -rlw --include='*.kt' "$name" "$root/$test_dir" 2>/dev/null || true)
+  tests="$tests"$'\n'"$hits"
+done <<< "$files"
+targets=$(echo "$tests" | { grep -E '\.kt$' || true; } | sed -E "s#^.*/$test_dir/##; s#\.kt\$#*#; s#/#.#g" | sort -u | paste -sd, -)
+
+args=(-PpitestTargetClasses="$changed" -PpitestThreshold=80)
+if [ -n "$targets" ]; then
+  args+=(-PpitestTargetTests="$targets")
+else
+  echo "Geen test noemt de gewijzigde klassen: alle core-tests draaien."
+fi
+echo "Klassen: $changed"
+echo "Tests:   ${targets:-nl.nlportal.core.*}"
+./gradlew :core:pitest "${args[@]}" --console=plain

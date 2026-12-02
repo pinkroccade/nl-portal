@@ -31,6 +31,13 @@ overnemen; ontstaat er een controle voor, dan verhuist de regel daarheen.
 - Een belastingtest seedt minstens zoveel gebruikers als gelijktijdige gebruikers. Gedeelde accounts vertekenen
   de uitkomst: `getZaak` kostte bij 40 gebruikers 4,5 s op 10 accounts tegen 2,6 s op 50.
 
+## Kotlin
+
+- **Publieke `inline`-functies:** alleen als dunne wrapper rond een niet-inline kern. Jacoco schrijft de regels van
+  een `inline` (zeker `inline reified`) functie niet aan de module toe, dus de dekking wordt een gat in Sonar
+  terwijl de logica wel gedraaid wordt; dat gebeurde twee keer. De reified-parameter of lambda blijft in de
+  wrapper, de logica staat in een gewone functie die los te testen is en gemeten wordt.
+
 ## Pull requests
 
 - `Closes #n` alleen als de acceptatiecriteria gehaald zijn. Is er iets open gebleven, dan staat `Refs #n` in de
