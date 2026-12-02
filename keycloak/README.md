@@ -85,10 +85,14 @@ versie, digest en `gradle.properties` samen en draai je `keycloak:verify-depende
 **De mappertests zijn verplicht bij elke Keycloak-bump**: `keycloak:test` en `keycloak:integration-test`. De mapper-SPI is
 bij Keycloak intern gemarkeerd (waarschuwing `KC-SERVICES0047`), dus een patchrelease kan hem breken.
 
-**Nog niet geautomatiseerd:** Renovate herkent de losse `ARG`-regels in de Dockerfile en `gradle.properties` niet als
-Keycloak-update, en geen CI-job draait deze taken. Dat is het eerste punt van #524 (regex-manager, CI-job). Tot dan:
-controleer wekelijks de Keycloak-releases en bump versie, digest en `gradle.properties` met de hand, zeker bij een
-beveiligingspatch.
+**Renovate en CI (#524):** twee regex-managers in `.github/renovate.json` lezen `KEYCLOAK_VERSION` en `KEYCLOAK_DIGEST` uit de
+Dockerfile en `keycloakVersion` uit `gradle.properties` als update van `quay.io/keycloak/keycloak`. Minor-, patch- en digestupdates komen
+in een eigen groep `keycloak` (één PR met alle drie de plekken, buiten de wekelijkse bundel "all non-major dependencies"); een major
+krijgt een eigen PR via de major-regel. Die PR draait de verplichte CI-job `keycloak` in `ci.yml` (`keycloak:test`,
+`keycloak:check-version`, `keycloak:integration-test`, `security:keycloak-vuln-scan`) en de smoke-stack (`keycloak-stack`): wijzig je
+`keycloak/`, dan draaien ze ook, en `ci-required` aggregeert ze. Lees bij elke bump de release notes (de mapper-SPI is intern) en draai na een
+bump van de provider-dependencies `keycloak:verify-dependencies`. Renovate-PR's met een Keycloak-update kunnen `verification-metadata.xml`
+niet zelf bijwerken: de CI-job faalt dan met een verificatiefout en je genereert het bestand met de hand.
 
 ### Build van de provider
 
@@ -116,20 +120,37 @@ het pad `/` (geen `/auth`): de compose-stack en de backend- en frontendconfigura
 - SBOM en scan van het eigen image: `sbom:keycloak-image` en `security:keycloak-vuln-scan`. De provider-jar heeft geen
   runtime-dependencies; het image-SBOM omvat Keycloak, het besturingssysteem en de provider.
 - Bekende treffers bij 26.8.2 (basisimage, niet van de provider): `guava 33.6.0-jre` (GHSA-xxph-c9ww-hj94, fix 33.7.2: moet
-  Keycloak upstream bumpen) en `sqlite-libs`/`java-21-openjdk-headless` van het besturingssysteem zonder beschikbare fix.
-  De scan gebruikt `--only-fixed`. De guava-treffer staat als uitzondering in `keycloak/.grype.yaml`, met reden (geen
-  native deserialisatie van onvertrouwde bytes via de publieke poorten) en herzieningsdatum 2027-01-31; verwijder de regel zodra
-  een Keycloak-patch guava 33.7.2 of nieuwer meelevert. Een nieuwe treffer laat de scan dus falen.
+  Keycloak upstream bumpen) en `sqlite-libs 3.34.1-11.el9_8` (drie High: CVE-2026-119586, CVE-2026-119379, CVE-2026-119373). Voor
+  sqlite bestaat een fix (`3.34.1-12.el9_9`), maar die zit nog niet in een Keycloak-release op een nieuwer basisimage (26.8.2 is de
+  huidige tag). `java-21-openjdk-headless` heeft geen beschikbare fix. De scan gebruikt `--only-fixed`.
+  Alle vier staan als uitzondering in `keycloak/.grype.yaml`, met reden en vervaldatum: guava tot 2027-01-31 (geen native
+  deserialisatie van onvertrouwde bytes via de publieke poorten; verwijder de regel zodra een Keycloak-patch guava 33.7.2 of nieuwer
+  meelevert) en de drie sqlite-bevindingen **tijdelijk tot 2026-12-31** (Keycloak gebruikt PostgreSQL en niet libsqlite3; niet
+  geverifieerd of een proces de bibliotheek laadt; herzie bij elke Keycloak-bump, verwijder de regels zodra een release de fix
+  meelevert). Na de vervaldatum faalt de job `keycloak` tot de uitzondering is herzien. Een nieuwe treffer laat de scan dus falen.
 - Dependencies van de provider-build (alleen Keycloak-jars en testbibliotheken) staan in `provider/gradle/verification-metadata.xml`.
-- **Ondertekening en provenance van het image (cosign, attestatie) zijn nog niet gebouwd**: er is nog geen CI-workflow die dit
-  image bouwt en publiceert. Zie "Uitgesteld" hieronder (#524).
+- **CI-poort (`ci.yml`, job `keycloak`):** bij elke wijziging onder `keycloak/` draaien `keycloak:test`, `keycloak:check-version`,
+  `keycloak:integration-test` en `security:keycloak-vuln-scan` (SBOM `keycloak/sbom.cyclonedx.json` als artefact `keycloak-image-sbom`).
+  Dezelfde job zit dus in elke Keycloak-bump-PR.
+- **Publicatie en ondertekening (`build-once.yml`, alleen op `main`):** `stage-kc` bouwt de provider-jar, `build-kc` bouwt het image
+  (`linux/amd64`) met SLSA-provenance (`provenance: mode=max`) en pusht het op digest, `security:keycloak-image-scan` scant die digest, en
+  `image-kc` (`_build-app-image.yml`) tagt de digest als `ghcr.io/pinkroccade/nl-portal-keycloak:<versie>-<sha>`, ondertekent hem keyless met
+  cosign, attesteert de SBOM en verifieert beide. De digest staat onder `keycloak` in het artefact `build-digests`. Een PR draait deze keten
+  niet (geen push, geen handtekening). Retaggen naar `x.y.z` en `latest` bij een release (`promote.yml`) doet voor Keycloak nog niet mee.
+- **Controlepunt van de uitzondering in `keycloak/.grype.yaml`:** de uitzondering voor guava 33.6.0-jre (GHSA-xxph-c9ww-hj94 en alias
+  CVE-2026-102554) heeft `# Reden:` en `# Vervalt: 2027-01-31`. `security:keycloak-vuln-scan` en `security:keycloak-image-scan` draaien
+  eerst `scripts/grype-allowlist-check.mjs`: na die datum faalt de CI-job `keycloak` (en dus elke PR onder `keycloak/`) en de publicatie
+  van main, tot de uitzondering is herzien of verwijderd. Verwijder hem eerder zodra een Keycloak-patch guava >= 33.7.2 meelevert.
+- **SonarCloud:** de job `keycloak-provider` in `sonarcloud.yml` analyseert `keycloak/provider` (project
+  `pinkroccade_nl-portal-keycloak-provider`, `keycloak/provider/sonar-project.properties`) met de dekking van `keycloak:test`; op `main`
+  escaleert `escalate` Blocker/Critical-kwetsbaarheden.
 
 ## Uitgesteld
 
 | Punt | Ticket |
 |---|---|
 | Realm-template en keycloak-config-cli met de mappers; realmtest (beide handtekeningvlaggen en vastgepind certificaat per SAML-koppeling, wissende mapper per notitie, geen identiteitskoppeling, accountconsole uit, scope `acr` van de client af, OIDC-koppeling van de wallet) | #505 |
-| Renovate-regex-manager (eigen groep) voor versie, digest en `gradle.properties`; CI-job voor `keycloak:test`, `check-version` en de integratietest; SBOM en grype in CI; cosign en SLSA-provenance; controlepunt voor de herzieningsdatum van `.grype.yaml` (2027-01-31); SonarCloud-dekking voor `keycloak/provider` | #524 |
+| Retaggen van het Keycloak-image naar `x.y.z` en `latest` in `promote.yml`; arm64-variant van het image (nu alleen amd64) | #524 |
 | `acr`-volgordetabel (Basis < Midden < Substantieel < Hoog), onbekende en lege `acr` weigeren, niveau-afdwinging | #506 |
 | BSN uit `NameID` (SAML) en `nin_type` (OIDC): de kwalificatie wordt gecontroleerd (zie "Gebruik in het realm-template"); een Signicat-realm-fragment ontbreekt nog; de werkelijke waarde en het `Format` van DigiD-preproductie zijn nog niet tegen echt verkeer geverifieerd; blokkeert livegang tot dan | #550 |
 | Echte DigiD (artifact-binding, `EncryptedID`) en echte wallet zijn niet getest; de simulator en de eigen IdP van de test zijn dat niet | #505, #506 |

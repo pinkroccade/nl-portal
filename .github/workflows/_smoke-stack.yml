@@ -4,7 +4,7 @@ name: _smoke-stack
 # met GraphQL 200. Twee manieren om aan de app-images te komen:
 #   prebuilt=true  : de images komen van _image-build.yml (dezelfde build die daarna gepubliceerd wordt): backendRef en frontendRef
 #                    (image@digest, gepusht) of, zonder ref, het artefact backend-image / frontend-image (docker save).
-#   prebuilt=false : de images worden hier gebouwd uit de stage-bundels (artefacten backend-stage en frontend-stage), zoals smoke.yml.
+#   prebuilt=false : de images worden hier gebouwd uit de stage-bundels (artefacten backend-stage en frontend-stage), zoals de vroegere smoke.yml (nu de job keycloak-stack in ci.yml, met prebuilt=true).
 # Faalt deze job, dan promoveert de workflow niet.
 on:
     workflow_call:

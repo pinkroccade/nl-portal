@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Smoke-poort (#524 deel 1): start de quickstart-compose met de smoke-images (smoke:images), wacht op health van Keycloak, Redis, backend en frontend, en draai de BFF-login als burger op De Bosrand met GraphQL 200 (vereist Docker)"
+#MISE description="Smoke-poort (#524 deel 1): start de quickstart-compose met de smoke-images (smoke:images), wacht op health van Keycloak, Redis, backend en frontend, en draai de BFF-login als burger op De Bosrand met GraphQL 200, plus de volledige login-test van keycloak:bff-login-test (vereist Docker)"
 set -euo pipefail
 
 # Eigen compose-projectnaam en netwerk; de containernamen en poorten (3000, 8080, 8082, 6379) zijn vast, dus stop een draaiende
@@ -68,7 +68,10 @@ wacht_op_health nl-portal-keycloak
 wacht_op_http nl-portal-backend http://127.0.0.1:8080/api/public/sessie
 wacht_op_http nl-portal-frontend http://127.0.0.1:3000/api/public/sessie
 
-stap "controle: login als burger en GraphQL"
+stap "controle: login als burger, GraphQL en de volledige BFF-login (#524 deel 2)"
 cd "$ROOT/keycloak/integratietest"
-BFF_ADRES=127.0.0.1:3000 node --test smoke.test.mjs
+# smoke.test.mjs is de minimale keten; bff-login.test.mjs (de test van `mise run keycloak:bff-login-test`) toetst daarbovenop het
+# authorization-request (PS256, PKCE, prompt=login), de callback met iss, het sessiecookie, de afgeleide identiteit, uitloggen en een
+# verkeerd wachtwoord. Eén stackstart voor beide; achter elkaar, want ze loggen in als dezelfde gebruiker.
+BFF_ADRES=127.0.0.1:3000 node --test --test-concurrency=1 smoke.test.mjs bff-login.test.mjs
 stap "klaar"

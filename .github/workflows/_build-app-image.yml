@@ -8,7 +8,7 @@ on:
     workflow_call:
         inputs:
             stack:
-                description: "backend | frontend"
+                description: "backend | frontend | keycloak"
                 type: string
                 required: true
             image:
@@ -23,6 +23,10 @@ on:
                 description: "Newline-separated fully-qualified image tags die op de digest komen."
                 type: string
                 required: true
+            platforms:
+                description: "Space-separated platforms waarvoor _image-build.yml het image bouwde; elk moet build-provenance hebben."
+                type: string
+                default: "linux/amd64 linux/arm64"
         outputs:
             digest:
                 description: "Manifest-digest (sha256:...) van het gepubliceerde image; gelijk aan de invoer."
@@ -42,6 +46,7 @@ jobs:
             REF: ${{ inputs.image }}@${{ inputs.digest }}
             DIGEST: ${{ inputs.digest }}
             TAGS: ${{ inputs.tags }}
+            PLATFORMS: ${{ inputs.platforms }}
             IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/_build-app-image.yml@${{ github.ref }}
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,12 +61,13 @@ jobs:
                 uses: ./.github/actions/ghcr-login
 
             -   name: Verify the build provenance
-                # BuildKit heeft de provenance in de index gezet (_image-build.yml, provenance: mode=max); elk platform moet er een hebben,
+                # BuildKit heeft de provenance in de index gezet (_image-build.yml, provenance: mode=max); elk platform moet er een hebben (PLATFORMS),
                 # aan de gebouwde digest gekoppeld. Cryptografisch ondertekend wordt de index zelf (cosign sign hieronder).
                 # BuildKit schrijft SLSA v1 (buildType onder buildDefinition); de oudere v0.2-vorm (predicate.buildType) blijft toegestaan.
                 run: |
                     provenance="$(docker buildx imagetools inspect "${REF}" --format "{{json .Provenance}}")"
-                    for platform in linux/amd64 linux/arm64; do
+                    read -ra platforms <<< "${PLATFORMS}"
+                    for platform in "${platforms[@]}"; do
                       echo "${provenance}" | jq -e --arg p "${platform}" '.[$p].SLSA | (.buildDefinition.buildType // .predicate.buildDefinition.buildType // .predicate.buildType // .buildType) != null' > /dev/null \
                         || { echo "::error::Geen build-provenance voor ${platform} op ${REF}"; exit 1; }
                     done

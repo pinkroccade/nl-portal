@@ -10,7 +10,7 @@ on:
     workflow_call:
         inputs:
             stack:
-                description: "backend | frontend"
+                description: "backend | frontend | keycloak"
                 type: string
                 required: true
             image:
@@ -21,6 +21,10 @@ on:
                 description: "Newline-separated OCI labels voor het image."
                 type: string
                 default: ""
+            buildArgs:
+                description: "Newline-separated build-args voor het image. Staat in de stage-bundel een bestand stage-build-args (regels NAAM=waarde), dan komen die erbij."
+                type: string
+                default: "BUILD_MODE=ci"
             push:
                 type: boolean
                 default: false
@@ -64,6 +68,19 @@ jobs:
                     STACK: ${{ inputs.stack }}
                 run: tar -xf "${STACK}-stage.tar" && rm "${STACK}-stage.tar"
 
+            -   name: Collect the build args
+                id: args
+                env:
+                    BUILD_ARGS: ${{ inputs.buildArgs }}
+                    STACK: ${{ inputs.stack }}
+                run: |
+                    {
+                      echo "build-args<<ARGS_EOF"
+                      echo "${BUILD_ARGS}"
+                      if [ -f "${STACK}/stage-build-args" ]; then cat "${STACK}/stage-build-args"; fi
+                      echo "ARGS_EOF"
+                    } >> "${GITHUB_OUTPUT}"
+
             -   name: Set up QEMU
                 if: ${{ inputs.push }}
                 uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -80,7 +97,7 @@ jobs:
                 with:
                     context: ${{ inputs.stack }}
                     file: ${{ inputs.stack }}/Dockerfile
-                    build-args: BUILD_MODE=ci
+                    build-args: ${{ steps.args.outputs.build-args }}
                     platforms: ${{ inputs.platforms }}
                     provenance: mode=max
                     labels: ${{ inputs.labels }}
@@ -92,7 +109,7 @@ jobs:
                 with:
                     context: ${{ inputs.stack }}
                     file: ${{ inputs.stack }}/Dockerfile
-                    build-args: BUILD_MODE=ci
+                    build-args: ${{ steps.args.outputs.build-args }}
                     platforms: linux/amd64
                     load: true
                     labels: ${{ inputs.labels }}
