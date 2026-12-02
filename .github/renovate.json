@@ -54,6 +54,12 @@
             "groupSlug": "chart-tooling"
         },
         {
+            "description": "Het frontend-image draait op de stable-lijn van het officiële nginx-image (even minor: 1.30, 1.32, ...); de mainline-lijn (oneven minor, 1.31, ...) stellen we niet voor. Patch- en digestupdates volgen de wekelijkse bundel.",
+            "matchDatasources": ["docker"],
+            "matchPackageNames": ["nginx"],
+            "allowedVersions": "/^1\\.\\d*[02468]\\./"
+        },
+        {
             "description": "Trusted first-party/design-system scopes: skip the release-age cooldown, mirroring frontend/pnpm-workspace.yaml minimumReleaseAgeExclude.",
             "matchPackageNames": ["@gemeente-denhaag/*", "@utrecht/*"],
             "minimumReleaseAge": "0 days"

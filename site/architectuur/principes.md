@@ -117,7 +117,8 @@ kwetsbaarheden; een Critical of High bevinding wordt geëscaleerd.
 evengoed een kwetsbaarheid van NL Portal.
 
 **Implications:** Een backend-dependencybump werkt `verification-metadata.xml` bij. Een onbereikbare bevinding
-wordt onderbouwd afgewezen (VEX), niet genegeerd.
+wordt onderbouwd afgewezen (VEX), niet genegeerd. Het frontend-image bouwt op het officiële nginx-image (stable-lijn,
+op digest) en haalt nginx zelf alleen via een nieuwe digest binnen.
 
 **Bron:** `N-BIO2-1.3` (ISO/IEC 27002:2022 8.8)
 
@@ -173,11 +174,15 @@ code per klant weg te laten.
 afhankelijkheden. De uitwerking staat in het ADR-ticket over least functionality
 ([#532](https://github.com/pinkroccade/nl-portal/issues/532)). Een removability fitness function (een module die
 uit de build kan zonder de kern te breken) bestaat nog niet; de ArchUnit-regels van P-08 bewaken alleen de
-richting van afhankelijkheden. Tot die fitness function er is, is de toetsing een reviewpunt.
+richting van afhankelijkheden. Tot die fitness function er is, is de toetsing voor modules een reviewpunt.
+Voor het frontend-image werkt dezelfde gedachte op runtime-niveau: een minimale nginx zonder dynamische modules, zonder `http2`,
+`http3` of `mail`, zonder pakketbeheerder, als gebruiker 101, met alleen de benodigde methoden naar de proxy-locaties en zonder
+versie in de headers. Een test bewaakt de config (`scripts/nginx-conf.test.mjs`); de binary bevat nog wel modulecode die de config niet gebruikt.
 
 **Bron:** `N-BIO2-1.3` (ISO/IEC 27002:2022 8.9), `N-ASVS-5.0`
 
-**Toetsing:** Reviewpunt: [least functionality](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#least-functionality)
+**Toetsing:** Reviewpunt: [least functionality](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#least-functionality);
+Fitness test: `scripts/nginx-conf.test.mjs` (frontend-nginx: methoden, versie, protocollen, gebruiker en basisimage)
 
 ### P-08 De kern hangt niet af van een module
 
