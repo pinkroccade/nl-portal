@@ -50,7 +50,8 @@ De regel staat in `scripts/promote-tags.mjs` (tests: `scripts/promote-tags.test.
 | Artefact | Waar | Inhoud | Bewaartermijn |
 |---|---|---|---|
 | `build-digests` | run van `build-once.yml` | `build-digests.json`: build-tag, commit, digest backend en frontend | standaard 90 dagen van GitHub-artefacten; een oudere build is daarna niet via `promote.yml` te promoveren |
-| GitHub Release | releases van de repository | notes, image-SBOM's per image en, als het artefact nog bestaat, backend-SBOM en licentierapport | permanent |
+| `backend-reports` | run van `build-once.yml` | `backend-reports.tar`: bron-SBOM en licentierapport van het backend | 90 dagen, gelijk aan `build-digests`; ontbreekt het artefact, dan faalt `promote.yml` |
+| GitHub Release | releases van de repository | notes, image-SBOM's per image en backend-SBOM en licentierapport | permanent |
 
 De notes komen uit `CHANGELOG.md` als daar een sectie voor de versie staat, anders genereert GitHub ze.
 

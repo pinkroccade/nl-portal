@@ -119,4 +119,4 @@ jobs:
                 with:
                     name: backend-reports
                     path: backend/backend-reports.tar
-                    retention-days: 1
+                    retention-days: 90 # gelijk aan build-digests: elke promoveerbare build heeft ook reports

@@ -84,6 +84,8 @@ jobs:
         uses: ./.github/workflows/_stage-be.yml
         with:
             version: ${{ needs.prepare.outputs.tag }}
+            # Bron-SBOM en licentierapport in elke run: promote.yml hangt ze aan de release en faalt als ze ontbreken (#650).
+            generateReports: true
             # Op main draait de SonarCloud-analyse op de tests van deze ene run (#651), niet in een eigen workflow.
             sonar: ${{ github.event_name == 'push' }}
         secrets:
