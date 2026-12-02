@@ -55,11 +55,7 @@ jobs:
                     tar -xf frontend/frontend-stage.tar -C frontend && rm frontend/frontend-stage.tar
             -   name: Login to GitHub Container Registry
                 if: ${{ inputs.prebuilt && (inputs.backendRef != '' || inputs.frontendRef != '') }}
-                uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-                with:
-                    registry: ghcr.io
-                    username: ${{ github.actor }}
-                    password: ${{ secrets.GITHUB_TOKEN }}
+                uses: ./.github/actions/ghcr-login
             -   name: Download the prebuilt backend image
                 if: ${{ inputs.prebuilt && inputs.backendRef == '' }}
                 uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
