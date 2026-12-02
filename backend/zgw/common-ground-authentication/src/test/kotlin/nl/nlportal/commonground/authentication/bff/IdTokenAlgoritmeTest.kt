@@ -26,16 +26,25 @@ import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.springframework.security.oauth2.client.registration.ClientRegistration
 import org.springframework.security.oauth2.core.AuthorizationGrantType
-import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Instant
 import java.util.Date
 
 /** Het ID-token mag alleen met het afgesproken algoritme zijn ondertekend (#551), niet met het algoritme dat het token zelf noemt. */
 class IdTokenAlgoritmeTest {
     @Test
-    fun `het verwachte algoritme van het ID-token staat vast op dat van het realm-template`() {
-        assertThat(BffNamen.ID_TOKEN_ALGORITME).isEqualTo(SignatureAlgorithm.RS256)
+    fun `het verwachte algoritme van het ID-token is dat waarmee het realm-template de client en het realm instelt`() {
+        val template = repoRoot().resolve("keycloak/realm-template/realm.json").let(Files::readString)
+
+        // Een afwijking in het template (of in de constante) laat deze test falen; de gegenereerde realms toetst scripts/lib/realm.test.mjs op dezelfde constante.
+        assertThat(template).contains("\"id.token.signed.response.alg\": \"${BffNamen.ID_TOKEN_ALGORITME.name}\"")
+        assertThat(template).contains("\"defaultSignatureAlgorithm\": \"${BffNamen.ID_TOKEN_ALGORITME.name}\"")
     }
+
+    private fun repoRoot(): Path =
+        generateSequence(Path.of("").toAbsolutePath()) { it.parent }
+            .first { Files.exists(it.resolve("keycloak/realm-template/realm.json")) }
 
     @Test
     fun `een ID-token met een ander algoritme dan het afgesproken wordt afgewezen`() {

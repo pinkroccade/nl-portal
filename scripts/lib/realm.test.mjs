@@ -83,7 +83,7 @@ for (const [naam, tenant] of Object.entries(ALLE)) {
     const origins = tenant.domeinen.map((domein) => (tenant.omgevingstype === "ontwikkeling" ? `http://${domein}:3000` : `https://${domein}`));
     assert.deepEqual(c.redirectUris, origins.map((origin) => `${origin}/login/oauth2/code/${tenant.oin}`));
     assert.equal(c.attributes["post.logout.redirect.uris"], origins.map((origin) => `${origin}/`).join("##"));
-    // B-L3: het back-channel-endpoint bestaat nog niet (T24); een URL laat Keycloak elk sessie-einde stil mislukt aanroepen.
+    // Een wildcard in een redirect-URI laat een andere host of een ander pad de code ontvangen; de back-channel-URL staat verderop in deze test.
     for (const uri of [...c.redirectUris, ...c.attributes["post.logout.redirect.uris"].split("##")]) assert.doesNotMatch(uri, /[*+]/, uri);
     assert.deepEqual(c.webOrigins, []);
   });
@@ -521,6 +521,17 @@ for (const [naam, tenant] of [["dev", DEV], ["acceptatie", ACC], ["productie", P
 test("het back-channel-logoutpad van het realm is dat van de backend (BffNamen.BACKCHANNEL_LOGOUT)", () => {
   const pad = /const val BACKCHANNEL_LOGOUT = "([^"]+)"/.exec(kotlin("backend/zgw/common-ground-authentication/src/main/kotlin/nl/nlportal/commonground/authentication/bff/BffNamen.kt"))?.[1];
   assert.equal(pad, BACKCHANNEL_LOGOUT_PAD);
+});
+
+test("het ID-tokenalgoritme van het realm en de client is dat van de backend (BffNamen.ID_TOKEN_ALGORITME)", () => {
+  // De backend accepteert alleen dit algoritme (idTokenDecoderFactory en het logout-token); wijkt het realm of de client af, dan faalt elke login.
+  const algoritme = /val ID_TOKEN_ALGORITME: SignatureAlgorithm = SignatureAlgorithm[.]([A-Z0-9]+)/.exec(kotlin("backend/zgw/common-ground-authentication/src/main/kotlin/nl/nlportal/commonground/authentication/bff/BffNamen.kt"))?.[1];
+  assert.ok(algoritme, "BffNamen.ID_TOKEN_ALGORITME is niet gevonden");
+  for (const tenant of Object.values(ALLE)) {
+    const r = realm(tenant);
+    assert.equal(r.defaultSignatureAlgorithm, algoritme, "het realm ondertekent met een ander algoritme dan de backend verwacht");
+    assert.equal(client(r, "nl-portal-backend").attributes["id.token.signed.response.alg"], algoritme, "de client vraagt een ander ID-tokenalgoritme dan de backend verwacht");
+  }
 });
 
 test("de SSO-tijden van het realm zijn nooit langer dan de portaaltijden van de tenant", () => {
