@@ -42,6 +42,7 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     setupFiles: "./src/setupTests.ts",
+    testTimeout: 20_000, // boven de asyncUtilTimeout van 10 s in setupTests.ts
     coverage: {
       provider: "v8",
       reporter: ["text", "lcov"],

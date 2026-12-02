@@ -24,7 +24,6 @@ import org.springframework.boot.test.context.TestConfiguration
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.jupiter.api.AfterAll
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
@@ -41,16 +40,8 @@ import kotlin.test.assertEquals
 class ZaakDocumentResourceIT(
     @Autowired private val webTestClient: WebTestClient,
 ) {
-    lateinit var mockZakenApi: MockWebServer
-
     @TestConfiguration
-    class Tenants : ZakenTestTenantConfiguratie({ "http://localhost:8001" })
-
-    @BeforeEach
-    fun setUp() {
-        mockZakenApi = MockWebServer()
-        mockZakenApi.start(8001)
-    }
+    class Tenants : ZakenTestTenantConfiguratie({ mockZakenApi.url("/").toString().trimEnd('/') })
 
     @AfterAll
     internal fun tearDown() {
@@ -115,6 +106,9 @@ class ZaakDocumentResourceIT(
             ?.decodeToString()
 
     companion object {
+        // Dynamische poort, al gestart voordat de testcontext zijn tenant leest; een vaste poort botst met een lokale Open Zaak (#562).
+        private val mockZakenApi: MockWebServer = MockWebServer().also { it.start() }
+
         @JvmStatic
         @DynamicPropertySource
         fun featureFlags(registry: DynamicPropertyRegistry) = ZakenFlagFile.vlaggen.registreer(registry)

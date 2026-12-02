@@ -32,6 +32,11 @@ tasks.register<Test>("integrationTest") {
     }
 }
 
+tasks.withType<Test>().configureEach {
+    // De flagd-provider start in elke testcontext; onder parallelle belasting is zijn standaard-deadline te krap (#562).
+    systemProperty("nl-portal.feature-flags.init-timeout-ms", "30000")
+}
+
 tasks.named<Test>("test") {
     useJUnitPlatform {
         excludeTags("integration")

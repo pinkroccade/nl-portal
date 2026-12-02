@@ -22,6 +22,8 @@ import nl.nlportal.documentenapi.DOCUMENTENAPIS_MODULE
 import nl.nlportal.zaken.ZAKEN_MODULE
 import nl.nlportal.zaken.ZakenFlagFile
 import nl.nlportal.zaken.ZakenTestTenantConfiguratie
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
@@ -47,7 +49,7 @@ internal class ZakenModuleGateIT(
     @Autowired private val moduleGate: ModuleGate,
 ) {
     @TestConfiguration
-    class Tenants : ZakenTestTenantConfiguratie({ "http://localhost:8001" })
+    class Tenants : ZakenTestTenantConfiguratie({ zakenApi.url("/").toString().trimEnd('/') })
 
     @AfterEach
     fun herstel() = ZakenFlagFile.vlaggen.herstel(moduleGate)
@@ -110,6 +112,13 @@ internal class ZakenModuleGateIT(
     }
 
     companion object {
+        // Dynamische poort: een vaste poort botst met een lokale Open Zaak (#562). De gate weigert vóór er verkeer is.
+        private val zakenApi: MockWebServer = MockWebServer().also { it.start() }
+
+        @JvmStatic
+        @AfterAll
+        fun sluit() = zakenApi.shutdown()
+
         @JvmStatic
         @DynamicPropertySource
         fun featureFlags(registry: DynamicPropertyRegistry) = ZakenFlagFile.vlaggen.registreer(registry)

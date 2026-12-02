@@ -69,7 +69,7 @@ internal class ZaakQueryIT(
         @BeforeAll
         fun beforeAll() {
             server = MockWebServer()
-            server?.start(8001)
+            server?.start()
             url = server?.url("/").toString()
         }
 
@@ -1158,7 +1158,7 @@ internal class ZaakQueryIT(
                 "archiefnominatie": null,
                 "archiefstatus": "nog_te_archiveren",
                 "archiefactiedatum": null,
-                "resultaat": "http://localhost:8001/zaken/api/v1/resultaten/095be615-a8ad-4c33-8e9c-c7612fbf6c9f"
+                "resultaat": "${url.trimEnd('/')}/zaken/api/v1/resultaten/095be615-a8ad-4c33-8e9c-c7612fbf6c9f"
             }
             """.trimIndent()
 
@@ -1476,15 +1476,15 @@ internal class ZaakQueryIT(
             """
             {
               "count": 2,
-              "next": "http://localhost:8001/besluiten/api/v1/besluiten?page=2",
+              "next": "${url.trimEnd('/')}/besluiten/api/v1/besluiten?page=2",
               "previous": null,
               "results": [
                 {
-                  "url": "http://localhost:8001/besluiten/api/v1/besluiten/496f51fd-ccdb-406e-805a-e7602ae78a2z",
+                  "url": "${url.trimEnd('/')}/besluiten/api/v1/besluiten/496f51fd-ccdb-406e-805a-e7602ae78a2z",
                   "identificatie": "klantportaal",
                   "verantwoordelijkeOrganisatie": "klantportaal",
                   "besluittype": "http://localhost:8000/catalogi/api/v1/besluittypen/496f51fd-ccdb-406e-805a-e7602ae78a2b",
-                  "zaak": "http://localhost:8001/zaken/api/v1/zaken/496f51fd-ccdb-406e-805a-e7602ae78a2x",
+                  "zaak": "${url.trimEnd('/')}/zaken/api/v1/zaken/496f51fd-ccdb-406e-805a-e7602ae78a2x",
                   "datum": "2019-08-24",
                   "toelichting": "toelichting",
                   "bestuursorgaan": "klant",
@@ -1525,7 +1525,7 @@ internal class ZaakQueryIT(
               "url": "http://example.com",
               "uuid": "095be615-a8ad-4c33-8e9c-c7612fbf6c9f",
               "zaak": "http://example.com",
-              "resultaattype": "http://localhost:8001/catalogi/api/v1/resultaattypen/095be615-a8ad-4c33-8e9c-c7612fbf6c9f",
+              "resultaattype": "${url.trimEnd('/')}/catalogi/api/v1/resultaattypen/095be615-a8ad-4c33-8e9c-c7612fbf6c9f",
               "toelichting": "toelichting resulaat"
             }
             """.trimIndent()

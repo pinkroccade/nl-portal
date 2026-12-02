@@ -14,12 +14,7 @@
  * limitations under the License.
  */
 import { describe, it, expect, beforeAll, vi, afterEach } from "vitest";
-import {
-  render,
-  screen,
-  waitFor,
-  waitForElementToBeRemoved,
-} from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import {
   MockCaseDetailsPage,
   MockCaseDetailsPageWithFailingContactMoments,
@@ -28,7 +23,14 @@ import {
 } from "../mock/pages/CaseDetailsPage.mock.tsx";
 
 describe("CaseDetailsPage", () => {
-  const skeleton = () => screen.getAllByLabelText("Aan het laden");
+  const laadindicatoren = () => screen.queryAllByLabelText("Aan het laden");
+
+  // Eerst wachten tot de laadindicatoren er zijn, dan tot ze weg zijn. waitForElementToBeRemoved gooit als ze al weg zijn voor de
+  // eerste controle; een waitFor op "geen laadindicatoren" kent die race niet (#562).
+  const skeletonVerdwenen = async () => {
+    await waitFor(() => expect(laadindicatoren()).not.toHaveLength(0));
+    await waitFor(() => expect(laadindicatoren()).toHaveLength(0));
+  };
 
   beforeAll(() => {
     Object.defineProperty(window, "matchMedia", {
@@ -49,8 +51,7 @@ describe("CaseDetailsPage", () => {
   it("should render with all elements present", async () => {
     render(MockCaseDetailsPage());
 
-    await waitFor(skeleton);
-    await waitForElementToBeRemoved(skeleton);
+    await skeletonVerdwenen();
 
     expect(screen.getByText("Certificaat WWJB")).toBeVisible();
     expect(screen.getByText("Bezwaarschrift")).toBeVisible();
@@ -64,8 +65,7 @@ describe("CaseDetailsPage", () => {
   it("should render without any documents present and show message that no documents are present", async () => {
     render(MockCaseDetailsPageWithoutDocuments());
 
-    await waitFor(skeleton);
-    await waitForElementToBeRemoved(skeleton);
+    await skeletonVerdwenen();
 
     expect(screen.queryByText("Certificaat WWJB")).toBeNull();
     expect(
@@ -77,8 +77,7 @@ describe("CaseDetailsPage", () => {
   it("should render without any contactmoments present and not show header contactmoments", async () => {
     render(MockCaseDetailsPageWithoutContactMoments());
 
-    await waitFor(skeleton);
-    await waitForElementToBeRemoved(skeleton);
+    await skeletonVerdwenen();
 
     expect(screen.getByText("Documenten"));
     expect(screen.getByText("Certificaat WWJB")).toBeVisible();
@@ -97,8 +96,7 @@ describe("CaseDetailsPage", () => {
 
       render(MockCaseDetailsPageWithFailingContactMoments());
 
-      await waitFor(skeleton);
-      await waitForElementToBeRemoved(skeleton);
+      await skeletonVerdwenen();
 
       await waitFor(() => {
         expect(consoleErrorSpy).toHaveBeenCalledWith(

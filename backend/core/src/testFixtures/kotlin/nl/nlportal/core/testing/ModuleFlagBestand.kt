@@ -22,6 +22,8 @@ import org.awaitility.Awaitility.await
 import org.springframework.test.context.DynamicPropertyRegistry
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.FileTime
 import java.time.Duration
 
 /**
@@ -75,6 +77,14 @@ class ModuleFlagBestand(
                 val standaard = if (voor == null) "on" else "off"
                 """"${module.flag.key}": { "state": "ENABLED", "variants": { "on": true, "off": false }, "defaultVariant": "$standaard"$targeting }"""
             }
-        Files.writeString(bestand, """{ "${'$'}schema": "https://flagd.dev/schema/v0/flags.json", "flags": { $flags } }""")
+        val inhoud = """{ "${'$'}schema": "https://flagd.dev/schema/v0/flags.json", "flags": { $flags } }"""
+        // De flagd-bestandsbron pollt op de wijzigingstijd van het bestand. Een gewone schrijfactie (afkappen, dan schrijven) kan midden in een poll
+        // een halfleeg bestand opleveren, en twee schrijfacties binnen de resolutie van het bestandssysteem krijgen dezelfde tijd, waarna de
+        // eindstand nooit meer wordt opgepikt (#562). Schrijf daarom naast het bestand, geef het een strikt latere tijd en verplaats het atomair.
+        val tijdelijk = bestand.resolveSibling("${bestand.fileName}.tmp")
+        Files.writeString(tijdelijk, inhoud)
+        val vorige = Files.getLastModifiedTime(bestand).toMillis()
+        Files.setLastModifiedTime(tijdelijk, FileTime.fromMillis(maxOf(System.currentTimeMillis(), vorige + 1000)))
+        Files.move(tijdelijk, bestand, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
     }
 }
