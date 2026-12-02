@@ -22,16 +22,28 @@ COPY packages/app/build ./packages/app/build
 # --- select the build source via BUILD_MODE; BuildKit prunes the other stage ---
 FROM build-${BUILD_MODE} AS build
 
-FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03 AS image
+# Officieel nginx-image (library/nginx), variant -slim: geen dynamische modules (njs, xslt, geoip, image-filter, acme) en geen curl.
+# Bewust op een vaste minor-lijn (1.30.x, stable) en op digest gepind; Renovate schuift de digest en de patchversie door
+# (zie site/development/workflows/security.md, "Bevindingen in het basisimage"). We maken het zelf unprivileged, zoals
+# nginx/nginx-unprivileged dat doet: gebruiker 101, pid en tijdelijke bestanden in /tmp, geen poort onder 1024.
+FROM nginx:1.30.8-alpine3.24-slim@sha256:e9eaa7298465eab06d618c51556fdcf3fb5061f9ff40bd28ee898fbd7ee7f900 AS image
 
 # OS-pakketten bijwerken: de vastgepinde basisimage-digest loopt achter op de Alpine-fixes (zie
-# site/development/workflows/security.md, "Bevindingen in het basisimage"). De basisimage draait als nginx (101): even root,
-# daarna weer 101 via de USER verderop.
+# site/development/workflows/security.md, "Bevindingen in het basisimage"). Daarna verdwijnt de pakketbeheerder uit de runtime:
+# het image installeert niets meer (alleen de binary; de pakketdatabase blijft staan zodat scanners de pakketten blijven zien).
 USER root
-RUN apk upgrade --no-cache
+# --ignore nginx: de nginx-binary komt uit het officiële image (nginx.org-pakket); een gewone upgrade vervangt hem door het
+# Alpine-pakket met een andere indeling (/etc/nginx/http.d i.p.v. conf.d). Nginx volgt dus de digest, de rest de repository.
+RUN apk upgrade --no-cache --ignore nginx \
+    && rm -f /sbin/apk
 
-# Remove default config that listens on 8080
-RUN rm /etc/nginx/conf.d/default.conf
+# Eigen hoofdconfiguratie (zonder user-directive, pid en temp-paden in /tmp, server_tokens off, request-limieten) en geen
+# standaard-server op poort 80. Alleen conf.d moet schrijfbaar zijn voor 101: de envsubst-stap rendert daar de template naartoe.
+# /etc/nginx/nginx.conf en de rest van /etc/nginx blijven van root (niet wijzigbaar door het proces).
+COPY --chmod=644 packages/app/conf/nginx-main.conf /etc/nginx/nginx.conf
+RUN rm /etc/nginx/conf.d/default.conf \
+    && chown 101:0 /etc/nginx/conf.d \
+    && chmod 775 /etc/nginx/conf.d
 
 # Static files (built app), owned by nginx user 101
 COPY --chown=101:101 --from=build /workspace/packages/app/build /usr/share/nginx/html
@@ -40,8 +52,7 @@ COPY --chown=101:101 --from=build /workspace/packages/app/build /usr/share/nginx
 COPY --chown=101:101 packages/app/conf/nginx.conf /etc/nginx/templates/nginx.conf.template
 COPY --chown=101:101 --chmod=+x packages/app/entrypoint.sh /docker-entrypoint.d/40-envsubst-config.sh
 
-# nginx-unprivileged already defaults to this user; pinned explicitly so the
-# non-root requirement is self-documenting and can't silently regress.
+# Numeriek, zodat Kubernetes runAsNonRoot het kan verifiëren zonder /etc/passwd te raadplegen.
 USER 101
 
 # Waar de nginx /graphql, /api, /oauth2, /login en /logout naartoe stuurt (host:poort). Standaard de sidecar-backend op localhost;
@@ -50,6 +61,7 @@ ENV NL_PORTAL_BACKEND_UPSTREAM=localhost:8080
 
 EXPOSE 8081
 
-LABEL org.opencontainers.image.description="NL Portal Frontend."
+LABEL org.opencontainers.image.description="NL Portal Frontend." \
+      org.opencontainers.image.source="https://github.com/pinkroccade/nl-portal"
 
 CMD ["nginx", "-g", "daemon off;"]

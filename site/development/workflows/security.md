@@ -109,6 +109,31 @@ Alpine-repository, ongeacht de digest. Een bevinding wordt zo afgehandeld:
 2. Bestaat er een nieuwere upstream-digest van het basisimage, bump die dan met de Renovate-PR (of handmatig).
 3. Pas als er nergens een fix te nemen is: uitzondering in `.grype-image.yaml` (reden en vervaldatum, zie hierboven).
 
+**Frontend-image: officieel nginx, zelf unprivileged (#737).** Het frontend-image bouwt op het officiële `nginx:<versie>-alpine<x.y>-slim`
+(library/nginx, op tag en digest) en niet meer op `nginxinc/nginx-unprivileged:stable-alpine`. Aanleiding: op 2026-12-02 blokkeerde de
+image-scan build-once op nginx 1.30.6 (vijf Critical, nginx2root: CVE-2026-123007, -123633, -123634, -121810, -113425, plus High -118899),
+terwijl die tag nog niet naar 1.30.7 was bijgewerkt en `apk upgrade` de nginx-binary niet raakt. De `-slim`-variant heeft geen dynamische
+modules (njs, xslt, geoip, image-filter, acme) en geen curl; we gebruiken ze niet. Het image is zelf unprivileged gemaakt, zoals
+nginx-unprivileged het doet (`nginx/nginx-unprivileged` op GitHub: `docker-nginx-unprivileged`): gebruiker 101 (numeriek `USER`), een eigen
+`nginx-main.conf` zonder `user`-directive met pid en tijdelijke bestanden in `/tmp`, poort 8081 (geen poort onder 1024) en alleen
+`/etc/nginx/conf.d` schrijfbaar voor 101 (daar rendert de envsubst-stap de template). De rest van `/etc/nginx` blijft van root. De
+chart (`helm/nl-portal`) hoeft hiervoor niet mee te veranderen: `/tmp` en `/etc/nginx/conf.d` zijn al emptyDirs.
+
+- **Renovate** (`.github/renovate.json`): een pakketregel laat voor `nginx` alleen versies met een even minor toe (stable: 1.30, 1.32, ...);
+  de mainline-lijn (1.31, ...) wordt niet voorgesteld. Patch- en digestbumps komen mee in de wekelijkse bundel. Een nieuwe stable-minor
+  (1.30 naar 1.32) is een minor-update en dus ook een bundel-PR: lees die op het nginx-changelog en controleer `nginx-main.conf`.
+- **`apk upgrade --ignore nginx`**: de nginx-binary in het officiële image komt uit het nginx.org-pakket. Een gewone `apk upgrade`
+  vervangt hem door het Alpine-pakket met een andere indeling (`/etc/nginx/http.d`), waarna de build breekt (we hebben dat op 1.30.8 gezien: `conf.d` bestond niet meer). Nginx volgt dus de digest van het basisimage (Renovate), de overige OS-pakketten de repository.
+- **Bevindingen in nginx zelf** los je op door de digest te bumpen: staat de fix nog niet in het officiële image, dan blijft er alleen
+  een uitzondering (stap 3 hierboven). Het alternatief `nginx/nginx-unprivileged` (nieuwe organisatie op Docker Hub) bestaat ook, maar bevat
+  de modules en curl die we niet nodig hebben.
+- **`apk` is uit de runtime verwijderd** (`/sbin/apk`); de pakketdatabase blijft staan, zodat grype de pakketten blijft zien.
+- **Gerenderde config toetsen op de nginx2root-voorwaarden**: `nginx -T` in het gebouwde image toont één `listen 8081` (geen
+  `http2`, geen `quic`/`http3`), geen `mail`- of `stream`-blok, geen `resolver` en alleen `proxy_pass` met een vaste host en poort
+  (`${NL_PORTAL_BACKEND_UPSTREAM}` wordt bij het opstarten door envsubst ingevuld, dus nginx ziet een letterlijke host). `scripts/nginx-conf.test.mjs`
+  bewaakt dit bij elke wijziging van de config. De module-ondersteuning zit nog in de nginx-binary (`--with-http_v2_module`, `--with-mail`,
+  `--with-stream`); alleen de config bepaalt dat ze niet aan staan, dus de test bewaakt de config, niet de binary.
+
 Een kwetsbaarheid in een gebundelde Java-dependency (bijvoorbeeld guava, gebundeld in `graphql-java`) lost `apk upgrade` niet op:
 die los je op in de Gradle-BOM-overrides (`backend/build.gradle.kts`, `Versions.kt`) met een bijgewerkte
 `verification-metadata.xml`.
