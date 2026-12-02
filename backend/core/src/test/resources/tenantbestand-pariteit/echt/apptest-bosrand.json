@@ -1,0 +1,190 @@
+{
+  "oin": "00000099000000000001",
+  "naam": "Gemeente De Bosrand",
+  "domeinen": [
+    "localhost",
+    "bosrand.example"
+  ],
+  "thema": {
+    "titel": "Mijn De Bosrand"
+  },
+  "authenticatie": {
+    "issuer": "http://localhost:9999/realms/test",
+    "sleutelBestand": "00000099000000000001/clientsleutel.jwk.json"
+  },
+  "koppelingen": {
+    "documenten-api": {
+      "url": "http://localhost:56789/documenten/api/v1",
+      "auth": {
+        "type": "zgw-jwt",
+        "clientId": "test-client",
+        "secret": "00000099000000000001.documenten-api-secret"
+      }
+    },
+    "brp": {
+      "url": "http://localhost:56789/haalcentraal/api/brp",
+      "leverancier": "Haal Centraal BRP-mock",
+      "auth": {
+        "type": "geen"
+      }
+    },
+    "brp-bewoning": {
+      "url": "http://localhost:56789/haalcentraal/api/bewoning",
+      "leverancier": "Haal Centraal Bewoning-mock",
+      "auth": {
+        "type": "geen"
+      }
+    },
+    "kvk": {
+      "url": "http://localhost:56789",
+      "leverancier": "KvK-mock",
+      "auth": {
+        "type": "api-key",
+        "headerNaam": "X-API-KEY",
+        "waarde": "00000099000000000001.kvk-sleutel"
+      }
+    },
+    "zakenapi": {
+      "url": "http://localhost:56789",
+      "auth": {
+        "type": "zgw-jwt",
+        "clientId": "test-client",
+        "secret": "00000099000000000001.zaken-secret"
+      }
+    },
+    "catalogiapi": {
+      "url": "http://localhost:56789",
+      "auth": {
+        "type": "zgw-jwt",
+        "clientId": "test-client",
+        "secret": "00000099000000000001.catalogiapi-secret"
+      }
+    },
+    "besluitenapi": {
+      "url": "http://localhost:56789",
+      "auth": {
+        "type": "zgw-jwt",
+        "clientId": "test-client",
+        "secret": "00000099000000000001.besluitenapi-secret"
+      }
+    },
+    "objectenapi": {
+      "url": "http://localhost:56789",
+      "auth": {
+        "type": "api-key",
+        "headerNaam": "Authorization",
+        "waarde": "00000099000000000001.objectenapi-token"
+      }
+    },
+    "openklant": {
+      "url": "http://localhost:56789/klantinteracties/api/v1",
+      "auth": {
+        "type": "api-key",
+        "headerNaam": "Authorization",
+        "waarde": "00000099000000000001.openklant-token"
+      }
+    },
+    "openproduct": {
+      "url": "http://localhost:56789/producten/api/v1",
+      "auth": {
+        "type": "api-key",
+        "headerNaam": "Authorization",
+        "waarde": "00000099000000000001.openproduct-token"
+      }
+    },
+    "openproduct-producttypen": {
+      "url": "http://localhost:56789/producttypen/api/v1",
+      "auth": {
+        "type": "api-key",
+        "headerNaam": "Authorization",
+        "waarde": "00000099000000000001.openproduct-token"
+      }
+    },
+    "payment-direct": {
+      "url": "http://localhost:56789/payment",
+      "auth": {
+        "type": "gcs-v1-hmac",
+        "clientId": "test-api-sleutel",
+        "secret": "00000099000000000001.payment-direct-api-geheim"
+      }
+    },
+    "verificatie": {
+      "url": "http://localhost:56789/verificatie",
+      "leverancier": "Verificatiedienst-mock",
+      "auth": {
+        "type": "zgw-jwt",
+        "clientId": "test-client",
+        "secret": "00000099000000000001.verificatie-secret"
+      }
+    }
+  },
+  "modules": {
+    "documenten-api": {
+      "standaardDocumentApi": "documenten-api",
+      "documentApis": {
+        "documenten-api": {
+          "rsin": "051845623",
+          "documentTypeUrl": "http://localhost:56789/catalogi/api/v1/informatieobjecttypen/00000000-0000-0000-0000-000000000000"
+        }
+      },
+      "vertrouwelijkheidsaanduidingWitlijst": [
+        "openbaar",
+        "beperkt_openbaar",
+        "intern",
+        "zaakvertrouwelijk",
+        "vertrouwelijk",
+        "confidentieel",
+        "geheim",
+        "zeer_geheim"
+      ],
+      "statusWitlijst": [
+        "ter_vaststelling",
+        "in_bewerking",
+        "definitief",
+        "gearchiveerd"
+      ]
+    },
+    "brp": {
+      "toegestaneWoonplaatsenBewoning": []
+    },
+    "zakenapi": {
+      "nnpKvkQueryIdentificatoren": false
+    },
+    "taak": {
+      "objectTypeUrl": "http://localhost:56789/api/v2/objecttypes/00000000-0000-0000-0000-000000000001"
+    },
+    "openklant": {
+      "digitaleAdressenReferentie": "portaal",
+      "klantContactCodeRegister": {
+        "zaak": "open-zaak",
+        "product": "open-product"
+      }
+    },
+    "openproduct": {
+      "prefillObjectTypeUrl": "http://localhost:56789/api/v2/objecttypes/00000000-0000-0000-0000-000000000005"
+    },
+    "berichten": {
+      "berichtObjectTypeUrl": "http://localhost:56789/api/v2/objecttypes/00000000-0000-0000-0000-000000000002"
+    },
+    "payment-direct": {
+      "webhookUrl": "http://bosrand.example/api/public/payment/direct/postsale",
+      "profielen": {
+        "belastingzaken": {
+          "pspId": "TAX",
+          "returnUrl": "http://bosrand.example",
+          "webhookSleutelId": "test-webhook-sleutel",
+          "webhookGeheim": "00000099000000000001.payment-direct-webhook-geheim"
+        }
+      }
+    },
+    "verificatie": {
+      "apiKey": "00000099000000000001.verificatie-apikey",
+      "templateIdTelefoonnummer": "test-template-sms",
+      "templateIdEmail": "test-template-mail",
+      "typenMetVerificatie": [
+        "EMAIL",
+        "TELEFOONNUMMER"
+      ]
+    }
+  }
+}

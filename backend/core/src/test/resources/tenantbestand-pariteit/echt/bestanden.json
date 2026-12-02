@@ -1,0 +1,6 @@
+{
+  "compose-base": "docker-compose/imports/tenants/base.yaml",
+  "compose-bosrand": "docker-compose/imports/tenants/00000099000000000001.yaml",
+  "apptest-base": "backend/app/src/test/resources/tenants/base.yaml",
+  "apptest-bosrand": "backend/app/src/test/resources/tenants/00000099000000000001.yaml"
+}

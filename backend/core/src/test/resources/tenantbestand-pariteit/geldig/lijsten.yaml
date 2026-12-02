@@ -1,0 +1,8 @@
+a: [x, y]
+b: []
+c:
+    - p
+    - q
+d: ["een, twee", drie]
+e: [1, true, "5"]
+f: [ x ,y ]
