@@ -7,7 +7,8 @@
         "on": true,
         "off": false
       },
-      "defaultVariant": "on"
+      "defaultVariant": "off",
+      "targeting": { "if": [{ "in": [{ "var": "tenant" }, ["00000099000000000001"]] }, "on", "off"] }
     },
     "permission.haalcentraal-brp.enabled": {
       "state": "ENABLED",
@@ -15,7 +16,8 @@
         "on": true,
         "off": false
       },
-      "defaultVariant": "on"
+      "defaultVariant": "off",
+      "targeting": { "if": [{ "in": [{ "var": "tenant" }, ["00000099000000000001","00000099000000000002"]] }, "on", "off"] }
     },
     "permission.taak.enabled": {
       "state": "ENABLED",
@@ -23,7 +25,8 @@
         "on": true,
         "off": false
       },
-      "defaultVariant": "on"
+      "defaultVariant": "off",
+      "targeting": { "if": [{ "in": [{ "var": "tenant" }, ["00000099000000000001"]] }, "on", "off"] }
     },
     "permission.besluiten.enabled": {
       "state": "ENABLED",
@@ -31,7 +34,8 @@
         "on": true,
         "off": false
       },
-      "defaultVariant": "on"
+      "defaultVariant": "off",
+      "targeting": { "if": [{ "in": [{ "var": "tenant" }, ["00000099000000000001"]] }, "on", "off"] }
     },
     "permission.openklant.enabled": {
       "state": "ENABLED",
@@ -39,7 +43,8 @@
         "on": true,
         "off": false
       },
-      "defaultVariant": "on"
+      "defaultVariant": "off",
+      "targeting": { "if": [{ "in": [{ "var": "tenant" }, ["00000099000000000001"]] }, "on", "off"] }
     },
     "permission.openproduct.enabled": {
       "state": "ENABLED",
@@ -47,7 +52,8 @@
         "on": true,
         "off": false
       },
-      "defaultVariant": "on"
+      "defaultVariant": "off",
+      "targeting": { "if": [{ "in": [{ "var": "tenant" }, ["00000099000000000001"]] }, "on", "off"] }
     },
     "permission.kvk.enabled": {
       "state": "ENABLED",
@@ -55,7 +61,8 @@
         "on": true,
         "off": false
       },
-      "defaultVariant": "on"
+      "defaultVariant": "off",
+      "targeting": { "if": [{ "in": [{ "var": "tenant" }, ["00000099000000000001"]] }, "on", "off"] }
     },
     "permission.zaken.enabled": {
       "state": "ENABLED",
@@ -63,7 +70,8 @@
         "on": true,
         "off": false
       },
-      "defaultVariant": "on"
+      "defaultVariant": "off",
+      "targeting": { "if": [{ "in": [{ "var": "tenant" }, ["00000099000000000001"]] }, "on", "off"] }
     },
     "permission.payment-direct.enabled": {
       "state": "ENABLED",
@@ -71,7 +79,8 @@
         "on": true,
         "off": false
       },
-      "defaultVariant": "on"
+      "defaultVariant": "off",
+      "targeting": { "if": [{ "in": [{ "var": "tenant" }, ["00000099000000000001"]] }, "on", "off"] }
     },
     "permission.documentenapis.enabled": {
       "state": "ENABLED",
@@ -79,7 +88,8 @@
         "on": true,
         "off": false
       },
-      "defaultVariant": "on"
+      "defaultVariant": "off",
+      "targeting": { "if": [{ "in": [{ "var": "tenant" }, ["00000099000000000001"]] }, "on", "off"] }
     },
     "ops.frontend.message-count": {
       "state": "ENABLED",

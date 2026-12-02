@@ -67,7 +67,7 @@ class PaymentDirectTenantAppTest {
         assertThat(resultaat.violations).isEmpty()
         assertThat(
             resultaat.tenants
-                .single()
+                .single { it.oin.value == oin }
                 .module<DirectPaymentConfiguratie>()!!
                 .profielen,
         ).containsKey("belastingzaken")

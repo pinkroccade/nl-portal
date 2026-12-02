@@ -1,0 +1,27 @@
+# Fictieve demo-tenant Gemeente Het Wijde Veld, de tweede gemeente naast De Bosrand (#522). Het OIN is fictief en moet tussen aanhalingstekens staan.
+# Eigen domein, eigen Keycloak-realm (de naam is het OIN), eigen sleutelpaar, eigen bron voor de BRP en een kleinere set modules dan De Bosrand:
+# alleen de BRP staat aan, met de vlag permission.haalcentraal-brp.enabled voor dit OIN in imports/flags/.
+oin: "00000099000000000002"
+naam: Gemeente Het Wijde Veld
+domeinen:
+    - hetwijdeveld.localhost
+thema:
+    titel: Mijn Het Wijde Veld
+authenticatie:
+    # De publieke issuer: zo ziet de browser de realm. Een tweede tenant krijgt zijn OIN als realmnaam (ADR 0021 besluit 3).
+    issuer: http://localhost:8082/realms/00000099000000000002
+    interneBasisUrl: http://nl-portal-keycloak:8082/realms/00000099000000000002
+    # Relatief aan de sleutelmap (nl-portal.sleutelmap), in de map met de OIN van deze tenant; `mise run dev:setup` maakt het sleutelpaar.
+    sleutelBestand: 00000099000000000002/clientsleutel.jwk.json
+koppelingen:
+    # Een eigen BRP-mock met eigen demodata (imports/haalcentraal/wijdeveld/): de burger van De Bosrand staat hier niet in.
+    brp:
+        url: http://nl-portal-haalcentraal-personen-wijdeveld:5012/haalcentraal/api/brp
+        leverancier: Haal Centraal BRP-mock Het Wijde Veld
+        auth:
+            # Geen sleutel: de mocks vragen er geen; in productie authenticeert de cloud gateway.
+            type: geen
+modules:
+    brp:
+        # Doelbinding BRP per gemeente; leeg of weglaten geeft de standaardvelden en alle woonplaatsen.
+        toegestaneWoonplaatsenBewoning: []

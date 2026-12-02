@@ -45,7 +45,7 @@ class TenantFileLoaderTest {
         extra: String = "",
     ) = "oin: \"$oin\"\nnaam: Gemeente De Bosrand\ndomeinen: $domeinen\nthema:\n  titel: De Bosrand\n$authenticatie$extra\n"
 
-    private fun laad(meerdere: Boolean = false) = TenantFileLoader(meerdereTenantsToegestaan = meerdere).load(dir)
+    private fun laad() = TenantFileLoader().load(dir)
 
     private fun codes(result: TenantFileResult) = result.violations.map { it.code }
 
@@ -86,7 +86,7 @@ class TenantFileLoaderTest {
         schrijf("$bosrand.yaml", tenant(domeinen = "[gedeeld.example]"))
         schrijf("$wijdeVeld.yaml", tenant(oin = wijdeVeld, domeinen = "[gedeeld.example]"))
 
-        assertThat(codes(laad(meerdere = true))).containsExactly(Code.DUBBEL_DOMEIN)
+        assertThat(codes(laad())).containsExactly(Code.DUBBEL_DOMEIN)
     }
 
     @Test
@@ -241,7 +241,7 @@ class TenantFileLoaderTest {
         schrijf("$bosrand.yaml", tenant())
         schrijf("kopie.yaml", tenant(domeinen = "[ander.example]"))
 
-        assertThat(codes(laad(meerdere = true))).contains(Code.DUBBELE_OIN, Code.BESTANDSNAAM_KLOPT_NIET_MET_OIN)
+        assertThat(codes(laad())).contains(Code.DUBBELE_OIN, Code.BESTANDSNAAM_KLOPT_NIET_MET_OIN)
     }
 
     @Test
@@ -279,13 +279,15 @@ class TenantFileLoaderTest {
     }
 
     @Test
-    fun `zolang modules niet gemigreerd zijn weigert de validator een tweede tenant`() {
+    fun `de validator staat twee tenants met eigen domein, issuer en sleutel toe`() {
         schrijf("base.yaml", basis)
         schrijf("$bosrand.yaml", tenant())
         schrijf("$wijdeVeld.yaml", tenant(oin = wijdeVeld, domeinen = "[wijdeveld.example]"))
 
-        assertThat(codes(laad())).containsExactly(Code.TWEEDE_TENANT_NOG_NIET_TOEGESTAAN)
-        assertThat(laad(meerdere = true).violations).isEmpty()
+        val resultaat = laad()
+
+        assertThat(resultaat.violations).isEmpty()
+        assertThat(resultaat.tenants.map { it.oin.value }).containsExactlyInAnyOrder(bosrand, wijdeVeld)
     }
 
     @Test
@@ -369,7 +371,7 @@ class TenantFileLoaderTest {
             ),
         )
 
-        assertThat(codes(laad(meerdere = true))).containsExactly(Code.DUBBELE_ISSUER)
+        assertThat(codes(laad())).containsExactly(Code.DUBBELE_ISSUER)
 
         schrijf(
             "$wijdeVeld.yaml",
@@ -380,7 +382,7 @@ class TenantFileLoaderTest {
             ),
         )
 
-        assertThat(codes(laad(meerdere = true))).containsExactly(Code.GEHEIM_VAN_ANDERE_TENANT)
+        assertThat(codes(laad())).containsExactly(Code.GEHEIM_VAN_ANDERE_TENANT)
     }
 
     @Test

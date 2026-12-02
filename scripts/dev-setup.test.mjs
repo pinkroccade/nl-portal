@@ -26,6 +26,7 @@ import {
 } from "./dev-setup.mjs";
 
 const OIN = "00000099000000000001";
+const WIJDE_VELD = "00000099000000000002";
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const git = (...args) => execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" });
 
@@ -151,6 +152,42 @@ test("devSetup rendert dezelfde waarden in realm, compose en :app", () => {
   }
 });
 
+test("devSetup maakt per tenant een eigen realm, sleutelpaar en demo-burger: De Bosrand en Het Wijde Veld delen niets (#522)", () => {
+  const root = scratchRoot();
+  try {
+    devSetup(root, generateSecrets());
+    const lees = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
+    const bosrand = lees(REALM_UITVOER(OIN));
+    const wijdeVeld = lees(REALM_UITVOER(WIJDE_VELD));
+    const tenant = (oin) => readFileSync(join(root, `docker-compose/imports/tenants/${oin}.yaml`), "utf8");
+
+    // De realmnaam van de tweede tenant is zijn OIN (ADR 0021 besluit 3); De Bosrand houdt de bestaande naam.
+    assert.equal(bosrand.realm, "nlportal");
+    assert.equal(wijdeVeld.realm, WIJDE_VELD);
+    assert.equal(wijdeVeld.displayName, "Gemeente Het Wijde Veld");
+    // De issuer in het tenantbestand is de realm die dev:setup maakt: anders weigert de backend elke login.
+    assert.ok(tenant(OIN).includes(`issuer: http://localhost:8082/realms/${bosrand.realm}
+`));
+    assert.ok(tenant(WIJDE_VELD).includes(`issuer: http://localhost:8082/realms/${wijdeVeld.realm}
+`));
+
+    // Elke realm kent alleen de redirect van het eigen domein en zijn eigen clientsleutel.
+    const client = (r) => r.clients.find((c) => c.clientId === "nl-portal-backend");
+    assert.deepEqual(client(wijdeVeld).redirectUris, [`http://hetwijdeveld.localhost:3000/login/oauth2/code/${WIJDE_VELD}`]);
+    assert.ok(client(bosrand).redirectUris.every((uri) => !uri.includes("hetwijdeveld")));
+    const kid = (r) => JSON.parse(client(r).attributes["jwks.string"]).keys.map((k) => k.kid);
+    assert.deepEqual(kid(wijdeVeld), [lees(CLIENTSLEUTEL_UITVOER(WIJDE_VELD)).kid]);
+    assert.notDeepEqual(kid(wijdeVeld), kid(bosrand));
+
+    // Elke gemeente heeft zijn eigen demo-burger met een eigen BSN.
+    const bsn = (r) => r.users.map((u) => u.attributes.bsn[0]);
+    assert.deepEqual(bsn(bosrand), ["999993847"]);
+    assert.deepEqual(bsn(wijdeVeld), ["999993653"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("djangoPasswordHash geeft het Django-formaat met een verse salt", () => {
   const a = djangoPasswordHash("x", undefined, 1000);
   const b = djangoPasswordHash("x", undefined, 1000);
@@ -159,7 +196,7 @@ test("djangoPasswordHash geeft het Django-formaat met een verse salt", () => {
 });
 
 test("rooktest: gegenereerde bestanden zijn gitignored", () => {
-  const outputs = [...TEMPLATES.map((t) => t.output), REALM_UITVOER(OIN), CLIENTSLEUTEL_UITVOER(OIN), APP_DEV_OUTPUT, COMPOSE_ENV];
+  const outputs = [...TEMPLATES.map((t) => t.output), REALM_UITVOER(OIN), CLIENTSLEUTEL_UITVOER(OIN), REALM_UITVOER(WIJDE_VELD), CLIENTSLEUTEL_UITVOER(WIJDE_VELD), APP_DEV_OUTPUT, COMPOSE_ENV];
   const ignored = git("check-ignore", ...outputs).split(/\r?\n/).filter(Boolean);
   assert.deepEqual([...ignored].sort(), [...outputs].sort());
 });

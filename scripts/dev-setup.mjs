@@ -74,9 +74,11 @@ export const APP_DEV_OUTPUT = "backend/app-dev/.env.properties";
 export const TENANTS_MAP = "docker-compose/imports/tenants";
 export const REALM_UITVOER = (oin) => `docker-compose/.generated/keycloak/${oin}.json`;
 export const CLIENTSLEUTEL_UITVOER = (oin) => `docker-compose/.generated/tenants/${oin}/clientsleutel.jwk.json`;
-// Tot de tweede tenant gebruiken de bestaande configuratie en de perf-seed de realmnaam `nlportal`; met één tenant is
-// dat geen conflict. Een tweede tenant (stap 8) krijgt zijn OIN als realmnaam (ADR 0021 besluit 3).
+// De bestaande configuratie en de perf-seed gebruiken voor De Bosrand de realmnaam `nlportal`; elke andere tenant (Het Wijde Veld, #522)
+// krijgt zijn OIN als realmnaam (ADR 0021 besluit 3).
 export const DEV_REALM = "nlportal";
+export const DEV_REALM_OIN = "00000099000000000001";
+export const realmNaam = (oin) => (oin === DEV_REALM_OIN ? DEV_REALM : oin);
 export const DEV_BROKER_URL = "http://localhost:8082";
 // De tenantbestanden in de compose-map wijzen naar hostnames op het compose-netwerk. Een bootRun op de host bereikt die services op
 // 127.0.0.1 (de gepubliceerde poorten zijn gelijk aan de interne): daarvoor schrijft dev:setup een variant met localhost.
@@ -145,13 +147,12 @@ function write(root, path, content, mode) {
 /** Genereert per tenant het realm en het sleutelpaar voor `private_key_jwt`; geeft de geschreven paden terug. */
 export function genereerTenantRealms(root, sleutelMaker = maakClientSleutel, metVerid = false) {
   const tenants = leesTenantbestanden(join(root, TENANTS_MAP));
-  if (tenants.length > 1) throw new Error("Met meer dan een tenant moet elk realm zijn OIN als naam krijgen; dat bouwt de tweede-tenantstap (#499 stap 8)");
   return tenants.flatMap((tenant) => {
     const sleutel = sleutelMaker();
     const metWallet = metVerid && tenant.omgevingstype === "ontwikkeling";
     const realm = genereerRealm({
       tenant: metWallet ? { ...tenant, inlogmiddelen: [...new Set([...tenant.inlogmiddelen, "yivi"])] } : tenant,
-      realm: DEV_REALM,
+      realm: realmNaam(tenant.oin),
       brokerUrl: DEV_BROKER_URL,
       clientSleutels: [sleutel.publiek],
       idp: metWallet ? { yivi: { broker: "verid" } } : {},

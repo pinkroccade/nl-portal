@@ -55,7 +55,6 @@ data class TenantFileViolation(
         MEERDERE_BASISBESTANDEN,
         SESSIETIJD_BUITEN_GRENZEN,
         NIET_ERFBARE_WAARDE_IN_BASIS,
-        TWEEDE_TENANT_NOG_NIET_TOEGESTAAN,
         DUBBELE_ISSUER,
         GEHEIM_NIET_ALS_VERWIJZING,
         KOPPELING_ONVOLLEDIG,
@@ -88,10 +87,8 @@ class InvalidTenantConfigurationException(
  * @param sleutelmap de vaste basismap van de clientsleutels (`nl-portal.sleutelmap`). Met een waarde controleert de loader ook de bestanden: het sleutelbestand
  * van elke tenant bestaat onder `<sleutelmap>/<oin>/` (ook na het oplossen van symlinks) en is een bruikbare sleutel (privé RSA, PS256, kid), en geen twee
  * tenants delen een `kid` of sleutel. Zonder waarde (de validator-CLI zonder `--sleutelmap`, CI van een config-repository zonder geheimen) controleert hij alleen het pad.
- * @param meerdereTenantsToegestaan blijft `false` tot alle modules hun configuratie per tenant lezen (epic #499, stap 7).
  */
 class TenantFileLoader(
-    private val meerdereTenantsToegestaan: Boolean = MEERDERE_TENANTS_TOEGESTAAN,
     private val modules: TenantModules = TenantModules.ontdek(),
     private val sleutelmap: Path? = null,
 ) {
@@ -390,9 +387,6 @@ class TenantFileLoader(
         tenants: List<Geladen>,
         violations: MutableList<TenantFileViolation>,
     ) {
-        if (tenants.size > 1 && !meerdereTenantsToegestaan) {
-            violations += TenantFileViolation(Code.TWEEDE_TENANT_NOG_NIET_TOEGESTAAN, tenants[1].bestand, null, "Nog niet alle modules lezen hun configuratie per tenant; één tenant per runtime")
-        }
         tenants.groupBy { it.definition.oin }.filterValues { it.size > 1 }.forEach { (oin, dubbel) ->
             violations += TenantFileViolation(Code.DUBBELE_OIN, dubbel[1].bestand, "oin", "OIN $oin staat ook in ${dubbel[0].bestand}")
         }
@@ -623,9 +617,6 @@ class TenantFileLoader(
     )
 
     companion object {
-        /** Wordt `true` zodra de laatste module naar een tenantbestand is gemigreerd (epic #499, stap 7). */
-        const val MEERDERE_TENANTS_TOEGESTAAN = false
-
         private const val BASIS = "base"
         private const val MAX_BESTAND = 64 * 1024
 

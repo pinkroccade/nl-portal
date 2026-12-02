@@ -145,7 +145,7 @@ class SessieEnUitlogUnitTest {
             .load(Path.of("../../../docker-compose/imports/tenants"))
             .also { assertThat(it.violations).isEmpty() }
             .tenants
-            .single()
+            .single { it.oin.value == "00000099000000000001" }
 
     private fun sessie(
         tenant: TenantDefinition,

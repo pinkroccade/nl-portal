@@ -23,7 +23,7 @@ import kotlin.system.exitProcess
  * De validator als commandoregelprogramma (releaseartefact `nl-portal-tenant-validator.jar`), voor CI van een publieke
  * of private config-repository. Dezelfde regels als bij het opstarten van de runtime: [TenantFileLoader].
  *
- * Gebruik: `java -jar nl-portal-tenant-validator.jar <map> [--meerdere-tenants] [--sleutelmap=<map>]` of `... --schema` voor het JSON-schema.
+ * Gebruik: `java -jar nl-portal-tenant-validator.jar <map> [--sleutelmap=<map>]` of `... --schema` voor het JSON-schema.
  * Met `--sleutelmap` (de waarde van `nl-portal.sleutelmap`) controleert hij ook dat het sleutelbestand van elke tenant bestaat, in de map van die
  * tenant ligt en een bruikbare clientsleutel is; zonder de optie (CI van een config-repository zonder geheimen) controleert hij alleen het pad.
  * Exitcode 0 = geldig, 1 = ongeldig, 2 = verkeerd gebruik.
@@ -41,11 +41,11 @@ object TenantValidatorCli {
         val sleutelmap = args.firstOrNull { it.startsWith(SLEUTELMAP) }?.removePrefix(SLEUTELMAP)
         val opties = args.filter { it.startsWith("--") && !it.startsWith(SLEUTELMAP) }
         val paden = args.filterNot { it.startsWith("--") }
-        if (paden.size != 1 || (opties - "--meerdere-tenants").isNotEmpty() || args.count { it.startsWith(SLEUTELMAP) } > 1 || sleutelmap?.isBlank() == true) {
-            err.println("Gebruik: nl-portal-tenant-validator <map met tenantbestanden> [--meerdere-tenants] [--sleutelmap=<map>] | --schema (modules: zet hun jars op het klassenpad met java -cp)")
+        if (paden.size != 1 || opties.isNotEmpty() || args.count { it.startsWith(SLEUTELMAP) } > 1 || sleutelmap?.isBlank() == true) {
+            err.println("Gebruik: nl-portal-tenant-validator <map met tenantbestanden> [--sleutelmap=<map>] | --schema (modules: zet hun jars op het klassenpad met java -cp)")
             return 2
         }
-        val result = TenantFileLoader(meerdereTenantsToegestaan = "--meerdere-tenants" in opties, sleutelmap = sleutelmap?.let { Path.of(it) }).load(Path.of(paden.single()))
+        val result = TenantFileLoader(sleutelmap = sleutelmap?.let { Path.of(it) }).load(Path.of(paden.single()))
         if (result.violations.isEmpty()) {
             out.println("OK: ${result.tenants.size} tenant(s): ${result.tenants.joinToString { it.oin.value }}")
             return 0
