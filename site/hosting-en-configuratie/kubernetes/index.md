@@ -28,7 +28,7 @@ De chart staat als OCI-artifact op ghcr, naast de images, en is gesigneerd met c
 | Images | `ghcr.io/pinkroccade/nl-portal-backend` en `ghcr.io/pinkroccade/nl-portal-frontend` |
 
 De chart heeft een eigen SemVer, los van de app-versie. Een release is een versiebump van de chart op `main`; die levert de tag `chart-nl-portal-X.Y.Z`, het gesigneerde artifact en een GitHub Release op; `appVersion` in de chart is de standaard
-image-tag. Pin altijd een chartversie, zodat een sync nooit onbedoeld een andere chart uitrolt:
+image-tag en volgt de promotie van de app (een bot-PR zet hem op de gepromoveerde release; de chart verschijnt dus per release, niet per commit). Wil je een build vóór de release uitrollen, zet dan `backend.image.tag` en `frontend.image.tag` op `<versie>-<sha>` of gebruik `image.digest`; dat vraagt geen nieuwe chart. Pin altijd een chartversie, zodat een sync nooit onbedoeld een andere chart uitrolt:
 
 ```shell
 helm pull oci://ghcr.io/pinkroccade/charts/nl-portal --version 0.1.0

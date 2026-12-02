@@ -4,7 +4,7 @@
 
 1. Lees de wijzigingen van de nieuwe chartversie in de [CHANGELOG](https://github.com/pinkroccade/nl-portal/blob/main/helm/nl-portal/CHANGELOG.md) en de appversie in de release-notes.
 2. Verifieer de handtekening van de nieuwe versie ([de handtekening verifiëren](./how-to-handtekening-verifieren.md)).
-3. Werk `appVersion`/`image.tag` bij (de chart gebruikt standaard de `appVersion` als tag; zet voor een vaste uitrol een `image.digest`).
+3. De chart gebruikt standaard de `appVersion` (de laatst gepromoveerde release) als image-tag, dus een nieuwe chartversie rolt die release uit. Zet voor een vaste uitrol een `image.digest`, of voor een build vóór de release `image.tag: <versie>-<sha>`; beide in je eigen values, zonder nieuwe chart.
 4. Valideer je values tegen het schema van de nieuwe versie:
 
    ```shell

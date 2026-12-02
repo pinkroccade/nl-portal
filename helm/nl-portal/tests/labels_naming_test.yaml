@@ -90,6 +90,22 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].image
           value: registry.example.nl/pinkroccade/nl-portal-frontend:0.1.0
+  - it: een build-tag <versie>-<sha> vervangt de appVersion zonder chart-release (dev)
+    template: deployment-backend.yaml
+    set:
+      backend.image.tag: 0.2.0-a1b2c3d
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.nl/pinkroccade/nl-portal-backend:0.2.0-a1b2c3d
+  - it: de frontend volgt een build-tag <versie>-<sha> (dev)
+    template: deployment-frontend.yaml
+    set:
+      frontend.image.tag: 0.2.0-a1b2c3d
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: registry.example.nl/pinkroccade/nl-portal-frontend:0.2.0-a1b2c3d
   - it: een digest vervangt de tag
     template: deployment-backend.yaml
     set:
