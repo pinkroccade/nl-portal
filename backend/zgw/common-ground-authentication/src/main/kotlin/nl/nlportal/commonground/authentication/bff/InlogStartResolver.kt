@@ -37,6 +37,7 @@ import java.time.Clock
  *  - `kc_idp_hint` volgt het gekozen middel (het lokale formulier van Keycloak, `gebruikersnaam`, heeft geen hint);
  *  - elke login begint met `prompt=login` en bewaart het beginmoment voor de `auth_time`-controle, zodat Keycloak niet stil
  *    een bestaande sessie teruggeeft;
+ *  - het aantal starts per herkomst-IP en per tenant is begrensd ([InlogStartLimiet], IP via [HerkomstIp]; boven de limiet een 429 en een securityevent);
  *  - het return-pad is alleen een relatief pad binnen het portaal; een ander pad valt weg (geen open redirect).
  *
  * PKCE (S256), `state` en `nonce` komen van Spring Security.
@@ -47,6 +48,7 @@ class InlogStartResolver(
     private val clock: Clock,
     private val gebeurtenissen: Beveiligingsgebeurtenissen,
     private val limiet: InlogStartLimiet,
+    private val herkomst: HerkomstIp,
 ) : ServerOAuth2AuthorizationRequestResolver {
     override fun resolve(exchange: ServerWebExchange): Mono<OAuth2AuthorizationRequest> {
         val pad = exchange.request.path.value()
@@ -61,20 +63,19 @@ class InlogStartResolver(
     ): Mono<OAuth2AuthorizationRequest> =
         TenantContext.currentMono().flatMap { oin ->
             val tenant = tenants.forOin(oin) ?: return@flatMap Mono.empty()
-            limiet
-                .toegestaan(
-                    oin.value,
-                    exchange.request.remoteAddress
-                        ?.address
-                        ?.hostAddress ?: "onbekend",
-                ).flatMap { toegestaan ->
-                    if (toegestaan) {
+            limiet.beoordeel(oin.value, herkomst.van(exchange.request)).flatMap { uitkomst ->
+                when (uitkomst) {
+                    LimietUitkomst.TOEGESTAAN -> {
                         start(exchange, clientRegistrationId, tenant)
-                    } else {
-                        gebeurtenissen.registreer(Beveiligingsgebeurtenis(GebeurtenisType.LOGIN_START_GEWEIGERD, oin.value, null, "geweigerd", Reden.LIMIET))
+                    }
+
+                    else -> {
+                        val reden = if (uitkomst == LimietUitkomst.IP) Reden.LIMIET else Reden.LIMIET_TENANT
+                        gebeurtenissen.registreer(Beveiligingsgebeurtenis(GebeurtenisType.LOGIN_START_GEWEIGERD, oin.value, null, "geweigerd", reden))
                         Mono.error(ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS))
                     }
                 }
+            }
         }
 
     private fun start(

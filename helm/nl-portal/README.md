@@ -257,7 +257,7 @@ The table is generated from the comments in `values.yaml` by helm-docs (`mise ru
 | serviceAccount.name | string | `""` |  |
 | tenancy.existingConfigMap | string | `""` | Name of an existing ConfigMap with the tenant files; replaces `tenants`. |
 | tenancy.keys | list | `[]` | Client key per tenant (private_key_jwt towards Keycloak): a Secret per OIN, mounted as `<sleutelmap>/<oin>/<key>`. |
-| tenancy.keysDefaultMode | int | `288` | File mode of the mounted key files (octal, readable by the pod fsGroup). |
+| tenancy.keysDefaultMode | int | `288` | File mode of the mounted key files, as a decimal number (288 = 0440): owned by root, readable by the pod fsGroup that the backend process belongs to. The backend refuses world access, group write and a foreign group; 0400 (256) makes the key unreadable for the non-root backend user. |
 | tenancy.tenants | object | `{}` | Tenant files by file name (`base.yaml` and `<oin>.yaml`), rendered into a ConfigMap. Contains no secrets, only secret names. |
 <!-- #endregion values -->
 

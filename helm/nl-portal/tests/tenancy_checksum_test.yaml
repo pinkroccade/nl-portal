@@ -68,6 +68,18 @@ tests:
           value:
             key: sleutel.json
             path: 00000099000000000002/clientsleutel.jwk.json
+  - it: de sleutels zijn standaard 0440 (288) en de pod-fsGroup maakt ze leesbaar voor de backend-gebruiker
+    template: deployment-backend.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.volumes[2].projected.defaultMode
+          value: 288
+      - equal:
+          path: spec.template.spec.securityContext.fsGroup
+          value: 1001
+      - equal:
+          path: spec.template.spec.securityContext.runAsUser
+          value: 1001
   - it: de backend-pods herstarten bij een wijziging van config, tenantbestanden, flags of de secretversie
     template: deployment-backend.yaml
     asserts:

@@ -15,7 +15,9 @@
  */
 package nl.nlportal.commonground.authentication.bff
 
+import org.springframework.data.redis.connection.ExpirationOptions
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate
+import org.springframework.data.redis.core.types.Expiration
 import reactor.core.publisher.Mono
 import java.time.Clock
 import java.time.Duration
@@ -47,7 +49,7 @@ interface EenmaligeOpslag {
         ttl: Duration,
     ): Mono<Boolean>
 
-    /** Telt één op bij de teller van [sleutel] en geeft de nieuwe stand; de eerste telling zet de sleutel met een TTL van [venster]. */
+    /** Telt één op bij de teller van [sleutel] en geeft de nieuwe stand; een teller zonder TTL krijgt er een van [venster] (de eerste telling zet hem). */
     fun tel(
         sleutel: String,
         venster: Duration,
@@ -76,11 +78,19 @@ class RedisEenmaligeOpslag(
         ttl: Duration,
     ): Mono<Boolean> = redis.opsForValue().setIfAbsent(sleutel, waarde, ttl)
 
-    /** `SET NX` met TTL en daarna `INCR`: een teller zonder TTL (en dus zonder einde bij `noeviction`) kan niet ontstaan. */
+    /**
+     * `INCR` en daarna `EXPIRE <ttl> NX` (Redis 7 of nieuwer; `NX` zet de TTL alleen als er nog geen is, dus het venster loopt vanaf de eerste
+     * telling). Dat zijn twee commando's, niet één transactie: valt het proces er tussenin uit, dan blijft er een teller zonder TTL. Die
+     * is zelfherstellend: de eerstvolgende telling op dezelfde sleutel zet de TTL alsnog (de `NX` ziet dat er geen is), dus de
+     * blokkade duurt hooguit één venster na die volgende telling en niet eeuwig. Een teller zonder TTL die nooit meer geteld wordt is één kleine sleutel.
+     */
     override fun tel(
         sleutel: String,
         venster: Duration,
-    ): Mono<Long> = redis.opsForValue().setIfAbsent(sleutel, "0", venster).then(redis.opsForValue().increment(sleutel))
+    ): Mono<Long> =
+        redis.opsForValue().increment(sleutel).flatMap { stand ->
+            redis.expire(sleutel, Expiration.from(venster), ExpirationOptions.builder().nx().build()).thenReturn(stand)
+        }
 }
 
 /** Geheugen met een injecteerbare klok: de adapter voor tests zonder Redis. */

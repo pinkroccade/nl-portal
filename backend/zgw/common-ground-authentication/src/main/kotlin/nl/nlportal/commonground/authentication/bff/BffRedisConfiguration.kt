@@ -26,6 +26,7 @@ import org.springframework.data.redis.core.ReactiveStringRedisTemplate
 import org.springframework.data.redis.serializer.RedisSerializer
 import org.springframework.session.config.ReactiveSessionRepositoryCustomizer
 import org.springframework.session.data.redis.ReactiveRedisSessionRepository
+import java.time.Duration
 
 /** Alles van de BFF dat Redis raakt: de pre-auth-opslag, het sessie-ID en de serialisatie van de sessie. */
 @Configuration(proxyBeanMethods = false)
@@ -38,6 +39,10 @@ class BffRedisConfiguration {
     @Bean
     @ConditionalOnMissingBean(OidcSessieRegister::class)
     fun oidcSessieRegister(redis: ReactiveStringRedisTemplate): OidcSessieRegister = RedisOidcSessieRegister(redis)
+
+    /** Het geheugengebruik van Redis als gauges (Spring Boot bindt elke `MeterBinder`-bean aan de registry); zie [RedisGeheugenMeting]. */
+    @Bean
+    fun redisGeheugenMeting(redis: ReactiveStringRedisTemplate) = RedisGeheugenMeting({ redis.execute { it.serverCommands().info("memory") }.blockFirst(Duration.ofSeconds(2)) })
 
     /** Sessie-ID's van 256 bit uit een eigen generator (Spring Session gebruikt standaard een UUID van 122 bit). */
     @Bean

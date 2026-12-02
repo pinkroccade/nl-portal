@@ -33,3 +33,11 @@ class HoldsJwtDecoder {
 class DoesTokenExchange {
     fun type(): Class<*> = TokenExchangeGrantRequest::class.java
 }
+
+class UsesJwtProcessor {
+    fun processor(): Class<*> = com.nimbusds.jwt.proc.DefaultJWTProcessor::class.java
+}
+
+class UsesSignatureVerifier {
+    fun verifier(): Class<*> = com.nimbusds.jose.crypto.RSASSAVerifier::class.java
+}

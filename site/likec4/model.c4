@@ -63,6 +63,7 @@ model {
 
   nlPortal.frontend -> keycloak 'Logt in via' 'OIDC'
   nlPortal.backend -> keycloak 'Valideert tokens bij' 'OIDC/JWT'
+  keycloak -> nlPortal.backend 'Meldt een beëindigde sessie via back-channel logout' 'HTTPS, logout-token'
 
   nlPortal.backend -> openZaak 'Haalt zaken, documenten en besluiten op' 'ZGW zaken/catalogi/documenten/besluiten-API'
   nlPortal.backend -> openKlant 'Haalt klant- en contactmomenten op' 'ZGW klantinteracties-API'

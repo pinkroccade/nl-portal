@@ -19,6 +19,9 @@ import nl.nlportal.core.security.config.HttpSecurityConfigurer
 import nl.nlportal.core.tenancy.TenancyAutoConfiguration
 import nl.nlportal.core.tenancy.SLEUTELMAP
 import nl.nlportal.core.tenancy.TenantDirectory
+import nl.nlportal.core.tenancy.TrustedProxies
+import org.springframework.boot.context.properties.bind.Bindable
+import org.springframework.boot.context.properties.bind.Binder
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean
@@ -76,11 +79,12 @@ class BffAutoConfiguration {
         clock: Clock,
         tenants: TenantDirectory,
         register: OidcSessieRegister,
-    ) = SessieSecurityContextRepository(clock, tenants, register)
+        gebeurtenissen: Beveiligingsgebeurtenissen,
+    ) = SessieSecurityContextRepository(clock, tenants, register, gebeurtenissen)
 
     @Bean
     @ConditionalOnMissingBean(LogoutTokenDecoders::class)
-    fun logoutTokenDecoders(): LogoutTokenDecoders = JwksLogoutTokenDecoders()
+    fun logoutTokenDecoders(clock: Clock): LogoutTokenDecoders = JwksLogoutTokenDecoders(clock)
 
     @Bean
     fun logoutTokenValidator(
@@ -102,7 +106,9 @@ class BffAutoConfiguration {
         validator: LogoutTokenValidator,
         verwerker: BackchannelLogoutVerwerker,
         gebeurtenissen: Beveiligingsgebeurtenissen,
-    ) = BackchannelLogoutController(tenants, validator, verwerker, gebeurtenissen)
+        limiet: LogoutLimiet,
+        herkomst: HerkomstIp,
+    ) = BackchannelLogoutController(tenants, validator, verwerker, gebeurtenissen, limiet, herkomst)
 
     @Bean
     fun tenantOriginFilter(tenants: TenantDirectory) = TenantOriginFilter(tenants)
@@ -125,23 +131,57 @@ class BffAutoConfiguration {
         clock: Clock,
         tenants: TenantDirectory,
         gebeurtenissen: Beveiligingsgebeurtenissen,
-    ) = SessieBewakingFilter(clock, tenants, gebeurtenissen)
+        register: OidcSessieRegister,
+    ) = SessieBewakingFilter(clock, tenants, gebeurtenissen, register)
 
-    /** De limiet op login-starts per tenant en IP (#551); instelbaar met `nl-portal.authentication.bff.login-start-limiet.maximum` en `.venster`. */
+    /**
+     * Het herkomst-IP voor de limieten: achter een vertrouwde proxy (`nl-portal.tenancy.trusted-proxies`, dezelfde lijst als voor de
+     * tenantresolutie) het adres van de client, anders dat van de verbinding.
+     */
+    @Bean
+    fun herkomstIp(environment: Environment) =
+        HerkomstIp(
+            TrustedProxies(
+                Binder
+                    .get(environment)
+                    .bind("nl-portal.tenancy.trusted-proxies", Bindable.listOf(String::class.java))
+                    .orElse(emptyList<String>())
+                    .orEmpty(),
+            ),
+        )
+
+    /**
+     * De limiet op login-starts per herkomst-IP en per tenant (#551); instelbaar met `nl-portal.authentication.bff.login-start-limiet.maximum`
+     * (per IP), `.maximum-per-tenant` (vangnet) en `.venster`.
+     */
     @Bean
     fun inlogStartLimiet(
         opslag: EenmaligeOpslag,
         environment: Environment,
     ) = InlogStartLimiet(
         opslag,
-        environment.getProperty("nl-portal.authentication.bff.login-start-limiet.maximum", Int::class.java, InlogStartLimiet.STANDAARD_MAXIMUM),
+        environment.getProperty("nl-portal.authentication.bff.login-start-limiet.maximum", Int::class.java, InlogStartLimiet.STANDAARD_MAXIMUM_PER_IP),
+        environment.getProperty("nl-portal.authentication.bff.login-start-limiet.maximum-per-tenant", Int::class.java, InlogStartLimiet.STANDAARD_MAXIMUM_PER_TENANT),
         environment.getProperty("nl-portal.authentication.bff.login-start-limiet.venster", Duration::class.java, InlogStartLimiet.STANDAARD_VENSTER),
+    )
+
+    /** De limiet op het back-channel-logout-endpoint; instelbaar met `nl-portal.authentication.bff.logout-limiet.maximum`, `.maximum-per-tenant` en `.venster`. */
+    @Bean
+    fun logoutLimiet(
+        opslag: EenmaligeOpslag,
+        environment: Environment,
+    ) = LogoutLimiet(
+        opslag,
+        environment.getProperty("nl-portal.authentication.bff.logout-limiet.maximum", Int::class.java, LogoutLimiet.STANDAARD_MAXIMUM_PER_IP),
+        environment.getProperty("nl-portal.authentication.bff.logout-limiet.maximum-per-tenant", Int::class.java, LogoutLimiet.STANDAARD_MAXIMUM_PER_TENANT),
+        environment.getProperty("nl-portal.authentication.bff.logout-limiet.venster", Duration::class.java, LogoutLimiet.STANDAARD_VENSTER),
     )
 
     @Bean
     fun bffSecurityConfigurer(
         registraties: TenantClientRegistraties,
         limiet: InlogStartLimiet,
+        herkomst: HerkomstIp,
         preAuth: PreAutorisatieRepository,
         contextRepository: SessieSecurityContextRepository,
         tenants: TenantDirectory,
@@ -152,7 +192,7 @@ class BffAutoConfiguration {
         return BffSecurityConfigurer(
             registraties = registraties,
             preAuth = preAuth,
-            startResolver = InlogStartResolver(registraties, tenants, clock, gebeurtenissen, limiet),
+            startResolver = InlogStartResolver(registraties, tenants, clock, gebeurtenissen, limiet, herkomst),
             manager = BffAuthenticationManager.voor(registraties, tenants),
             contextRepository = contextRepository,
             succes = InlogSuccesHandler(gebeurtenissen),

@@ -119,6 +119,9 @@ object SessieAttributen {
     const val TENANT = "nlp.tenant"
     const val AANGEMAAKT = "nlp.aangemaakt"
     const val LAATSTE_ACTIVITEIT = "nlp.laatsteActiviteit"
+
+    /** De `sid` van de IdP-sessie waaruit deze portaalsessie is ontstaan (afwezig als de IdP er geen meestuurt); de sessiebewaking toetst hem tegen de tombstone van een back-channel logout. */
+    const val SID = "nlp.sid"
 }
 
 /**
@@ -130,6 +133,7 @@ class SessieSecurityContextRepository(
     private val clock: Clock,
     private val tenants: TenantDirectory,
     private val register: OidcSessieRegister,
+    private val gebeurtenissen: Beveiligingsgebeurtenissen,
 ) : ServerSecurityContextRepository {
     override fun save(
         exchange: ServerWebExchange,
@@ -144,6 +148,7 @@ class SessieSecurityContextRepository(
                 val opgeslagen = OpgeslagenIdentiteit.van(authentication) ?: error("Een authenticatie zonder ID-token kan niet in de sessie")
                 TenantContext.currentMono().flatMap { oin ->
                     val tenant = tenants.forOin(oin) ?: error("Onbekende tenant bij het opslaan van de sessie")
+                    val sid = sid(context?.authentication)
                     wis(session)
                     session
                         .changeSessionId()
@@ -154,12 +159,16 @@ class SessieSecurityContextRepository(
                                 session.attributes[SessieAttributen.TENANT] = oin.value
                                 session.attributes[SessieAttributen.AANGEMAAKT] = nu
                                 session.attributes[SessieAttributen.LAATSTE_ACTIVITEIT] = nu
+                                sid?.let { session.attributes[SessieAttributen.SID] = it }
                                 // TTL van de sessiestore als vangnet; de bewaking handhaaft de exacte tijden
                                 session.maxIdleTime = tenant.sessie.inactiviteit.plus(TTL_MARGE)
                             },
                         ).then(
                             // Het OIDC-sessieregister: een back-channel logout noemt alleen de `sid` van de IdP-sessie en vindt zo deze portaalsessie.
-                            Mono.defer { registreer(oin.value, sid(context?.authentication), session.id, tenant.sessie.absoluut.plus(TTL_MARGE)) },
+                            Mono.defer { registreer(oin.value, sid, session.id, tenant.sessie.absoluut.plus(TTL_MARGE)) },
+                        ).then(
+                            // Race met een back-channel logout: is de `sid` al beëindigd (de logout leegde het register vóór deze sessie erin kwam), dan overleeft deze sessie niet.
+                            Mono.defer { toetsTombstone(oin.value, sid, opgeslagen, session) },
                         )
                 }
             }
@@ -179,6 +188,26 @@ class SessieSecurityContextRepository(
         sessieId: String,
         ttl: Duration,
     ): Mono<Void> = if (sid == null) Mono.empty() else register.registreer(oin, sid, sessieId, ttl)
+
+    private fun toetsTombstone(
+        oin: String,
+        sid: String?,
+        identiteit: OpgeslagenIdentiteit,
+        session: WebSession,
+    ): Mono<Void> =
+        if (sid == null) {
+            Mono.empty()
+        } else {
+            register.isBeeindigd(oin, sid).flatMap { beeindigd ->
+                if (!beeindigd) {
+                    Mono.empty()
+                } else {
+                    gebeurtenissen.registreer(Beveiligingsgebeurtenis(GebeurtenisType.BACKCHANNEL_LOGOUT, oin, Actor(identiteit.issuer, identiteit.subject), "geweigerd", Reden.BACKCHANNEL))
+                    wis(session)
+                    session.invalidate()
+                }
+            }
+        }
 
     /** De `sid` van het ID-token van de login (de IdP-sessie); er is er geen als de IdP hem niet meestuurt, en dan is er geen back-channel logout. */
     private fun sid(authentication: Authentication?): String? = ((authentication as? OAuth2AuthenticationToken)?.principal as? BffOidcUser)?.idToken?.getClaimAsString("sid")?.takeIf { it.isNotBlank() }
@@ -202,7 +231,7 @@ class SessieSecurityContextRepository(
         }
 
     private fun wis(session: WebSession) {
-        listOf(SessieAttributen.IDENTITEIT, SessieAttributen.TENANT, SessieAttributen.AANGEMAAKT, SessieAttributen.LAATSTE_ACTIVITEIT).forEach { session.attributes.remove(it) }
+        listOf(SessieAttributen.IDENTITEIT, SessieAttributen.TENANT, SessieAttributen.AANGEMAAKT, SessieAttributen.LAATSTE_ACTIVITEIT, SessieAttributen.SID).forEach { session.attributes.remove(it) }
     }
 
     companion object {
