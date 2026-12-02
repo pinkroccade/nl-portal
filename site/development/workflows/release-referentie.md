@@ -20,7 +20,7 @@ Proefrun van de poorten op een branch: `gh workflow run build-once.yml --ref <br
 | Invoer | Standaard | Betekenis |
 |---|---|---|
 | `build` | leeg: nieuwste geslaagde push-run van `build-once.yml` op `main` | Commit-sha (kort of volledig, minstens 7 tekens) of build-tag `<versie>-<sha>` |
-| `version` | de versie uit de build-tag | Release-versie `x.y.z`. De versie in de build-tag volgt uit de tags en de Conventional Commits (`node scripts/versie-uit-tags.mjs volgende`); `version.txt` bestaat niet meer |
+| `version` | de versie uit de build-tag | Release-versie `x.y.z`. De versie in de build-tag volgt uit de tags en de Conventional Commits (`node scripts/versie-uit-tags.mjs volgende`; onder 1.0 verhoogt een breaking change de minor, nooit de major: 1.0.0 kies je hier bewust); `version.txt` bestaat niet meer |
 
 ## Changelog-bot
 

@@ -21,8 +21,10 @@ Je bouwt niets: elke merge op `main` heeft al een geteste build opgeleverd. Een 
    De bovenste regel is de standaardkeuze. Open die run: de job summary toont de build-tag en de digest per image. Staat er geen
    groene run voor de commit die je zoekt, dan is die commit niet te promoveren.
 2. **Kies de versie.** De versie volgt uit de tags: de build-tag `<versie>-<sha>` bevat al de volgende versie uit de Conventional Commits
-   sinds de laatste `x.y.z`-tag (`feat` minor; `fix`, `refactor` en `perf` patch; breaking major). Zonder tag telt de afleiding vanaf `0.0.0`.
-   Wil je een andere versie, geef die dan mee met `-f version=x.y.z`. Wat de afleiding oplevert, zie je met:
+   sinds de laatste `x.y.z`-tag (vanaf 1.0: `feat` minor; `fix`, `refactor` en `perf` patch; breaking major). Zolang de laatste tag nog onder 1.0 zit (major 0), geldt een
+   verschoven regel: breaking minor; `feat`, `fix`, `refactor` en `perf` patch. Zo komt 1.0.0 nooit vanzelf: die versie kies je bewust met
+   `-f version=1.0.0`; daarna geldt zuivere SemVer. De changelog toont een breaking change ook onder 1.0 als breaking. Zonder tag telt de
+   afleiding vanaf `0.0.0`. Wil je een andere versie, geef die dan mee met `-f version=x.y.z`. Wat de afleiding oplevert, zie je met:
 
    ```shell
    node scripts/versie-uit-tags.mjs volgende
@@ -55,6 +57,16 @@ Je bouwt niets: elke merge op `main` heeft al een geteste build opgeleverd. Een 
 Gebruik stap 3 met `-f build=<commit-sha of build-tag>` en de versie die de release moet krijgen. `x.y`, `x` en `latest` schuiven alleen
 vooruit: promoveer je een oudere patch, dan blijven die tags staan en krijgt alleen `x.y.z` (en eventueel `x.y`) de nieuwe digest.
 De GitHub Release krijgt dan ook niet de vlag Latest.
+
+## Een bugfix of security-patch uitbrengen
+
+Er is geen apart hotfix-pad en geen onderhoudsbranch. Een fix volgt hetzelfde pad als elke andere wijziging:
+
+1. Merge de fix via een pull request naar `main`. Dezelfde poorten gelden (tests, smoke-test, image-scan).
+2. Wacht tot `Build once` op de merge groen is.
+3. Promoveer die build zoals onder [Stappen](#stappen). Een `fix` geeft een patchversie.
+
+Verwijs bij een security-fix in de commit naar de kwetsbaarheid (zie [CONTRIBUTING.md](https://github.com/pinkroccade/nl-portal/blob/main/CONTRIBUTING.md)).
 
 ## Als het misgaat
 
