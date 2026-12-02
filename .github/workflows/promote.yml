@@ -4,7 +4,7 @@ name: Promote
 # (standaard de nieuwste op main, of een oudere via commit of build-tag), zet x.y.z, x.y, x en latest op diezelfde digest per image,
 # ondertekent en attesteert die en maakt de GitHub Release. Er is geen build en geen test in deze workflow: de poorten liepen al in
 # build-once.yml, en alleen een geslaagde run daarvan levert digests op. Eén poort draait wel opnieuw: de kwetsbaarhedenscan op beide
-# digests (#648), nu met een verse database, vóór er getagd wordt; een kwetsbaarheid die na de build bekend werd, stopt de promotie.
+# digests (#648, job scan, na verificatie van de handtekening), nu met een verse database, vóór er getagd wordt; een kwetsbaarheid die na de build bekend werd, stopt de promotie.
 # x.y.z is onveranderlijk: een tweede promotie van dezelfde versie op een andere digest wordt geweigerd. x.y, x en latest schuiven
 # alleen vooruit (scripts/promote-tags.mjs), dus een oudere patch zet `latest` nooit terug (besluit 7).
 on:
@@ -91,8 +91,53 @@ jobs:
                     } >> "${GITHUB_OUTPUT}"
                     echo "::notice::Promotie van build ${tag} (run ${run_id}) als ${version}."
 
-    promote:
+    # Kwetsbaarhedenpoort (#648), vóór elke tag. Eigen job met alleen leesrechten: grype en de database komen van buiten en horen niet in de
+    # job die kan pushen, ondertekenen en releasen (packages: write, id-token: write, GitHub App-token). Eerst de oorsprong (handtekening en
+    # attestatie van build-once), dan pas de scan: een digest die niet van onze pijplijn komt, wordt niet gescand maar geweigerd. De database
+    # wordt in de taak ververst, dus een kwetsbaarheid die na de build bekend werd stopt de promotie. Een bewust geaccepteerde bevinding
+    # staat in .grype-image.yaml met reden en vervaldatum (site/development/workflows/security.md).
+    scan:
         needs: resolve
+        if: github.repository_owner == 'pinkroccade'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            packages: read # images op digest ophalen
+        env:
+            BACKEND_REF: ${{ needs.resolve.outputs.backend }}
+            FRONTEND_REF: ${{ needs.resolve.outputs.frontend }}
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+            -   name: Set up Node.js
+                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                with:
+                    node-version: "24"
+            -   name: Install Cosign
+                uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+            -   uses: ./.github/actions/ghcr-login
+            -   name: Set up mise
+                uses: ./.github/actions/setup-mise
+                with:
+                    install: false # security:image-scan installeert grype zelf
+                    cache: false
+            -   name: Verify the build signature and SBOM attestation (origin first)
+                # De digest moet door build-once ondertekend en geattesteerd zijn voordat hij een releasetag krijgt.
+                run: |
+                    for ref in "${BACKEND_REF}" "${FRONTEND_REF}"; do
+                      cosign verify "${ref}" \
+                         --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/_build-app-image.yml@refs/heads/main" \
+                         --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+                      cosign verify-attestation "${ref}" --type cyclonedx \
+                         --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/_build-app-image.yml@refs/heads/main" \
+                         --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
+                    done
+            -   name: Scan both digests for known vulnerabilities
+                run: mise run security:image-scan -- "${BACKEND_REF}" "${FRONTEND_REF}"
+
+    promote:
+        needs: [resolve, scan]
         if: github.repository_owner == 'pinkroccade'
         runs-on: ubuntu-latest
         environment: release # goedkeuring voor productie (ADR 0019, besluit 3)
@@ -125,28 +170,6 @@ jobs:
                     registry: ghcr.io
                     username: ${{ github.actor }}
                     password: ${{ secrets.GITHUB_TOKEN }}
-            -   name: Set up mise
-                uses: ./.github/actions/setup-mise
-                with:
-                    install: false # security:image-scan installeert grype zelf
-                    cache: false # deze job publiceert en ondertekent
-
-            -   name: Scan both digests for known vulnerabilities
-                # Blokkerende poort vóór elke tag (#648): high/critical met een beschikbare fix stopt de promotie. De database wordt in de
-                # taak ververst. Een bewust geaccepteerde bevinding staat in .grype-image.yaml met reden en vervaldatum.
-                run: mise run security:image-scan -- "${BACKEND_REF}" "${FRONTEND_REF}"
-
-            -   name: Verify the build signature and SBOM attestation
-                # De digest moet door build-once ondertekend en geattesteerd zijn voordat hij een releasetag krijgt.
-                run: |
-                    for ref in "${BACKEND_REF}" "${FRONTEND_REF}"; do
-                      cosign verify "${ref}" \
-                         --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/_build-app-image.yml@refs/heads/main" \
-                         --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
-                      cosign verify-attestation "${ref}" --type cyclonedx \
-                         --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/_build-app-image.yml@refs/heads/main" \
-                         --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
-                    done
 
             -   name: Plan the tags
                 run: |

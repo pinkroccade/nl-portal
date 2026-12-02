@@ -23,7 +23,7 @@ ArgoCD. De pijplijn publiceert dus een artefact dat altijd uitrolbaar moet zijn.
 1. **`main` is de enige lijn.** `rc/*`, `release/<major>.x`, `hotfix/*` en `release:cut-rc` vervallen.
    Een onderhoudslijn ontstaat pas wanneer er een tweede major onderhouden moet worden.
 2. **Eén build per commit op `main`.** Elke merge bouwt backend en frontend één keer, runt de
-   poorten (tests, smoke-test op de compose-stack, SBOM) en pusht een onveranderlijke tag
+   poorten (tests, smoke-test op de compose-stack, image-scan op digest, SBOM) en pusht een onveranderlijke tag
    (`<versie>-<sha>`). Het image wordt per stack één keer gebouwd, op digest gepusht en dáár getest;
    alleen die digest krijgt daarna de tag, de handtekening en de SBOM-attestatie (#646). De referentieomgeving (dev, onder ArgoCD) rolt de nieuwste groene digest
    automatisch uit.
@@ -63,6 +63,7 @@ ArgoCD. De pijplijn publiceert dus een artefact dat altijd uitrolbaar moet zijn.
   - #524 deel 1: smoke-poort op de compose-stack.
   - #606: build-once, één build per commit op `main`.
   - #646: één image-build per stack; de smoke-poort test de digest die gepubliceerd wordt.
+  - #648: image-scan als poort (build-once: vroeg signaal; promote: blokkerend, met verse database).
   - #607: promotie op digest (retaggen, signeren, GitHub Release).
   - #608: versie uit tags en changelog-bot.
   - #609: opruimen van branchmodel, `version.txt` en docs.

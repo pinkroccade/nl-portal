@@ -1,15 +1,12 @@
-# Allowlist van `mise run security:image-scan`: de poort op de gepushte backend- en frontend-images in build-once.yml en promote.yml
-# (#648, site/development/workflows/security.md). De scan faalt op high/critical waarvoor een fix bestaat. Een bevinding die we bewust
-# accepteren, staat hier met een reden en een vervaldatum; `scripts/grype-allowlist-check.mjs` (onderdeel van de taak) faalt zodra een
-# uitzondering ontbreekt aan een van beide of verlopen is. Zonder uitzondering zou de poort bij de eerste niet-fixbare treffer rood
-# blijven staan en genegeerd worden, en een nieuwe echte treffer verbergen.
+# Allowlist van `mise run security:image-scan`, de poort op de gepushte backend- en frontend-images in build-once.yml en promote.yml
+# (#648). De afspraak (reden, vervaldatum, wat wel en niet geaccepteerd wordt) staat op één plek: site/development/workflows/security.md,
+# sectie "Een bevinding accepteren". `scripts/grype-allowlist-check.mjs` dwingt haar af.
 #
-# Elke uitzondering heeft direct erboven een eigen commentaarblok:
-#   # Reden: waarom dit hier niet uitbuitbaar is of waarom er geen fix kan komen, en wat er nog moet gebeuren.
-#   # Vervalt: JJJJ-MM-DD   (uiterlijk herzien; liefst binnen drie maanden)
-#   - vulnerability: GHSA-xxxx-xxxx-xxxx   # of de CVE-alias: neem beide op als de scan ze apart meldt
+# Opzet van een item (elk item krijgt zijn eigen blok):
+#   # Reden: ...
+#   # Vervalt: JJJJ-MM-DD
+#   - vulnerability: GHSA-xxxx-xxxx-xxxx
 #     package:
 #       name: <pakketnaam>
-#       version: <versie>   # een fix-versie vervalt de uitzondering vanzelf
-# Een alias of tweede pakket krijgt een eigen blok met eigen reden en datum.
+#       version: <versie>
 ignore: []

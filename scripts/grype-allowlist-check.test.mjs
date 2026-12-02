@@ -61,3 +61,45 @@ test("het commentaarblok van een eerdere uitzondering telt niet mee voor de volg
 test("CRLF-regeleinden werken", () => {
   assert.deepEqual(controleerAllowlist(GELDIG.replace(/\n/g, "\r\n"), VANDAAG), []);
 });
+
+const ZONDER = `ignore:
+  - package:
+      name: guava
+`;
+
+test("een item dat met package begint, zonder reden of datum, faalt", () => {
+  const fouten = controleerAllowlist(ZONDER, VANDAAG);
+  assert.equal(fouten.length, 2);
+});
+
+test("een item dat met fix-state begint, zonder reden of datum, faalt", () => {
+  assert.equal(controleerAllowlist("ignore:\n  - fix-state: unknown\n", VANDAAG).length, 2);
+});
+
+test("een item met vulnerability als tweede sleutel telt en noemt dat id", () => {
+  const fouten = controleerAllowlist("ignore:\n  - package:\n      name: x\n    vulnerability: CVE-2026-7\n", VANDAAG);
+  assert.equal(fouten.length, 2);
+  assert.ok(fouten.every((f) => f.startsWith("CVE-2026-7:")));
+});
+
+test("een item met een andere eerste sleutel en reden plus datum is geldig", () => {
+  const tekst = "ignore:\n  # Reden: geen fix.\n  # Vervalt: 2027-01-31\n  - package:\n      name: x\n";
+  assert.deepEqual(controleerAllowlist(tekst, VANDAAG), []);
+});
+
+test("lijsten in een uitzondering tellen niet als eigen uitzondering", () => {
+  const tekst = `ignore:
+  # Reden: alleen dit pakket.
+  # Vervalt: 2027-01-31
+  - vulnerability: CVE-2026-8
+    package:
+      type: [a, b]
+    match:
+      - x
+`;
+  assert.deepEqual(controleerAllowlist(tekst, VANDAAG), []);
+});
+
+test("lijsten buiten ignore worden niet getoetst", () => {
+  assert.deepEqual(controleerAllowlist("ignore: []\nfail-on-severity: high\nother:\n  - x\n", VANDAAG), []);
+});
