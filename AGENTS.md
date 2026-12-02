@@ -91,6 +91,9 @@ Narrow a loop with a domain task (`backend:test`, `frontend:lint`, `arch-check` 
 rules, ...); `mise tasks` lists them all. Integration tests run with
 `mise run backend:integration-test` when Docker is there.
 
+CI rood op een PR? `mise run ci:waarom <pr>` toont per falende check de eerste fout, falende tests,
+pitest-overlevers en ongedekte nieuwe Sonar-regels, in plaats van een eigen keten van `gh`-aanroepen.
+
 Gradle hangs without output: stop stale daemons with `mise exec -- ./gradlew --stop` from `backend/`
 and rerun.
 Send long runs to a log file instead of piping through `grep`/`head`, which buffers until the end.

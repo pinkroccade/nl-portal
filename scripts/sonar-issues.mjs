@@ -7,9 +7,7 @@
 // (see mise.local.toml.example) is picked up if set - useful for a future write-capable
 // use of this script (e.g. marking issues resolved), but optional for listing.
 
-const ORG = "pinkroccade";
-const PROJECTS = ["pinkroccade_nl-portal-backend", "pinkroccade_nl-portal-frontend"];
-const TOKEN = process.env.SONAR_TOKEN;
+import { SONAR_ORG as ORG, SONAR_PROJECTS as PROJECTS, sonarHeaders } from "./lib/sonar.mjs";
 
 const typeFilter = process.argv[2] ?? "BUG";
 
@@ -22,7 +20,7 @@ async function fetchIssues(componentKey) {
   url.searchParams.set("ps", "500");
 
   const res = await fetch(url, {
-    headers: TOKEN ? { Authorization: `Bearer ${TOKEN}` } : {},
+    headers: sonarHeaders(),
   });
   if (!res.ok) {
     throw new Error(`SonarCloud API ${res.status} for ${componentKey}: ${await res.text()}`);
