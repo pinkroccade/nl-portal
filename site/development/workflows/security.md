@@ -97,6 +97,22 @@ uitbuitbaar is, en wat er nog moet gebeuren) en `# Vervalt: JJJJ-MM-DD` (liefst 
 verstreken is. Een verlopen uitzondering stopt dus ook de volgende build en promotie: herzie hem of verwijder hem. Een high/critical
 bevinding waarvoor een fix bestaat los je op (bump), je accepteert hem niet.
 
+**Bevindingen in het basisimage.** De Dockerfiles pinnen hun basisimage op tag én digest (`docker:pinDigests` in Renovate);
+de wekelijkse Renovate-PR ("all non-major dependencies") schuift de digest door. Daartussen verschijnen nieuwe Alpine-fixes
+(OpenSSL, curl, nginx, busybox, ...) vóór de upstream-tag opnieuw gebouwd is, en dan faalt de image-scan op main terwijl er niets
+te bumpen valt (op 2026-12-02 waren de gepinde digests nog gelijk aan de upstream-tags). Daarom draait het laatste stage van
+`backend/Dockerfile` en `frontend/Dockerfile` `apk upgrade --no-cache`: de OS-pakketten zijn bij elke build zo vers als de
+Alpine-repository, ongeacht de digest. Een bevinding wordt zo afgehandeld:
+
+1. De scan faalt in `build-once.yml` (of `promote.yml`) op een apk-pakket met fix: bouw opnieuw (de nieuwe build haalt de fix
+   binnen); blijft de bevinding staan, dan staat de fix nog niet in de Alpine-repository.
+2. Bestaat er een nieuwere upstream-digest van het basisimage, bump die dan met de Renovate-PR (of handmatig).
+3. Pas als er nergens een fix te nemen is: uitzondering in `.grype-image.yaml` (reden en vervaldatum, zie hierboven).
+
+Een kwetsbaarheid in een gebundelde Java-dependency (bijvoorbeeld guava, gebundeld in `graphql-java`) lost `apk upgrade` niet op:
+die los je op in de Gradle-BOM-overrides (`backend/build.gradle.kts`, `Versions.kt`) met een bijgewerkte
+`verification-metadata.xml`.
+
 `keycloak/.grype.yaml` (poort `security:keycloak-vuln-scan`) volgt dezelfde gedachte (reden en herzieningsdatum), maar in een eigen
 vorm: de datum staat als `Herzien: uiterlijk` in het commentaar en wordt niet door een script afgedwongen (controlepunt in #524). Die
 allowlist is niet omgezet naar de afspraak hierboven.
