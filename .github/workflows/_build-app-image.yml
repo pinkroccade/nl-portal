@@ -1,5 +1,9 @@
 name: _build-app-image
 
+# Publicatiestap van de image-keten (#646): neemt de digest die _image-build.yml heeft gebouwd en de smoke-poort heeft getest,
+# geeft hem de tags, ondertekent hem, attesteert de SBOM en verifieert alles op de digest. Er wordt hier niets opnieuw gebouwd.
+# De bestandsnaam blijft `_build-app-image.yml`: de keyless handtekening draagt deze workflow als identiteit en promote.yml en
+# de verificatie-instructies (release-referentie) toetsen daarop.
 on:
     workflow_call:
         inputs:
@@ -7,28 +11,22 @@ on:
                 description: "backend | frontend"
                 type: string
                 required: true
+            image:
+                description: "Image zonder tag of digest, bijvoorbeeld ghcr.io/pinkroccade/nl-portal-backend."
+                type: string
+                required: true
+            digest:
+                description: "Index-digest (sha256:...) uit _image-build.yml."
+                type: string
+                required: true
             tags:
-                description: "Newline-separated fully-qualified image tags to build/push."
+                description: "Newline-separated fully-qualified image tags die op de digest komen."
                 type: string
                 required: true
-            primaryTag:
-                description: "One tag used for the post-push cosign verify."
-                type: string
-                required: true
-            labels:
-                description: "Newline-separated OCI labels for the pushed image."
-                type: string
-                default: ""
-            push:
-                type: boolean
-                default: false
-            platforms:
-                type: string
-                default: "linux/amd64,linux/arm64"
         outputs:
             digest:
-                description: "Manifest-digest (sha256:...) van het gepushte image; leeg als push=false."
-                value: ${{ jobs.build.outputs.digest }}
+                description: "Manifest-digest (sha256:...) van het gepubliceerde image; gelijk aan de invoer."
+                value: ${{ jobs.publish.outputs.digest }}
 
 permissions:
     contents: read
@@ -36,147 +34,98 @@ permissions:
     id-token: write
 
 jobs:
-    build:
+    publish:
         runs-on: ubuntu-latest
         outputs:
-            digest: ${{ steps.build-and-push.outputs.digest }}
+            digest: ${{ inputs.digest }}
+        env:
+            REF: ${{ inputs.image }}@${{ inputs.digest }}
+            DIGEST: ${{ inputs.digest }}
+            TAGS: ${{ inputs.tags }}
+            IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/_build-app-image.yml@${{ github.ref }}
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
                 with:
                     persist-credentials: false
 
-            -   name: Download stage bundle
-                uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-                with:
-                    name: ${{ inputs.stack }}-stage
-                    path: ${{ inputs.stack }}
-            -   name: Restore stage bundle
-                working-directory: ${{ inputs.stack }}
-                env:
-                    STACK: ${{ inputs.stack }}
-                run: tar -xf "${STACK}-stage.tar" && rm "${STACK}-stage.tar"
-
             -   name: Install Cosign
-                if: ${{ inputs.push }}
                 uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-            -   name: Set up QEMU
-                uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
             -   name: Set up Docker Buildx
                 uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-            -   name: Build image for non-root check
-                uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-                with:
-                    context: ${{ inputs.stack }}
-                    file: ${{ inputs.stack }}/Dockerfile
-                    build-args: BUILD_MODE=ci
-                    platforms: linux/amd64
-                    load: true
-                    push: false
-                    tags: ${{ inputs.stack }}-nonroot-check:latest
-
-            -   name: Verify image runs as non-root
-                env:
-                    STACK: ${{ inputs.stack }}
-                run: |
-                    USER_ID="$(docker inspect --format '{{.Config.User}}' "${STACK}-nonroot-check:latest")"
-                    echo "Image user: '${USER_ID}'"
-                    if [ -z "${USER_ID}" ] || [ "${USER_ID}" = "0" ] || [ "${USER_ID}" = "root" ] || [ "${USER_ID}" = "0:0" ]; then
-                      echo "::error::${STACK} image has no non-root USER set (Config.User='${USER_ID}')"
-                      exit 1
-                    fi
-
             -   name: Login to GitHub Container Registry
-                if: ${{ inputs.push }}
                 uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
                 with:
                     registry: ghcr.io
                     username: ${{ github.actor }}
                     password: ${{ secrets.GITHUB_TOKEN }}
 
-            -   name: Build and push image
-                id: build-and-push
-                uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-                with:
-                    context: ${{ inputs.stack }}
-                    file: ${{ inputs.stack }}/Dockerfile
-                    build-args: BUILD_MODE=ci
-                    platforms: ${{ inputs.platforms }}
-                    push: ${{ inputs.push }}
-                    provenance: false
-                    labels: ${{ inputs.labels }}
-                    tags: ${{ inputs.tags }}
-
-            -   name: Sign the image with the GitHub OIDC token
-                if: ${{ inputs.push }}
-                env:
-                    DIGEST: ${{ steps.build-and-push.outputs.digest }}
-                    TAGS: ${{ inputs.tags }}
+            -   name: Verify the build provenance
+                # BuildKit heeft de provenance in de index gezet (_image-build.yml, provenance: mode=max); elk platform moet er een hebben,
+                # aan de gebouwde digest gekoppeld. Cryptografisch ondertekend wordt de index zelf (cosign sign hieronder).
                 run: |
+                    provenance="$(docker buildx imagetools inspect "${REF}" --format "{{json .Provenance}}")"
+                    for platform in linux/amd64 linux/arm64; do
+                      echo "${provenance}" | jq -e --arg p "${platform}" '.[$p].SLSA.predicate.buildType != null' > /dev/null \
+                        || { echo "::error::Geen build-provenance voor ${platform} op ${REF}"; exit 1; }
+                    done
+
+            -   name: Tag the tested digest
+                # Geen herbouw: imagetools create wijst de tags naar dezelfde index, dus dezelfde digest.
+                run: |
+                    args=()
                     while IFS= read -r tag; do
                       [ -z "${tag}" ] && continue
-                      cosign sign --yes "${tag}@${DIGEST}"
+                      args+=(-t "${tag}")
+                    done <<< "${TAGS}"
+                    docker buildx imagetools create "${args[@]}" "${REF}"
+                    while IFS= read -r tag; do
+                      [ -z "${tag}" ] && continue
+                      actual="$(docker buildx imagetools inspect "${tag}" --format '{{.Manifest.Digest}}')"
+                      [ "${actual}" = "${DIGEST}" ] || { echo "::error::${tag} wijst naar ${actual}, niet naar ${DIGEST}"; exit 1; }
                     done <<< "${TAGS}"
 
+            -   name: Sign the image with the GitHub OIDC token
+                run: cosign sign --yes "${REF}"
+
             -   name: Verify the signed image
-                if: ${{ inputs.push }}
-                env:
-                    PRIMARY_TAG: ${{ inputs.primaryTag }}
                 run: |
-                    cosign verify "${PRIMARY_TAG}" \
-                       --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/_build-app-image.yml@${GITHUB_REF}" \
-                       --certificate-oidc-issuer https://token.actions.githubusercontent.com
+                    cosign verify "${REF}" \
+                       --certificate-identity "${IDENTITY}" \
+                       --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
 
             # Syft komt via mise (versie vastgepind in mise.toml) in plaats van via anchore/sbom-action:
             # die haalt de releasepagina van GitHub op en faalde op een HTTP 504 daarvan.
             -   name: Set up Syft
-                if: ${{ inputs.push }}
                 uses: ./.github/actions/setup-mise
                 with:
                     install: false # sbom:image installeert syft zelf
                     cache: false # image wordt gepusht en ondertekend; geen cache die een andere run kan vergiftigen
             -   name: Generate the image SBOM with Syft
-                if: ${{ inputs.push }}
                 env:
-                    IMAGE: ${{ inputs.primaryTag }}@${{ steps.build-and-push.outputs.digest }}
+                    IMAGE: ${{ inputs.image }}@${{ inputs.digest }}
                 run: mise run sbom:image
 
             -   name: Attest the SBOM on the image digest
-                if: ${{ inputs.push }}
-                env:
-                    DIGEST: ${{ steps.build-and-push.outputs.digest }}
-                    TAGS: ${{ inputs.tags }}
-                run: |
-                    while IFS= read -r tag; do
-                      [ -z "${tag}" ] && continue
-                      cosign attest --yes --type cyclonedx --predicate image-sbom.cyclonedx.json "${tag}@${DIGEST}"
-                    done <<< "${TAGS}"
+                run: cosign attest --yes --type cyclonedx --predicate image-sbom.cyclonedx.json "${REF}"
 
             -   name: Verify the SBOM attestation
-                if: ${{ inputs.push }}
-                env:
-                    PRIMARY_TAG: ${{ inputs.primaryTag }}
                 run: |
-                    cosign verify-attestation "${PRIMARY_TAG}" --type cyclonedx \
-                       --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/_build-app-image.yml@${GITHUB_REF}" \
+                    cosign verify-attestation "${REF}" --type cyclonedx \
+                       --certificate-identity "${IDENTITY}" \
                        --certificate-oidc-issuer https://token.actions.githubusercontent.com > /dev/null
 
             -   name: Upload the image SBOM for the release
-                if: ${{ inputs.push }}
                 uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
                 with:
                     name: ${{ inputs.stack }}-image-sbom
                     path: image-sbom.cyclonedx.json
             -   name: Report the image digest
-                if: ${{ inputs.push }}
                 env:
                     STACK: ${{ inputs.stack }}
-                    PRIMARY_TAG: ${{ inputs.primaryTag }}
-                    DIGEST: ${{ steps.build-and-push.outputs.digest }}
                 run: |
                     {
                       echo "### Image ${STACK}"
                       echo ""
-                      echo "- Tag: \`${PRIMARY_TAG}\`"
+                      echo "- Tags: $(paste -sd' ' <<< "${TAGS}")"
                       echo "- Digest: \`${DIGEST}\`"
                     } >> "${GITHUB_STEP_SUMMARY}"

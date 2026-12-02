@@ -1,0 +1,146 @@
+name: _image-build
+
+# De ene image-build per stack per commit (#646). Bouwt uit de stage-bundel van de run en levert dat ene image aan de rest van de
+# pijplijn: de non-root-check, de smoke-poort en de publicatie (_build-app-image.yml) werken allemaal op deze build.
+#   push=true  : bouwt amd64 en arm64 en pusht het image op digest, zonder tag (push-by-digest). De digest is de index-digest; de
+#                smoke-poort draait de amd64-variant ervan, de arm64-variant is niet gesmoked (er is geen arm64-runner met compose).
+#                Tag, handtekening en SBOM-attestatie volgen pas in _build-app-image.yml, nadat de smoke-poort geslaagd is.
+#   push=false : bouwt alleen amd64, laadt het in Docker en levert het als artefact <stack>-image (docker save) aan de smoke-poort.
+on:
+    workflow_call:
+        inputs:
+            stack:
+                description: "backend | frontend"
+                type: string
+                required: true
+            image:
+                description: "Image zonder tag of digest, bijvoorbeeld ghcr.io/pinkroccade/nl-portal-backend."
+                type: string
+                required: true
+            labels:
+                description: "Newline-separated OCI labels voor het image."
+                type: string
+                default: ""
+            push:
+                type: boolean
+                default: false
+            platforms:
+                description: "Alleen bij push=true."
+                type: string
+                default: "linux/amd64,linux/arm64"
+        outputs:
+            digest:
+                description: "Index-digest (sha256:...) van het gepushte image; leeg als push=false."
+                value: ${{ jobs.build.outputs.digest }}
+            ref:
+                description: "image@digest van het gepushte image; leeg als push=false."
+                value: ${{ jobs.build.outputs.ref }}
+
+permissions:
+    contents: read
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            packages: write # image op digest naar ghcr pushen
+        outputs:
+            digest: ${{ steps.push.outputs.digest }}
+            ref: ${{ steps.ref.outputs.ref }}
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+
+            -   name: Download stage bundle
+                uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+                with:
+                    name: ${{ inputs.stack }}-stage
+                    path: ${{ inputs.stack }}
+            -   name: Restore stage bundle
+                working-directory: ${{ inputs.stack }}
+                env:
+                    STACK: ${{ inputs.stack }}
+                run: tar -xf "${STACK}-stage.tar" && rm "${STACK}-stage.tar"
+
+            -   name: Set up QEMU
+                if: ${{ inputs.push }}
+                uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+            -   name: Set up Docker Buildx
+                uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+            -   name: Login to GitHub Container Registry
+                if: ${{ inputs.push }}
+                uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+                with:
+                    registry: ghcr.io
+                    username: ${{ github.actor }}
+                    password: ${{ secrets.GITHUB_TOKEN }}
+
+            -   name: Build and push the image by digest
+                id: push
+                if: ${{ inputs.push }}
+                uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+                with:
+                    context: ${{ inputs.stack }}
+                    file: ${{ inputs.stack }}/Dockerfile
+                    build-args: BUILD_MODE=ci
+                    platforms: ${{ inputs.platforms }}
+                    provenance: mode=max
+                    labels: ${{ inputs.labels }}
+                    outputs: type=image,name=${{ inputs.image }},push-by-digest=true,name-canonical=true,push=true
+
+            -   name: Build the image for local use
+                if: ${{ !inputs.push }}
+                uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+                with:
+                    context: ${{ inputs.stack }}
+                    file: ${{ inputs.stack }}/Dockerfile
+                    build-args: BUILD_MODE=ci
+                    platforms: linux/amd64
+                    load: true
+                    labels: ${{ inputs.labels }}
+                    tags: nl-portal-${{ inputs.stack }}:smoke
+
+            -   name: Resolve the image reference
+                id: ref
+                env:
+                    IMAGE: ${{ inputs.image }}
+                    DIGEST: ${{ steps.push.outputs.digest }}
+                    PUSH: ${{ inputs.push }}
+                    STACK: ${{ inputs.stack }}
+                run: |
+                    if [ "${PUSH}" = "true" ]; then
+                      [ -n "${DIGEST}" ] || { echo "::error::build-push-action leverde geen digest"; exit 1; }
+                      echo "ref=${IMAGE}@${DIGEST}" >> "${GITHUB_OUTPUT}"
+                      docker pull "${IMAGE}@${DIGEST}" > /dev/null
+                      echo "check=${IMAGE}@${DIGEST}" >> "${GITHUB_OUTPUT}"
+                    else
+                      echo "ref=" >> "${GITHUB_OUTPUT}"
+                      echo "check=nl-portal-${STACK}:smoke" >> "${GITHUB_OUTPUT}"
+                    fi
+
+            -   name: Verify image runs as non-root
+                env:
+                    STACK: ${{ inputs.stack }}
+                    CHECK: ${{ steps.ref.outputs.check }}
+                run: |
+                    USER_ID="$(docker inspect --format '{{.Config.User}}' "${CHECK}")"
+                    echo "Image user: '${USER_ID}'"
+                    if [ -z "${USER_ID}" ] || [ "${USER_ID}" = "0" ] || [ "${USER_ID}" = "root" ] || [ "${USER_ID}" = "0:0" ]; then
+                      echo "::error::${STACK} image has no non-root USER set (Config.User='${USER_ID}')"
+                      exit 1
+                    fi
+
+            -   name: Save the image for the smoke gate
+                if: ${{ !inputs.push }}
+                env:
+                    STACK: ${{ inputs.stack }}
+                run: docker save "nl-portal-${STACK}:smoke" -o "${STACK}-image.tar"
+            -   name: Upload the image for the smoke gate
+                if: ${{ !inputs.push }}
+                uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+                with:
+                    name: ${{ inputs.stack }}-image
+                    path: ${{ inputs.stack }}-image.tar
+                    retention-days: 1

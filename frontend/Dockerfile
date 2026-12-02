@@ -8,21 +8,21 @@
 ARG BUILD_MODE=local
 
 # --- local: compile the app together with its workspace lib deps (topological order) ---
-FROM node:24-alpine AS build-local
+FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS build-local
 WORKDIR /workspace
 COPY . .
 ENV CI=true
 RUN npm i -g pnpm@11 && pnpm i && pnpm --filter "nl-portal-app..." build
 
 # --- ci: reuse the pre-built app output from the context (build-once); no compile ---
-FROM alpine AS build-ci
+FROM alpine:latest@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS build-ci
 WORKDIR /workspace
 COPY packages/app/build ./packages/app/build
 
 # --- select the build source via BUILD_MODE; BuildKit prunes the other stage ---
 FROM build-${BUILD_MODE} AS build
 
-FROM nginxinc/nginx-unprivileged:stable-alpine AS image
+FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03 AS image
 
 # Remove default config that listens on 8080
 RUN rm /etc/nginx/conf.d/default.conf

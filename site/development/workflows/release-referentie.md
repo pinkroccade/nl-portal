@@ -66,6 +66,10 @@ Keyless cosign via GitHub OIDC; issuer `https://token.actions.githubusercontent.
 Beide digests hebben ook een CycloneDX-SBOM-attestatie (`cosign verify-attestation --type cyclonedx`). Verifieer met `--certificate-identity` en
 `--certificate-oidc-issuer`; zie [de how-to](./release.md) voor een compleet commando.
 
+## Eén build per stack (#646)
+
+`_image-build.yml` bouwt per stack één keer (amd64 en arm64, BuildKit-provenance `mode=max`) en pusht dat image op digest, zonder tag. De smoke-poort draait de amd64-variant van die digest; de arm64-variant is niet gesmoked, want de runner heeft geen arm64 en de compose-stack draait er niet onder emulatie. Pas daarna zet `_build-app-image.yml` de tag op dezelfde digest, ondertekent, attesteert en verifieert op de digest (`cosign verify`, `verify-attestation`, en een controle op de provenance per platform). Een mislukte smoke-poort laat dus wel een ongetagde, ongetekende digest in ghcr achter; `promote.yml` weigert die, omdat de handtekening ontbreekt. De basis-images in de Dockerfiles staan op digest; Renovate (`docker:pinDigests`) houdt ze bij.
+
 ## Rechten en geheimen
 
 - `promote.yml` heeft `packages: write` (tags), `id-token: write` (handtekening) en haalt een token van de GitHub App (`NL_PORTAL_APP_*`) met `contents: write` voor de git-tag en de Release.
