@@ -90,6 +90,13 @@ retry- en timeout-instellingen van Gradle's dependency-resolutie; `frontend/.npm
 pnpm. De pnpm-store wordt gecachet via `.github/actions/cache-pnpm-store`, direct na de mise-stap en
 vóór `pnpm install`.
 
+## Verouderde action-runtimes
+
+`mise run workflows:lint` draait naast actionlint en zizmor ook `scripts/check-actions-runtime.mjs`. Die haalt van elke
+gepinde action (workflows én composite-actions onder `.github/actions`) de `action.yml` op via de GitHub-API en faalt
+op `using: node20` of ouder, zodat een runtime-deprecation in CI opvalt vóór GitHub de runtime uitzet. Het token komt uit
+`GITHUB_TOKEN`/`GH_TOKEN` of `gh auth token`; een netwerk- of API-fout laat de taak falen, nooit stil slagen.
+
 ## Als een job toch op een download valt
 
 1. Lees de log: staat er een checksum- of cosign-fout, dan is de download beschadigd (meestal een
