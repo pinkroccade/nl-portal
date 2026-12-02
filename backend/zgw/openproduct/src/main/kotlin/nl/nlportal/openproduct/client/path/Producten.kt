@@ -15,15 +15,13 @@
  */
 package nl.nlportal.openproduct.client.path
 
+import nl.nlportal.core.koppeling.get
+import nl.nlportal.core.koppeling.typeReferentie
 import nl.nlportal.openproduct.client.OpenProductClient
 import nl.nlportal.openproduct.client.domain.OpenProductProduct
 import nl.nlportal.openproduct.client.domain.OpenProductProductUpdate
 import nl.nlportal.openproduct.client.domain.OpenProductProductenFilters
 import nl.nlportal.openproduct.client.domain.ResultPage
-import org.springframework.http.MediaType
-import org.springframework.web.reactive.function.BodyInserters
-import org.springframework.web.reactive.function.client.awaitBody
-import org.springframework.web.reactive.function.client.awaitBodyOrNull
 import java.util.UUID
 
 class Producten(
@@ -31,45 +29,9 @@ class Producten(
 ) : OpenProductPath() {
     override val path: String = "/producten"
 
-    suspend fun get(searchFilters: List<Pair<OpenProductProductenFilters, Any>>? = null): ResultPage<OpenProductProduct> =
-        client
-            .webClient
-            .get()
-            .uri { uriBuilder ->
-                uriBuilder
-                    .path(path)
-                    .applyFilters(searchFilters)
-                uriBuilder.build()
-            }.accept(MediaType.APPLICATION_JSON)
-            .retrieve()
-            .awaitBody()
+    suspend fun get(searchFilters: List<Pair<OpenProductProductenFilters, Any>>? = null): ResultPage<OpenProductProduct> = client.koppeling().get(path, searchFilters.query(), CRS_HEADERS)
 
-    suspend fun get(id: UUID): OpenProductProduct? =
-        client
-            .webClient
-            .get()
-            .uri { uriBuilder ->
-                uriBuilder
-                    .path("$path/$id")
-                    .build()
-            }.accept(MediaType.APPLICATION_JSON)
-            .retrieve()
-            .awaitBody()
+    suspend fun get(id: UUID): OpenProductProduct? = client.koppeling().get("$path/$id", headers = CRS_HEADERS)
 
-    suspend fun patch(productUpdate: OpenProductProductUpdate): OpenProductProduct? {
-        val response: OpenProductProduct? =
-            client
-                .webClient
-                .patch()
-                .uri { uriBuilder ->
-                    uriBuilder
-                        .path("$path/${productUpdate.uuid}")
-                        .build()
-                }.body(BodyInserters.fromValue(productUpdate))
-                .accept(MediaType.APPLICATION_JSON)
-                .retrieve()
-                .awaitBodyOrNull()
-
-        return response
-    }
+    suspend fun patch(productUpdate: OpenProductProductUpdate): OpenProductProduct? = client.koppeling().patch("$path/${productUpdate.uuid}", productUpdate, typeReferentie<OpenProductProduct>(), CRS_HEADERS)
 }

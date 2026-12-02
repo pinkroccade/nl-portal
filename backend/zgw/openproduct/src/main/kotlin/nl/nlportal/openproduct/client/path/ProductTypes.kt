@@ -15,14 +15,13 @@
  */
 package nl.nlportal.openproduct.client.path
 
-import java.util.UUID
+import nl.nlportal.core.koppeling.get
 import nl.nlportal.openproduct.client.OpenProductTypeClient
 import nl.nlportal.openproduct.client.domain.OpenProductContentElement
 import nl.nlportal.openproduct.client.domain.OpenProductProductType
 import nl.nlportal.openproduct.client.domain.OpenProductProductTypesFilters
 import nl.nlportal.openproduct.client.domain.ResultPage
-import org.springframework.http.MediaType
-import org.springframework.web.reactive.function.client.awaitBody
+import java.util.UUID
 
 class ProductTypes(
     val client: OpenProductTypeClient,
@@ -32,51 +31,14 @@ class ProductTypes(
     suspend fun get(
         searchFilters: List<Pair<OpenProductProductTypesFilters, Any>>? = null,
         language: String? = null,
-    ): ResultPage<OpenProductProductType> =
-        client
-            .webClient
-            .get()
-            .uri { uriBuilder ->
-                uriBuilder
-                    .path(path)
-                    .applyFilters(searchFilters)
-                uriBuilder.build()
-            }.headers {
-                if (language != null) {
-                    it.add("Accept-Language", language)
-                }
-            }.accept(MediaType.APPLICATION_JSON)
-            .retrieve()
-            .awaitBody()
+    ): ResultPage<OpenProductProductType> = client.koppeling().get(path, searchFilters.query(), CRS_HEADERS + taalHeader(language))
 
     suspend fun get(
         id: UUID,
         language: String? = null,
-    ): OpenProductProductType? =
-        client
-            .webClient
-            .get()
-            .uri { uriBuilder ->
-                uriBuilder
-                    .path("$path/$id")
-                    .build()
-            }.headers {
-                if (language != null) {
-                    it.add("Accept-Language", language)
-                }
-            }.accept(MediaType.APPLICATION_JSON)
-            .retrieve()
-            .awaitBody()
+    ): OpenProductProductType? = client.koppeling().get("$path/$id", headers = CRS_HEADERS + taalHeader(language))
 
-    suspend fun get(id: UUID): List<OpenProductContentElement> =
-        client
-            .webClient
-            .get()
-            .uri { uriBuilder ->
-                uriBuilder
-                    .path("$path/$id/content")
-                    .build()
-            }.accept(MediaType.APPLICATION_JSON)
-            .retrieve()
-            .awaitBody()
+    suspend fun get(id: UUID): List<OpenProductContentElement> = client.koppeling().get("$path/$id/content", headers = CRS_HEADERS)
+
+    private fun taalHeader(language: String?): Map<String, String> = language?.let { mapOf("Accept-Language" to it) }.orEmpty()
 }

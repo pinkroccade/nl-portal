@@ -16,13 +16,16 @@
 package nl.nlportal.openproduct.client.path
 
 import nl.nlportal.openproduct.client.domain.OpenProductFilters
-import org.springframework.web.util.UriBuilder
+
+/** Wat OpenProduct vraagt voor de coördinaten van geometrie; stond voorheen als standaardheader op de client. */
+val CRS_HEADERS = mapOf("Accept-Crs" to "EPSG:4326", "Content-Crs" to "EPSG:4326")
 
 open class OpenProductPath {
     open val path: String = "/"
 
-    fun UriBuilder.applyFilters(filters: List<Pair<OpenProductFilters, Any>>? = null): UriBuilder =
-        apply {
-            filters?.forEach { queryParam(it.first.toString(), it.second.toString()) }
-        }
+    /** De filters als queryparameters van de koppeling; een filter dat vaker voorkomt geeft meerdere waarden. */
+    protected fun List<Pair<OpenProductFilters, Any>>?.query(): Map<String, List<String>> =
+        this
+            .orEmpty()
+            .groupBy({ it.first.toString() }, { it.second.toString() })
 }

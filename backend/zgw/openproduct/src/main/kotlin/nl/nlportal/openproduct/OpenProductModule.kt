@@ -17,18 +17,22 @@ package nl.nlportal.openproduct
 
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.documentenapi.DOCUMENTENAPIS_MODULE
+import nl.nlportal.openproduct.client.OpenProductClient
+import nl.nlportal.openproduct.client.OpenProductTypeClient
+import nl.nlportal.openproduct.tenant.OpenProductTenantConfiguratie
 import nl.nlportal.zakenapi.client.ZakenApiClient
 import nl.nlportal.zgw.taak.TAAK_MODULE
 
 /**
  * De permission-flag van de openproductmodule: `permission.openproduct.enabled`. De `OpenProductService` gebruikt de zaken-, taak- en
  * documentenservices (onderzoek #145), dus de module vereist taak (met de Objecten API) en documentenapis en is alleen bruikbaar voor een
- * tenant met `koppelingen.zakenapi`. Openproduct heeft zelf nog geen tenantconfiguratie (`modules.openproduct`, T17, uitgesteld): de bron
- * komt nog uit gedeelde instellingen; daarom blijft `NietGemigreerdeModule` het opstarten weigeren bij meer dan één tenant.
+ * tenant met `koppelingen.zakenapi`, `koppelingen.openproduct` en `koppelingen.openproduct-producttypen` en `modules.openproduct` in het tenantbestand
+ * (ADR 0021, 0026). De koppeling `openproduct-dmn` is optioneel: zonder haar vallen alleen de beslissingen van productacties weg.
  */
 val OPENPRODUCT_MODULE =
     ModuleFlag(
         "openproduct",
         requires = listOf(TAAK_MODULE, DOCUMENTENAPIS_MODULE),
-        koppelingen = setOf(ZakenApiClient.MODULE),
+        koppelingen = setOf(ZakenApiClient.MODULE, OpenProductClient.MODULE, OpenProductTypeClient.MODULE),
+        moduleConfiguratie = OpenProductTenantConfiguratie.NAAM,
     )

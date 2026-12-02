@@ -16,7 +16,7 @@
 package nl.nlportal.openproduct.service
 
 import io.github.oshai.kotlinlogging.KLogger
-import org.springframework.web.reactive.function.client.WebClientResponseException
+import nl.nlportal.core.koppeling.KoppelingException
 
 /**
  * Shared failure policy for OpenProduct's service layer (see ADR 0003): a real failure propagates
@@ -27,8 +27,8 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 internal suspend fun <T> notFoundAsNull(block: suspend () -> T): T? =
     try {
         block()
-    } catch (e: WebClientResponseException.NotFound) {
-        null
+    } catch (e: KoppelingException) {
+        if (e.status == 404) null else throw e
     }
 
 /**

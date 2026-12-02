@@ -69,6 +69,19 @@ koppelingen:
             type: api-key
             headerNaam: Authorization
             waarde: 00000099000000000001.openklant-token
+    # OpenProduct: de Producten en de Producttypen API zijn twee koppelingen, "Authorization: Token <token>" als api-key-header.
+    openproduct:
+        url: http://localhost:56789/producten/api/v1
+        auth:
+            type: api-key
+            headerNaam: Authorization
+            waarde: 00000099000000000001.openproduct-token
+    openproduct-producttypen:
+        url: http://localhost:56789/producttypen/api/v1
+        auth:
+            type: api-key
+            headerNaam: Authorization
+            waarde: 00000099000000000001.openproduct-token
     # Betalen via Worldline Direct, zodat de :app-tests de module met echte waarden laden. De geheimen staan in application.yml van de tests.
     payment-direct:
         url: http://localhost:56789/payment
@@ -105,6 +118,8 @@ modules:
         klantContactCodeRegister:
             zaak: open-zaak
             product: open-product
+    openproduct:
+        prefillObjectTypeUrl: http://localhost:56789/api/v2/objecttypes/00000000-0000-0000-0000-000000000005
     berichten:
         berichtObjectTypeUrl: http://localhost:56789/api/v2/objecttypes/00000000-0000-0000-0000-000000000002
     payment-direct:

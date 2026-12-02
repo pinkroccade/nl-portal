@@ -90,13 +90,6 @@ spec:
                   name: {{ $secret }}
                   key: {{ $b.secretKeys.beheerPasswordHash }}
             {{- end }}
-            {{- if $m.openproduct.enabled }}
-            - name: NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: {{ $secret }}
-                  key: {{ $b.secretKeys.openproductToken }}
-            {{- end }}
             {{- with $b.extraEnv }}
             {{- toYaml . | nindent 12 }}
             {{- end }}

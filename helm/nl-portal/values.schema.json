@@ -156,9 +156,7 @@
             "redisSsl": { "type": "string", "minLength": 1,
               "x-secret": { "nodig": "optioneel", "betekenis": "`true` of `false`; overschrijft `backend.redis.ssl`" } },
             "beheerPasswordHash": { "type": "string", "minLength": 1,
-              "x-secret": { "nodig": "`backend.beheer.enabled`", "betekenis": "Wachtwoordhash van de beheergebruiker, met prefix (`{bcrypt}$2a$...`)" } },
-            "openproductToken": { "type": "string", "minLength": 1,
-              "x-secret": { "nodig": "`modules.openproduct.enabled`", "betekenis": "API-token van OpenProduct" } }
+              "x-secret": { "nodig": "`backend.beheer.enabled`", "betekenis": "Wachtwoordhash van de beheergebruiker, met prefix (`{bcrypt}$2a$...`)" } }
           },
           "x-extraRijen": [
             {
@@ -230,15 +228,7 @@
             "objectenapi": { "$ref": "#/definitions/enabledOnly" },
             "besluitenapi": { "$ref": "#/definitions/enabledOnly" },
             "openklant2": { "$ref": "#/definitions/enabledOnly" },
-            "openproduct": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "enabled": { "type": "boolean" },
-                "productApiUrl": { "type": "string", "pattern": "^(https?://.+)?$" },
-                "productTypeApiUrl": { "type": "string", "pattern": "^(https?://.+)?$" }
-              }
-            },
+            "openproduct": { "$ref": "#/definitions/enabledOnly" },
             "haalcentraalBrp": { "$ref": "#/definitions/enabledOnly" },
             "kvk": { "$ref": "#/definitions/enabledOnly" },
             "verificatie": { "$ref": "#/definitions/enabledOnly" },

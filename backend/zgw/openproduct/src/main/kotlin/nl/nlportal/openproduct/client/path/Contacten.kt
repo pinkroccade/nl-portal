@@ -15,12 +15,11 @@
  */
 package nl.nlportal.openproduct.client.path
 
+import nl.nlportal.core.koppeling.get
 import nl.nlportal.openproduct.client.OpenProductTypeClient
 import nl.nlportal.openproduct.client.domain.OpenProductContact
 import nl.nlportal.openproduct.client.domain.OpenProductContactenFilters
 import nl.nlportal.openproduct.client.domain.ResultPage
-import org.springframework.http.MediaType
-import org.springframework.web.reactive.function.client.awaitBody
 import java.util.UUID
 
 class Contacten(
@@ -28,28 +27,7 @@ class Contacten(
 ) : OpenProductPath() {
     override val path: String = "/contacten"
 
-    suspend fun get(searchFilters: List<Pair<OpenProductContactenFilters, Any>>? = null): ResultPage<OpenProductContact> =
-        client
-            .webClient
-            .get()
-            .uri { uriBuilder ->
-                uriBuilder
-                    .path(path)
-                    .applyFilters(searchFilters)
-                uriBuilder.build()
-            }.accept(MediaType.APPLICATION_JSON)
-            .retrieve()
-            .awaitBody()
+    suspend fun get(searchFilters: List<Pair<OpenProductContactenFilters, Any>>? = null): ResultPage<OpenProductContact> = client.koppeling().get(path, searchFilters.query(), CRS_HEADERS)
 
-    suspend fun get(id: UUID): OpenProductContact? =
-        client
-            .webClient
-            .get()
-            .uri { uriBuilder ->
-                uriBuilder
-                    .path("$path/$id")
-                    .build()
-            }.accept(MediaType.APPLICATION_JSON)
-            .retrieve()
-            .awaitBody()
+    suspend fun get(id: UUID): OpenProductContact? = client.koppeling().get("$path/$id", headers = CRS_HEADERS)
 }

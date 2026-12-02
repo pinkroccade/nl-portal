@@ -14,7 +14,6 @@ onder `backend.secretKeys` (de standaard is de naam van de omgevingsvariabele). 
 | `REDIS_USERNAME` | optioneel | ACL-gebruiker; overschrijft `backend.redis.username` |
 | `REDIS_SSL` | optioneel | `true` of `false`; overschrijft `backend.redis.ssl` |
 | `NLPORTAL_BEHEER_WACHTWOORDHASH` | `backend.beheer.enabled` | Wachtwoordhash van de beheergebruiker, met prefix (`{bcrypt}$2a$...`) |
-| `NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_TOKEN` | `modules.openproduct.enabled` | API-token van OpenProduct |
 | `NL_PORTAL_GEHEIMEN_<OIN>_<NAAM>` | per tenantbestand | De geheimen waar het tenantbestand naar verwijst, bijvoorbeeld `NL_PORTAL_GEHEIMEN_00000099000000000001_ZAKEN_SECRET`, `..._CATALOGIAPI_SECRET`, `..._BESLUITENAPI_SECRET`, `..._OBJECTENAPI_TOKEN` (waarde `Token <token>`), `..._DOCUMENTEN_API_SECRET`, `..._VERIFICATIE_SECRET` |
 <!-- secret-tabel:einde -->
 

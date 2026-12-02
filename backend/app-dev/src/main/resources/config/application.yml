@@ -57,12 +57,13 @@ nl-portal:
     # De demo-tenant van de compose-stack (koppelingen en modulegegevens, zoals de Documenten API); de geheimen komen uit .env.properties.
     tenancy:
         directory: ${NL_PORTAL_TENANTS_DIRECTORY:../../docker-compose/.generated/tenants-host}
-    # De secret store van deze dev-app: de geheimen van de koppelingen in het tenantbestand (zakenapi, catalogiapi, besluitenapi, objectenapi, openklant en documenten).
+    # De secret store van deze dev-app: de geheimen van de koppelingen in het tenantbestand (zakenapi, catalogiapi, besluitenapi, objectenapi, openklant, openproduct en documenten).
     geheimen:
         "00000099000000000001.zaken-secret": ${OPENZAAK_NLPORTAL_SECRET}
         "00000099000000000001.catalogiapi-secret": ${OPENZAAK_NLPORTAL_SECRET}
         "00000099000000000001.besluitenapi-secret": ${OPENZAAK_NLPORTAL_SECRET}
         "00000099000000000001.openklant-token": Token ${OPENKLANT_API_TOKEN}
+        "00000099000000000001.openproduct-token": Token ${OPENPRODUCT_API_TOKEN}
         "00000099000000000001.documenten-api-secret": ${OPENZAAK_NLPORTAL_SECRET}
         "00000099000000000001.objectenapi-token": Token ${OBJECTS_API_TOKEN}
         "00000099000000000001.documenten-dummydoc-secret": ${OPENZAAK_NLPORTAL_SECRET}
@@ -118,12 +119,6 @@ nl-portal:
                 form-definition-object-type-url: http://localhost:8010/api/v2/objecttypes/4b5f4fba-0746-11ed-b939-0242ac120002
         openproduct:
             enabled: true
-            properties:
-                token: ${OPENPRODUCT_API_TOKEN}
-                product-api-url: http://localhost:8015/producten/api/v1
-                product-type-api-url: http://localhost:8015/producttypen/api/v1
-                prefill:
-                    type-url: http://localhost:8010api/v2/objecttypes/e3cb704f-4091-40c7-a1ee-e8443e74ed0e
         product:
             enabled: true
             properties:

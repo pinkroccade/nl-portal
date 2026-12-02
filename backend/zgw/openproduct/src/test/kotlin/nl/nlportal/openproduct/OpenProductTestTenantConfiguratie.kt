@@ -23,6 +23,7 @@ import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.testing.VasteTenantWebFilter
 import nl.nlportal.documentenapi.configuratie.DocumentApiConfiguratie
 import nl.nlportal.documentenapi.configuratie.DocumentenApiConfiguratie
+import nl.nlportal.openproduct.tenant.OpenProductConfiguratie
 import nl.nlportal.zakenapi.client.ZakenApiConfiguratie
 import nl.nlportal.zgw.taak.tenant.TaakConfiguratie
 import org.springframework.context.annotation.Bean
@@ -46,6 +47,8 @@ open class OpenProductTestTenantConfiguratie {
                             "zakenapi" to TestTenants.zgwKoppeling(url, "valtimo_client", "zaken-secret"),
                             "catalogiapi" to TestTenants.zgwKoppeling(url, "valtimo_client", "catalogi-secret"),
                             "objectenapi" to TestTenants.koppeling(url),
+                            *openProductKoppelingen(url).toList().toTypedArray(),
+                            "openproduct-dmn" to TestTenants.zgwKoppeling("$url/engine-rest", "dmn-client", "openproduct-dmn-secret"),
                             "documenten-api" to
                                 TestTenants.koppeling(
                                     url,
@@ -55,6 +58,7 @@ open class OpenProductTestTenantConfiguratie {
                     modules =
                         mapOf(
                             "zakenapi" to ZakenApiConfiguratie(),
+                            "openproduct" to OpenProductConfiguratie(prefillObjectTypeUrl = "http://localhost:8010/api/v1/objecttypes/3e852115-277a-4570-873a-9a64be3aeb34"),
                             "taak" to TaakConfiguratie("http://localhost:8010/api/v1/objecttypes/3e852115-277a-4570-873a-9a64be3aeb35"),
                             "documenten-api" to
                                 DocumentenApiConfiguratie(

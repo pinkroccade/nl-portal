@@ -34,8 +34,8 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.all
  * oude properties: zonder die bean weigert core het opstarten niet bij een nog gezette oude instelling. De bean staat in de
  * autoconfiguratie van de module; de module is het pakket boven `autoconfigure`/`autoconfiguration`.
  *
- * @param notYetMigrated nog niet gemigreerde pakketten, vrijgesteld; de lijst van [HttpClientRules.NOT_YET_MIGRATED],
- * zodat er één bron voor de uitzonderingen is.
+ * @param notYetMigrated nog niet gemigreerde pakketten, vrijgesteld; alleen nog voor de bewijstests;
+ * de echte code heeft geen uitzonderingen meer.
  * @param corePackages pakketten van core zelf, die geen module zijn.
  */
 class MigratieRegels(
@@ -96,7 +96,7 @@ class MigratieRegels(
         private const val VERVALLEN_PROPERTIES = "nl.nlportal.core.tenancy.VervallenProperties"
         private const val BEAN = "org.springframework.context.annotation.Bean"
 
-        /** De regels voor de echte code; de uitzonderingen zijn de nog niet gemigreerde modules van [HttpClientRules]. */
-        val production = MigratieRegels(notYetMigrated = HttpClientRules.NOT_YET_MIGRATED)
+        /** De regels voor de echte code; er zijn geen nog niet gemigreerde modules meer. */
+        val production = MigratieRegels()
     }
 }

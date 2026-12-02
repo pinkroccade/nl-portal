@@ -17,7 +17,10 @@ package nl.nlportal.openproduct.autoconfigure
 
 import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
 import nl.nlportal.core.security.config.HttpSecurityConfigurer
-import nl.nlportal.core.ssl.ClientSslContextResolver
+import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
+import nl.nlportal.core.koppeling.KoppelingRegister
+import nl.nlportal.core.tenancy.TenantDirectory
+import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.openproduct.client.OpenProductClient
 import nl.nlportal.openproduct.client.OpenProductDmnClient
@@ -25,48 +28,46 @@ import nl.nlportal.openproduct.client.OpenProductTypeClient
 import nl.nlportal.openproduct.service.OpenProductDmnService
 import nl.nlportal.openproduct.service.OpenProductPrefillService
 import nl.nlportal.openproduct.service.OpenProductService
-import nl.nlportal.zakenapi.client.ZakenApiClient
 import nl.nlportal.zakenapi.service.ZakenApiService
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.taak.service.TaakService
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import nl.nlportal.core.modulegate.ModuleFlag
-import nl.nlportal.core.tenancy.NietGemigreerdeModule
 import nl.nlportal.openproduct.OPENPRODUCT_MODULE
-import org.springframework.boot.context.properties.EnableConfigurationProperties
+import nl.nlportal.openproduct.tenant.OpenProductTenantConfiguratie
 import org.springframework.context.annotation.Bean
-import org.springframework.web.reactive.function.client.WebClient
 
-@AutoConfiguration
-@EnableConfigurationProperties(
-    OpenProductModuleConfiguration::class,
-)
+@AutoConfiguration(after = [KoppelingAutoConfiguration::class])
 @ConditionalOnProperty(prefix = "nl-portal.config", name = ["openproduct.enabled", "objectenapi.enabled", "taak.enabled", "zakenapi.enabled", "documentenapis.enabled"], havingValue = "true")
 class OpenProductAutoConfiguration {
     /** Laat de gate, de frontend-modulelijst en de modulematrix de permission-flag van de module kennen. */
     @Bean
     fun openproductModuleFlag(): ModuleFlag = OPENPRODUCT_MODULE
 
-    /** Openproduct leest nog gedeelde instellingen (T17, uitgesteld tot na de livegang): niet aan in een runtime met meer dan één tenant. */
+    /** Aan zonder tenant met `modules.openproduct` (en de koppelingen voor producten en producttypen) weigert het opstarten. */
     @Bean
-    fun openproductNietGemigreerd() = NietGemigreerdeModule("openproduct")
+    fun openProductKoppelingControle(directory: TenantDirectory) = OpenProductKoppelingControle(directory)
+
+    /** De oude `...properties.*` (API-URL's, token, DMN en prefill) zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
+    @Bean
+    fun openProductVervallenProperties() =
+        VervallenProperties(
+            OpenProductTenantConfiguratie.NAAM,
+            "nl-portal.config.openproduct.properties",
+            vervanging =
+                "koppelingen.${OpenProductTenantConfiguratie.KOPPELING}, koppelingen.${OpenProductTenantConfiguratie.KOPPELING_PRODUCTTYPEN}, " +
+                    "koppelingen.${OpenProductTenantConfiguratie.KOPPELING_DMN} en modules.${OpenProductTenantConfiguratie.NAAM}",
+        )
 
     @Bean
     @ConditionalOnMissingBean(OpenProductClient::class)
-    fun openProductClient(openProductModuleConfiguration: OpenProductModuleConfiguration): OpenProductClient =
-        OpenProductClient(
-            openProductConfigurationProperties = openProductModuleConfiguration.properties,
-        )
+    fun openProductClient(koppelingRegister: KoppelingRegister): OpenProductClient = OpenProductClient(koppelingRegister)
 
     @Bean
     @ConditionalOnMissingBean(OpenProductTypeClient::class)
-    fun openProductTypeClient(openProductModuleConfiguration: OpenProductModuleConfiguration): OpenProductTypeClient =
-        OpenProductTypeClient(
-            openProductConfigurationProperties = openProductModuleConfiguration.properties,
-        )
+    fun openProductTypeClient(koppelingRegister: KoppelingRegister): OpenProductTypeClient = OpenProductTypeClient(koppelingRegister)
 
     @Bean
     @ConditionalOnMissingBean(OpenProductService::class)
@@ -88,16 +89,7 @@ class OpenProductAutoConfiguration {
         )
 
     @Bean("openProductDmnClient")
-    fun openProductDmnClient(
-        openProductModuleConfiguration: OpenProductModuleConfiguration,
-        @Autowired(required = false) clientSslContextResolver: ClientSslContextResolver? = null,
-        webClientBuilder: WebClient.Builder,
-    ): OpenProductDmnClient =
-        OpenProductDmnClient(
-            openProductModuleConfiguration.properties.dmn,
-            clientSslContextResolver,
-            webClientBuilder,
-        )
+    fun openProductDmnClient(koppelingRegister: KoppelingRegister): OpenProductDmnClient = OpenProductDmnClient(koppelingRegister)
 
     @Bean
     fun openProductDmnService(
@@ -113,11 +105,11 @@ class OpenProductAutoConfiguration {
     fun openProductPrefillService(
         openProductService: OpenProductService,
         objectsApiClient: ObjectsApiClient,
-        openProductModuleConfiguration: OpenProductModuleConfiguration,
+        tenantDirectory: TenantDirectory,
     ): OpenProductPrefillService =
         OpenProductPrefillService(
             openProductService = openProductService,
             objectsApiClient = objectsApiClient,
-            openProductPrefillConfigurationProperties = openProductModuleConfiguration.properties.prefill,
+            tenantDirectory = tenantDirectory,
         )
 }

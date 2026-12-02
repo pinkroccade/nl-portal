@@ -36,11 +36,11 @@ import org.junit.jupiter.api.Test
 
 class OpenProductModuleTest {
     @Test
-    fun `the openproduct flag requires taak and documentenapis and the zaken api koppeling`() {
+    fun `the openproduct flag requires taak and documentenapis, the koppelingen and the module configuration`() {
         assertEquals("permission.openproduct.enabled", OPENPRODUCT_MODULE.flag.key)
         assertEquals(listOf(TAAK_MODULE, DOCUMENTENAPIS_MODULE), OPENPRODUCT_MODULE.requires)
-        assertEquals(setOf(ZakenApiClient.MODULE), OPENPRODUCT_MODULE.koppelingen)
-        assertEquals(null, OPENPRODUCT_MODULE.moduleConfiguratie)
+        assertEquals(setOf(ZakenApiClient.MODULE, "openproduct", "openproduct-producttypen"), OPENPRODUCT_MODULE.koppelingen)
+        assertEquals("openproduct", OPENPRODUCT_MODULE.moduleConfiguratie)
     }
 
     @Test

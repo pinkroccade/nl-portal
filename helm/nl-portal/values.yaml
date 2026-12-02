@@ -60,8 +60,6 @@ backend:
     redisSsl: REDIS_SSL
     # Needed when backend.beheer.enabled.
     beheerPasswordHash: NLPORTAL_BEHEER_WACHTWOORDHASH
-    # Needed by the module of the same name.
-    openproductToken: NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_TOKEN
   # -- Changes the pod template (and so restarts the pods) when you bump it. Use it after rotating a value in the Secret,
   # or use a secret reloader via podAnnotations.
   secretVersion: ""
@@ -138,8 +136,6 @@ backend:
       enabled: false
     openproduct:
       enabled: false
-      productApiUrl: ""
-      productTypeApiUrl: ""
     haalcentraalBrp:
       enabled: false
     kvk:

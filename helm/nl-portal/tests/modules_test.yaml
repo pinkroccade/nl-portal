@@ -58,10 +58,10 @@ tests:
   - it: een module met verplichte URL faalt zonder die URL
     template: deployment-backend.yaml
     set:
-      backend.modules.openproduct.enabled: true
+      backend.modules.clamav.enabled: true
     asserts:
       - failedTemplate:
-          errorPattern: "openproduct.productApiUrl is required"
+          errorPattern: "clamav.hostname is required"
   - it: een ongeldige URL wordt door het schema geweigerd
     template: deployment-backend.yaml
     set:

@@ -57,8 +57,7 @@ and documented, and each key name can be overridden under `backend.secretKeys`.
 | `REDIS_USERNAME` | optional | ACL user; overrides `backend.redis.username` |
 | `REDIS_SSL` | optional | `true` or `false`; overrides `backend.redis.ssl` |
 | `NLPORTAL_BEHEER_WACHTWOORDHASH` | `backend.beheer.enabled` | Password hash of the management user, with prefix (`{bcrypt}$2a$...`) |
-| `NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_TOKEN` | `modules.openproduct.enabled` | API token of OpenProduct |
-| `NL_PORTAL_GEHEIMEN_<OIN>_<NAME>` | per tenant file | The secrets the tenant file refers to, for example `NL_PORTAL_GEHEIMEN_00000099000000000001_ZAKEN_SECRET`, `..._CATALOGIAPI_SECRET`, `..._BESLUITENAPI_SECRET`, `..._OBJECTENAPI_TOKEN` (value `Token <token>`), `..._OPENKLANT_TOKEN` (value `Token <token>`), `..._DOCUMENTEN_API_SECRET`, `..._VERIFICATIE_SECRET` |
+| `NL_PORTAL_GEHEIMEN_<OIN>_<NAME>` | per tenant file | The secrets the tenant file refers to, for example `NL_PORTAL_GEHEIMEN_00000099000000000001_ZAKEN_SECRET`, `..._CATALOGIAPI_SECRET`, `..._BESLUITENAPI_SECRET`, `..._OBJECTENAPI_TOKEN` (value `Token <token>`), `..._OPENKLANT_TOKEN` (value `Token <token>`), `..._OPENPRODUCT_TOKEN` (value `Token <token>`), `..._DOCUMENTEN_API_SECRET`, `..._VERIFICATIE_SECRET` |
 
 The `NL_PORTAL_GEHEIMEN_*` keys depend on the tenants, so the whole Secret is exposed to the backend container as environment.
 The other keys are referenced one by one: a missing key stops the pod (`CreateContainerConfigError`) instead of failing at runtime.
@@ -156,8 +155,6 @@ The table is generated from the comments in `values.yaml` by helm-docs (`mise ru
 | backend.modules.objectenapi.enabled | bool | `false` |  |
 | backend.modules.openklant2.enabled | bool | `false` |  |
 | backend.modules.openproduct.enabled | bool | `false` |  |
-| backend.modules.openproduct.productApiUrl | string | `""` |  |
-| backend.modules.openproduct.productTypeApiUrl | string | `""` |  |
 | backend.modules.prefill.enabled | bool | `false` |  |
 | backend.modules.prefill.typeUrl | string | `""` |  |
 | backend.modules.product.enabled | bool | `false` |  |
@@ -195,7 +192,7 @@ The table is generated from the comments in `values.yaml` by helm-docs (`mise ru
 | backend.resources.requests.cpu | string | `"250m"` |  |
 | backend.resources.requests.memory | string | `"768Mi"` |  |
 | backend.revisionHistoryLimit | int | `3` |  |
-| backend.secretKeys | object | `{"beheerPasswordHash":"NLPORTAL_BEHEER_WACHTWOORDHASH","openproductToken":"NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_TOKEN","redisPassword":"REDIS_PASSWORD","redisSsl":"REDIS_SSL","redisUsername":"REDIS_USERNAME"}` | Key names in the existing Secret, by purpose. The defaults are the environment variable names; override a key name when your secret store uses another one. |
+| backend.secretKeys | object | `{"beheerPasswordHash":"NLPORTAL_BEHEER_WACHTWOORDHASH","redisPassword":"REDIS_PASSWORD","redisSsl":"REDIS_SSL","redisUsername":"REDIS_USERNAME"}` | Key names in the existing Secret, by purpose. The defaults are the environment variable names; override a key name when your secret store uses another one. |
 | backend.secretVersion | string | `""` | Changes the pod template (and so restarts the pods) when you bump it. Use it after rotating a value in the Secret, or use a secret reloader via podAnnotations. |
 | backend.service.annotations | object | `{}` |  |
 | backend.service.port | int | `8080` |  |

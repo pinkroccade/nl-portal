@@ -26,22 +26,6 @@
       "reason": "Geheim of inloggegeven: komt uit het Secret in backend.existingSecret."
     },
     {
-      "key": "NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_DMN_CLIENTID",
-      "reason": "Geheim of inloggegeven: komt uit het Secret in backend.existingSecret."
-    },
-    {
-      "key": "NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_DMN_SECRET",
-      "reason": "Geheim of inloggegeven: komt uit het Secret in backend.existingSecret."
-    },
-    {
-      "key": "NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_DMN_USERNAME",
-      "reason": "Geheim of inloggegeven: komt uit het Secret in backend.existingSecret."
-    },
-    {
-      "key": "NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_DMN_PASSWORD",
-      "reason": "Geheim of inloggegeven: komt uit het Secret in backend.existingSecret."
-    },
-    {
       "key": "NLPORTAL_CONFIG_DMN_PROPERTIES_SSL_ENABLED",
       "reason": "Niet gemodelleerd in de chart; zet via backend.extraEnv."
     },

@@ -30,9 +30,6 @@ spec:
     # Alleen met backend.beheer.enabled: hash met prefix, bijvoorbeeld {bcrypt}$2a$...
     # - secretKey: NLPORTAL_BEHEER_WACHTWOORDHASH
     #   remoteRef: { key: nl-portal/beheer, property: wachtwoordhash }
-    # Per module die dit nodig heeft (zie de referentie):
-    # - secretKey: NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_TOKEN
-    #   remoteRef: { key: nl-portal/debosrand, property: openproduct-token }
     # De geheimen waar het tenantbestand naar verwijst, per OIN:
     - secretKey: NL_PORTAL_GEHEIMEN_00000099000000000001_ZAKEN_SECRET
       remoteRef: { key: nl-portal/debosrand, property: zaken-secret }

@@ -16,7 +16,6 @@
 package nl.nlportal.openklant.autoconfigure
 
 import nl.nlportal.core.koppeling.KoppelingRegister
-import nl.nlportal.core.tenancy.NietGemigreerdeModule
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
@@ -55,11 +54,6 @@ internal class OpenKlantAutoConfigurationTest {
             assertThat(context).hasSingleBean(OpenKlant2KlantinteractiesClient::class.java)
             assertThat(context).hasSingleBean(OpenKlant2Service::class.java)
         }
-    }
-
-    @Test
-    fun `de module is gemigreerd en registreert geen NietGemigreerdeModule meer`() {
-        metKoppeling.withPropertyValues(schakelaar).run { context -> assertThat(context).doesNotHaveBean(NietGemigreerdeModule::class.java) }
     }
 
     @Test

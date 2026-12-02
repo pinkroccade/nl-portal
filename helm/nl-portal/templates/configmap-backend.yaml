@@ -30,10 +30,6 @@
 {{- range $module, $suffix := $switches -}}
 {{- if (index $m $module).enabled }}{{ $_ = set $env (printf "NLPORTAL_CONFIG_%s_ENABLED" $suffix) true }}{{ end -}}
 {{- end -}}
-{{- if $m.openproduct.enabled -}}
-{{- $_ = set $env "NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_PRODUCTAPIURL" (required "backend.modules.openproduct.productApiUrl is required when the module is enabled" $m.openproduct.productApiUrl) -}}
-{{- $_ = set $env "NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_PRODUCTTYPEAPIURL" (required "backend.modules.openproduct.productTypeApiUrl is required when the module is enabled" $m.openproduct.productTypeApiUrl) -}}
-{{- end -}}
 {{- if $m.clamav.enabled -}}
 {{- $_ = set $env "NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_HOSTNAME" (required "backend.modules.clamav.hostname is required when the module is enabled" $m.clamav.hostname) -}}
 {{- $_ = set $env "NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_PORT" $m.clamav.port -}}
