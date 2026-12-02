@@ -25,13 +25,20 @@ export function verzamelUses(yaml) {
 export function parseUses(uses) {
   const m = /^([\w.-]+)\/([\w.-]+)((?:\/[\w.\-/]+)?)@(\S+)$/.exec(uses);
   if (!m || /\.ya?ml$/.test(m[3])) return null;
-  return { owner: m[1], repo: m[2], pad: m[3].replace(/^\//, ""), ref: m[4] };
+  // Geen pad-traversal: owner, repo en elk padsegment moeten een echte naam zijn (geen leeg, "." of "..").
+  const pad = m[3].replace(/^\//, "");
+  const segmenten = [m[1], m[2], ...(pad ? pad.split("/") : [])];
+  if (segmenten.some((s) => s === "" || s === "." || s === "..")) return null;
+  return { owner: m[1], repo: m[2], pad, ref: m[4] };
 }
 
 export function actionRuntime(actionYml) {
-  const runs = /^runs:[ \t]*\r?\n((?:[ \t]+.*\r?\n?|[ \t]*\r?\n)*)/m.exec(actionYml);
-  if (!runs) return null;
-  return /^[ \t]+using:\s*["']?([\w.-]+)["']?/m.exec(runs[1])?.[1] ?? null;
+  // Blokstijl (`runs:` met optioneel commentaar, daarna ingesprongen regels) of flowstijl (`runs: { using: ... }`).
+  const blok = /^runs:[ \t]*(?:#.*)?\r?\n((?:[ \t]+.*\r?\n?|[ \t]*\r?\n)*)/m.exec(actionYml);
+  if (blok) return /^[ \t]+using:\s*["']?([\w.-]+)["']?/m.exec(blok[1])?.[1] ?? null;
+  const flow = /^runs:[ \t]*\{([^}]*)\}/m.exec(actionYml);
+  if (flow) return /(?:^|[{,\s])using:\s*["']?([\w.-]+)["']?/.exec(flow[1])?.[1] ?? null;
+  return null;
 }
 
 export function isVerouderdeRuntime(runtime) {
@@ -45,8 +52,10 @@ function yamlBestanden(map) {
     let namen;
     try {
       namen = readdirSync(dir);
-    } catch {
-      return;
+    } catch (fout) {
+      // Een ontbrekende map onder .github is normaal (bijv. geen .github/actions; de root zelf is al gecontroleerd).
+      if (fout.code === "ENOENT") return;
+      throw new Error(`map ${dir} niet leesbaar: ${fout.message}`);
     }
     for (const naam of namen) {
       const pad = join(dir, naam);
@@ -59,6 +68,11 @@ function yamlBestanden(map) {
 }
 
 export async function checkActionsRuntime(root, haalActionYml) {
+  try {
+    if (!statSync(root).isDirectory()) throw new Error("geen map");
+  } catch (fout) {
+    throw new Error(`root ${root} niet leesbaar: ${fout.message}`);
+  }
   const perAction = new Map();
   for (const bestand of [...yamlBestanden(join(root, ".github/workflows")), ...yamlBestanden(join(root, ".github/actions"))]) {
     const rel = relative(root, bestand).split("\\").join("/");
@@ -71,6 +85,9 @@ export async function checkActionsRuntime(root, haalActionYml) {
       perAction.set(sleutel, item);
     }
   }
+  if (perAction.size === 0) {
+    throw new Error(`geen gepinde actions gevonden onder ${root}/.github (verkeerde --root?)`);
+  }
   const verouderd = [];
   for (const [sleutel, { actie, bestanden }] of perAction) {
     let yaml;
@@ -80,7 +97,7 @@ export async function checkActionsRuntime(root, haalActionYml) {
       throw new Error(`action.yml van ${sleutel} niet op te halen: ${fout.message}`);
     }
     const runtime = actionRuntime(yaml ?? "");
-    if (runtime === null) throw new Error(`action.yml van ${sleutel} bevat geen runs.using`);
+    if (runtime === null) throw new Error(`action.yml van ${sleutel} bevat geen runs.using (onleesbaar of onverwachte opmaak)`);
     if (isVerouderdeRuntime(runtime)) {
       verouderd.push({ action: sleutel.split("@")[0], ref: actie.ref, runtime, bestanden: [...bestanden].sort() });
     }
@@ -99,18 +116,30 @@ function token() {
   }
 }
 
-export function githubHaler(tok) {
+const MAX_POGINGEN = 3;
+const slaapEcht = (ms) => new Promise((klaar) => setTimeout(klaar, ms));
+const isTijdelijk = (status) => status === 403 || status === 429 || status >= 500;
+const codeer = (pad) => pad.split("/").map(encodeURIComponent).join("/");
+
+// `slaap` is injecteerbaar zodat de test de backoff (1s, 2s) niet echt afwacht.
+export function githubHaler(tok, slaap = slaapEcht) {
   return async ({ owner, repo, pad, ref }) => {
     const headers = { Accept: "application/vnd.github.raw+json", "User-Agent": "nl-portal-workflows-lint" };
     if (tok) headers.Authorization = `Bearer ${tok}`;
     let laatste = "";
     for (const naam of ["action.yml", "action.yaml"]) {
       const bestand = [pad, naam].filter(Boolean).join("/");
-      const url = `https://api.github.com/repos/${owner}/${repo}/contents/${bestand}?ref=${encodeURIComponent(ref)}`;
-      const antwoord = await fetch(url, { headers, signal: AbortSignal.timeout(20000) });
-      if (antwoord.ok) return antwoord.text();
-      laatste = `HTTP ${antwoord.status} voor ${bestand}${tok ? "" : " (zonder token; zet GITHUB_TOKEN of draai gh auth login)"}`;
-      if (antwoord.status !== 404) break;
+      const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${codeer(bestand)}?ref=${encodeURIComponent(ref)}`;
+      let status = 0;
+      for (let poging = 1; poging <= MAX_POGINGEN; poging++) {
+        const antwoord = await fetch(url, { headers, signal: AbortSignal.timeout(20000) });
+        if (antwoord.ok) return antwoord.text();
+        status = antwoord.status;
+        if (!isTijdelijk(status) || poging === MAX_POGINGEN) break;
+        await slaap(1000 * 2 ** (poging - 1));
+      }
+      laatste = `HTTP ${status} voor ${bestand}${tok ? "" : " (zonder token; zet GITHUB_TOKEN of draai gh auth login)"}`;
+      if (status !== 404) break;
     }
     throw new Error(laatste);
   };
