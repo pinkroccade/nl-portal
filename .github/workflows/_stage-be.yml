@@ -58,15 +58,31 @@ jobs:
                 # van `tee`; een falende Gradle-build liet de stap dan slagen en de oorzaak verdween uit beeld (#765).
                 run: |
                     set -o pipefail
-                    if ! ./gradlew "${GRADLE_TASK}" -Pversion="${VERSION}" --stacktrace 2>&1 | tee gradle-build.log; then
+                    if ! ./gradlew "${GRADLE_TASK}" -Pversion="${VERSION}" --profile --stacktrace 2>&1 | tee gradle-build.log; then
                       if grep -q -E "Received status code (429|5[0-9][0-9]) from server|Could not (GET|HEAD) 'https?://" gradle-build.log; then
                         echo "::warning::Dependency-download mislukt; één herhaling over 60 seconden"
                         sleep 60
-                        ./gradlew "${GRADLE_TASK}" -Pversion="${VERSION}" --stacktrace
+                        ./gradlew "${GRADLE_TASK}" -Pversion="${VERSION}" --profile --stacktrace
                       else
                         exit 1
                       fi
                     fi
+            # Nulmeting (#755): duur per Gradle-taak (--profile) en per testklasse (JUnit-XML), ook na een
+            # falende build. Informatief: een mislukte meting blokkeert niets.
+            -   name: Meet duur per taak en testklasse
+                if: ${{ !cancelled() }}
+                continue-on-error: true
+                run: mise run backend:meting
+            -   name: Upload buildmeting
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+                with:
+                    name: backend-buildmeting
+                    path: |
+                        backend/build/reports/profile
+                        backend/build/reports/meting
+                    if-no-files-found: ignore
+                    retention-days: 14
             # Hergebruikt de testresultaten van de build hierboven (zelfde versie, dus UP-TO-DATE): geen
             # tweede testrun (#651). Informatief: een falende analyse blokkeert de build niet.
             -   name: SonarCloud analysis
