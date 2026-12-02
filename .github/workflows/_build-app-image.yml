@@ -58,10 +58,11 @@ jobs:
             -   name: Verify the build provenance
                 # BuildKit heeft de provenance in de index gezet (_image-build.yml, provenance: mode=max); elk platform moet er een hebben,
                 # aan de gebouwde digest gekoppeld. Cryptografisch ondertekend wordt de index zelf (cosign sign hieronder).
+                # BuildKit schrijft SLSA v1 (buildType onder buildDefinition); de oudere v0.2-vorm (predicate.buildType) blijft toegestaan.
                 run: |
                     provenance="$(docker buildx imagetools inspect "${REF}" --format "{{json .Provenance}}")"
                     for platform in linux/amd64 linux/arm64; do
-                      echo "${provenance}" | jq -e --arg p "${platform}" '(.[$p].SLSA.predicate // .[$p].SLSA) | .buildType != null' > /dev/null \
+                      echo "${provenance}" | jq -e --arg p "${platform}" '.[$p].SLSA | (.buildDefinition.buildType // .predicate.buildDefinition.buildType // .predicate.buildType // .buildType) != null' > /dev/null \
                         || { echo "::error::Geen build-provenance voor ${platform} op ${REF}"; exit 1; }
                     done
 
