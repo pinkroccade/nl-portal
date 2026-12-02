@@ -56,6 +56,16 @@ Gebruik stap 3 met `-f build=<commit-sha of build-tag>` en de versie die de rele
 vooruit: promoveer je een oudere patch, dan blijven die tags staan en krijgt alleen `x.y.z` (en eventueel `x.y`) de nieuwe digest.
 De GitHub Release krijgt dan ook niet de vlag Latest.
 
+## Een bugfix of security-patch uitbrengen
+
+Er is geen apart hotfix-pad en geen onderhoudsbranch. Een fix volgt hetzelfde pad als elke andere wijziging:
+
+1. Merge de fix via een pull request naar `main`. Dezelfde poorten gelden (tests, smoke-test, image-scan).
+2. Wacht tot `Build once` op de merge groen is.
+3. Promoveer die build zoals onder [Stappen](#stappen). Een `fix` geeft een patchversie.
+
+Verwijs bij een security-fix in de commit naar de kwetsbaarheid (zie [CONTRIBUTING.md](https://github.com/pinkroccade/nl-portal/blob/main/CONTRIBUTING.md)).
+
 ## Als het misgaat
 
 - **De run faalt vóór het retaggen** (geen groene build gevonden, handtekening klopt niet): er is niets veranderd. Los de oorzaak op en start opnieuw.
