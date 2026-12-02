@@ -291,7 +291,7 @@ jobs:
                         for stack in backend frontend; do
                           [ -z "${!stack}" ] || continue
                           ref="ghcr.io/pinkroccade/nl-portal-${stack}:${main_tag}"
-                          docker pull "${ref}" > /dev/null
+                          docker pull --platform linux/amd64 "${ref}" > /dev/null
                           # De tag is onveranderlijk; controleer dat hij nog naar de digest van die build wijst.
                           want="$(jq -r ".${stack}" main-digests/build-digests.json | sed 's/.*@//')"
                           have="$(docker buildx imagetools inspect "${ref}" --format '{{.Manifest.Digest}}')"
