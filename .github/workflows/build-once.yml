@@ -5,8 +5,9 @@ name: Build once
 #
 # Volgorde en poorten:
 #   prepare -> stage-be | stage-fe (parallel: compileren, unit- en integratietests, SBOM-bundel)
-#           -> smoke (quickstart-compose met de images uit dezelfde stage-bundels, BFF-login en GraphQL)
-#           -> image-be | image-fe (parallel: bouwen, pushen, ondertekenen, SBOM attesteren)
+#           -> build-be | build-fe (parallel: één image-build per stack, op digest gepusht, non-root-check)
+#           -> smoke (quickstart-compose met precies die digests, BFF-login en GraphQL)
+#           -> image-be | image-fe (parallel: tag op dezelfde digest, ondertekenen, SBOM attesteren, verifiëren op digest)
 #           -> summary (digest per build vindbaar)
 # Een falende poort laat alle volgende jobs vervallen: er wordt dan niets gepusht en er ontstaat geen tag.
 # Alleen een push op main publiceert; een pull_request of dispatch zonder publish=true draait enkel de poorten.
@@ -27,6 +28,7 @@ on:
             - ".github/workflows/_stage-*.yml"
             - ".github/workflows/_smoke-stack.yml"
             - ".github/workflows/_build-app-image.yml"
+            - ".github/workflows/_image-build.yml"
             - "scripts/build-tag.mjs"
             - "scripts/versie-uit-tags.mjs"
             - "scripts/lib/versie.mjs"
@@ -115,46 +117,77 @@ jobs:
         with:
             version: ${{ needs.prepare.outputs.tag }}
 
-    # Smoke-poort (#524 deel 1): bouwt de images uit de stage-bundels van deze run, dus geen tweede compilatie.
+    # Eén image-build per stack per commit (#646): _image-build.yml bouwt en (bij publiceren) pusht op digest zonder tag; de smoke-poort
+    # test dat image en _build-app-image.yml geeft precies die digest de tag, handtekening en SBOM-attestatie.
+    build-be:
+        needs: [prepare, stage-be]
+        uses: ./.github/workflows/_image-build.yml
+        permissions:
+            contents: read
+            packages: write # image op digest naar ghcr pushen
+        with:
+            stack: backend
+            image: ghcr.io/pinkroccade/nl-portal-backend
+            push: ${{ github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true' }}
+            labels: |
+                org.opencontainers.image.revision=${{ github.sha }}
+                org.opencontainers.image.version=${{ needs.prepare.outputs.tag }}
+
+    build-fe:
+        needs: [prepare, stage-fe]
+        uses: ./.github/workflows/_image-build.yml
+        permissions:
+            contents: read
+            packages: write # image op digest naar ghcr pushen
+        with:
+            stack: frontend
+            image: ghcr.io/pinkroccade/nl-portal-frontend
+            push: ${{ github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true' }}
+            labels: |
+                org.opencontainers.image.revision=${{ github.sha }}
+                org.opencontainers.image.version=${{ needs.prepare.outputs.tag }}
+
+    # Smoke-poort (#524 deel 1): draait de stack met de images van de builds hierboven, dus geen tweede build.
     smoke:
-        needs: [stage-be, stage-fe]
+        needs: [build-be, build-fe]
+        permissions:
+            contents: read
+            packages: read # gepushte images op digest ophalen
         uses: ./.github/workflows/_smoke-stack.yml
+        with:
+            prebuilt: true
+            backendRef: ${{ needs.build-be.outputs.ref }}
+            frontendRef: ${{ needs.build-fe.outputs.ref }}
 
     image-be:
-        needs: [prepare, smoke]
+        needs: [prepare, smoke, build-be]
         if: github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true'
         uses: ./.github/workflows/_build-app-image.yml
         permissions:
             contents: read
-            packages: write # image naar ghcr pushen
+            packages: write # tags op de getoetste digest zetten
             id-token: write # keyless cosign-handtekening
         with:
             stack: backend
-            push: true
-            primaryTag: ghcr.io/pinkroccade/nl-portal-backend:${{ needs.prepare.outputs.tag }}
+            image: ghcr.io/pinkroccade/nl-portal-backend
+            digest: ${{ needs.build-be.outputs.digest }}
             tags: |
                 ghcr.io/pinkroccade/nl-portal-backend:${{ needs.prepare.outputs.tag }}
-            labels: |
-                org.opencontainers.image.revision=${{ github.sha }}
-                org.opencontainers.image.version=${{ needs.prepare.outputs.tag }}
 
     image-fe:
-        needs: [prepare, smoke]
+        needs: [prepare, smoke, build-fe]
         if: github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true'
         uses: ./.github/workflows/_build-app-image.yml
         permissions:
             contents: read
-            packages: write # image naar ghcr pushen
+            packages: write # tags op de getoetste digest zetten
             id-token: write # keyless cosign-handtekening
         with:
             stack: frontend
-            push: true
-            primaryTag: ghcr.io/pinkroccade/nl-portal-frontend:${{ needs.prepare.outputs.tag }}
+            image: ghcr.io/pinkroccade/nl-portal-frontend
+            digest: ${{ needs.build-fe.outputs.digest }}
             tags: |
                 ghcr.io/pinkroccade/nl-portal-frontend:${{ needs.prepare.outputs.tag }}
-            labels: |
-                org.opencontainers.image.revision=${{ github.sha }}
-                org.opencontainers.image.version=${{ needs.prepare.outputs.tag }}
 
     # Maakt de digest per build vindbaar: job summary van de run en artefact build-digests (voor promotie, #607, en de dev-uitrol).
     summary:

@@ -67,7 +67,7 @@ doen (zie #221 voor de koppeling aan het image) — zodat elke release zowel een
 
 ## Image-SBOM en attestation (release)
 
-`_build-app-image.yml` draait na het pushen van een image Syft op de image-digest en maakt een
+`_build-app-image.yml` draait Syft op de image-digest, nadat `_image-build.yml` dat image heeft gepusht en de smoke-poort het heeft getest, en maakt een
 CycloneDX-SBOM. Die wordt met `cosign attest --type cyclonedx` gesigneerd aan de digest gehangen
 (keyless, GitHub OIDC) en direct gecontroleerd met `cosign verify-attestation`. Bij een release
 draagt het image bovendien het OCI-label `nl.nlportal.sbom` met de URL van het SBOM-asset

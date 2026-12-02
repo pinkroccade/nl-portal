@@ -1,0 +1,13 @@
+name: GHCR login
+description: >
+    Logt in op ghcr.io met het GITHUB_TOKEN van de run. De aanroepende job heeft `packages: read` (images ophalen)
+    of `packages: write` (pushen en taggen) nodig.
+
+runs:
+    using: composite
+    steps:
+        -   uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+            with:
+                registry: ghcr.io
+                username: ${{ github.actor }}
+                password: ${{ github.token }}

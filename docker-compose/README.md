@@ -107,7 +107,7 @@ Wie de apps buiten Docker draait (`./gradlew :app-dev:bootRun`, `pnpm dev`), sta
 `SMOKE_BUILD_MODE=ci`); `mise run smoke:stack` start deze compose ermee onder projectnaam `nlp-smoke`, wacht op health en draait
 de login van `burger` op De Bosrand met een GraphQL-verzoek erachteraan. De images zijn in te stellen met
 `NL_PORTAL_BACKEND_IMAGE`, `NL_PORTAL_FRONTEND_IMAGE` en `NL_PORTAL_KEYCLOAK_IMAGE`. De poorten zijn vast: stop een draaiende
-quickstart eerst. In CI: `.github/workflows/_smoke-stack.yml` (#524).
+quickstart eerst. In CI: `.github/workflows/_smoke-stack.yml` (#524); in `build-once.yml` draait de poort op de digests van de ene image-build per stack (`SMOKE_BUILD_MODE=extern`, #646), dezelfde digests die daarna getagd en ondertekend worden.
 
 ## Configuratie
 

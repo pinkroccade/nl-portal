@@ -24,7 +24,8 @@ ArgoCD. De pijplijn publiceert dus een artefact dat altijd uitrolbaar moet zijn.
    Een onderhoudslijn ontstaat pas wanneer er een tweede major onderhouden moet worden.
 2. **Eén build per commit op `main`.** Elke merge bouwt backend en frontend één keer, runt de
    poorten (tests, smoke-test op de compose-stack, SBOM) en pusht een onveranderlijke tag
-   (`<versie>-<sha>`). De referentieomgeving (dev, onder ArgoCD) rolt de nieuwste groene digest
+   (`<versie>-<sha>`). Het image wordt per stack één keer gebouwd, op digest gepusht en dáár getest;
+   alleen die digest krijgt daarna de tag, de handtekening en de SBOM-attestatie (#646). De referentieomgeving (dev, onder ArgoCD) rolt de nieuwste groene digest
    automatisch uit.
 3. **Promotie is retaggen, niet herbouwen.** Een handmatige `workflow_dispatch` met als invoer een
    commit of digest (standaard de nieuwste groene `main`-build), achter de `release`-environment,
@@ -53,10 +54,15 @@ ArgoCD. De pijplijn publiceert dus een artefact dat altijd uitrolbaar moet zijn.
   noodrem.
 - **De tag staat op de geteste commit; de changelog-commit volgt daarna.** De tag bevat zijn eigen
   changelog-sectie dus niet.
+- **De getoetste digest staat al in het register voordat de smoke-poort slaagt.** Zo is het getoetste image
+  het gepubliceerde image, zonder herbouw. Een mislukte poort laat een ongetagde, ongetekende digest achter;
+  `promote.yml` weigert die. De smoke-poort draait alleen de amd64-variant van de multi-arch-index; de
+  arm64-variant wordt wel gebouwd en gepubliceerd maar niet gesmoked.
 - **Nog te bouwen** (epic #604): smoke-test, build-once- en promotie-workflow (vervangt snapshot, rc en
   release), versie uit tags en changelog-bot, opruimen van branchmodel en docs, metrics-poort.
   - #524 deel 1: smoke-poort op de compose-stack.
   - #606: build-once, één build per commit op `main`.
+  - #646: één image-build per stack; de smoke-poort test de digest die gepubliceerd wordt.
   - #607: promotie op digest (retaggen, signeren, GitHub Release).
   - #608: versie uit tags en changelog-bot.
   - #609: opruimen van branchmodel, `version.txt` en docs.

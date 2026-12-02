@@ -8,20 +8,20 @@
 ARG BUILD_MODE=local
 
 # --- local: compile the app module (and its project deps) from source ---
-FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk-alpine AS build-local
+FROM --platform=$BUILDPLATFORM eclipse-temurin:25-jdk-alpine@sha256:22edbb1021420ae6e248519d1af07577742314d67d4c60fcbb2e285b7e47fa78 AS build-local
 WORKDIR /workspace
 COPY . .
 RUN chmod +x ./gradlew && ./gradlew :app:bootJar --no-daemon
 
 # --- ci: reuse the pre-built boot jar from the context (build-once); no compile ---
-FROM alpine AS build-ci
+FROM alpine:latest@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS build-ci
 WORKDIR /workspace
 COPY app/build/libs/app.jar ./app/build/libs/app.jar
 
 # --- select the build source via BUILD_MODE; BuildKit prunes the other stage ---
 FROM build-${BUILD_MODE} AS build
 
-FROM eclipse-temurin:25-jre-alpine AS image
+FROM eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89 AS image
 
 # Create non-root user
 RUN addgroup -S -g 1001 appgroup && adduser -S -u 1001 -G appgroup -H appuser
