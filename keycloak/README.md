@@ -157,12 +157,13 @@ overslaan.**
   handtekeninginstelling van de koppeling. Dat is bewust: bij een authorization-code-flow over TLS met clientauthenticatie
   mag de ID-tokenhandtekening volgens OIDC Core worden overgeslagen. De realmtest (#505) controleert dat de wallet-koppeling
   zo is ingericht (code-flow, clientauthenticatie, TLS-endpoints) en geen implicit of hybrid flow gebruikt.
-- `nlportal-saml-attribute-note-mapper` kent de instelling `nameid.qualifier` (#550). Is die gevuld, dan moet de attribuutwaarde een
-  `NameID` zijn met precies die `NameQualifier` (hoofdlettergevoelig); anders faalt de login en logt de mapper een beveiligingsevent
+- `nlportal-saml-attribute-note-mapper` toetst de `NameQualifier` van het BSN (#550) en is **fail-closed**: de attribuutwaarde moet een
+  `NameID` zijn met precies de `NameQualifier` uit `nameid.qualifier` (hoofdlettergevoelig); zonder die instelling, of met een lege, geldt
+  `urn:nl-eid-gdi:1.0:id:legacy-BSN`. Alleen `nameid.qualifier.toets=uit` (exacte waarde) zet de toets uit; elke andere waarde laat hem aan. Een
+  afwijking laat de login falen en de mapper logt een beveiligingsevent
   (logger `nl.nlportal.keycloak.beveiliging`: OIN van de gemeente (instelling `oin`, door de realm-generator gevuld uit de tenant), realm, koppeling, uitgever van de assertie, attribuutnaam; nooit de waarde). Het
-  realm-template zet `urn:nl-eid-gdi:1.0:id:legacy-BSN` buiten ontwikkeling altijd; in ontwikkeling is hij leeg, omdat de
-  DigiD-simulator gewone tekstattributen stuurt. Zonder de instelling controleert de mapper niets: stel hem in op elke koppeling
-  die een BSN levert.
+  realm-template zet de toets buiten ontwikkeling nooit uit; in ontwikkeling staat hij uit, omdat de DigiD-simulator gewone
+  tekstattributen stuurt. Een handmatig gemaakte koppeling zonder instellingen toetst dus gewoon.
 - `integratietest/realms/portal-realm.json` en `idp-sim-realm.json` zijn een werkend voorbeeld voor de mappertests; het
   echte template staat in `realm-template/`.
 

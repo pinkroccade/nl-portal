@@ -40,7 +40,9 @@ class SamlAttributeToSessionNoteMapperTest {
     private static final String ACTING = "urn:nl-eid-gdi:1.0:ActingSubjectID";
     private static final String LEGAL = "urn:nl-eid-gdi:1.0:LegalSubjectID";
     private final SamlAttributeToSessionNoteMapper mapper = new SamlAttributeToSessionNoteMapper();
-    private final IdentityProviderMapperModel model = mapperModel("attribute.name", ACTING, "note", "acting_subject_id");
+    // Zonder BSN-toets: alleen voor de tests van de waardeverwerking; de toets zelf staat verderop (#550).
+    private final IdentityProviderMapperModel model =
+            mapperModel("attribute.name", ACTING, "note", "acting_subject_id", "nameid.qualifier.toets", "uit");
 
     private static AttributeType attribuut(String naam, Object... waarden) {
         AttributeType attribute = new AttributeType(naam);
@@ -175,13 +177,75 @@ class SamlAttributeToSessionNoteMapperTest {
     }
 
     @Test
-    void leestEenOngekwalificeerdeWaardeAlsDeKwalificatieNietIsGeconfigureerd() {
-        // Gedrag van de mapper zonder nameid.qualifier (bijvoorbeeld een attribuut dat geen BSN is).
+    void leestEenOngekwalificeerdeWaardeAlleenBijEenUitdrukkelijkeUitzondering() {
         BrokeredIdentityContext context = loginMet(choice(attribuut(ACTING, nameId(BSN, "iets-anders"))));
 
-        verwerk(context);
+        verwerk(context); // model: nameid.qualifier.toets=uit
 
         assertThat(sessionNotes(context)).containsEntry("acting_subject_id", BSN);
+    }
+
+    // #550: de BSN-toets is fail-closed. Een koppeling zonder instelling toetst op de BSN-kwalificatie; alleen de exacte
+    // waarde `uit` zet hem uit.
+    @Test
+    void toetstOpDeBsnKwalificatieAlsDeInstellingOntbreekt() {
+        IdentityProviderMapperModel zonderInstelling = mapperModel("attribute.name", ACTING, "note", "acting_subject_id");
+
+        BrokeredIdentityContext gekwalificeerd = loginMet(choice(attribuut(ACTING, nameId(BSN, BSN_KWALIFICATIE))));
+        mapper.preprocessFederatedIdentity(null, null, zonderInstelling, gekwalificeerd);
+        assertThat(sessionNotes(gekwalificeerd)).containsEntry("acting_subject_id", BSN);
+
+        for (Object waarde : new Object[] {BSN, nameId(BSN, "urn:nl-eid-gdi:1.0:id:pseudonym"), nameId(BSN)}) {
+            BrokeredIdentityContext context = loginMet(choice(attribuut(ACTING, waarde)));
+            assertThatThrownBy(() -> mapper.preprocessFederatedIdentity(null, null, zonderInstelling, context))
+                    .isInstanceOf(IdentityBrokerException.class)
+                    .hasMessageContaining("NameQualifier");
+            assertThat(sessionNotes(context)).isEmpty();
+        }
+    }
+
+    @Test
+    void eenLegeKwalificatieZetDeToetNietUit() {
+        IdentityProviderMapperModel leeg =
+                mapperModel("attribute.name", ACTING, "note", "acting_subject_id", "nameid.qualifier", " ");
+        BrokeredIdentityContext context = loginMet(choice(attribuut(ACTING, BSN)));
+
+        assertThatThrownBy(() -> mapper.preprocessFederatedIdentity(null, null, leeg, context))
+                .isInstanceOf(IdentityBrokerException.class);
+    }
+
+    @Test
+    void alleenDeExacteWaardeUitZetDeToetUit() {
+        for (String waarde : new String[] {"", "false", "nee", "UIT", "aan", "uit "}) {
+            IdentityProviderMapperModel andere =
+                    mapperModel("attribute.name", ACTING, "note", "acting_subject_id", "nameid.qualifier.toets", waarde);
+            BrokeredIdentityContext context = loginMet(choice(attribuut(ACTING, BSN)));
+
+            assertThatThrownBy(() -> mapper.preprocessFederatedIdentity(null, null, andere, context))
+                    .as("toets=%s", waarde)
+                    .isInstanceOf(IdentityBrokerException.class);
+        }
+    }
+
+    @Test
+    void eenAfwijkendeGeconfigureerdeKwalificatieBlijftGelden() {
+        IdentityProviderMapperModel eigen = mapperModel(
+                "attribute.name", ACTING, "note", "acting_subject_id", "nameid.qualifier", "urn:voorbeeld:id:x");
+        BrokeredIdentityContext context = loginMet(choice(attribuut(ACTING, nameId(BSN, BSN_KWALIFICATIE))));
+
+        assertThatThrownBy(() -> mapper.preprocessFederatedIdentity(null, null, eigen, context))
+                .isInstanceOf(IdentityBrokerException.class);
+    }
+
+    @Test
+    void laatEenOntbrekendAttribuutEenLegeNotitieGevenOokMetDeToet() {
+        // Zonder attribuut is er niets te toetsen: lege notitie (de backend weigert die).
+        IdentityProviderMapperModel zonderInstelling = mapperModel("attribute.name", ACTING, "note", "acting_subject_id");
+        BrokeredIdentityContext context = loginMet(choice(attribuut(LEGAL, nameId(BSN, BSN_KWALIFICATIE))));
+
+        mapper.preprocessFederatedIdentity(null, null, zonderInstelling, context);
+
+        assertThat(sessionNotes(context)).containsEntry("acting_subject_id", "");
     }
 
     private void verwerk(BrokeredIdentityContext context) {
@@ -376,7 +440,7 @@ class SamlAttributeToSessionNoteMapperTest {
 
     @Test
     void ondersteuntTweeAttributenMetEenEigenNotitieNaastElkaar() {
-        IdentityProviderMapperModel legal = mapperModel("attribute.name", LEGAL, "note", "legal_subject_id");
+        IdentityProviderMapperModel legal = mapperModel("attribute.name", LEGAL, "note", "legal_subject_id", "nameid.qualifier.toets", "uit");
         BrokeredIdentityContext context = loginMet(choice(attribuut(ACTING, BSN)), choice(attribuut(LEGAL, "999990002")));
 
         verwerk(context);
@@ -392,7 +456,7 @@ class SamlAttributeToSessionNoteMapperTest {
         assertThat(mapper.getCompatibleProviders()).containsExactly("saml");
         assertThat(mapper.supportsSyncMode(IdentityProviderSyncMode.IMPORT)).isTrue();
         assertThat(mapper.getId()).isEqualTo("nlportal-saml-attribute-note-mapper");
-        assertThat(mapper.getConfigProperties()).extracting("name").containsExactly("attribute.name", "nameid.qualifier", "oin", "note");
+        assertThat(mapper.getConfigProperties()).extracting("name").containsExactly("attribute.name", "nameid.qualifier", "nameid.qualifier.toets", "oin", "note");
         assertThat(mapper.getDisplayCategory()).isNotBlank();
         assertThat(mapper.getDisplayType()).isNotBlank();
         assertThat(mapper.getHelpText()).isNotBlank();
