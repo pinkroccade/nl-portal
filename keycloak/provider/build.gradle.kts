@@ -19,6 +19,10 @@ plugins {
 }
 
 repositories {
+    // Eerst de mirror van Maven Central: Central knijpt gedeelde runner-IP's af (HTTP 429). Zelfde mirror als in
+    // backend/build.gradle.kts. Een 404 valt door naar mavenCentral(); de hashes worden nog steeds gecontroleerd
+    // door gradle/verification-metadata.xml.
+    maven(uri("https://maven-central.storage-download.googleapis.com/maven2/"))
     mavenCentral()
 }
 
