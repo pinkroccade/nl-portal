@@ -241,6 +241,9 @@
       "config": {
         "syncMode": "FORCE",
         "claim.name": "acting_subject_id",
+        "qualifier.claim": "nin_type",
+        "qualifier.value": "BSN",
+        "oin": "00000099000000000001",
         "note": "acting_subject_id"
       }
     },

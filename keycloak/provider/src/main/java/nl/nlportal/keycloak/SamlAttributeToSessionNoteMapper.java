@@ -23,7 +23,6 @@ import org.keycloak.dom.saml.v2.assertion.AssertionType;
 import org.keycloak.dom.saml.v2.assertion.AttributeStatementType;
 import org.keycloak.dom.saml.v2.assertion.AttributeType;
 import org.keycloak.dom.saml.v2.assertion.NameIDType;
-import org.jboss.logging.Logger;
 import org.keycloak.models.IdentityProviderMapperModel;
 import org.keycloak.models.RealmModel;
 import org.keycloak.provider.ProviderConfigProperty;
@@ -50,7 +49,6 @@ public class SamlAttributeToSessionNoteMapper extends SamlSessionNoteMapper {
     public static final String CHECK_OFF = "uit";
     public static final String BSN_NAME_QUALIFIER = "urn:nl-eid-gdi:1.0:id:legacy-BSN";
     public static final String OIN = "oin";
-    private static final Logger SECURITY = Logger.getLogger("nl.nlportal.keycloak.beveiliging");
 
     @Override
     public String getDisplayType() {
@@ -154,11 +152,6 @@ public class SamlAttributeToSessionNoteMapper extends SamlSessionNoteMapper {
                 clean(context.getIdpConfig() == null ? null : context.getIdpConfig().getAlias()),
                 clean(issuer),
                 clean(model.getConfig().get(ATTRIBUTE_NAME)));
-    }
-
-    private static String clean(String value) {
-        if (value == null) return "onbekend";
-        return value.substring(0, Math.min(value.length(), 200)).replaceAll("[^A-Za-z0-9_.:/@|-]", "_");
     }
 
     /** De waarde draagt niet de vereiste NameQualifier; het bericht noemt de waarde bewust niet. */

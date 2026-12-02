@@ -158,6 +158,16 @@ en wie de OAuth-client is.
   waarde `uit` zet hem uit (de realmtest bewaakt dat het template dat buiten ontwikkeling niet doet). Restrisico: de werkelijke `NameQualifier` van de
   DigiD-preproductie is nog niet geverifieerd tegen echt DigiD-verkeer ([#550](https://github.com/pinkroccade/nl-portal/issues/550)).
   Een weigering in Keycloak bereikt de backend niet als aparte gebeurtenis: Keycloak toont een foutpagina en de backend logt de login niet.
+- **BSN-kwalificatie bij een DigiD-broker via OIDC (Signicat)**: komt DigiD via een OIDC-broker binnen, dan is er geen SAML-assertie en geen `NameQualifier`. Signicat
+  documenteert voor DigiD de claims `nin` (het BSN), `nin_type` (`BSN` bij sectorcode `s00000000`, `SSN` bij `s00000001`), `nin_issuing_country` en `idp_id`
+  (sectorcode en nummer), en zegt dat een onverwachte sectorcode de authenticatie moet afbreken
+  ([Signicat, DigiD attributes reference](https://developer.signicat.com/identity-methods/digid/attribute-reference)). `nlportal-oidc-claim-note-mapper` heeft daarom een
+  optionele, fail-closed kwalificatietoets: is `qualifier.claim` ingesteld (voor Signicat `nin_type`), dan moet die claim van het gevalideerde ID-token exact
+  `qualifier.value` (`BSN`) zijn zodra de BSN-claim een waarde heeft; een andere, ontbrekende of niet-tekstuele waarde laat de login falen met een beveiligingsevent
+  (OIN, realm, koppeling en uitgever van het token als actor; nooit de waarde). Alleen `qualifier.toets=uit` zet hem uit (alleen ontwikkeling). Restrisico: er is nog
+  geen realm-fragment voor Signicat. Niet vastgesteld uit een primaire bron zijn de `acr`-waarden van DigiD via Signicat, of `nin` in het ID-token of in userinfo
+  komt (Signicat: standaard niet in het ID-token; de mapper leest alleen het ID-token, dus de client bij Signicat moet dat instellen), de claim voor DigiD Machtigen
+  en het gedrag bij `Strip sector code from nameId`. De toets is niet getest tegen een echte Signicat-tenant; dat blijft nodig vóór de eerste DigiD-productie-uitrol (#550).
 - **Back-channel logout is nog niet gebouwd.** De back-channel-URL staat niet meer in het realm; hij komt terug met T24 (#523), samen met de backend die hem beantwoordt.
 
 ## Gevolgen

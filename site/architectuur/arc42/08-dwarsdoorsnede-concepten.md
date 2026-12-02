@@ -20,6 +20,8 @@ De herleiding van het BSN naar een BSN (en niet naar een pseudoniem of sectoraal
 `ActingSubjectID` en `LegalSubjectID` eist een `NameID` met de `NameQualifier` `urn:nl-eid-gdi:1.0:id:legacy-BSN` en laat anders de
 login falen, met een beveiligingsevent in de Keycloak-log met OIN, realm, koppeling en uitgever, zonder BSN (ADR 0022). De backend ziet de kwalificatie niet en houdt zijn
 eigen controle op sectorprefix, formaat en elfproef.
+Bij een DigiD-broker via OIDC (Signicat) doet `nlportal-oidc-claim-note-mapper` dat met een eigen fail-closed toets op de claim `nin_type` (moet `BSN` zijn, volgens de
+Signicat-documentatie); restrisico: de `acr`-waarden en de claimlevering (ID-token of userinfo) van Signicat zijn niet uit een primaire bron vastgesteld en niet tegen een echte tenant getest (ADR 0022, #550).
 Het BSN komt bij de callback uit de userinfo van Keycloak en staat niet in het ID-token; het ID-token bevat alleen `sub` (Keycloak-gebruikers-ID),
 `acr`, `inlogmiddel`, `auth_time`, `sid` en de standaardclaims, geen `preferred_username`, `name` of `email`.
 De tenant is een gecontroleerd sessieattribuut (`nlp.tenant`), geen onderdeel van de sleutel; een sessie die op de host van een

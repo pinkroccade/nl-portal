@@ -17,6 +17,7 @@ package nl.nlportal.keycloak;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.jboss.logging.Logger;
 import org.keycloak.broker.provider.AbstractIdentityProviderMapper;
 import org.keycloak.broker.provider.BrokeredIdentityContext;
 import org.keycloak.broker.provider.IdentityBrokerException;
@@ -40,6 +41,9 @@ import org.keycloak.provider.ProviderConfigProperty;
  * bronobject zonder eerder onthouden waarde), dan faalt de login: liever geen login dan een gekozen waarde.
  */
 public abstract class SessionNoteMapper extends AbstractIdentityProviderMapper {
+    /** Logger van de beveiligingsevents van de mappers (een weigering van een BSN-kwalificatie). */
+    protected static final Logger SECURITY = Logger.getLogger("nl.nlportal.keycloak.beveiliging");
+
     /** Configuratiesleutel van de naam van de notitie, gelijk voor alle mappers. */
     public static final String NOTE = "note";
 
@@ -80,6 +84,12 @@ public abstract class SessionNoteMapper extends AbstractIdentityProviderMapper {
                 "Sessienotitie",
                 "Naam van de notitie, bijvoorbeeld acr (de naam die de client-mapper in het token leest)."));
         return properties;
+    }
+
+    /** Maakt een waarde uit een externe bron veilig voor een logregel: begrensd, en alleen vaste tekens (logregelvervalsing). */
+    protected static String clean(String value) {
+        if (value == null) return "onbekend";
+        return value.substring(0, Math.min(value.length(), 200)).replaceAll("[^A-Za-z0-9_.:/@|-]", "_");
     }
 
     protected static ProviderConfigProperty property(String name, String label, String helpText) {

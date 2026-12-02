@@ -90,6 +90,7 @@ ontwikkelrealm; het wachtwoordhash staat in `keycloak/realm-template/demo-gebrui
 De mappers voor `ActingSubjectID` en `LegalSubjectID` eisen bij een DigiD-koppeling buiten ontwikkeling een `NameID` met de
 `NameQualifier` `urn:nl-eid-gdi:1.0:id:legacy-BSN`; een ander type (pseudoniem, sectoraal nummer) laat de login falen. De toets is
 fail-closed: ook een handmatig gemaakte koppeling zonder instelling toetst. Alleen `nameid.qualifier.toets=uit` zet hem uit (alleen ontwikkeling).
+Bij een OIDC-koppeling (DigiD via Signicat) stelt u op `nlportal-oidc-claim-note-mapper` `qualifier.claim` (`nin_type`) en `qualifier.value` (`BSN`) in; dan is de toets fail-closed en zet alleen `qualifier.toets=uit` hem uit.
 
 Keycloak bewaart bij een gekoppelde (federated) identiteit de NameID, met daarin het BSN, in zijn database. Dat is een bekend restrisico
 (T26, ASVS-verificatierapport): beperk de toegang tot de beheerconsole en de database.
