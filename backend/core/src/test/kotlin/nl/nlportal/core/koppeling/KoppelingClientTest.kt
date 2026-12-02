@@ -30,7 +30,9 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -62,6 +64,27 @@ class KoppelingClientTest {
     private lateinit var andereBron: MockWebServer
     private lateinit var buitenstaander: MockWebServer
 
+    companion object {
+        /** De Spring Boot-context kost 2 tot 3 s om op te bouwen; hij is onveranderlijk, dus één keer per klasse (#756). */
+        private lateinit var bootContext: AnnotationConfigApplicationContext
+
+        @BeforeAll
+        @JvmStatic
+        fun startBoot() {
+            bootContext =
+                AnnotationConfigApplicationContext().apply {
+                    register(HttpClientAutoConfiguration::class.java, ReactiveHttpClientAutoConfiguration::class.java, WebClientAutoConfiguration::class.java)
+                    refresh()
+                }
+        }
+
+        @AfterAll
+        @JvmStatic
+        fun stopBoot() {
+            bootContext.close()
+        }
+    }
+
     @BeforeEach
     fun start() {
         bron = MockWebServer().apply { start() }
@@ -72,7 +95,6 @@ class KoppelingClientTest {
     @AfterEach
     fun stop() {
         listOf(bron, andereBron, buitenstaander).forEach { runCatching { it.shutdown() } }
-        boot.forEach { it.close() }
     }
 
     private fun koppeling(
@@ -92,16 +114,9 @@ class KoppelingClientTest {
 
     /** De builder zoals Spring Boot hem in productie levert (met zijn connector-instellingen), niet een kale. */
     private fun bootWebClientBuilder(): WebClient.Builder {
-        val context =
-            AnnotationConfigApplicationContext().apply {
-                register(HttpClientAutoConfiguration::class.java, ReactiveHttpClientAutoConfiguration::class.java, WebClientAutoConfiguration::class.java)
-                refresh()
-            }
-        boot += context
-        return context.getBean(WebClient.Builder::class.java)
+        // De builder is prototype-scope: elke aanroep levert een verse, dus tests delen alleen de dure context, niet de builder.
+        return bootContext.getBean(WebClient.Builder::class.java)
     }
-
-    private val boot = mutableListOf<AnnotationConfigApplicationContext>()
 
     private fun <T> alsTenant(
         oin: Oin,
