@@ -2,7 +2,7 @@
 // Vat de duur van een backend-build samen: per Gradle-taak (uit het --profile-rapport) en per testklasse
 // (uit de JUnit-XML van de testtaken). Schrijft meting.md en testklassen.csv naast het profielrapport,
 // zet de samenvatting op stdout en, in CI, op de jobsamenvatting.
-// Gebruik: mise run ci:meet-backend [-- --top=20]   (draai eerst ./gradlew build --profile)
+// Gebruik: mise run backend:meting [-- --top=20]   (draai eerst ./gradlew build --profile)
 //
 // Alle bestandstoegang zit hier; de parseerlogica staat in lib/gradle-meting.mjs.
 
@@ -36,6 +36,7 @@ function junitBestanden() {
   return resultaat;
 }
 
+// Aanname: pad is .../<module>/build/test-results/<taak>/TEST-*.xml, dus "build" staat twee niveaus boven de taak.
 function bronVan(pad) {
   const delen = relative(backend, pad).split(sep);
   const i = delen.lastIndexOf("build");
@@ -48,6 +49,9 @@ if (!profiel) {
   process.exit(1);
 }
 const taken = parseProfileTaken(readFileSync(profiel, "utf8"));
+if (taken.length === 0) {
+  console.error("Waarschuwing: geen taken uit het Gradle-profiel gelezen; het rapportformaat is mogelijk niet herkend (Gradle-versie?).");
+}
 const klassen = junitBestanden()
   .map((pad) => parseJunitXml(readFileSync(pad, "utf8"), bronVan(pad)))
   .filter(Boolean);
@@ -55,7 +59,7 @@ const klassen = junitBestanden()
 const markdown = renderMarkdown({ taken, klassen, top });
 mkdirSync(uitvoerMap, { recursive: true });
 writeFileSync(join(uitvoerMap, "meting.md"), markdown);
-writeFileSync(join(uitvoerMap, "testklassen.csv"), renderCsv(klassen.sort((a, b) => b.seconden - a.seconden)));
+writeFileSync(join(uitvoerMap, "testklassen.csv"), renderCsv(klassen));
 
 console.log(markdown);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`);

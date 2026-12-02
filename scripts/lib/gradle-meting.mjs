@@ -1,4 +1,4 @@
-// Parseerlogica voor `mise run ci:meet-backend`: zet het Gradle-profiel (--profile, HTML) en de JUnit-XML
+// Parseerlogica voor `mise run backend:meting`: zet het Gradle-profiel (--profile, HTML) en de JUnit-XML
 // van de testtaken om in duur per Gradle-taak en per testklasse. Geen bestandstoegang hier.
 
 // Gradle schrijft duren als "5.939s", "2m 3.5s" of "1h 1m 1s".
@@ -8,6 +8,8 @@ export function parseDuur(tekst) {
   return Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
 }
 
+// Let op: het HTML-formaat van het profielrapport (tabblad id="tab4") hangt af van de Gradle-versie;
+// bij een niet-herkend formaat geeft dit een lege lijst en waarschuwt het aanroepende script.
 // Alleen het tabblad "Task Execution"; de rijen met resultaat "(total)" zijn project-totalen, geen taken.
 export function parseProfileTaken(html) {
   const start = html.indexOf('id="tab4"');
@@ -64,5 +66,5 @@ export function renderMarkdown({ taken, klassen, top = 20 }) {
 }
 
 export function renderCsv(klassen) {
-  return ["klasse,bron,tests,seconden", ...klassen.map((r) => `${r.klasse},${r.bron},${r.tests},${r.seconden.toFixed(3)}`)].join("\n") + "\n";
+  return ["klasse,bron,tests,seconden", ...perKlasse(klassen).map((r) => `${r.klasse},${r.bron},${r.tests},${r.seconden.toFixed(3)}`)].join("\n") + "\n";
 }

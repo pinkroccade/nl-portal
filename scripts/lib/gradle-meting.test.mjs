@@ -66,3 +66,11 @@ test("renderCsv schrijft een kop en een rij per klasse", () => {
   const csv = renderCsv([{ klasse: "nl.A", bron: "core:test", tests: 3, seconden: 1.5 }]);
   assert.equal(csv, "klasse,bron,tests,seconden\nnl.A,core:test,3,1.500\n");
 });
+
+test("renderCsv sorteert aflopend op duur en muteert de invoer niet", () => {
+  const rij = (klasse, seconden) => ({ klasse, bron: "b", tests: 1, seconden });
+  const invoer = [rij("a", 1), rij("b", 5)];
+  const csv = renderCsv(invoer);
+  assert.deepEqual(csv.split("\n").slice(1, 3).map((r) => r.split(",")[0]), ["b", "a"]);
+  assert.deepEqual(invoer.map((r) => r.klasse), ["a", "b"]);
+});
