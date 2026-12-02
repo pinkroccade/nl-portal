@@ -268,6 +268,22 @@ describe("Wallet via OIDC-broker", () => {
     assert.ok(afwezig(idToken.acting_subject_id), "het BSN staat niet in het ID-token");
   });
 
+  // #550: de koppeling toetst nin_type (de kwalificatie die Signicat voor een DigiD-broker via OIDC levert) fail-closed.
+  it("weigert een wallet-login waarvan het BSN niet als BSN is gekwalificeerd (nin_type ontbreekt of wijkt af)", async () => {
+    for (const waarde of [undefined, "SSN"]) {
+      const verwijderd = await removeWalletSimMapper("nin-type");
+      try {
+        if (waarde) await restoreWalletSimMapper({ ...verwijderd, mapper: { ...verwijderd.mapper, config: { ...verwijderd.mapper.config, "claim.value": waarde } } });
+        assertGeweigerd(await login({ idp: "wallet", username: "jan", password: "jan", prompt: "login" }));
+      } finally {
+        if (waarde) await removeWalletSimMapper("nin-type");
+        await restoreWalletSimMapper(verwijderd);
+      }
+    }
+    const { userinfo } = await loginForIdToken({ idp: "wallet", username: "jan", password: "jan" });
+    assert.equal(userinfo.acting_subject_id, "999990008");
+  });
+
   it("geeft DigiD en wallet voor dezelfde burger dezelfde BSN-claim, de sleutel voor gegevensaanvragen", async () => {
     const digid = await loginForIdToken({ idp: "digid", username: "jan", password: "jan" });
     const wallet = await loginForIdToken({ idp: "wallet", username: "jan", password: "jan" });

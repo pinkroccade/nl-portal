@@ -163,9 +163,122 @@ class OidcClaimToSessionNoteMapperTest {
         assertThat(mapper.getCompatibleProviders()).containsExactly("oidc");
         assertThat(mapper.supportsSyncMode(IdentityProviderSyncMode.LEGACY)).isTrue();
         assertThat(mapper.getId()).isEqualTo("nlportal-oidc-claim-note-mapper");
-        assertThat(mapper.getConfigProperties()).extracting("name").containsExactly("claim.name", "note");
+        assertThat(mapper.getConfigProperties()).extracting("name").contains("claim.name", "note");
         assertThat(mapper.getDisplayCategory()).isNotBlank();
         assertThat(mapper.getDisplayType()).isNotBlank();
         assertThat(mapper.getHelpText()).isNotBlank();
+    }
+
+    // --- BSN-kwalificatie (#550): bij een DigiD-broker via OIDC (Signicat) draagt nin_type het type van het nummer ---
+    private static final String BSN = "999999990";
+    private final IdentityProviderMapperModel metKwalificatie = mapperModel(
+            "claim.name", "idp_id", "note", "acting_subject_id", "qualifier.claim", "nin_type", "qualifier.value", "BSN", "oin", "00000099000000000001");
+
+    private static BrokeredIdentityContext bsnLogin(Object type) {
+        JsonWebToken token = new JsonWebToken();
+        token.issuer("https://idp.example/auth/open");
+        token.setOtherClaims("idp_id", "s00000000:" + BSN);
+        if (type != null) token.setOtherClaims("nin_type", type);
+        BrokeredIdentityContext context = newContext();
+        context.getContextData().put(OIDCIdentityProvider.VALIDATED_ID_TOKEN, token);
+        return context;
+    }
+
+    @Test
+    void neemtHetBsnOverBijDeVereisteKwalificatie() {
+        BrokeredIdentityContext context = bsnLogin("BSN");
+
+        mapper.preprocessFederatedIdentity(null, null, metKwalificatie, context);
+
+        assertThat(sessionNotes(context)).containsEntry("acting_subject_id", "s00000000:" + BSN);
+    }
+
+    @Test
+    void weigertEenAfwijkendeOfOntbrekendeKwalificatieZonderDeWaardeTeNoemen() {
+        for (Object type : new Object[] {"SSN", "bsn", "", " BSN", null, List.of("BSN"), 1}) {
+            BrokeredIdentityContext context = bsnLogin(type);
+
+            assertThatThrownBy(() -> mapper.preprocessFederatedIdentity(null, null, metKwalificatie, context))
+                    .as("kwalificatie %s", type)
+                    .isInstanceOf(IdentityBrokerException.class)
+                    .hasMessageContaining("kwalificatie")
+                    .hasMessageNotContaining(BSN);
+            assertThat(sessionNotes(context)).isEmpty();
+        }
+    }
+
+    @Test
+    void toetstGeenKwalificatieAlsDeClaimzelfOntbreektWantDanIsErGeenBsn() {
+        BrokeredIdentityContext context = loginMet(null, null);
+
+        mapper.preprocessFederatedIdentity(null, null, metKwalificatie, context);
+
+        assertThat(sessionNotes(context)).containsEntry("acting_subject_id", "");
+    }
+
+    @Test
+    void eenKwalificatieclaimZonderVereisteWaardeIsEenConfiguratiefoutEnFaaltGesloten() {
+        IdentityProviderMapperModel zonderWaarde =
+                mapperModel("claim.name", "idp_id", "note", "acting_subject_id", "qualifier.claim", "nin_type");
+
+        assertThatThrownBy(() -> mapper.preprocessFederatedIdentity(null, null, zonderWaarde, bsnLogin("BSN")))
+                .isInstanceOf(IdentityBrokerException.class)
+                .hasMessageContaining("qualifier.value");
+    }
+
+    @Test
+    void alleenDeExacteWaardeUitZetDeToetsUit() {
+        IdentityProviderMapperModel uit = mapperModel(
+                "claim.name", "idp_id", "note", "acting_subject_id", "qualifier.claim", "nin_type", "qualifier.value", "BSN", "qualifier.toets", "uit");
+        BrokeredIdentityContext zonderType = bsnLogin(null);
+        mapper.preprocessFederatedIdentity(null, null, uit, zonderType);
+        assertThat(sessionNotes(zonderType)).containsEntry("acting_subject_id", "s00000000:" + BSN);
+
+        for (String waarde : new String[] {"aan", "UIT", "false", "", " uit"}) {
+            IdentityProviderMapperModel aan = mapperModel(
+                    "claim.name", "idp_id", "note", "acting_subject_id", "qualifier.claim", "nin_type", "qualifier.value", "BSN", "qualifier.toets", waarde);
+            assertThatThrownBy(() -> mapper.preprocessFederatedIdentity(null, null, aan, bsnLogin("SSN")))
+                    .as("toets %s", waarde)
+                    .isInstanceOf(IdentityBrokerException.class);
+        }
+    }
+
+    @Test
+    void legtEenWeigeringVastAlsBeveiligingseventMetOinEnActorZonderBsn() {
+        java.util.List<String> regels = new java.util.ArrayList<>();
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger("nl.nlportal.keycloak.beveiliging");
+        java.util.logging.Handler handler =
+                new java.util.logging.Handler() {
+                    @Override
+                    public void publish(java.util.logging.LogRecord record) {
+                        regels.add(new java.util.logging.SimpleFormatter().formatMessage(record));
+                    }
+
+                    @Override
+                    public void flush() {}
+
+                    @Override
+                    public void close() {}
+                };
+        logger.addHandler(handler);
+        try {
+            assertThatThrownBy(() -> mapper.preprocessFederatedIdentity(null, null, metKwalificatie, bsnLogin("SSN")))
+                    .isInstanceOf(IdentityBrokerException.class);
+        } finally {
+            logger.removeHandler(handler);
+        }
+
+        assertThat(regels).singleElement().satisfies(regel -> {
+            assertThat(regel)
+                    .contains("type=login_geweigerd", "reden=bsn_kwalificatie", "oin=00000099000000000001", "actor=https://idp.example/auth/open");
+            assertThat(regel).doesNotContain(BSN, "s00000000", "SSN");
+        });
+    }
+
+    @Test
+    void geeftDeKwalificatieinstellingenDoorAanDeBeheerder() {
+        assertThat(mapper.getConfigProperties())
+                .extracting("name")
+                .containsExactly("claim.name", "qualifier.claim", "qualifier.value", "qualifier.toets", "oin", "note");
     }
 }

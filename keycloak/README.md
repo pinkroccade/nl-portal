@@ -131,7 +131,7 @@ het pad `/` (geen `/auth`): de compose-stack en de backend- en frontendconfigura
 | Realm-template en keycloak-config-cli met de mappers; realmtest (beide handtekeningvlaggen en vastgepind certificaat per SAML-koppeling, wissende mapper per notitie, geen identiteitskoppeling, accountconsole uit, scope `acr` van de client af, OIDC-koppeling van de wallet) | #505 |
 | Renovate-regex-manager (eigen groep) voor versie, digest en `gradle.properties`; CI-job voor `keycloak:test`, `check-version` en de integratietest; SBOM en grype in CI; cosign en SLSA-provenance; controlepunt voor de herzieningsdatum van `.grype.yaml` (2027-01-31); SonarCloud-dekking voor `keycloak/provider` | #524 |
 | `acr`-volgordetabel (Basis < Midden < Substantieel < Hoog), onbekende en lege `acr` weigeren, niveau-afdwinging | #506 |
-| BSN uit `NameID`: de `NameQualifier` wordt gecontroleerd (zie "Gebruik in het realm-template"); de werkelijke waarde en het `Format` van DigiD-preproductie zijn nog niet tegen echt verkeer geverifieerd; blokkeert livegang tot dan | #550 |
+| BSN uit `NameID` (SAML) en `nin_type` (OIDC): de kwalificatie wordt gecontroleerd (zie "Gebruik in het realm-template"); een Signicat-realm-fragment ontbreekt nog; de werkelijke waarde en het `Format` van DigiD-preproductie zijn nog niet tegen echt verkeer geverifieerd; blokkeert livegang tot dan | #550 |
 | Echte DigiD (artifact-binding, `EncryptedID`) en echte wallet zijn niet getest; de simulator en de eigen IdP van de test zijn dat niet | #505, #506 |
 
 ## Terugvalplan
@@ -164,6 +164,12 @@ overslaan.**
   (logger `nl.nlportal.keycloak.beveiliging`: OIN van de gemeente (instelling `oin`, door de realm-generator gevuld uit de tenant), realm, koppeling, uitgever van de assertie, attribuutnaam; nooit de waarde). Het
   realm-template zet de toets buiten ontwikkeling nooit uit; in ontwikkeling staat hij uit, omdat de DigiD-simulator gewone
   tekstattributen stuurt. Een handmatig gemaakte koppeling zonder instellingen toetst dus gewoon.
+- `nlportal-oidc-claim-note-mapper` toetst de kwalificatie van het BSN (#550) als `qualifier.claim` is ingesteld (bij Signicat als DigiD-broker via OIDC: `nin_type`,
+  `qualifier.value` `BSN`; [Signicat-documentatie](https://developer.signicat.com/identity-methods/digid/attribute-reference)). De claim moet in het gevalideerde ID-token staan
+  (Signicat zet `nin` standaard niet in het ID-token; stel dat in bij de client) en exact de waarde hebben; een andere, ontbrekende of niet-tekstuele waarde, of een ontbrekende
+  `qualifier.value`, laat de login falen met een beveiligingsevent (logger `nl.nlportal.keycloak.beveiliging`: `oin`, realm, koppeling, uitgever van het token; nooit de waarde).
+  Alleen `qualifier.toets=uit` zet de toets uit (ontwikkeling). Zonder `qualifier.claim` toetst de mapper niets (bijvoorbeeld voor `acr`). Er is nog geen realm-fragment voor
+  Signicat: de `acr`-waarden en de plek van `nin` zijn niet uit een primaire bron vastgesteld.
 - `integratietest/realms/portal-realm.json` en `idp-sim-realm.json` zijn een werkend voorbeeld voor de mappertests; het
   echte template staat in `realm-template/`.
 
