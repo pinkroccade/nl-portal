@@ -11,9 +11,11 @@ zondagavond):
 
 - **Minor/patch/digest-updates** worden gebatcht tot **één PR per week** (`groupName: "all
   non-major dependencies"`) — minimaliseert PR-ruis.
-- **Major-updates** zijn uitgeschakeld voor automatische PR's (`matchUpdateTypes: ["major"],
-  enabled: false`) — ze verschijnen wel op de **Dependency Dashboard**-issue
-  (`dependencyDashboard: true`) zodat je weet dat ze er zijn, maar Renovate opent er geen PR voor.
+- **Major-updates** krijgen een **eigen, niet-gegroepeerde PR** met de labels `dependencies` en
+  `major`, zonder automerge (zie "Besluit: major-updates" hieronder). Ze staan ook op de
+  **Dependency Dashboard**-issue (`dependencyDashboard: true`).
+- **Security-fixes** (`vulnerabilityAlerts`) krijgen het label `security`, worden buiten het weekschema
+  en zonder release-age-wachttijd aangemaakt, ook als de fix in een major zit.
 - **`minimumReleaseAge: "1 day"`** — een nieuw gepubliceerde versie moet minimaal 1 dag oud zijn
   voordat Renovate hem oppakt (beperkt het risico op een kwaadaardige "day-0"-publicatie); eigen
   scopes (`@gemeente-denhaag/*`, `@utrecht/*`) zijn hiervan uitgezonderd omdat dat eigen/vertrouwde
@@ -24,9 +26,26 @@ zondagavond):
 Je hoeft hier niets voor te doen — een Renovate-PR volgt de normale reviewflow uit
 `CONTRIBUTING.md` (dependency-bumps zijn expliciet uitgezonderd van de issue-first-eis).
 
-## 2. Handmatig: major-updates
+## 2. Major-updates
 
-Omdat Renovate geen major-PR's opent, is er een periodieke, handmatige check nodig. Gebruik:
+### Besluit: major-updates
+
+Renovate opent voor elke major een eigen PR (niet gegroepeerd, geen automerge). Zo blijft een major
+zichtbaar zonder handwerk: de PR staat in de lijst en op het Dependency Dashboard, en een
+security-fix in een major heeft een trigger. Het label `major` onderscheidt ze van de wekelijkse
+bundel en het label `security` maakt security-relevante updates herkenbaar
+(`gh pr list --label security`). Een major wordt nooit automatisch gemerged: de reviewer beoordeelt
+changelog en impact zoals hieronder.
+
+Alternatief dat is afgewezen: een periodieke `deps:outdated`-controle die een issue opent. Dat vraagt een
+eigen workflow met schrijfrechten en onderhoud, en dupliceert wat Renovate al kan. De PR-aanpak is de
+eenvoudigste die aan de eisen voldoet. Aanname, niet in deze repo geverifieerd: GitHub-kwetsbaarheidsmeldingen
+(Dependabot alerts) staan aan; Renovate gebruikt die voor `vulnerabilityAlerts`.
+
+### Beoordelen en handmatige controle
+
+Een major-PR beoordeel je als volgt. `mise run deps:outdated` blijft beschikbaar voor een totaaloverzicht
+(ook van wat Renovate nog niet heeft opgepakt). Gebruik:
 
 ```bash
 mise run deps:outdated
@@ -38,9 +57,8 @@ Beoordeel per major-update:
 1. Lees de changelog/release notes van de afhankelijkheid.
 2. Schat de impact in (breaking API's? Kotlin/Spring Boot-compatibiliteit? React/TypeScript-versie-
    eisen van `@gemeente-denhaag/*`/`@utrecht/*`?).
-3. Open zelf een issue + branch (`feature/*`, zie `CONTRIBUTING.md`) als de upgrade de moeite waard
-   is; dit volgt de normale issue-first-flow omdat een major-upgrade impact kan hebben die een
-   geautomatiseerde PR niet kan beoordelen.
+3. Is de upgrade te groot voor de Renovate-PR zelf, sluit die dan en open een issue + branch
+   (zie `CONTRIBUTING.md`); sluit je hem zonder merge, dan vraagt Renovate er niet opnieuw om voor dezelfde major.
 4. Regenereer het SBOM (zie [`site/development/workflows/sbom.md`](./sbom.md)) als onderdeel van die PR, zodat de
    licentie-/kwetsbaarheidsstatus van de nieuwe versie zichtbaar is vóór merge.
 
@@ -89,8 +107,7 @@ lockbestand).
 
 **Belangrijk operationeel gevolg**: een versie-bump introduceert een nieuw artefact waarvan de
 checksum nog niet in dit bestand staat — de build faalt dan met een duidelijke
-`Dependency verification failed`-foutmelding totdat het bestand is bijgewerkt. Dit raakt met name
-de wekelijkse Renovate-PR (sectie 1). Na **elke** backend-dependency-bump (Renovate-PR vóór merge,
+`Dependency verification failed`-foutmelding totdat het bestand is bijgewerkt. Dit raakt de wekelijkse Renovate-PR en elke major-PR (sectie 1 en 2). Na **elke** backend-dependency-bump (Renovate-PR vóór merge,
 of een handmatige major-update uit sectie 2):
 
 ```bash
