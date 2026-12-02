@@ -30,18 +30,27 @@ kubectl -n "$NAMESPACE" create secret generic nl-portal-sleutel-0000009900000000
 # Het te testen image (#647). Zonder KIND_BACKEND_IMAGE / KIND_FRONTEND_IMAGE installeert de chart de appVersion, de laatst gepromoveerde
 # release (alleen voor lokaal gebruik: dat bewijst niets over de huidige commit). Met een waarde (registry/repository:tag, bijvoorbeeld
 # ghcr.io/pinkroccade/nl-portal-backend:0.1.0-abc123) komt het image uit de lokale Docker (of wordt het opgehaald), gaat het met
-# `kind load` het cluster in en zet deze task registry, repository en tag via values (geen chart-release nodig, ADR 0019). pullPolicy Never
+# `kind load image-archive` het cluster in en zet deze task registry, repository en tag via values (geen chart-release nodig, ADR 0019). pullPolicy Never
 # zorgt dat het cluster nooit een ander image ophaalt dan het geladene.
 SET_ARGS=()
 laad_image() { # <stack: backend|frontend> <ref>
-    local stack="$1" ref="$2" registry rest repo tag
+    local stack="$1" ref="$2" registry rest repo tag platform
     case "$ref" in
         */*:*) ;;
         *) echo "Het $stack-image moet registry/repository:tag zijn, kreeg '$ref'" >&2; exit 1 ;;
     esac
     registry="${ref%%/*}"; rest="${ref#*/}"; repo="${rest%:*}"; tag="${rest##*:}"
-    docker image inspect "$ref" >/dev/null 2>&1 || docker pull "$ref" >/dev/null
-    kind load docker-image "$ref" --name "$CLUSTER"
+    # Het platform van de kind-node is dat van de Docker-host.
+    case "$(docker info --format '{{.Architecture}}')" in
+        aarch64|arm64) platform=linux/arm64 ;;
+        *) platform=linux/amd64 ;;
+    esac
+    docker image inspect "$ref" >/dev/null 2>&1 || docker pull --platform "$platform" "$ref" >/dev/null
+    # Niet `kind load docker-image`: dat importeert met `ctr --all-platforms` en faalt ("content digest ... not found") op een multi-platform
+    # image (index met arm64 en attestaties) dat met de containerd-image-store is opgehaald. Eén platform naar een archief en dat laden is robuust.
+    docker save --platform "$platform" "$ref" -o "$WORK/$stack-image.tar" 2>/dev/null || docker save "$ref" -o "$WORK/$stack-image.tar"
+    kind load image-archive "$WORK/$stack-image.tar" --name "$CLUSTER"
+    rm -f "$WORK/$stack-image.tar"
     SET_ARGS+=(--set "nl-portal.$stack.image.registry=$registry" --set "nl-portal.$stack.image.repository=$repo"
         --set "nl-portal.$stack.image.tag=$tag" --set "nl-portal.$stack.image.pullPolicy=Never")
     echo "kind-install: $stack-image $ref"

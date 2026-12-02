@@ -108,7 +108,7 @@ uitgebrachte release. Per stack (backend en frontend apart) geldt:
 
 | Situatie | Image dat op kind draait |
 |---|---|
-| De PR raakt `backend/` (of `frontend/`) | Het image van die PR: `helm-image-*` bouwt het uit de PR met dezelfde `_stage-*`- en `_image-build.yml`-workflows als build-once (zonder tests, zonder push) en de installatie laadt het met `kind load` (`pullPolicy: Never`). |
+| De PR raakt `backend/` (of `frontend/`) | Het image van die PR: `helm-image-*` bouwt het uit de PR met dezelfde `_stage-*`- en `_image-build.yml`-workflows als build-once (zonder tests, zonder push) en de installatie laadt het als archief van één platform met `kind load image-archive` (`pullPolicy: Never`). |
 | De PR raakt die stack niet, zoals een chart-only PR | Er is geen nieuw image. De installatie gebruikt de tag `<versie>-<sha>` van de laatste groene `build-once`-run op `main` (uit het artefact `build-digests`), na controle dat de tag nog naar de gebouwde digest wijst. Dat is het image waar de chart bij een merge mee samenkomt. |
 | Er is nog geen groene `build-once`-run op `main` (alleen rond de invoering) | De job waarschuwt (`::warning::`) en laat de chart de `appVersion` nemen. |
 
