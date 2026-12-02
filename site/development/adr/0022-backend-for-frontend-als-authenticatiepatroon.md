@@ -80,13 +80,24 @@ en wie de OAuth-client is.
    en daarmee het terugvalpad op het originele token (#166). Downscoping per downstream-API met een token
    exchange op zichzelf kan later, als een bron-API tokens met een eigen `aud` eist.
 8. **Geen `Bearer`-pad van buiten.** De backend accepteert geen access-tokens van de browser of van derden.
-   De enige andere ingang, de postsale-webhook, authenticeert met zijn `keyId`. In het realm-template staat
+   De enige andere ingangen zijn de postsale-webhook, die authenticeert met zijn `keyId`, en het
+   back-channel-logout-endpoint (`/api/public/backchannel-logout`): dat accepteert geen Bearer-token maar een
+   logout-token van de IdP van de tenant, dat volledig wordt gevalideerd (zie "Back-channel logout" onder
+   Correctie na de bouw) en geen identiteit geeft, alleen een sessie beëindigt. In het realm-template staat
    `at+jwt` (RFC 9068) voor access-tokens toch aan, als verdediging in de diepte en voor toekomstige API's.
    Waar de backend een token ontvangt, valideert hij `iss` en `aud` tegen de client-registratie van de
    host-tenant.
 9. **Clientauthenticatie met `private_key_jwt`, vóór livegang** (NL GOV, ASVS 10.4.16). Elke tenant heeft een
    eigen sleutelpaar. De private sleutel komt uit de secret store (ESO, ADR 0021 besluit 4.5), de publieke
-   sleutel staat in het realm-template. Er is een gedocumenteerd rotatieproces.
+   sleutel staat in het realm-template. Er is een gedocumenteerd rotatieproces. Het algoritme van de
+   clientassertion is **PS256**, dat van het ID-token en het logout-token (de realmsleutel van Keycloak) is
+   **RS256**. De NL GOV-profielen eisen dat de autorisatieserver RS256 ondersteunt (MUST) en bevelen PS256 aan
+   (OpenID.NLGov 1.0.1 §7.2.1: PS256 is RECOMMENDED over RS256; OAuth-profiel §3.2.1). Voor de clientsleutel is
+   PS256 een gebaand pad in Keycloak en Spring. Voor de realmsleutel blijft het bij RS256, een bewuste keuze: de
+   eis is RS256 en een PS256-realmsleutel is een apart, niet beproefd werkstuk (onderzoek
+   `site/development/research/kcc-keycloak-26-8-private-key-jwt.md`). De backend pint dat algoritme
+   (`BffNamen.ID_TOKEN_ALGORITME`) en een test koppelt het aan het realm-template en aan de gegenereerde
+   realms, zodat een afwijking in client of realm in CI faalt in plaats van bij de eerste login.
 10. **DPoP is voor de browser niet nodig**, omdat er geen token naar de browser gaat. Sender-constrained
     tokens tussen backend en Keycloak zijn geen eis voor de livegang.
 11. **Identiteit.** Het identiteitsmodel kent een **gebruiker** (wie inlogt) en een **vertegenwoordigde**
@@ -116,7 +127,17 @@ en wie de OAuth-client is.
     in arc42 §8 en wordt met architectuurregels (ArchUnit) afgedwongen: geen resource-server- of
     `Bearer`-configuratie, geen `JwtDecoder` en geen token exchange in de code; de identiteit wordt alleen
     via de sessie gelezen, via één leesroute in de authenticatiemodule; geen module bouwt zelf een
-    `Authentication`.
+    `Authentication`. Enige uitzondering op "geen `JwtDecoder`" is de validatie van het logout-token van de IdP
+    bij back-channel logout: een **exacte, volledig gekwalificeerde set klassen**
+    (`AuthenticatiePadRules.LOGOUT_VALIDATIE`: `LogoutTokenDecoders`, `JwksLogoutTokenDecoders` en
+    `LogoutTokenValidator`, met hun geneste klassen). Geen naamafspraak: een andere klasse in hetzelfde pakket,
+    ook met `LogoutToken` in de naam, valt er niet onder, en ook de Nimbus-processor en -verifier zijn buiten die
+    set verboden. De validatie is zelf gebouwd en niet de `OidcBackChannelServerLogoutHandler` van Spring
+    Security (7.1.2; onderzoek `site/development/research/auth-bff-nlgov-oauth.md`): het endpoint moet per
+    tenant de sleutels van de realm van de host-tenant gebruiken, een herhaald `jti` over replica's weigeren,
+    een tombstone per `sid` zetten tegen de race met een nog lopende login, en elke weigering als securityevent
+    met vaste reden vastleggen. Een nieuwe uitzondering is een bewuste wijziging van die set, met een
+    ADR-toelichting.
 
 ## Correctie na de bouw
 
@@ -168,7 +189,7 @@ en wie de OAuth-client is.
   geen realm-fragment voor Signicat. Niet vastgesteld uit een primaire bron zijn de `acr`-waarden van DigiD via Signicat, of `nin` in het ID-token of in userinfo
   komt (Signicat: standaard niet in het ID-token; de mapper leest alleen het ID-token, dus de client bij Signicat moet dat instellen), de claim voor DigiD Machtigen
   en het gedrag bij `Strip sector code from nameId`. De toets is niet getest tegen een echte Signicat-tenant; dat blijft nodig vóór de eerste DigiD-productie-uitrol (#550).
-- **Back-channel logout (T24, #523).** De backend beantwoordt `POST <origin van de tenant>/api/public/backchannel-logout` (de host bepaalt de tenant, dus elke tenant heeft zijn eigen logout-URI; buiten CSRF en de Origin-regel, want de IdP is geen browser en het token is de authenticatie). Het logout-token wordt volledig getoetst: ondertekend met het algoritme van de realm (RS256) en de sleutels van de realm van de host-tenant, `iss` exact de issuer van die tenant (een token van een andere tenant wordt geweigerd voordat er een sleutel wordt opgehaald), `aud` de client, `iat` aanwezig en hooguit vijf minuten oud, een aanwezige `exp` niet verstreken, `events` met de back-channel-logout-gebeurtenis, geen `nonce`, `jti` aanwezig en hooguit één keer verwerkt, en een `sid`. Elke afwijking is een 400 zonder uitleg en een securityevent met een vaste reden. Het register `nlp:sid:<OIN>:<sid>` (een set in Redis, met een TTL van de absolute sessieduur) koppelt de `sid` van het ID-token aan de portaalsessies van die tenant; de logout verwijdert ze uit de gedeelde sessiestore en vereist dus geen sticky replica. Het `jti` staat in Redis (`nlp:logout-jti:<OIN>:<jti>`, tien minuten), dus een replay op een andere replica is ook geweigerd. Een logout-token met alleen `sub` (zonder `sid`) wordt geweigerd; Keycloak stuurt de `sid` mee met `backchannel.logout.session.required`. Uitzondering op de regel "geen `JwtDecoder`" (besluit 14): de klassen met `LogoutToken` in de naam in het BFF-pakket mogen de handtekening van het logout-token van de IdP met een Nimbus-decoder controleren; dat is geen Bearer-token van een client en levert geen identiteit op. De ArchUnit-regel sluit alleen die klassen uit en blijft voor de rest van de code gelden. Restrisico: de aflevering is best effort (Keycloak herhaalt niet); een gemiste logout laat de portaalsessie staan tot haar eigen timeouts (15 minuten inactiviteit, 8 uur absoluut), en lokaal in de compose bereikt Keycloak het tenantadres niet. Geen stille herlogin: de SSO-tijden van het realm zijn nooit langer dan de portaaltijden en elke login begint met `prompt=login`.
+- **Back-channel logout (T24, #523).** De backend beantwoordt `POST <origin van de tenant>/api/public/backchannel-logout` (de host bepaalt de tenant, dus elke tenant heeft zijn eigen logout-URI; buiten CSRF en de Origin-regel, want de IdP is geen browser en het token is de authenticatie). Het logout-token wordt volledig getoetst: ondertekend met het algoritme van de realm (RS256) en de sleutels van de realm van de host-tenant, `iss` exact de issuer van die tenant (een token van een andere tenant wordt geweigerd voordat er een sleutel wordt opgehaald), `aud` de client, `iat` aanwezig en hooguit vijf minuten oud, een aanwezige `exp` niet verstreken, `events` met de back-channel-logout-gebeurtenis, geen `nonce`, `jti` aanwezig en hooguit één keer verwerkt, en een `sid`. Elke afwijking is een 400 zonder uitleg en een securityevent met een vaste reden. Het register `nlp:sid:<OIN>:<sid>` (een set in Redis, met een TTL van de absolute sessieduur) koppelt de `sid` van het ID-token aan de portaalsessies van die tenant; de logout verwijdert ze uit de gedeelde sessiestore en vereist dus geen sticky replica. Het `jti` staat in Redis (`nlp:logout-jti:<OIN>:<jti>`, tien minuten), dus een replay op een andere replica is ook geweigerd. Een logout-token met alleen `sub` (zonder `sid`) wordt geweigerd; Keycloak stuurt de `sid` mee met `backchannel.logout.session.required`. Uitzondering op de regel "geen `JwtDecoder`" (besluit 14): alleen de exacte set klassen van besluit 14 mag de handtekening van het logout-token van de IdP controleren; dat is geen Bearer-token van een client en levert geen identiteit op. De sleutels komen uit een eigen JWKS-cache (cooldown van 60 seconden, ook na een mislukte ophaal) in plaats van de standaardophaal van Spring, die bij elke onbekende `kid` opnieuw ophaalt. De `jti` wordt pas vastgelegd nadat de sessies zijn verwijderd, zodat een herhaling na een storing geen replay is. Vóór de verwijdering staat een tombstone per `sid` (`nlp:sid-uit:<OIN>:<sid>`, met TTL): een login die tegelijk nog een sessie aanmaakt, of een sessie die de verwijdering miste, wordt bij het opslaan en bij elk volgend verzoek alsnog beëindigd. Het endpoint heeft een eigen limiet per IP en per tenant. Restrisico: de aflevering is best effort (Keycloak herhaalt niet); een gemiste logout laat de portaalsessie staan tot haar eigen timeouts (15 minuten inactiviteit, 8 uur absoluut) of tot de tombstone hem vangt, en lokaal in de compose bereikt Keycloak het tenantadres niet. Het formaat van het logout-token van een echte Keycloak (kop, claims, handtekening tegen de JWKS) is vastgelegd in `keycloak/integratietest/backchannel.test.mjs`. Geen stille herlogin: de SSO-tijden van het realm zijn nooit langer dan de portaaltijden en elke login begint met `prompt=login`.
 
 ## Gevolgen
 
