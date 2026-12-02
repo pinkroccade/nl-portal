@@ -28,8 +28,8 @@
   ],
   "identityProviderMappers": [
     { "name": "acr", "identityProviderAlias": "digid", "identityProviderMapper": "nlportal-saml-authncontext-note-mapper", "config": { "syncMode": "FORCE", "note": "acr" } },
-    { "name": "acting", "identityProviderAlias": "digid", "identityProviderMapper": "nlportal-saml-attribute-note-mapper", "config": { "syncMode": "FORCE", "attribute.name": "urn:nl-eid-gdi:1.0:ActingSubjectID", "nameid.qualifier": "{{digidBsnKwalificatie}}", "oin": "{{oin}}", "note": "acting_subject_id" } },
-    { "name": "legal", "identityProviderAlias": "digid", "identityProviderMapper": "nlportal-saml-attribute-note-mapper", "config": { "syncMode": "FORCE", "attribute.name": "urn:nl-eid-gdi:1.0:LegalSubjectID", "nameid.qualifier": "{{digidBsnKwalificatie}}", "oin": "{{oin}}", "note": "legal_subject_id" } },
+    { "name": "acting", "identityProviderAlias": "digid", "identityProviderMapper": "nlportal-saml-attribute-note-mapper", "config": { "syncMode": "FORCE", "attribute.name": "urn:nl-eid-gdi:1.0:ActingSubjectID", "nameid.qualifier": "{{digidBsnKwalificatie}}", "nameid.qualifier.toets": "{{digidBsnToets}}", "oin": "{{oin}}", "note": "acting_subject_id" } },
+    { "name": "legal", "identityProviderAlias": "digid", "identityProviderMapper": "nlportal-saml-attribute-note-mapper", "config": { "syncMode": "FORCE", "attribute.name": "urn:nl-eid-gdi:1.0:LegalSubjectID", "nameid.qualifier": "{{digidBsnKwalificatie}}", "nameid.qualifier.toets": "{{digidBsnToets}}", "oin": "{{oin}}", "note": "legal_subject_id" } },
     { "name": "gebruikersnaam", "identityProviderAlias": "digid", "identityProviderMapper": "saml-username-idp-mapper", "config": { "syncMode": "IMPORT", "template": "${ALIAS}.${UUID}", "target": "LOCAL" } }
   ]
 }

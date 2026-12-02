@@ -153,9 +153,9 @@ en wie de OAuth-client is.
   tekstwaarde, laat de login falen en zet geen notitie. De weigering is een beveiligingsevent in de Keycloak-log (OIN van de gemeente, realm, koppeling en
   uitgever van de assertie als actor; nooit de waarde of de NameID, want die bevat het BSN). De backend houdt zijn eigen vangnet
   (sectorprefix `s00000000:`, negen cijfers, elfproef) en logt een weigering van de login met OIN en actor, nooit met BSN. Het
-  realm-template zet de eis buiten ontwikkeling altijd aan; in ontwikkeling is hij leeg omdat de DigiD-simulator (Keycloak) gewone
-  tekstattributen stuurt. Restrisico: de mapper controleert alleen als de instelling gevuld is (een handmatig gemaakte koppeling zonder
-  de instelling slaat de controle over; de realmtest bewaakt het template), en de werkelijke `NameQualifier` van de
+  realm-template zet de toets buiten ontwikkeling nooit uit; in ontwikkeling staat hij uit (`nameid.qualifier.toets=uit`) omdat de DigiD-simulator (Keycloak) gewone
+  tekstattributen stuurt. De toets is fail-closed: zonder instelling, of met een lege, geldt `urn:nl-eid-gdi:1.0:id:legacy-BSN`, en alleen de exacte
+  waarde `uit` zet hem uit (de realmtest bewaakt dat het template dat buiten ontwikkeling niet doet). Restrisico: de werkelijke `NameQualifier` van de
   DigiD-preproductie is nog niet geverifieerd tegen echt DigiD-verkeer ([#550](https://github.com/pinkroccade/nl-portal/issues/550)).
   Een weigering in Keycloak bereikt de backend niet als aparte gebeurtenis: Keycloak toont een foutpagina en de backend logt de login niet.
 - **Back-channel logout is nog niet gebouwd.** De back-channel-URL staat niet meer in het realm; hij komt terug met T24 (#523), samen met de backend die hem beantwoordt.

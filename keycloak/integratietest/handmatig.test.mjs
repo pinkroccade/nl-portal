@@ -400,9 +400,12 @@ describe("NameQualifier van het BSN (#550)", () => {
     const mapper = (await (await admin(MAPPERS)).json()).find((m) => m.name === "acting");
     if (kwalificatie) {
       mapper.config["nameid.qualifier"] = kwalificatie;
+      delete mapper.config["nameid.qualifier.toets"];
       mapper.config.oin = OIN;
     } else {
+      // Terug naar de simulator-inrichting van de overige tests: de toets uitdrukkelijk uit.
       delete mapper.config["nameid.qualifier"];
+      mapper.config["nameid.qualifier.toets"] = "uit";
       delete mapper.config.oin;
     }
     const res = await admin(`${MAPPERS}/${mapper.id}`, { method: "PUT", body: JSON.stringify(mapper) });
@@ -424,6 +427,18 @@ describe("NameQualifier van het BSN (#550)", () => {
     assert.ok(regel, "geen beveiligingsevent in de Keycloak-log");
     assert.match(regel, new RegExp(`oin=${OIN} realm=portal koppeling=digid-handmatig actor=`));
     assert.ok(!regel.includes("999990008") && !regel.includes("pseudonym"), "BSN of NameID in het beveiligingsevent");
+  });
+
+  it("toetst ook zonder instelling op de NameQualifier (fail-closed)", async () => {
+    const mapper = (await (await admin(MAPPERS)).json()).find((m) => m.name === "acting");
+    delete mapper.config["nameid.qualifier"];
+    delete mapper.config["nameid.qualifier.toets"];
+    assert.ok((await admin(`${MAPPERS}/${mapper.id}`, { method: "PUT", body: JSON.stringify(mapper) })).ok);
+    respons = ondertekend({ attributen: [{ naam: ACTING, waarden: [nameIdWaarde("999990008", "urn:nl-eid-gdi:1.0:id:pseudonym")] }] });
+    assertGeweigerd(await inloggen());
+    respons = ondertekend({ attributen: [{ naam: ACTING, waarden: [nameIdWaarde("999990008", BSN_KWALIFICATIE)] }] });
+    const { userinfo } = await inloggen();
+    assert.equal(userinfo?.acting_subject_id, "999990008");
   });
 
   it("weigert een NameID zonder NameQualifier en een gewone tekstwaarde", async () => {

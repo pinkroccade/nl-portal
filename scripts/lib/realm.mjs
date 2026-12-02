@@ -169,9 +169,10 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
     // Gebruikersattributen die een claim kunnen worden (test-mappers) schrijft alleen ontwikkeling; elders is het profiel alleen-lezen.
     unmanagedAttributePolicy: ontwikkeling ? "ADMIN_EDIT" : "ADMIN_VIEW",
     digidAuthnContextClassRefs: JSON.stringify([DIGID_NIVEAU[niveau]]),
-    // De NameQualifier die de BSN-mappers eisen (#550). In ontwikkeling stuurt de DigiD-simulator (Keycloak) gewone tekstattributen zonder
-    // kwalificatie: daar blijft de eis leeg (de mapper slaat de controle dan over); elders is de eis altijd aan.
-    digidBsnKwalificatie: ontwikkeling ? "" : BSN_NAME_QUALIFIER,
+    // De NameQualifier die de BSN-mappers eisen (#550). De toets is fail-closed: alleen "uit" zet hem uit. In ontwikkeling stuurt de
+    // DigiD-simulator (Keycloak) gewone tekstattributen zonder kwalificatie en staat hij uit; elders is hij altijd aan.
+    digidBsnKwalificatie: BSN_NAME_QUALIFIER,
+    digidBsnToets: ontwikkeling ? "uit" : "aan",
     idp,
   };
 

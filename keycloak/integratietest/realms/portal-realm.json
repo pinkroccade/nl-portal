@@ -250,6 +250,7 @@
       "identityProviderMapper": "nlportal-saml-attribute-note-mapper",
       "config": {
         "syncMode": "FORCE",
+        "nameid.qualifier.toets": "uit",
         "attribute.name": "urn:nl-eid-gdi:1.0:ActingSubjectID",
         "note": "acting_subject_id"
       }
@@ -260,6 +261,7 @@
       "identityProviderMapper": "nlportal-saml-attribute-note-mapper",
       "config": {
         "syncMode": "FORCE",
+        "nameid.qualifier.toets": "uit",
         "attribute.name": "urn:nl-eid-gdi:1.0:LegalSubjectID",
         "note": "legal_subject_id"
       }
@@ -299,6 +301,7 @@
       "identityProviderMapper": "nlportal-saml-attribute-note-mapper",
       "config": {
         "syncMode": "FORCE",
+        "nameid.qualifier.toets": "uit",
         "attribute.name": "urn:nl-eid-gdi:1.0:ActingSubjectID",
         "note": "acting_subject_id"
       }
@@ -309,6 +312,7 @@
       "identityProviderMapper": "nlportal-saml-attribute-note-mapper",
       "config": {
         "syncMode": "FORCE",
+        "nameid.qualifier.toets": "uit",
         "attribute.name": "urn:nl-eid-gdi:1.0:LegalSubjectID",
         "note": "legal_subject_id"
       }
