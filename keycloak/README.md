@@ -120,10 +120,14 @@ het pad `/` (geen `/auth`): de compose-stack en de backend- en frontendconfigura
 - SBOM en scan van het eigen image: `sbom:keycloak-image` en `security:keycloak-vuln-scan`. De provider-jar heeft geen
   runtime-dependencies; het image-SBOM omvat Keycloak, het besturingssysteem en de provider.
 - Bekende treffers bij 26.8.2 (basisimage, niet van de provider): `guava 33.6.0-jre` (GHSA-xxph-c9ww-hj94, fix 33.7.2: moet
-  Keycloak upstream bumpen) en `sqlite-libs`/`java-21-openjdk-headless` van het besturingssysteem zonder beschikbare fix.
-  De scan gebruikt `--only-fixed`. De guava-treffer staat als uitzondering in `keycloak/.grype.yaml`, met reden (geen
-  native deserialisatie van onvertrouwde bytes via de publieke poorten) en herzieningsdatum 2027-01-31; verwijder de regel zodra
-  een Keycloak-patch guava 33.7.2 of nieuwer meelevert. Een nieuwe treffer laat de scan dus falen.
+  Keycloak upstream bumpen) en `sqlite-libs 3.34.1-11.el9_8` (drie High: CVE-2026-119586, CVE-2026-119379, CVE-2026-119373). Voor
+  sqlite bestaat een fix (`3.34.1-12.el9_9`), maar die zit nog niet in een Keycloak-release op een nieuwer basisimage (26.8.2 is de
+  huidige tag). `java-21-openjdk-headless` heeft geen beschikbare fix. De scan gebruikt `--only-fixed`.
+  Alle vier staan als uitzondering in `keycloak/.grype.yaml`, met reden en vervaldatum: guava tot 2027-01-31 (geen native
+  deserialisatie van onvertrouwde bytes via de publieke poorten; verwijder de regel zodra een Keycloak-patch guava 33.7.2 of nieuwer
+  meelevert) en de drie sqlite-bevindingen **tijdelijk tot 2026-12-31** (Keycloak gebruikt PostgreSQL en niet libsqlite3; niet
+  geverifieerd of een proces de bibliotheek laadt; herzie bij elke Keycloak-bump, verwijder de regels zodra een release de fix
+  meelevert). Na de vervaldatum faalt de job `keycloak` tot de uitzondering is herzien. Een nieuwe treffer laat de scan dus falen.
 - Dependencies van de provider-build (alleen Keycloak-jars en testbibliotheken) staan in `provider/gradle/verification-metadata.xml`.
 - **CI-poort (`ci.yml`, job `keycloak`):** bij elke wijziging onder `keycloak/` draaien `keycloak:test`, `keycloak:check-version`,
   `keycloak:integration-test` en `security:keycloak-vuln-scan` (SBOM `keycloak/sbom.cyclonedx.json` als artefact `keycloak-image-sbom`).

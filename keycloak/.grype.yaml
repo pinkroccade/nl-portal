@@ -21,3 +21,26 @@ ignore:
     package:
       name: guava
       version: 33.6.0-jre
+  # Reden: sqlite-libs 3.34.1-11.el9_8 (RPM) in het Keycloak-basisimage 26.8.2, drie bevindingen met High: CVE-2026-119586,
+  # CVE-2026-119379 en CVE-2026-119373. Fix bestaat (3.34.1-12.el9_9), maar er is nog geen Keycloak-release op een nieuwer
+  # basisimage (26.8.2 is de huidige tag; 26.8.3 en hoger bestaan niet). Keycloak is een Java-toepassing en gebruikt libsqlite3
+  # niet voor zijn eigen opslag (PostgreSQL); niet geverifieerd of de bibliotheek in het imagepad door een proces geladen wordt.
+  # Tijdelijk besluit (2 dec 2026): accepteren tot de herziening; geen RPM in het image vervangen. Herzie bij elke
+  # Keycloak-bump (Renovate-groep `keycloak`) en uiterlijk op de vervaldatum.
+  # Vervalt: 2026-12-31
+  - vulnerability: CVE-2026-119586
+    package:
+      name: sqlite-libs
+      version: 3.34.1-11.el9_8
+  # Reden: zie CVE-2026-119586 (zelfde pakket, zelfde basisimage, zelfde besluit).
+  # Vervalt: 2026-12-31
+  - vulnerability: CVE-2026-119379
+    package:
+      name: sqlite-libs
+      version: 3.34.1-11.el9_8
+  # Reden: zie CVE-2026-119586 (zelfde pakket, zelfde basisimage, zelfde besluit).
+  # Vervalt: 2026-12-31
+  - vulnerability: CVE-2026-119373
+    package:
+      name: sqlite-libs
+      version: 3.34.1-11.el9_8
