@@ -14,6 +14,10 @@ zondagavond):
 - **Major-updates** krijgen een **eigen, niet-gegroepeerde PR** met de labels `dependencies` en
   `major`, zonder automerge (zie "Besluit: major-updates" hieronder). Ze staan ook op de
   **Dependency Dashboard**-issue (`dependencyDashboard: true`).
+- **Major-updates van GitHub Actions** (`matchManagers: ["github-actions"]`) komen samen in één PR per
+  week in de groep `ci-actions`, met behoud van de digest-pins (`pinDigests`); zo is een sprong als
+  `actions/cache` v4 naar v6 één PR in plaats van een PR per action. Majors van andere pakketten blijven
+  een eigen PR.
 - **Security-fixes** (`vulnerabilityAlerts`) krijgen het label `security`, worden buiten het weekschema
   en zonder release-age-wachttijd aangemaakt, ook als de fix in een major zit.
 - **`minimumReleaseAge: "1 day"`** — een nieuw gepubliceerde versie moet minimaal 1 dag oud zijn

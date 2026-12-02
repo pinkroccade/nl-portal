@@ -48,6 +48,14 @@
             "groupSlug": "all-minor-patch"
         },
         {
+            "description": "GitHub Actions: major-updates (bijvoorbeeld cache v4 naar v6) in één eigen groep ci-actions, met behoud van de digest-pins; majors van andere managers blijven een eigen PR per pakket.",
+            "matchManagers": ["github-actions"],
+            "matchUpdateTypes": ["major"],
+            "groupName": "ci-actions",
+            "groupSlug": "ci-actions",
+            "pinDigests": true
+        },
+        {
             "description": "Chart-tooling (helm, kubeconform, helm-unittest, kube-linter, chart-testing, kind, kubectl) en de kind-node-image in een eigen groep, los van de wekelijkse bundel.",
             "matchPackageNames": ["/^(helm|aqua:helm/chart-testing|kubeconform|kube-linter|github:helm-unittest/helm-unittest|kind|kubectl|kindest/node)$/"],
             "groupName": "chart-tooling",
