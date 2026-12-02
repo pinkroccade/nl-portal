@@ -37,6 +37,11 @@ tasks.withType<Test>().configureEach {
     systemProperty("nl-portal.feature-flags.init-timeout-ms", "30000")
 }
 
+// De integratietests leunen op externe containers (docker compose) en horen niet uit de build-cache te komen (#757).
+tasks.named<Test>("integrationTest") {
+    outputs.cacheIf { false }
+}
+
 tasks.named<Test>("test") {
     useJUnitPlatform {
         excludeTags("integration")
