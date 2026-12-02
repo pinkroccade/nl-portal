@@ -46,26 +46,28 @@ class AuthenticatiePadRules(
             .because("ADR 0022 besluit 14: een Bearer-token van buiten wordt nergens geaccepteerd; de browser heeft alleen een sessiecookie")
 
     /**
-     * Geen decoder voor een binnenkomend token. Enige uitzondering: de klassen van de back-channel-logout-validatie (`*LogoutToken*` in
-     * het BFF-pakket), die de handtekening van het logout-token van de IdP controleren; dat is geen Bearer-token van een client en geeft
-     * geen identiteit (ADR 0022 besluit 14, toelichting bij back-channel logout).
+     * Geen decoder, geen Nimbus-processor en geen handtekening-verifier voor een binnenkomend token. Enige uitzondering: een exacte,
+     * volledig gekwalificeerde set klassen van de back-channel-logout-validatie ([LOGOUT_VALIDATIE]), die de handtekening van het
+     * logout-token van de IdP controleren; dat is geen Bearer-token van een client en geeft geen identiteit (ADR 0022 besluit 14,
+     * toelichting bij back-channel logout). Geen naamafspraak: een andere klasse in hetzelfde pakket, ook met `LogoutToken` in de naam
+     * (zoals een filter dat een Bearer-token als logout-token behandelt), valt er niet onder. Een nieuwe uitzondering is een bewuste
+     * wijziging van deze set, met een ADR-toelichting.
+     *
+     * @param uitzonderingen de klassen (en hun geneste klassen en lambda's) die een decoder mogen gebruiken.
      */
-    fun geenJwtDecoder(): ArchRule =
+    fun geenJwtDecoder(uitzonderingen: Set<String> = LOGOUT_VALIDATIE): ArchRule =
         noClasses()
             .that(
-                DescribedPredicate.describe("not a logout-token validation class") { c: JavaClass ->
-                    !(c.name.startsWith("nl.nlportal.commonground.authentication.bff.") && c.simpleName.contains("LogoutToken"))
+                DescribedPredicate.describe("not a logout-token validation class from the exception set") { c: JavaClass ->
+                    uitzonderingen.none { c.name == it || c.name.startsWith("$it$") }
                 },
             ).should()
             .dependOnClassesThat(
-                DescribedPredicate.describe("a JWT decoder") { c: JavaClass ->
-                    c.name in
-                        setOf(
-                            "org.springframework.security.oauth2.jwt.JwtDecoder",
-                            "org.springframework.security.oauth2.jwt.ReactiveJwtDecoder",
-                            "org.springframework.security.oauth2.jwt.NimbusJwtDecoder",
-                            "org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder",
-                        )
+                DescribedPredicate.describe("a JWT decoder, a Nimbus JWT processor or a signature verifier") { c: JavaClass ->
+                    c.name in DECODERS ||
+                        c.packageName.startsWith("com.nimbusds.jose.proc") ||
+                        c.packageName.startsWith("com.nimbusds.jwt.proc") ||
+                        (c.packageName.startsWith("com.nimbusds.") && c.simpleName.endsWith("Verifier"))
                 },
             ).allowEmptyShould(false)
             .because("ADR 0022 besluit 14: alleen Spring Security valideert het ID-token van de callback; er is geen eigen decoder voor een binnenkomend token")
@@ -83,6 +85,25 @@ class AuthenticatiePadRules(
             DescribedPredicate.describe<JavaClass>("a token exchange type") { c ->
                 c.simpleName.contains("TokenExchange")
             }
+
+        private val DECODERS =
+            setOf(
+                "org.springframework.security.oauth2.jwt.JwtDecoder",
+                "org.springframework.security.oauth2.jwt.ReactiveJwtDecoder",
+                "org.springframework.security.oauth2.jwt.NimbusJwtDecoder",
+                "org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder",
+            )
+
+        /**
+         * De klassen die de handtekening van een logout-token controleren. De bron van de sleutels ([JwkSetBron]) gebruikt geen decoder en
+         * staat er dus niet in.
+         */
+        val LOGOUT_VALIDATIE: Set<String> =
+            setOf(
+                "nl.nlportal.commonground.authentication.bff.LogoutTokenDecoders",
+                "nl.nlportal.commonground.authentication.bff.JwksLogoutTokenDecoders",
+                "nl.nlportal.commonground.authentication.bff.LogoutTokenValidator",
+            )
 
         val production = AuthenticatiePadRules()
     }
