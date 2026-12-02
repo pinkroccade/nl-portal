@@ -65,7 +65,7 @@ jobs:
                 run: |
                     provenance="$(docker buildx imagetools inspect "${REF}" --format "{{json .Provenance}}")"
                     for platform in linux/amd64 linux/arm64; do
-                      echo "${provenance}" | jq -e --arg p "${platform}" '.[$p].SLSA.predicate.buildType != null' > /dev/null \
+                      echo "${provenance}" | jq -e --arg p "${platform}" '(.[$p].SLSA.predicate // .[$p].SLSA) | .buildType != null' > /dev/null \
                         || { echo "::error::Geen build-provenance voor ${platform} op ${REF}"; exit 1; }
                     done
 
