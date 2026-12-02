@@ -1,5 +1,6 @@
-# Alleen de kleinste set waarmee de chart rendert en de pods ready worden (zie de kind-tutorial). De pods draaien met de
-# gepubliceerde images van de appVersion van de chart: het tenantschema hieronder moet dus bij die image passen (bij een appVersion-bump hier meebewegen).
+# Alleen de kleinste set waarmee de chart rendert en de pods ready worden (zie de kind-tutorial). De pods draaien met het image uit dezelfde CI-run
+# (KIND_BACKEND_IMAGE / KIND_FRONTEND_IMAGE, zie mise-tasks/helm/kind-install; zonder: de appVersion van de chart): het tenantschema hieronder moet
+# dus bij dat image passen.
 redis:
   image: redis:8-alpine
 nl-portal:
@@ -13,7 +14,7 @@ nl-portal:
     tenants:
       base.yaml: |
         omgevingstype: test
-        inlogmiddelen: [test]
+        inlogmiddelen: [gebruikersnaam]
         minimumNiveau: basis
       "00000099000000000001.yaml": |
         oin: "00000099000000000001"
