@@ -10,6 +10,13 @@
     "automerge": false,
     "dependencyDashboard": true,
     "minimumReleaseAge": "1 day",
+    "vulnerabilityAlerts": {
+        "description": "Security-fix: direct (buiten het weekschema), ook als die in een major zit, herkenbaar aan het label \"security\".",
+        "labels": ["dependencies", "security"],
+        "schedule": ["at any time"],
+        "minimumReleaseAge": null,
+        "automerge": false
+    },
     "gradle-wrapper": {
         "enabled": false
     },
@@ -29,9 +36,10 @@
     ],
     "packageRules": [
         {
-            "description": "Only allow minor, patch and digest updates; major upgrades are handled manually.",
+            "description": "Major-updates krijgen elk een eigen, niet-gegroepeerde PR met label \"major\", zonder automerge; zie site/development/workflows/dependency-updates.md.",
             "matchUpdateTypes": ["major"],
-            "enabled": false
+            "labels": ["dependencies", "major"],
+            "automerge": false
         },
         {
             "description": "Batch all non-major updates into a single weekly PR to reduce notification noise.",
