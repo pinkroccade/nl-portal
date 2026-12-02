@@ -2,5 +2,10 @@
   "compose-base": "docker-compose/imports/tenants/base.yaml",
   "compose-bosrand": "docker-compose/imports/tenants/00000099000000000001.yaml",
   "apptest-base": "backend/app/src/test/resources/tenants/base.yaml",
-  "apptest-bosrand": "backend/app/src/test/resources/tenants/00000099000000000001.yaml"
+  "apptest-bosrand": "backend/app/src/test/resources/tenants/00000099000000000001.yaml",
+  "coretest-bosrand-base": "backend/core/src/test/resources/tenancy/bosrand/base.yaml",
+  "coretest-bosrand": "backend/core/src/test/resources/tenancy/bosrand/00000099000000000001.yaml",
+  "coretest-twee-base": "backend/core/src/test/resources/tenancy/twee/base.yaml",
+  "coretest-twee-1": "backend/core/src/test/resources/tenancy/twee/00000099000000000001.yaml",
+  "coretest-twee-2": "backend/core/src/test/resources/tenancy/twee/00000099000000000002.yaml"
 }

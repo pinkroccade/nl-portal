@@ -100,7 +100,7 @@ class TenantFileParityTest {
     fun `alle tenantbestanden van de repo staan in het corpus`() {
         val opgenomen = verwacht(corpus.resolve("echt/bestanden.json")).values.map { repoRoot.resolve(it as String).normalize() }.toSet()
         val aanwezig =
-            listOf("docker-compose/imports/tenants", "backend/app/src/test/resources/tenants")
+            listOf("docker-compose/imports/tenants", "backend/app/src/test/resources/tenants", "backend/core/src/test/resources/tenancy/bosrand", "backend/core/src/test/resources/tenancy/twee")
                 .flatMap { repoRoot.resolve(it).listDirectoryEntries().filter { f -> f.extension in setOf("yaml", "yml") && Files.isRegularFile(f) } }
                 .map { it.normalize() }
         assertThat(aanwezig).containsExactlyInAnyOrderElementsOf(opgenomen)
