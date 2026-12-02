@@ -356,6 +356,17 @@ class RedisSessieIT {
     }
 
     @Test
+    fun `de geheugengauge leest INFO memory met de ACL van de backend en kent de maxmemory van de compose`() {
+        instantie { context ->
+            val meting = context.getBean(RedisGeheugenMeting::class.java).meting()
+
+            assertThat(meting).describedAs("INFO memory moet via de ACL werken").isNotNull()
+            assertThat(meting!!.maximum).describedAs("maxmemory 256mb uit de compose").isEqualTo(256L * 1024 * 1024)
+            assertThat(meting.verhouding).isBetween(0.0, 1.0)
+        }
+    }
+
+    @Test
     fun `de ACL is een allowlist, alleen de commando's van Spring Session en de eenmalige opslag`() {
         instantie { context ->
             listOf(
