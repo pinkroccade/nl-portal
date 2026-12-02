@@ -54,7 +54,10 @@ jobs:
                 # Vangnet voor een tijdelijke netwerkfout bij het ophalen van dependencies (Maven Central geeft op
                 # gedeelde runner-IP's soms een HTTP 429): één herhaling na een pauze, en alleen als het log daarop
                 # wijst. Een falende test of compilefout wordt dus niet herhaald.
+                # pipefail: zonder `shell:` draait GitHub `bash -e` zonder pipefail, en dan telt alleen de exitstatus
+                # van `tee`; een falende Gradle-build liet de stap dan slagen en de oorzaak verdween uit beeld (#765).
                 run: |
+                    set -o pipefail
                     if ! ./gradlew "${GRADLE_TASK}" -Pversion="${VERSION}" --stacktrace 2>&1 | tee gradle-build.log; then
                       if grep -q -E "Received status code (429|5[0-9][0-9]) from server|Could not (GET|HEAD) 'https?://" gradle-build.log; then
                         echo "::warning::Dependency-download mislukt; één herhaling over 60 seconden"
