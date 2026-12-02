@@ -36,11 +36,17 @@ en welk contract afnemers erop bouwen. De volledige tabel met ontwerpkeuzes en u
    - De Ingress staat standaard uit; de base-chart regelt de routing en geeft `Host` ongewijzigd door (de tenant volgt daaruit).
    - Multitenancy: `tenancy.tenants` (niet-geheime tenantbestanden, alleen namen van geheimen) en de clientsleutel per tenant
      ([ADR 0021](./0021-gedeelde-multi-tenant-runtime-met-cellen.md), [ADR 0022](./0022-backend-for-frontend-als-authenticatiepatroon.md)).
-6. **Versiebeleid: eigen SemVer naast de app-releases.** De chartversie in `Chart.yaml` staat los van `appVersion`. Er zijn twee publicatie-triggers:
-   een versiebump van `Chart.yaml` op `main` (publiceert, tagt en maakt de GitHub Release; idempotent, en wacht op de images van `appVersion`) en
-   de tag `chart-nl-portal-X.Y.Z`, die de app-release zet nadat de images bestaan. Die tags botsen niet met de app-tags `X.Y.Z`.
-   Dit beschrijft de huidige situatie. [ADR 0019](./0019-trunk-based-continuous-delivery.md) (build per commit, promotie op digest) is de richting;
-   een toezegging over hoe chart en promotie samengaan is dit niet.
+6. **Versiebeleid: eigen SemVer naast de app-releases, per release en niet per commit** (aangevuld door #610, passend bij
+   [ADR 0019](./0019-trunk-based-continuous-delivery.md)).
+   - De chartversie in `Chart.yaml` staat los van `appVersion` en verandert niet bij elke `main`-build. Een chartwijziging bumpt de versie in dezelfde PR.
+   - `appVersion` is de releaseversie `x.y.z` en de standaard image-tag (`image.tag` en `image.digest` leeg). Alleen een promotie zet hem: na het retaggen
+     opent `promote.yml` een PR die `appVersion`, de `artifacthub.io/images`-tags en de chartversie (minor) bijwerkt en een regel aan de chart-CHANGELOG toevoegt;
+     de merge publiceert de chart. De images bestaan dan al, dus de chart verwijst nooit naar een tag die er nog niet is (de workflow controleert dat bovendien).
+     Een promotie van een oudere patch laat `appVersion` en de chart ongemoeid, net als `latest`.
+   - Een omgeving die vóór de release wil testen (dev) zet `backend.image.tag`/`frontend.image.tag` op een build-tag `<versie>-<sha>` of `image.digest` in
+     zijn eigen values (GitOps-repo). Dat vraagt geen chart-release. Wie productie op een digest pint, kiest zelf de combinatie chartversie/digest.
+   - Publicatie: een versiebump van `Chart.yaml` op `main` publiceert, tagt (`chart-nl-portal-X.Y.Z`) en maakt de GitHub Release; idempotent. De
+     handmatige tag `chart-nl-portal-X.Y.Z` blijft als tweede trigger. Die tags botsen niet met de app-tags `X.Y.Z`.
 
 ### Alleen een verwijzing, geen eigen besluit
 
@@ -73,6 +79,5 @@ definitief na die beproeving. De belangrijkste voor dit besluit:
 - Passen de secret-keynamen in de Vault-indeling, of zijn de overrides in `backend.secretKeys` genoeg?
 - Waar horen de tenantbestanden: per omgeving in de GitOps-repo of centraal?
 - Werkt de OCI-sync met een gepinde versie in Argo CD met de plugins en `valuesObject` van de base-chart?
-- **`appVersion` en de image-tag als ADR 0019 landt.** Nu wijst `appVersion` naar een vaste appversie, terwijl ADR 0019 images op digest of `<versie>-<sha>` promoveert
-  en `version.txt` laat vervallen. Open: blijft `appVersion` de standaard image-tag, komt er een digest-override in de values, en wie bepaalt de combinatie
-  chartversie/app-digest (de chart-release of de GitOps-repo)? Nog niet besloten; dit hoort bij de uitwerking van epic #604 (#610).
+- **Chartversie/app-digest per omgeving.** `appVersion` en de chartversie volgen de promotie (besluit 6); wie in productie op een digest pint, bepaalt de
+  combinatie in de GitOps-repo. Beproef met de base-chart of dat werkbaar is.

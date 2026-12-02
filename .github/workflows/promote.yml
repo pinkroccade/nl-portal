@@ -360,3 +360,71 @@ jobs:
                     done
                     echo "::error::ci-required op changelog-PR ${pr} is na 30 minuten nog niet klaar; merge hem handmatig."
                     exit 1
+
+    # Chart koppelen aan de release (#610, ADR 0025 besluit 6): na de promotie zet een PR `appVersion` (de standaard image-tag) op de
+    # gepromoveerde versie en verhoogt de chartversie. De images bestaan dan al (de retag liep in job promote), dus de chart verwijst nooit
+    # naar een tag die er nog niet is. De merge naar main start publish-helm-chart. De chart wordt dus per release gebouwd, niet per commit;
+    # dev rolt een build `<versie>-<sha>` of digest uit via values. Een oudere patch laat de chart ongemoeid (scripts/lib/helm-chart.mjs).
+    chart:
+        needs: [resolve, promote]
+        if: github.repository_owner == 'pinkroccade'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+        env:
+            VERSION: ${{ needs.resolve.outputs.version }}
+        steps:
+            -   name: Generate GitHub App token
+                id: token
+                uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+                with:
+                    client-id: ${{ secrets.NL_PORTAL_APP_CLIENT_ID }}
+                    private-key: ${{ secrets.NL_PORTAL_APP_PRIVATE_KEY }}
+                    permission-contents: write # branch pushen
+                    permission-pull-requests: write # PR maken en mergen
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+                    ref: main
+            -   name: Set up Node.js
+                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                with:
+                    node-version: "24"
+            -   name: Bump appVersion and chart version
+                id: wijzig
+                run: node scripts/chart-release.mjs bump >> "${GITHUB_OUTPUT}"
+            -   name: Open the chart PR and merge it
+                if: steps.wijzig.outputs.gewijzigd == 'true'
+                env:
+                    GH_TOKEN: ${{ steps.token.outputs.token }}
+                    CHART_VERSION: ${{ steps.wijzig.outputs.chartVersion }}
+                run: |
+                    branch="chore/chart-${CHART_VERSION}"
+                    title="chore(helm): chart ${CHART_VERSION} met appVersion ${VERSION}"
+                    git config user.name "nl-portal-bot"
+                    git config user.email "nl-portal-bot@users.noreply.github.com"
+                    git switch -c "${branch}"
+                    git add helm/nl-portal/Chart.yaml helm/nl-portal/CHANGELOG.md
+                    git commit -m "${title}"
+                    git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "${branch}"
+                    pr=$(gh pr list --head "${branch}" --state open --json number --jq '.[0].number // empty')
+                    if [ -z "${pr}" ]; then
+                      gh pr create --base main --head "${branch}" --title "${title}" \
+                        --body "Zet de standaard image-tag van de chart op de gepromoveerde release ${VERSION}, gegenereerd door promote.yml. Merget zichzelf zodra ci-required groen is; de merge publiceert de chart." > /dev/null
+                      pr=$(gh pr list --head "${branch}" --state open --json number --jq '.[0].number')
+                    fi
+                    for _ in $(seq 1 90); do
+                      conclusie=$(gh pr view "${pr}" --json statusCheckRollup --jq '[.statusCheckRollup[]? | select(.name=="ci-required")][0].conclusion // ""')
+                      case "${conclusie}" in
+                        SUCCESS)
+                          gh pr merge "${pr}" --squash --delete-branch
+                          echo "::notice::Chart-PR ${pr} voor ${VERSION} is gemerged."
+                          exit 0 ;;
+                        FAILURE|CANCELLED|TIMED_OUT)
+                          echo "::error::ci-required is ${conclusie} op chart-PR ${pr}; merge hem handmatig."
+                          exit 1 ;;
+                      esac
+                      sleep 20
+                    done
+                    echo "::error::ci-required op chart-PR ${pr} is na 30 minuten nog niet klaar; merge hem handmatig."
+                    exit 1

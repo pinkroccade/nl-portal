@@ -60,7 +60,7 @@ ArgoCD. De pijplijn publiceert dus een artefact dat altijd uitrolbaar moet zijn.
   - #607: promotie op digest (retaggen, signeren, GitHub Release).
   - #608: versie uit tags en changelog-bot.
   - #609: opruimen van branchmodel, `version.txt` en docs.
-  - #610: Helm-chart.
+  - #610: Helm-chart: `appVersion` volgt de promotie via een bot-PR (ADR 0025, besluit 6).
   - Later, nog zonder ticket: de metrics-poort (punt 8), zodra de metrics-tickets leveren.
 - **Afgewezen:** het huidige rc-model behouden (dubbele build, zware release) en `latest` laten
   meebewegen met elke `main`-build (geen audit, geen rollback).

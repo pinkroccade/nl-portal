@@ -3,11 +3,11 @@ name: Publish Helm Chart
 # Publiceert helm/nl-portal als gesigneerd OCI-artifact op ghcr (oci://ghcr.io/pinkroccade/charts/nl-portal),
 # maakt de tag `chart-nl-portal-X.Y.Z` en een GitHub Release met de changelog en het `cosign verify`-commando.
 #
-# Twee triggers, één pad:
+# Twee triggers, één pad (de chart-PR van promote.yml, #610, zet appVersion op de gepromoveerde release en publiceert zo via de push-trigger):
 #   - push naar main die Chart.yaml wijzigt: een versiebump van de chart levert zonder handmatige tag
 #     een release op (chartfix zonder app-release).
-#   - push van een tag `chart-nl-portal-*`: de promotie (promote.yml) tagt de chart nadat de
-#     images bestaan; die tag moet gelijk zijn aan `version` in Chart.yaml.
+#   - push van een tag `chart-nl-portal-*`: een handmatige tag voor een chart die al op main staat; die tag moet gelijk zijn aan
+#     `version` in Chart.yaml. De promotie tagt de chart niet meer: de chart-PR van promote.yml bumpt Chart.yaml en de push-trigger publiceert.
 # Idempotent: bestaat de chartversie al in het register, dan gebeurt er niets. De app-tags (X.Y.Z) blijven los.
 # Afweging van de triggers: site/hosting-en-configuratie/kubernetes/uitleg-ontwerpkeuzes.md.
 

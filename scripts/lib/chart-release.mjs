@@ -29,7 +29,7 @@ export function decideRelease({ event, tagVersion, chartVersion, ociExists, tagE
     return { publish: false, createTag: false, reason: `Chart ${chartVersion} bestaat al in het register; niets te publiceren.` };
   }
   if (!imagesExist) {
-    const reason = "De images van appVersion bestaan nog niet; publiceer eerst de app-release (die tagt de chart daarna).";
+    const reason = "De images van appVersion bestaan nog niet; promoveer eerst de release (promote.yml); de chart-PR daarvan bumpt Chart.yaml pas daarna.";
     if (event === "tag") throw new Error(reason);
     return { publish: false, createTag: false, reason };
   }

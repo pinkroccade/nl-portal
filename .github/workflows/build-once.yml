@@ -19,6 +19,7 @@ on:
             - "site/**"
             - "docs/**"
             - "**/*.md"
+            - "helm/nl-portal/Chart.yaml" # de chart-PR van promote.yml (met CHANGELOG.md) bouwt geen nieuwe image
     # Een wijziging aan de pijplijn zelf draait de poorten (zonder te publiceren) op de PR.
     pull_request:
         paths:
