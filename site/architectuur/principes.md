@@ -122,7 +122,8 @@ wordt onderbouwd afgewezen (VEX), niet genegeerd.
 **Bron:** `N-BIO2-1.3` (ISO/IEC 27002:2022 8.8)
 
 **Toetsing:** CI-controle: `dependency-check.yml` en `frontend-vulnerability-scan.yml`
-(`mise run security:frontend-vuln-scan`); image-scan op digest als poort in `build-once.yml` en `promote.yml`
+(`mise run security:frontend-vuln-scan`);
+CI-controle: image-scan op digest als poort in `build-once.yml` en `promote.yml`
 (`mise run security:image-scan`);
 CI-controle: Gradle-dependencyverificatie (`mise run security:verify-dependencies`)
 
