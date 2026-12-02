@@ -1,0 +1,12 @@
+# Allowlist van `mise run security:image-scan`, de poort op de gepushte backend- en frontend-images in build-once.yml en promote.yml
+# (#648). De afspraak (reden, vervaldatum, wat wel en niet geaccepteerd wordt) staat op één plek: site/development/workflows/security.md,
+# sectie "Een bevinding accepteren". `scripts/grype-allowlist-check.mjs` dwingt haar af.
+#
+# Opzet van een item (elk item krijgt zijn eigen blok):
+#   # Reden: ...
+#   # Vervalt: JJJJ-MM-DD
+#   - vulnerability: GHSA-xxxx-xxxx-xxxx
+#     package:
+#       name: <pakketnaam>
+#       version: <versie>
+ignore: []

@@ -30,6 +30,7 @@ betekent*. Voor NL Portal:
 |---|---|---|
 | SAST (codekwaliteit + een deel beveiligingsregels) | Backend + frontend | ✅ SonarCloud (`sonarcloud.yml`) |
 | Dependency-kwetsbaarheden | **Alleen backend** | ✅ OWASP Dependency-Check (`dependency-check.yml`), ❌ frontend |
+| Kwetsbaarheden in de gepushte images (backend en frontend, incl. basisimage en OS-pakketten) | Beide | **✅ nieuw**: image-scan als poort in `build-once.yml` en `promote.yml` (`mise run security:image-scan`, grype op digest; zie [Image-scan als poort](#image-scan-als-poort-648)) |
 | Dependency-kwetsbaarheden | Frontend | **✅ nieuw**: `frontend-vulnerability-scan.yml` (grype tegen het SBOM uit `site/development/workflows/sbom.md`) |
 | Secret-scanning | Beide | **✅ nieuw**: `secret-scan.yml` (gitleaks, elke push/PR: werkmap en git-historie; bekende historische bevindingen staan in `.gitleaks-baseline.json`) |
 | SBOM | Beide | ✅ backend (release-only, zie `site/development/workflows/sbom.md`), **✅ nieuw**: frontend on-demand |
@@ -45,7 +46,7 @@ vóór deze PR**, omdat `dependency-check.yml` uitsluitend `backend` scant. Dit 
 dat `frontend-vulnerability-scan.yml` dicht. Behandel dit als een directe actie, los van deze
 documentatie-PR: draai `mise run deps:outdated-frontend` en update de getroffen packages.
 
-**Tweede concrete bevinding** (`mise run security:backend-vuln-scan`, 2026-10-20): de backend
+**Tweede concrete bevinding** (`mise run security:backend-vuln-scan`, 2026-10-20; die taak is vervangen door `security:image-scan`): de backend
 bevatte op dat moment een **Critical**-kwetsbaarheid in `bcprov-jdk18on` (Bouncy Castle,
 GHSA-9pwp-9qqc-pr26, fix vanaf 1.85) — een cryptografiebibliotheek, dus hoog risico gezien de
 DigiD/eHerkenning-context — plus High-severity kwetsbaarheden in `jackson-databind`/`jackson-core`.
@@ -59,9 +60,46 @@ Lokaal draaien, zonder op CI te wachten:
 mise run security:secrets-scan          # werkt met .gitleaks.toml als allowlist
 mise run security:secrets-scan-history  # scant de historie van HEAD; alleen bevindingen buiten .gitleaks-baseline.json laten falen
 mise run security:frontend-vuln-scan    # SBOM + grype, fail-on high
-mise run security:backend-vuln-scan     # idem voor backend (vult dependency-check.yml aan met CVE-data van ná de laatste Dependency-Check-database-sync)
+mise run security:image-scan -- <image@sha256:...>   # grype op een gepushte image-digest (de poort van build-once en promote), vereist docker login voor ghcr.io
 mise run security:strix-scan   # zelfde agentic DAST-scan als strix-scan.yml; leest de LLM-gegevens uit .env of de omgeving (zie .env.example; de gecommitte strix_config.json verwijst naar die variabelen)
 ```
+
+### Image-scan als poort (#648)
+
+De poort scant het **gepushte image op digest**, niet de bronnen: dat is wat uitgerold wordt, inclusief basisimage en OS-pakketten.
+Eén taak, `mise run security:image-scan -- <image@sha256:...>...` (`mise-tasks/security/image-scan`), doet het werk voor beide
+workflows; grype komt dus via mise, niet als kale binary. Ze vervangt `security:backend-vuln-scan`, die geen enkele workflow aanriep.
+De bronnen blijven gedekt door `dependency-check.yml` (backend) en `frontend-vulnerability-scan.yml` (frontend, wekelijks).
+
+| Waar | Rol | Gedrag |
+|---|---|---|
+| `promote.yml`, job `scan` | **Blokkerende poort** | Eigen job vóór `promote`, die erop wacht. Verifieert eerst de handtekening en SBOM-attestatie van beide digests (oorsprong), scant ze dan, en dat vóór de retag, de git-tag en de release. Een kwetsbaarheid die na de build bekend werd, stopt dus de promotie. |
+| `build-once.yml`, job `scan` | Vroeg signaal | Scant dezelfde digests parallel aan de smoke-poort. `image-be`/`image-fe` (tag, handtekening, attestatie) wachten erop, dus een rode scan maakt de run niet-groen en `promote.yml` kiest die build niet als "nieuwste groene". De scan draait alleen als er gepubliceerd wordt (push op main of dispatch met `publish=true`). |
+
+Instellingen, in beide gevallen: faalt op **high en critical** met `--only-fixed` (een bevinding zonder beschikbare fix blokkeert niet en
+vraagt geen uitzondering), en de taak draait eerst `grype db update` zodat de poort nooit op een oude database
+beslist. **Beperking:** alleen het platform van de runner (`linux/amd64`) wordt gescand; de `linux/arm64`-variant van dezelfde digest niet.
+Dat is een bekend vervolgpunt (geen aparte code in #648): een tweede scan per platform kan later, de bevindingen verschillen meestal alleen in
+architectuurspecifieke OS-pakketten.
+
+**Rechten en volgorde in promote.** De scan staat bewust in een eigen job met alleen `contents: read` en `packages: read`: grype en
+zijn database komen van buiten en horen niet in de job die kan pushen, ondertekenen (`id-token: write`) en releasen (GitHub App-token).
+Binnen die job gaat de verificatie van de oorsprong vóór de scan. De keerzijde: de job `scan` draait vóór de goedkeuring van de
+`release`-environment op `promote`; de database is dus zo vers als het moment waarop de promotie gestart werd, niet het moment van
+goedkeuren. Wie lang wacht met goedkeuren, start de promotie opnieuw.
+
+**Een bevinding accepteren.** Dit is de enige plek waar de afspraak staat; `.grype-image.yaml` en `scripts/grype-allowlist-check.mjs`
+verwijzen hierheen. Staat de fix nog niet in een release die we kunnen nemen (een basisimage of dependency die nog niet gebumpt is),
+voeg dan een uitzondering toe aan `.grype-image.yaml` in een eigen PR met review. Elk item onder `ignore:`, met welke sleutel het ook
+begint (`vulnerability`, `package`, ...), heeft direct erboven een eigen commentaarblok met `# Reden:` (waarom het hier niet
+uitbuitbaar is, en wat er nog moet gebeuren) en `# Vervalt: JJJJ-MM-DD` (liefst binnen drie maanden). Grype kent geen vervaldatum;
+`scripts/grype-allowlist-check.mjs` (onderdeel van de taak, dus van beide poorten) faalt als een reden of datum ontbreekt of de datum
+verstreken is. Een verlopen uitzondering stopt dus ook de volgende build en promotie: herzie hem of verwijder hem. Een high/critical
+bevinding waarvoor een fix bestaat los je op (bump), je accepteert hem niet.
+
+`keycloak/.grype.yaml` (poort `security:keycloak-vuln-scan`) volgt dezelfde gedachte (reden en herzieningsdatum), maar in een eigen
+vorm: de datum staat als `Herzien: uiterlijk` in het commentaar en wordt niet door een script afgedwongen (controlepunt in #524). Die
+allowlist is niet omgezet naar de afspraak hierboven.
 
 ### Defend — hardening die niet in een scan-rapport staat
 
