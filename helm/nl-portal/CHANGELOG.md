@@ -62,3 +62,8 @@ OpenProduct zijn koppelingen in het tenantbestand: `koppelingen.openproduct` (Pr
 `Token <token>`); het objecttype van de prefill staat onder `modules.openproduct.prefillObjectTypeUrl`. De DMN-instellingen (client-id, secret,
 gebruikersnaam, wachtwoord) en de SSL-sleutel van de DMN-client zijn vervallen: de cloud gateway doet de mTLS. Haal de sleutels uit je values,
 voeg koppelingen en module toe aan elk tenantbestand en zet het secret; met de oude properties weigert de backend op te starten (#516).
+
+## 0.5.1
+
+Alleen documentatie en tests: de chart-README en de commentaren in `Chart.yaml` beschrijven dat `appVersion` de laatst gepromoveerde release volgt, en een test
+borgt dat `image.tag` een build `<versie>-<sha>` kan zijn (#610). Geen wijziging in de gerenderde manifests.
