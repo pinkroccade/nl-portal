@@ -4,10 +4,11 @@ name: Build once
 # gesigneerde tag <versie>-<sha>. Promotie (retaggen naar x.y.z en latest, GitHub Release) is #607 en bouwt niet opnieuw.
 #
 # Volgorde en poorten:
-#   prepare -> stage-be | stage-fe (parallel: compileren, unit- en integratietests, SBOM-bundel)
-#           -> build-be | build-fe (parallel: één image-build per stack, op digest gepusht, non-root-check)
-#           -> smoke (quickstart-compose met precies die digests, BFF-login en GraphQL) | scan (grype op beide digests, #648)
-#           -> image-be | image-fe (parallel: tag op dezelfde digest, ondertekenen, SBOM attesteren, verifiëren op digest)
+#   prepare -> stage-be | stage-fe | stage-kc (parallel: compileren, unit- en integratietests, SBOM-bundel; bij Keycloak alleen de provider-jar,
+#              de tests daarvan zijn de CI-job keycloak in ci.yml)
+#           -> build-be | build-fe | build-kc (parallel: één image-build per stack, op digest gepusht, non-root-check)
+#           -> smoke (quickstart-compose met precies die digests van backend en frontend, BFF-login en GraphQL) | scan (grype op de digests, #648)
+#           -> image-be | image-fe | image-kc (parallel: tag op dezelfde digest, ondertekenen, SBOM attesteren, verifiëren op digest)
 #           -> summary (digest per build vindbaar)
 # Een falende poort laat alle volgende jobs vervallen: er wordt dan niets gepusht en er ontstaat geen tag.
 # Alleen een push op main publiceert; een pull_request of dispatch zonder publish=true draait enkel de poorten.
@@ -149,6 +150,28 @@ jobs:
                 org.opencontainers.image.revision=${{ github.sha }}
                 org.opencontainers.image.version=${{ needs.prepare.outputs.tag }}
 
+    # Het Keycloak-image (#524): provider-jar uit de stage, daarna dezelfde image-build, scan, tag, handtekening en attestatie als de andere
+    # images. Alleen linux/amd64: kc.sh build onder QEMU voor arm64 is traag en we draaien Keycloak niet op arm64.
+    stage-kc:
+        needs: prepare
+        uses: ./.github/workflows/_stage-kc.yml
+
+    build-kc:
+        needs: [prepare, stage-kc]
+        uses: ./.github/workflows/_image-build.yml
+        permissions:
+            contents: read
+            packages: write # image op digest naar ghcr pushen
+        with:
+            stack: keycloak
+            image: ghcr.io/pinkroccade/nl-portal-keycloak
+            platforms: linux/amd64
+            buildArgs: "" # de Dockerfile kent geen BUILD_MODE; PROVIDER_SHA256 komt uit de stage-bundel
+            push: ${{ github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true' }}
+            labels: |
+                org.opencontainers.image.revision=${{ github.sha }}
+                org.opencontainers.image.version=${{ needs.prepare.outputs.tag }}
+
     # Smoke-poort (#524 deel 1): draait de stack met de images van de builds hierboven, dus geen tweede build.
     smoke:
         needs: [build-be, build-fe]
@@ -165,7 +188,7 @@ jobs:
     # bevinding (met beschikbare fix) niet als "nieuwste groene" voor promote.yml gekozen wordt. Promote scant opnieuw met een dan verse
     # database; dit is niet de laatste poort. Allowlist: .grype-image.yaml.
     scan:
-        needs: [prepare, build-be, build-fe]
+        needs: [prepare, build-be, build-fe, build-kc]
         if: github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true'
         runs-on: ubuntu-latest
         permissions:
@@ -190,6 +213,10 @@ jobs:
                     BACKEND_REF: ${{ needs.build-be.outputs.ref }}
                     FRONTEND_REF: ${{ needs.build-fe.outputs.ref }}
                 run: mise run security:image-scan -- "${BACKEND_REF}" "${FRONTEND_REF}"
+            -   name: Scan the pushed Keycloak digest
+                env:
+                    KEYCLOAK_REF: ${{ needs.build-kc.outputs.ref }}
+                run: mise run security:keycloak-image-scan -- "${KEYCLOAK_REF}"
 
     image-be:
         needs: [prepare, smoke, scan, build-be]
@@ -221,9 +248,25 @@ jobs:
             tags: |
                 ghcr.io/pinkroccade/nl-portal-frontend:${{ needs.prepare.outputs.tag }}
 
+    image-kc:
+        needs: [prepare, smoke, scan, build-kc]
+        if: github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true'
+        uses: ./.github/workflows/_build-app-image.yml
+        permissions:
+            contents: read
+            packages: write # tags op de getoetste digest zetten
+            id-token: write # keyless cosign-handtekening
+        with:
+            stack: keycloak
+            image: ghcr.io/pinkroccade/nl-portal-keycloak
+            digest: ${{ needs.build-kc.outputs.digest }}
+            platforms: linux/amd64
+            tags: |
+                ghcr.io/pinkroccade/nl-portal-keycloak:${{ needs.prepare.outputs.tag }}
+
     # Maakt de digest per build vindbaar: job summary van de run en artefact build-digests (voor promotie, #607, en de dev-uitrol).
     summary:
-        needs: [prepare, image-be, image-fe]
+        needs: [prepare, image-be, image-fe, image-kc]
         runs-on: ubuntu-latest
         steps:
             -   name: Write digests
@@ -231,6 +274,7 @@ jobs:
                     TAG: ${{ needs.prepare.outputs.tag }}
                     BACKEND_DIGEST: ${{ needs.image-be.outputs.digest }}
                     FRONTEND_DIGEST: ${{ needs.image-fe.outputs.digest }}
+                    KEYCLOAK_DIGEST: ${{ needs.image-kc.outputs.digest }}
                 run: |
                     {
                       echo "## Build ${TAG}"
@@ -241,13 +285,15 @@ jobs:
                       echo "|---|---|---|"
                       echo "| backend | \`ghcr.io/pinkroccade/nl-portal-backend:${TAG}\` | \`${BACKEND_DIGEST}\` |"
                       echo "| frontend | \`ghcr.io/pinkroccade/nl-portal-frontend:${TAG}\` | \`${FRONTEND_DIGEST}\` |"
+                      echo "| keycloak | \`ghcr.io/pinkroccade/nl-portal-keycloak:${TAG}\` | \`${KEYCLOAK_DIGEST}\` |"
                     } >> "${GITHUB_STEP_SUMMARY}"
                     cat > build-digests.json <<JSON
                     {
                       "tag": "${TAG}",
                       "commit": "${GITHUB_SHA}",
                       "backend": "ghcr.io/pinkroccade/nl-portal-backend@${BACKEND_DIGEST}",
-                      "frontend": "ghcr.io/pinkroccade/nl-portal-frontend@${FRONTEND_DIGEST}"
+                      "frontend": "ghcr.io/pinkroccade/nl-portal-frontend@${FRONTEND_DIGEST}",
+                      "keycloak": "ghcr.io/pinkroccade/nl-portal-keycloak@${KEYCLOAK_DIGEST}"
                     }
                     JSON
             -   name: Upload digests

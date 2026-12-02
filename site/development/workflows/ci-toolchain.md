@@ -112,6 +112,10 @@ uitgebrachte release. Per stack (backend en frontend apart) geldt:
 | De PR raakt die stack niet, zoals een chart-only PR | Er is geen nieuw image. De installatie gebruikt de tag `<versie>-<sha>` van de laatste groene `build-once`-run op `main` (uit het artefact `build-digests`), na controle dat de tag nog naar de gebouwde digest wijst. Dat is het image waar de chart bij een merge mee samenkomt. |
 | Er is nog geen groene `build-once`-run op `main` (alleen rond de invoering) | De job waarschuwt (`::warning::`) en laat de chart de `appVersion` nemen. |
 
+Dezelfde `helm-image-*-build`-jobs leveren ook de images voor de job `keycloak-stack` (de smoke-stack met BFF-login en GraphQL, `_smoke-stack.yml` met
+`prebuilt: true`; #524). Die draait bij een wijziging onder `keycloak/` of `docker-compose/` en dwingt daarvoor de bouw af van beide images, ook zonder
+chartwijziging. De job `keycloak` (provider-tests, integratietest, scan) draait bij elke wijziging onder `keycloak/`.
+
 Op `main` draait `helm-chart-install` niet: `build-once` test het image daar met de smoke-poort op de
 digest die daarna wordt gepubliceerd, en een chartwijziging is al op de PR getest tegen de laatste
 `main`-build. De chart zet het image uitsluitend via `backend.image.tag|digest` en `frontend.image.tag|digest`;
