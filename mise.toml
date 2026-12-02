@@ -94,6 +94,16 @@ dir = "backend"
 shell = "bash -c"
 run = "./gradlew build --console=plain"
 
+[tasks."backend:meting"]
+description = "Vat de duur per Gradle-taak (--profile) en per testklasse (JUnit-XML) van de laatste backend-build samen; draai eerst backend:meet of ./gradlew build --profile"
+run = "node scripts/gradle-meting.mjs"
+
+[tasks."backend:meet"]
+description = "Draai de backend-build met --profile en vat de duur per Gradle-taak en testklasse samen (nulmeting; zelfde meting als CI-job validate / build-be)"
+dir = "backend"
+shell = "bash -c"
+run = ["./gradlew build --profile --console=plain", "node ../scripts/gradle-meting.mjs"]
+
 [tasks."backend:dependency-report"]
 description = "Genereer het HTML-dependencyrapport van de backend (release-artefact)"
 dir = "backend"
