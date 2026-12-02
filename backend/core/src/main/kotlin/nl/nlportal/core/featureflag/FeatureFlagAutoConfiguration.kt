@@ -21,7 +21,6 @@ import dev.openfeature.contrib.providers.flagd.FlagdProvider
 import dev.openfeature.sdk.FeatureProvider
 import dev.openfeature.sdk.OpenFeatureAPI
 import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.context.properties.EnableConfigurationProperties
@@ -63,15 +62,13 @@ class FeatureFlagAutoConfiguration {
                 .offlinePollIntervalMs(properties.pollIntervalMs)
                 .apply { properties.initTimeoutMs?.let { deadline(it) } }
                 .build()
-    }
 
-    // The flagd file provider reads a file system path, so the bundled flag file is copied out of the classpath.
-    private fun bundledFlagFile(): String {
-        val file = Files.createTempFile("nl-portal-feature-flags", ".flagd.json")
-        ClassPathResource("feature-flags/default.flagd.json").inputStream.use {
-            Files.copy(it, file, StandardCopyOption.REPLACE_EXISTING)
+        // The flagd file provider reads a file system path, so the bundled flag file is copied out of the classpath.
+        internal fun bundledFlagFile(): String {
+            val file = Files.createTempFile("nl-portal-feature-flags", ".flagd.json")
+            Files.write(file, ClassPathResource("feature-flags/default.flagd.json").contentAsByteArray)
+            file.toFile().deleteOnExit()
+            return file.toString()
         }
-        file.toFile().deleteOnExit()
-        return file.toString()
     }
 }
