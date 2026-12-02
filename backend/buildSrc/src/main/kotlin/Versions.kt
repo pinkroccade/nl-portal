@@ -23,7 +23,7 @@ object Versions {
     const val apacheCommons = "3.20.0"
     const val commonsIo = "2.21.0"
     const val commonsCodec = "1.22.0"
-    const val graphqlJava = "25.0"
+    const val graphqlJava = "25.2" // override graphql-java 25.1 (Boot-BOM): bundelt guava 32.1.2, GHSA-xxph-c9ww-hj94; 25.2 bundelt 33.8.0
     const val graphqlJavaScalars = "24.0"
     const val kotlinLogging = "7.0.13"
     const val openFeatureSdk = "1.23.0"

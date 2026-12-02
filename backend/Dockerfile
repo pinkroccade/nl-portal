@@ -23,6 +23,10 @@ FROM build-${BUILD_MODE} AS build
 
 FROM eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89 AS image
 
+# OS-pakketten bijwerken: de vastgepinde basisimage-digest loopt achter op de Alpine-fixes (zie
+# site/development/workflows/security.md, "Bevindingen in het basisimage"). Draait als root, vóór de USER hieronder.
+RUN apk upgrade --no-cache
+
 # Create non-root user
 RUN addgroup -S -g 1001 appgroup && adduser -S -u 1001 -G appgroup -H appuser
 

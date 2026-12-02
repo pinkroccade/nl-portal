@@ -177,6 +177,7 @@ subprojects {
                 dependency("org.apache.logging.log4j:log4j-to-slf4j:${Versions.log4j2}")
                 dependency("org.bouncycastle:bcprov-jdk18on:${Versions.bouncyCastle}")
                 dependency("com.google.guava:guava:${Versions.guava}")
+                dependency("com.graphql-java:graphql-java:${Versions.graphqlJava}")
             }
         }
     }

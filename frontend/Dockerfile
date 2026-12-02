@@ -24,6 +24,12 @@ FROM build-${BUILD_MODE} AS build
 
 FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03 AS image
 
+# OS-pakketten bijwerken: de vastgepinde basisimage-digest loopt achter op de Alpine-fixes (zie
+# site/development/workflows/security.md, "Bevindingen in het basisimage"). De basisimage draait als nginx (101): even root,
+# daarna weer 101 via de USER verderop.
+USER root
+RUN apk upgrade --no-cache
+
 # Remove default config that listens on 8080
 RUN rm /etc/nginx/conf.d/default.conf
 
