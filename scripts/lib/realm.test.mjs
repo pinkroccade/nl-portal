@@ -257,6 +257,22 @@ test("DigiD (SAML): handtekening gecontroleerd, vastgepind certificaat, minimum 
   );
 });
 
+// #550: de BSN-mappers weigeren een NameID zonder de NameQualifier van een BSN; buiten ontwikkeling staat die eis altijd aan.
+const bsnMappers = (r) => idpMappers(r, "digid").filter((m) => m.identityProviderMapper === "nlportal-saml-attribute-note-mapper");
+for (const [naam, tenant] of Object.entries({ acceptatie: ACC, productie: PRD, "productie met wallet": PRD_WALLET })) {
+  test(`${naam}: beide BSN-mappers van DigiD eisen de NameQualifier van een BSN`, () => {
+    const mappers = bsnMappers(realm(tenant));
+    assert.equal(mappers.length, 2);
+    for (const m of mappers) assert.equal(m.config["nameid.qualifier"], "urn:nl-eid-gdi:1.0:id:legacy-BSN");
+  });
+}
+
+test("in ontwikkeling is de eis van de NameQualifier leeg: de DigiD-simulator stuurt gewone tekstattributen", () => {
+  const mappers = bsnMappers(realm({ ...DEV, inlogmiddelen: ["digid"] }));
+  assert.equal(mappers.length, 2);
+  for (const m of mappers) assert.equal(m.config["nameid.qualifier"], "");
+});
+
 test("het minimumniveau van de tenant bepaalt de authnContextClassRef; zonder niveau geldt substantieel", () => {
   const ref = (tenant) => JSON.parse(realm(tenant).identityProviders[0].config.authnContextClassRefs)[0].split(":").pop();
   assert.equal(ref({ ...ACC, minimumNiveau: "basis" }), "PasswordProtectedTransport");

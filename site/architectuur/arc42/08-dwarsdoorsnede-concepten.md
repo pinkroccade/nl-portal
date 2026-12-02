@@ -16,6 +16,10 @@ de frontend vraagt `GET /api/public/sessie` om te weten of en als wie de gebruik
 callback toetst de `Inlogbeslisser` issuer, client, inlogmiddel, niveau, BSN (negen cijfers, elfproef) en vertegenwoordiging; een
 weigering is een securityevent met OIN en actor, nooit met BSN. De sessie staat in Redis (vluchtig, ADR 0017: ACL, geen
 persistentie, `noeviction`, TTL op elke sleutel) en bevat de afgeleide identiteit (met het BSN van de vertegenwoordigde: een restrisico, zie ADR 0022) en het ID-token voor RP-initiated logout.
+De herleiding van het BSN naar een BSN (en niet naar een pseudoniem of sectoraal nummer) gebeurt in de broker: de mapper voor
+`ActingSubjectID` en `LegalSubjectID` eist een `NameID` met de `NameQualifier` `urn:nl-eid-gdi:1.0:id:legacy-BSN` en laat anders de
+login falen, met een beveiligingsevent in de Keycloak-log zonder BSN (ADR 0022). De backend ziet de kwalificatie niet en houdt zijn
+eigen controle op sectorprefix, formaat en elfproef.
 Het BSN komt bij de callback uit de userinfo van Keycloak en staat niet in het ID-token; het ID-token bevat alleen `sub` (Keycloak-gebruikers-ID),
 `acr`, `inlogmiddel`, `auth_time`, `sid` en de standaardclaims, geen `preferred_username`, `name` of `email`.
 De tenant is een gecontroleerd sessieattribuut (`nlp.tenant`), geen onderdeel van de sleutel; een sessie die op de host van een

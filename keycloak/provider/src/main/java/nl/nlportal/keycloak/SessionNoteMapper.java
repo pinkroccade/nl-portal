@@ -68,6 +68,10 @@ public abstract class SessionNoteMapper extends AbstractIdentityProviderMapper {
     /** Controle van de koppeling voordat een waarde wordt overgenomen; faalt met een {@link IdentityBrokerException}. */
     protected void checkIdentityProvider(BrokeredIdentityContext context) {}
 
+    /** Haakje voor een mapper die een weigering wil vastleggen voordat de login faalt; doet standaard niets. */
+    protected void refused(
+            RealmModel realm, IdentityProviderMapperModel model, BrokeredIdentityContext context, IdentityBrokerException cause) {}
+
     @Override
     public final List<ProviderConfigProperty> getConfigProperties() {
         List<ProviderConfigProperty> properties = new ArrayList<>(sourceProperties());
@@ -104,8 +108,14 @@ public abstract class SessionNoteMapper extends AbstractIdentityProviderMapper {
     public final void preprocessFederatedIdentity(
             KeycloakSession session, RealmModel realm, IdentityProviderMapperModel model, BrokeredIdentityContext context) {
         String key = contextKey(model);
-        checkIdentityProvider(context);
-        String value = readValue(model, context);
+        String value;
+        try {
+            checkIdentityProvider(context);
+            value = readValue(model, context);
+        } catch (IdentityBrokerException e) {
+            refused(realm, model, context, e);
+            throw e;
+        }
         if (value != null) {
             context.getContextData().put(key, value);
         } else if (!context.getContextData().containsKey(key)) {

@@ -72,6 +72,118 @@ class SamlAttributeToSessionNoteMapperTest {
         return context;
     }
 
+
+    private static final String BSN_KWALIFICATIE = "urn:nl-eid-gdi:1.0:id:legacy-BSN";
+    private final IdentityProviderMapperModel metKwalificatie =
+            mapperModel("attribute.name", ACTING, "note", "acting_subject_id", "nameid.qualifier", BSN_KWALIFICATIE);
+
+    private static NameIDType nameId(String waarde, String nameQualifier) {
+        NameIDType nameId = nameId(waarde);
+        nameId.setNameQualifier(nameQualifier);
+        return nameId;
+    }
+
+    @Test
+    void neemtEenNameIdOverDieAlsBsnIsGekwalificeerd() {
+        BrokeredIdentityContext context = loginMet(choice(attribuut(ACTING, nameId(BSN, BSN_KWALIFICATIE))));
+
+        mapper.preprocessFederatedIdentity(null, null, metKwalificatie, context);
+
+        assertThat(sessionNotes(context)).containsEntry("acting_subject_id", BSN);
+    }
+
+    @Test
+    void weigertEenNameIdMetEenAfwijkendeNameQualifierZonderDeWaardeTeNoemen() {
+        BrokeredIdentityContext context =
+                loginMet(choice(attribuut(ACTING, nameId(BSN, "urn:nl-eid-gdi:1.0:id:pseudonym"))));
+
+        assertThatThrownBy(() -> mapper.preprocessFederatedIdentity(null, null, metKwalificatie, context))
+                .isInstanceOf(IdentityBrokerException.class)
+                .hasMessageContaining("NameQualifier")
+                .hasMessageNotContaining(BSN);
+        assertThat(sessionNotes(context)).isEmpty();
+    }
+
+    @Test
+    void legtEenWeigeringVastAlsBeveiligingseventZonderBsnOfNameId() {
+        java.util.List<String> regels = new java.util.ArrayList<>();
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger("nl.nlportal.keycloak.beveiliging");
+        java.util.logging.Handler handler =
+                new java.util.logging.Handler() {
+                    @Override
+                    public void publish(java.util.logging.LogRecord record) {
+                        regels.add(new java.util.logging.SimpleFormatter().formatMessage(record));
+                    }
+
+                    @Override
+                    public void flush() {}
+
+                    @Override
+                    public void close() {}
+                };
+        logger.addHandler(handler);
+        try {
+            BrokeredIdentityContext context =
+                    loginMet(choice(attribuut(ACTING, nameId("s00000000:" + BSN, "urn:nl-eid-gdi:1.0:id:pseudonym"))));
+            context.getContextData().put(SAMLEndpoint.SAML_ASSERTION, issuerMet(context, "https://idp.example/"));
+
+            assertThatThrownBy(() -> mapper.preprocessFederatedIdentity(null, null, metKwalificatie, context))
+                    .isInstanceOf(IdentityBrokerException.class);
+        } finally {
+            logger.removeHandler(handler);
+        }
+
+        assertThat(regels).singleElement().satisfies(regel -> {
+            assertThat(regel).contains("type=login_geweigerd", "reden=name_qualifier", "actor=https://idp.example/");
+            assertThat(regel).doesNotContain(BSN, "s00000000", "pseudonym");
+        });
+    }
+
+    private static AssertionType issuerMet(BrokeredIdentityContext context, String issuer) {
+        AssertionType assertion = (AssertionType) context.getContextData().get(SAMLEndpoint.SAML_ASSERTION);
+        assertion.setIssuer(new org.keycloak.dom.saml.v2.assertion.NameIDType());
+        assertion.getIssuer().setValue(issuer);
+        return assertion;
+    }
+
+    @Test
+    void weigertEenNameIdZonderNameQualifier() {
+        BrokeredIdentityContext context = loginMet(choice(attribuut(ACTING, nameId(BSN))));
+
+        assertThatThrownBy(() -> mapper.preprocessFederatedIdentity(null, null, metKwalificatie, context))
+                .isInstanceOf(IdentityBrokerException.class)
+                .hasMessageNotContaining(BSN);
+    }
+
+    @Test
+    void weigertEenTekstwaardeAlsDeKwalificatieIsVereist() {
+        // Een gewone tekstwaarde draagt geen NameQualifier: dan is niet vast te stellen dat het een BSN is.
+        BrokeredIdentityContext context = loginMet(choice(attribuut(ACTING, BSN)));
+
+        assertThatThrownBy(() -> mapper.preprocessFederatedIdentity(null, null, metKwalificatie, context))
+                .isInstanceOf(IdentityBrokerException.class)
+                .hasMessageNotContaining(BSN);
+    }
+
+    @Test
+    void vergelijktDeNameQualifierExactEnHoofdlettergevoelig() {
+        BrokeredIdentityContext context =
+                loginMet(choice(attribuut(ACTING, nameId(BSN, BSN_KWALIFICATIE.toUpperCase()))));
+
+        assertThatThrownBy(() -> mapper.preprocessFederatedIdentity(null, null, metKwalificatie, context))
+                .isInstanceOf(IdentityBrokerException.class);
+    }
+
+    @Test
+    void leestEenOngekwalificeerdeWaardeAlsDeKwalificatieNietIsGeconfigureerd() {
+        // Gedrag van de mapper zonder nameid.qualifier (bijvoorbeeld een attribuut dat geen BSN is).
+        BrokeredIdentityContext context = loginMet(choice(attribuut(ACTING, nameId(BSN, "iets-anders"))));
+
+        verwerk(context);
+
+        assertThat(sessionNotes(context)).containsEntry("acting_subject_id", BSN);
+    }
+
     private void verwerk(BrokeredIdentityContext context) {
         mapper.preprocessFederatedIdentity(null, null, model, context);
     }
@@ -280,7 +392,7 @@ class SamlAttributeToSessionNoteMapperTest {
         assertThat(mapper.getCompatibleProviders()).containsExactly("saml");
         assertThat(mapper.supportsSyncMode(IdentityProviderSyncMode.IMPORT)).isTrue();
         assertThat(mapper.getId()).isEqualTo("nlportal-saml-attribute-note-mapper");
-        assertThat(mapper.getConfigProperties()).extracting("name").containsExactly("attribute.name", "note");
+        assertThat(mapper.getConfigProperties()).extracting("name").containsExactly("attribute.name", "nameid.qualifier", "note");
         assertThat(mapper.getDisplayCategory()).isNotBlank();
         assertThat(mapper.getDisplayType()).isNotBlank();
         assertThat(mapper.getHelpText()).isNotBlank();

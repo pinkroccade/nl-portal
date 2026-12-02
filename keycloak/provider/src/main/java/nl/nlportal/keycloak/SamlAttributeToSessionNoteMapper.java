@@ -23,7 +23,9 @@ import org.keycloak.dom.saml.v2.assertion.AssertionType;
 import org.keycloak.dom.saml.v2.assertion.AttributeStatementType;
 import org.keycloak.dom.saml.v2.assertion.AttributeType;
 import org.keycloak.dom.saml.v2.assertion.NameIDType;
+import org.jboss.logging.Logger;
 import org.keycloak.models.IdentityProviderMapperModel;
+import org.keycloak.models.RealmModel;
 import org.keycloak.provider.ProviderConfigProperty;
 
 /**
@@ -32,10 +34,18 @@ import org.keycloak.provider.ProviderConfigProperty;
  * precies een waarde hebben van een ondersteund type; anders faalt de login (liever geen login dan een gekozen
  * waarde), ook bij een attribuut zonder waarde. Een versleuteld attribuut (de naam zit in de versleuteling) laat de
  * login ook falen.
+ *
+ * <p>Is {@code nameid.qualifier} ingesteld (bij DigiD en Toegang {@code urn:nl-eid-gdi:1.0:id:legacy-BSN}), dan moet de
+ * waarde een NameID zijn met precies die {@code NameQualifier}: alleen dan is bekend dat de waarde een BSN is en geen
+ * pseudoniem of sectoraal nummer van een andere sector. Een gewone tekstwaarde draagt geen kwalificatie en wordt dan
+ * geweigerd. De weigering is een beveiligingsevent in de Keycloak-log (realm, koppeling en uitgever van de assertion,
+ * nooit de waarde of de NameID, want die bevat het BSN) en laat de login falen.
  */
 public class SamlAttributeToSessionNoteMapper extends SamlSessionNoteMapper {
     public static final String PROVIDER_ID = "nlportal-saml-attribute-note-mapper";
     public static final String ATTRIBUTE_NAME = "attribute.name";
+    public static final String NAME_QUALIFIER = "nameid.qualifier";
+    private static final Logger SECURITY = Logger.getLogger("nl.nlportal.keycloak.beveiliging");
 
     @Override
     public String getDisplayType() {
@@ -54,12 +64,20 @@ public class SamlAttributeToSessionNoteMapper extends SamlSessionNoteMapper {
 
     @Override
     protected List<ProviderConfigProperty> sourceProperties() {
-        return List.of(property(ATTRIBUTE_NAME, "Attribuutnaam", "Naam van het SAML-attribuut."));
+        return List.of(
+                property(ATTRIBUTE_NAME, "Attribuutnaam", "Naam van het SAML-attribuut."),
+                property(
+                        NAME_QUALIFIER,
+                        "Vereiste NameQualifier",
+                        "Als ingesteld: de waarde moet een NameID zijn met precies deze NameQualifier (BSN: "
+                                + "urn:nl-eid-gdi:1.0:id:legacy-BSN); anders faalt de login."));
     }
 
     @Override
     protected String readValue(IdentityProviderMapperModel model, BrokeredIdentityContext context) {
         String wanted = required(model, ATTRIBUTE_NAME);
+        String qualifier = model.getConfig().get(NAME_QUALIFIER);
+        if (qualifier != null && qualifier.isBlank()) qualifier = null;
         AssertionType assertion = assertion(context);
         if (assertion == null) return null;
         List<String> values = new ArrayList<>();
@@ -76,7 +94,7 @@ public class SamlAttributeToSessionNoteMapper extends SamlSessionNoteMapper {
                     if (attribute.getAttributeValue().isEmpty()) {
                         throw new IdentityBrokerException("Attribuut " + wanted + " heeft geen waarde");
                     }
-                    for (Object value : attribute.getAttributeValue()) values.add(text(wanted, value));
+                    for (Object value : attribute.getAttributeValue()) values.add(text(wanted, value, qualifier));
                 }
             }
         }
@@ -88,9 +106,13 @@ public class SamlAttributeToSessionNoteMapper extends SamlSessionNoteMapper {
     }
 
     // Alleen tekst of een NameID (BSN in de NameID zonder versleuteling); een EncryptedID of een ander type laat de login
-    // falen. Het NameQualifier-type (BSN of pseudoniem) controleren staat open (zie README en #506).
-    private static String text(String attribute, Object value) {
+    // falen. Met een vereiste NameQualifier is alleen een NameID met precies die kwalificatie een BSN.
+    private static String text(String attribute, Object value, String qualifier) {
         String text = null;
+        // De waarde zelf komt nooit in een foutmelding: dat is het BSN.
+        if (qualifier != null && !(value instanceof NameIDType nameId && qualifier.equals(nameId.getNameQualifier()))) {
+            throw new NameQualifierException(attribute);
+        }
         if (value instanceof String s) text = s;
         else if (value instanceof NameIDType nameId) text = nameId.getValue();
         // Keycloak levert een onbekend kindelement in een AttributeValue (zoals een EncryptedID) als tekst van de
@@ -99,5 +121,34 @@ public class SamlAttributeToSessionNoteMapper extends SamlSessionNoteMapper {
             throw new IdentityBrokerException("Attribuut " + attribute + " heeft een lege of niet-ondersteunde waarde");
         }
         return text;
+    }
+
+    @Override
+    protected void refused(
+            RealmModel realm, IdentityProviderMapperModel model, BrokeredIdentityContext context, IdentityBrokerException cause) {
+        if (!(cause instanceof NameQualifierException)) return;
+        AssertionType assertion = assertion(context);
+        String issuer = assertion == null || assertion.getIssuer() == null ? null : assertion.getIssuer().getValue();
+        // Alleen vaste velden en veilige tekens: de issuer komt uit een externe assertion (logregelvervalsing).
+        SECURITY.warnf(
+                "beveiligingsevent type=login_geweigerd reden=name_qualifier realm=%s koppeling=%s actor=%s attribuut=%s",
+                clean(realm == null ? null : realm.getName()),
+                clean(context.getIdpConfig() == null ? null : context.getIdpConfig().getAlias()),
+                clean(issuer),
+                clean(model.getConfig().get(ATTRIBUTE_NAME)));
+    }
+
+    private static String clean(String value) {
+        if (value == null) return "onbekend";
+        return value.substring(0, Math.min(value.length(), 200)).replaceAll("[^A-Za-z0-9_.:/@|-]", "_");
+    }
+
+    /** De waarde draagt niet de vereiste NameQualifier; het bericht noemt de waarde bewust niet. */
+    private static final class NameQualifierException extends IdentityBrokerException {
+        private static final long serialVersionUID = 1L;
+
+        NameQualifierException(String attribute) {
+            super("Attribuut " + attribute + " heeft niet de vereiste NameQualifier (geen BSN); de login wordt geweigerd");
+        }
     }
 }
