@@ -179,7 +179,12 @@ class RegistratiePadFilter(
         return TenantContext.currentMono().flatMap { oin ->
             val tenant = tenants.forOin(oin) ?: return@flatMap afwijzen(exchange, HttpStatus.NOT_FOUND)
             val id = pad.removePrefix(prefix)
-            if (id != oin.value) return@flatMap afwijzen(exchange, HttpStatus.NOT_FOUND)
+            if (id != oin.value) {
+                // Een registratie van een andere tenant op deze host: een securityevent op de OIN van de host (nooit op de aangeboden id, die is invoer van de aanvaller).
+                val type = if (prefix == BffNamen.CALLBACKPAD) GebeurtenisType.LOGIN_GEWEIGERD else GebeurtenisType.LOGIN_START_GEWEIGERD
+                gebeurtenissen.registreer(Beveiligingsgebeurtenis(type, oin.value, null, "geweigerd", Reden.TENANT))
+                return@flatMap afwijzen(exchange, HttpStatus.NOT_FOUND)
+            }
             if (prefix != BffNamen.CALLBACKPAD) return@flatMap chain.filter(exchange)
             val iss = exchange.request.queryParams["iss"]
             if (iss != null && iss.size == 1 && iss[0] == tenant.authenticatie.issuer) {

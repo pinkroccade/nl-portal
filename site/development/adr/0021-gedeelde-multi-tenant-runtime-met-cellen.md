@@ -4,7 +4,7 @@
 
 Geaccepteerd op 2026-11-21, met de aanvullingen hieronder. Voortgekomen uit wayfinder-kaart #197, ticket
 #205; de open punten zijn op 2026-11-21 in een grilling-sessie beslist (zie het
-[besluitenlog fase 0](../research/fase0-besluiten-multitenancy-bff.md)). De kern is gebouwd in epic #499 (met één tenant per cel, zie "Stand van de runtime" onder Gevolgen); er
+[besluitenlog fase 0](../research/fase0-besluiten-multitenancy-bff.md)). De kern is gebouwd in epic #499 (zie "Stand van de runtime" onder Gevolgen); er
 draait nog niets in PRD, dus wijzigingen zijn nu goedkoop. Eerder bijgewerkt op 2026-11-20 na een
 vergelijking met `main` (nummer 0017 was inmiddels bezet; deze ADR is 0021) en een toets aan
 multitenancy-patronen.
@@ -576,12 +576,13 @@ gateway, die per gemeente de mTLS naar de bron afhandelt. De `KoppelingClient` k
 applicatieniveau (`api-key`, `zgw-jwt`, `oauth2`) en de URL van de gateway. Dit vervangt de aanname in de
 risicolijst dat de `HttpClient` per tenant een certificaat moet laden.
 
-### Stand van de runtime: één tenant
+### Stand van de runtime: meerdere tenants
 
-De runtime draait voorlopig met één tenant per cel. Een tweede tenant weigert de `TenantFileLoader` bij het opstarten
-(constante `MEERDERE_TENANTS_TOEGESTAAN = false`), en de modulegate (T22, #521) dwingt per tenant nog niet af welke
-modules aan staan. Meerdere tenants in productie volgen zodra T22 en T23 (#522) klaar zijn; tot dan blijft de
-grens van één tenant per cel gelden.
+De `TenantFileLoader` en de validator staan meerdere tenants per runtime toe (T23, #522): de beperking tot één tenant is
+vervallen, want alle modules lezen hun configuratie per tenant en de modulegate (T22, #521) dwingt per tenant af welke
+modules aan staan. Lokaal draaien De Bosrand en Het Wijde Veld naast elkaar (docker-compose), met cross-tenant-tests op
+sessie, login, flowcookie, ID-token, koppelingen en modules. Meerdere tenants in productie vragen daarnaast de Helm-chart,
+ingress en NetworkPolicy's uit #191.
 
 Vrije thema-CSS is een vertrouwensgrens (CSS kan via attribuutselectors data lekken): alleen door Pink
 beheerde en gereviewde thema's, geen self-service zonder review *(onderzoek)*.

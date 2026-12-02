@@ -164,6 +164,11 @@ class CallbackTest : BffTestBasis() {
 
         assertThat(opAnder.responseHeaders.location.toString()).isEqualTo("/?inloggen=mislukt")
         assertThat(wijdeveldBrowser.jar.keys).doesNotContain(BffNamen.SESSIE_COOKIE)
+        val event = BffTestOmgeving.gebeurtenissen.first()
+        assertThat(event.type).isEqualTo(GebeurtenisType.LOGIN_GEWEIGERD)
+        assertThat(event.oin).describedAs("het event hoort bij de host-tenant, niet bij de tenant van het flowcookie").isEqualTo(wijdeveld.oin.value)
+        assertThat(beveiligingsregels.first()).contains("type=login_geweigerd", "oin=${wijdeveld.oin}", "uitkomst=geweigerd")
+        assertGeenBsnInLog()
         assertThat(opEigen.responseHeaders.location.toString()).describedAs("de flow is door de poging op tenant B verbruikt").isEqualTo("/?inloggen=mislukt")
     }
 

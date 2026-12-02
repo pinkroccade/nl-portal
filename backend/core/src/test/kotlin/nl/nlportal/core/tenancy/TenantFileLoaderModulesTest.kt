@@ -97,9 +97,8 @@ class TenantFileLoaderModulesTest {
     private val volledig = "omgevingstype: test\ninlogmiddelen: [gebruikersnaam]\n"
 
     private fun laad(
-        meerdere: Boolean = false,
         bijdragen: TenantModules = modules,
-    ) = TenantFileLoader(meerdereTenantsToegestaan = meerdere, modules = bijdragen).load(dir)
+    ) = TenantFileLoader(modules = bijdragen).load(dir)
 
     private fun codes(result: TenantFileResult) = result.violations.map { it.code }
 
@@ -277,7 +276,7 @@ class TenantFileLoaderModulesTest {
         schrijf("$bosrand.yaml", tenant(extra = "modules:\n  proef:\n    maximum: 7"))
         schrijf("$wijdeVeld.yaml", tenant(oin = wijdeVeld, domein = "wijdeveld.example"))
 
-        val result = laad(meerdere = true)
+        val result = laad()
 
         assertThat(result.violations).isEmpty()
         val perOin = result.tenants.associateBy { it.oin.value }
@@ -474,7 +473,7 @@ class TenantFileLoaderModulesTest {
         schrijf("$bosrand.yaml", tenant(extra = "koppelingen:\n  zaken:\n    auth:\n      clientId: bosrand\n      secret: $bosrand.zaken-secret"))
         schrijf("$wijdeVeld.yaml", tenant(oin = wijdeVeld, domein = "wijdeveld.example", extra = "koppelingen:\n  zaken:\n    url: https://zaken.wijdeveld.example\n    auth:\n      clientId: wijdeveld"))
 
-        val result = laad(meerdere = true)
+        val result = laad()
 
         // Het Wijde Veld geeft geen secret op en erft er geen: onvolledig, met zijn OIN in de melding.
         assertThat(codes(result)).containsExactly(Code.KOPPELING_ONVOLLEDIG)

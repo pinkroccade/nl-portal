@@ -3,7 +3,7 @@
 // laadt keycloak-config-cli. Geheimen staan niet in het resultaat: die verwijzen naar kcc-substitutie (`$(env:NAAM)`).
 // Zonder externe dependencies, zoals de andere scripts in deze map.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CLIENT_AUTH_ALG } from "./clientsleutel.mjs";
@@ -182,7 +182,11 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
   }
   // Testinlogmiddel: de mappers die claims uit gebruikersattributen schrijven (B-M1), in elke omgeving waar het middel aan staat behalve productie.
   if (inlogmiddelen.includes("gebruikersnaam")) uit = voegSamen(uit, leesJson("inlogmiddel/gebruikersnaam.json"));
-  // Alleen in ontwikkeling: de demo-gebruikers met vaste wachtwoorden (hashes in Git).
-  if (ontwikkeling && inlogmiddelen.includes("gebruikersnaam")) uit = voegSamen(uit, leesJson("demo-gebruikers.json"));
+  // Alleen in ontwikkeling: de demo-gebruikers met vaste wachtwoorden (hashes in Git). Een tenant met een eigen bestand
+  // (`demo-gebruikers-<oin>.json`) krijgt eigen demo-gebruikers, zodat elke gemeente andere demodata ziet; anders gelden de standaard.
+  if (ontwikkeling && inlogmiddelen.includes("gebruikersnaam")) {
+    const eigen = `demo-gebruikers-${oin}.json`;
+    uit = voegSamen(uit, leesJson(existsSync(join(TEMPLATE_MAP, eigen)) ? eigen : "demo-gebruikers.json"));
+  }
   return vul(uit, context);
 }

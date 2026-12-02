@@ -537,6 +537,21 @@ services:
             - ASPNETCORE_ENVIRONMENT=Release
             - ASPNETCORE_URLS=http://+:5010
 
+    # De BRP-mock van Gemeente Het Wijde Veld (#522): een eigen bron met eigen demodata, zodat de twee demo-gemeenten geen bron delen.
+    # Zonder gemounte data zou de mock de standaarddemodata tonen, dus de mount staat hier en niet in compose.demo.yaml.
+    nl-portal-haalcentraal-personen-wijdeveld:
+        container_name: nl-portal-haalcentraal-personen-wijdeveld
+        ports:
+            - "127.0.0.1:${BRP_MOCK_WIJDEVELD_PORT:-5012}:5012"
+        profiles:
+            - brp-mock
+        image: ghcr.io/brp-api/personen-mock:2.2.1
+        environment:
+            - ASPNETCORE_ENVIRONMENT=Release
+            - ASPNETCORE_URLS=http://+:5012
+        volumes:
+            - ./imports/haalcentraal/wijdeveld/personen-test-data.json:/app/Data/test-data.json:ro
+
     nl-portal-haalcentraal-bewoningen:
         container_name: nl-portal-haalcentraal-bewoningen
         ports:

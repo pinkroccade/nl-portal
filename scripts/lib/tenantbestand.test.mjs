@@ -82,5 +82,8 @@ test("leesTenantbestanden weigert een bestandsnaam die niet bij het OIN past en 
 
 test("de demo-tenantbestanden van docker-compose zijn leesbaar", () => {
   const tenants = leesTenantbestanden(join(repoRoot, "docker-compose", "imports", "tenants"));
-  assert.deepEqual(tenants.map((t) => [t.oin, t.omgevingstype, t.inlogmiddelen]), [["00000099000000000001", "ontwikkeling", ["gebruikersnaam"]]]);
+  assert.deepEqual(tenants.map((t) => [t.oin, t.omgevingstype, t.inlogmiddelen]), [
+    ["00000099000000000001", "ontwikkeling", ["gebruikersnaam"]],
+    ["00000099000000000002", "ontwikkeling", ["gebruikersnaam"]],
+  ]);
 });

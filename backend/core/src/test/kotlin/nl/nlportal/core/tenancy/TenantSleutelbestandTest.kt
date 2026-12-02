@@ -70,9 +70,8 @@ class TenantSleutelbestandTest {
             .also { Files.writeString(it, inhoud) }
 
     private fun laad(
-        meerdere: Boolean = false,
         metSleutelmap: Boolean = true,
-    ) = TenantFileLoader(meerdereTenantsToegestaan = meerdere, sleutelmap = sleutelmap.takeIf { metSleutelmap }).load(tenants)
+    ) = TenantFileLoader(sleutelmap = sleutelmap.takeIf { metSleutelmap }).load(tenants)
 
     private fun codes(result: TenantFileResult) = result.violations.map { it.code }
 
@@ -232,7 +231,7 @@ class TenantSleutelbestandTest {
         tenantBestand(a, "$a/k.jwk")
         tenantBestand(b, "$b/k.jwk")
 
-        val zelfdeKid = laad(meerdere = true).violations.single()
+        val zelfdeKid = laad().violations.single()
 
         assertThat(zelfdeKid.code).isEqualTo(Code.DUBBELE_KEYID)
         assertThat(zelfdeKid.bericht).contains("Tenant $b").contains("$a.yaml")
@@ -250,7 +249,7 @@ class TenantSleutelbestandTest {
                 .toJSONString(),
         )
 
-        val zelfdeSleutel = laad(meerdere = true).violations.single()
+        val zelfdeSleutel = laad().violations.single()
 
         assertThat(zelfdeSleutel.code).isEqualTo(Code.DUBBELE_CLIENTSLEUTEL)
         assertThat(zelfdeSleutel.bericht).contains("Tenant $b")

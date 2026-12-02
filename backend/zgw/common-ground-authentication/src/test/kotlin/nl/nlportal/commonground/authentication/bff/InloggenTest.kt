@@ -44,6 +44,22 @@ class InloggenTest : BffTestBasis() {
         assertThat(get(browser, "${BffNamen.CALLBACKPAD}${wijdeveld.oin}?code=x&state=y&iss=${bosrand.issuer}").status.value()).isEqualTo(404)
     }
 
+    @Test
+    fun `de login en de callback van tenant A op de host van tenant B geven 404 met een securityevent, ook zonder BSN of token in de log`() {
+        val browser = Browser(wijdeveld)
+
+        assertThat(get(browser, "${BffNamen.INLOGPAD}${bosrand.oin}?inlogmiddel=digid").status.value()).isEqualTo(404)
+        assertThat(get(browser, "${BffNamen.CALLBACKPAD}${bosrand.oin}?code=x&state=y&iss=${bosrand.issuer}").status.value()).isEqualTo(404)
+
+        assertThat(browser.jar.keys).doesNotContain(BffNamen.SESSIE_COOKIE, BffNamen.FLOW_COOKIE)
+        assertThat(BffTestOmgeving.gebeurtenissen.map { it.type }).containsExactly(GebeurtenisType.LOGIN_START_GEWEIGERD, GebeurtenisType.LOGIN_GEWEIGERD)
+        assertThat(BffTestOmgeving.gebeurtenissen).allSatisfy {
+            assertThat(it.oin).isEqualTo(wijdeveld.oin.value)
+            assertThat(it.reden).isEqualTo(Reden.TENANT)
+        }
+        assertThat(beveiligingsregels).allSatisfy { assertThat(it).contains("oin=${wijdeveld.oin}", "reden=tenant", "uitkomst=geweigerd") }
+    }
+
     /**
      * Alle cookies van de hele levensloop (eerste request, login-start, callback, gewoon verkeer, uitloggen) in een test: alleen deze
      * drie bestaan, elk als `__Host-`-cookie (dus Secure, Path=/, geen Domain) met het SameSite en de HttpOnly die erbij horen.

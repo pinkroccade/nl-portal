@@ -35,6 +35,9 @@ services:
         volumes:
             - ./imports/haalcentraal/personen-test-data.json:/app/Data/test-data.json:ro
 
+    # Gemeente Het Wijde Veld heeft zijn eigen BRP-mock met eigen demodata (imports/haalcentraal/wijdeveld/).
+    nl-portal-haalcentraal-personen-wijdeveld: *altijd
+
     nl-portal-haalcentraal-bewoningen:
         profiles: !reset []
         volumes:

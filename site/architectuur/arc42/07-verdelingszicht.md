@@ -73,9 +73,9 @@ De backend heeft geen database en bewaart geen persistente state
 ([ADR 0013](../../development/adr/0013-stateless-backend-zonder-database.md)); "stateless" geldt in die zin. Een cel vereist wel
 Redis voor de BFF-sessies ([ADR 0022](../../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md)).
 
-**Stand van de runtime.** Er draait nu één tenant per cel: een tweede tenant weigert de loader
-(`MEERDERE_TENANTS_TOEGESTAAN = false`) en de modulegate (T22) dwingt nog niet af. Zie de vervolgtickets
-[#521](https://github.com/pinkroccade/nl-portal/issues/521) en [#522](https://github.com/pinkroccade/nl-portal/issues/522).
+**Stand van de runtime.** Een cel bedient meerdere tenants: de loader en de validator staan ze toe en de modulegate
+([#521](https://github.com/pinkroccade/nl-portal/issues/521)) beslist per tenant. Lokaal draaien twee demo-gemeenten
+([#522](https://github.com/pinkroccade/nl-portal/issues/522)); de topologie voor productie volgt met de Helm-chart.
 
 ## 7.5 Open vraag
 

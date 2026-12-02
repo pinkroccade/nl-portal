@@ -28,6 +28,25 @@ met de BRP-mock:
 docker compose --profile brp-mock up -d
 ```
 
+## Twee gemeenten: De Bosrand en Het Wijde Veld
+
+Dezelfde stack bedient twee fictieve gemeenten, elk op een eigen domein en logisch gescheiden:
+
+| | Gemeente De Bosrand | Gemeente Het Wijde Veld |
+|---|---|---|
+| Portaal | <http://debosrand.localhost:3000> (ook `localhost`) | <http://hetwijdeveld.localhost:3000> |
+| Tenantbestand | `imports/tenants/00000099000000000001.yaml` | `imports/tenants/00000099000000000002.yaml` |
+| Keycloak-realm | `nlportal` | `00000099000000000002` (het OIN) |
+| Demo-burger (`burger` / `burger`) | Merel Kooyman, BSN 999993847 | Pieter Veldkamp, BSN 999993653 |
+| Modules (flagd, per OIN) | alle modules van de demo | alleen de BRP |
+| BRP-bron | `nl-portal-haalcentraal-personen` (5010) | `nl-portal-haalcentraal-personen-wijdeveld` (5012), eigen demodata |
+
+Browsers lossen `*.localhost` zelf op naar 127.0.0.1. De modules staan per tenant aan met targeting op het OIN in
+`imports/flags/`; een tenant die er niet in staat krijgt geen enkele module. Elke gemeente heeft een eigen sleutelpaar
+(`mise run dev:setup` maakt het) en een eigen realm: een sessie, login, flowcookie of ID-token van de ene gemeente werkt niet op
+het domein van de andere en geeft een securityevent. Het bewijs staat in de tests `TenantBindingTest`, `CallbackTest` en
+`TweeDemoTenantsAppTest` (backend).
+
 ## Demo: zaken en taken
 
 ```shell
@@ -57,7 +76,7 @@ Log daarna in op <http://localhost:3000> als `burger` / `burger` (BSN 999993847)
 
 | Profiel | Start | Poort |
 |---|---|---|
-| `brp-mock` | BRP Personen-mock | 5010 |
+| `brp-mock` | BRP Personen-mocks (De Bosrand en Het Wijde Veld) | 5010, 5012 |
 | `bewoning` | Bewoning-mock | 5011 |
 | `openzaak` | Open Zaak met fixtures | 8001 |
 | `objecten` | Open Object en Open Notificaties met fixtures | 8010, 8012 |

@@ -1,0 +1,68 @@
+[
+  {
+    "aNummer": "4352984861",
+    "burgerservicenummer": "999993653",
+    "datumEersteInschrijvingGBA": "19940930",
+    "geslacht": {
+      "code": "M",
+      "omschrijving": "man"
+    },
+    "naam": {
+      "aanduidingNaamgebruik": {
+        "code": "E",
+        "omschrijving": "eigen geslachtsnaam"
+      },
+      "voornamen": "Pieter",
+      "geslachtsnaam": "Veldkamp"
+    },
+    "nationaliteiten": [
+      {
+        "datumIngangGeldigheid": "19820410",
+        "nationaliteit": {
+          "code": "0001",
+          "omschrijving": "Nederlandse"
+        },
+        "redenOpname": {
+          "code": "001",
+          "omschrijving": "Wet op het Nederlanderschap 1892, art.1, lid 1a"
+        }
+      }
+    ],
+    "geboorte": {
+      "land": {
+        "code": "6030",
+        "omschrijving": "Nederland"
+      },
+      "plaats": {
+        "code": "0344",
+        "omschrijving": "Utrecht"
+      },
+      "datum": "19750612"
+    },
+    "verblijfplaats": {
+      "functieAdres": {
+        "code": "W",
+        "omschrijving": "woonadres"
+      },
+      "adresseerbaarObjectIdentificatie": "0999010000000012",
+      "nummeraanduidingIdentificatie": "0999200000000012",
+      "datumIngangGeldigheid": "20111101",
+      "datumAanvangAdreshouding": "20010215",
+      "naamOpenbareRuimte": "Weidelaan",
+      "straat": "Weidelaan",
+      "huisnummer": "12",
+      "postcode": "7001AB",
+      "woonplaats": "Wijde Veld"
+    },
+    "immigratie": {},
+    "gemeenteVanInschrijving": {
+      "code": "0999",
+      "omschrijving": "Het Wijde Veld"
+    },
+    "datumInschrijvingInGemeente": "20010215",
+    "gezag": [],
+    "kinderen": [],
+    "ouders": [],
+    "partners": []
+  }
+]

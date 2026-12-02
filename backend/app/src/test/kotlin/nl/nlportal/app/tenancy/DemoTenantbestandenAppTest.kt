@@ -35,12 +35,12 @@ class DemoTenantbestandenAppTest {
         val result = TenantFileLoader(modules = modules).load(Path.of("../../docker-compose/imports/tenants"))
 
         assertThat(result.violations).isEmpty()
-        assertThat(result.tenants).hasSize(1)
+        assertThat(result.tenants).hasSize(2)
     }
 
     @Test
     fun `de demo-tenant laat het gebruikersnaam-inlogmiddel toe, dat altijd niveau basis levert`() {
-        val demo = TenantFileLoader().load(Path.of("../../docker-compose/imports/tenants")).tenants.single()
+        val demo = TenantFileLoader().load(Path.of("../../docker-compose/imports/tenants")).tenants.single { it.oin.value == "00000099000000000001" }
 
         assertThat(demo.inlogmiddelen).containsExactly(Inlogmiddel.GEBRUIKERSNAAM)
         assertThat(demo.minimumNiveau)
