@@ -8,6 +8,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CLIENT_AUTH_ALG } from "./clientsleutel.mjs";
 
+/** De NameQualifier van een BSN in de NameID van DigiD en Toegang (Stelsel Toegang SAML, nl-eid-gdi). */
+export const BSN_NAME_QUALIFIER = "urn:nl-eid-gdi:1.0:id:legacy-BSN";
+
 const TEMPLATE_MAP = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "keycloak", "realm-template");
 
 const SAML_KLASSE = "urn:oasis:names:tc:SAML:2.0:ac:classes:";
@@ -152,6 +155,7 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
 
   const context = {
     realm,
+    oin,
     naam,
     brokerUrl,
     sslRequired: ontwikkeling ? "external" : "all",
@@ -165,6 +169,9 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
     // Gebruikersattributen die een claim kunnen worden (test-mappers) schrijft alleen ontwikkeling; elders is het profiel alleen-lezen.
     unmanagedAttributePolicy: ontwikkeling ? "ADMIN_EDIT" : "ADMIN_VIEW",
     digidAuthnContextClassRefs: JSON.stringify([DIGID_NIVEAU[niveau]]),
+    // De NameQualifier die de BSN-mappers eisen (#550). In ontwikkeling stuurt de DigiD-simulator (Keycloak) gewone tekstattributen zonder
+    // kwalificatie: daar blijft de eis leeg (de mapper slaat de controle dan over); elders is de eis altijd aan.
+    digidBsnKwalificatie: ontwikkeling ? "" : BSN_NAME_QUALIFIER,
     idp,
   };
 

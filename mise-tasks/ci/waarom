@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Verklaar waarom de CI van een PR rood is: eerste fout, falende tests, pitest-overlevers en ongedekte nieuwe Sonar-regels per falende check. Gebruik: mise run ci:waarom <PR-nummer>"
+set -euo pipefail
+
+nr="${1:?Gebruik: mise run ci:waarom <PR-nummer>}"
+exec node scripts/ci-waarom.mjs "$nr"

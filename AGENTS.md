@@ -91,6 +91,9 @@ Narrow a loop with a domain task (`backend:test`, `frontend:lint`, `arch-check` 
 rules, ...); `mise tasks` lists them all. Integration tests run with
 `mise run backend:integration-test` when Docker is there.
 
+CI rood op een PR? `mise run ci:waarom <pr>` toont per falende check de eerste fout, falende tests,
+pitest-overlevers en ongedekte nieuwe Sonar-regels, in plaats van een eigen keten van `gh`-aanroepen.
+
 Gradle hangs without output: stop stale daemons with `mise exec -- ./gradlew --stop` from `backend/`
 and rerun.
 Send long runs to a log file instead of piping through `grep`/`head`, which buffers until the end.
@@ -188,3 +191,4 @@ Open an issue before a non-trivial PR, and give the PR title a valid
 [Conventional Commit](https://www.conventionalcommits.org/) form — it becomes the squash-merge
 message. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full branch model and review process.
 Auto-merge staat uit: `mise run pr:merge <nr>` wacht op groene checks en squash-merget (stopt bij een falende check of een conflict).
+Commitlint (`@commitlint/config-conventional`) controleert ook merge-commits: `merge:` is geen toegestaan type, dus geef een merge-commit het type van het ticket (bijvoorbeeld `chore: merge main in <branch>`), met het subject in kleine letters en een header van hooguit 100 tekens.

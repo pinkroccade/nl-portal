@@ -131,7 +131,7 @@ het pad `/` (geen `/auth`): de compose-stack en de backend- en frontendconfigura
 | Realm-template en keycloak-config-cli met de mappers; realmtest (beide handtekeningvlaggen en vastgepind certificaat per SAML-koppeling, wissende mapper per notitie, geen identiteitskoppeling, accountconsole uit, scope `acr` van de client af, OIDC-koppeling van de wallet) | #505 |
 | Renovate-regex-manager (eigen groep) voor versie, digest en `gradle.properties`; CI-job voor `keycloak:test`, `check-version` en de integratietest; SBOM en grype in CI; cosign en SLSA-provenance; controlepunt voor de herzieningsdatum van `.grype.yaml` (2027-01-31); SonarCloud-dekking voor `keycloak/provider` | #524 |
 | `acr`-volgordetabel (Basis < Midden < Substantieel < Hoog), onbekende en lege `acr` weigeren, niveau-afdwinging | #506 |
-| BSN uit `NameID`/`ActingSubjectID`/`LegalSubjectID`: `NameQualifier`, format en sectorprefix `s00000000:` controleren, elfproef; blokkeert livegang | #550 |
+| BSN uit `NameID`: de `NameQualifier` wordt gecontroleerd (zie "Gebruik in het realm-template"); de werkelijke waarde en het `Format` van DigiD-preproductie zijn nog niet tegen echt verkeer geverifieerd; blokkeert livegang tot dan | #550 |
 | Echte DigiD (artifact-binding, `EncryptedID`) en echte wallet zijn niet getest; de simulator en de eigen IdP van de test zijn dat niet | #505, #506 |
 
 ## Terugvalplan
@@ -157,6 +157,12 @@ overslaan.**
   handtekeninginstelling van de koppeling. Dat is bewust: bij een authorization-code-flow over TLS met clientauthenticatie
   mag de ID-tokenhandtekening volgens OIDC Core worden overgeslagen. De realmtest (#505) controleert dat de wallet-koppeling
   zo is ingericht (code-flow, clientauthenticatie, TLS-endpoints) en geen implicit of hybrid flow gebruikt.
+- `nlportal-saml-attribute-note-mapper` kent de instelling `nameid.qualifier` (#550). Is die gevuld, dan moet de attribuutwaarde een
+  `NameID` zijn met precies die `NameQualifier` (hoofdlettergevoelig); anders faalt de login en logt de mapper een beveiligingsevent
+  (logger `nl.nlportal.keycloak.beveiliging`: OIN van de gemeente (instelling `oin`, door de realm-generator gevuld uit de tenant), realm, koppeling, uitgever van de assertie, attribuutnaam; nooit de waarde). Het
+  realm-template zet `urn:nl-eid-gdi:1.0:id:legacy-BSN` buiten ontwikkeling altijd; in ontwikkeling is hij leeg, omdat de
+  DigiD-simulator gewone tekstattributen stuurt. Zonder de instelling controleert de mapper niets: stel hem in op elke koppeling
+  die een BSN levert.
 - `integratietest/realms/portal-realm.json` en `idp-sim-realm.json` zijn een werkend voorbeeld voor de mappertests; het
   echte template staat in `realm-template/`.
 

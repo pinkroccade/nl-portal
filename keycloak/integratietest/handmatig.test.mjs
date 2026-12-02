@@ -7,6 +7,7 @@
 // voor elke Keycloak-bump.
 import { after, before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { createServer } from "node:http";
 import { KC, Jar, admin, decodeJwt, deletePortalUsers, exchange, login, userinfo, waitForKeycloak } from "./stack.mjs";
 import { assertion, nieuweSleutel, nieuwId, response } from "./saml-idp.mjs";
@@ -376,5 +377,59 @@ describe("Aanvallen op de vertrouwensgrens", () => {
     const nieuw = await inloggen({ jar: new Jar() });
     assertGeweigerd(nieuw);
     assert.equal(nieuw.result.code, null, "de oude response leverde een code in een nieuwe sessie");
+  });
+});
+
+// #550: het BSN is alleen een BSN als de NameID de NameQualifier van een BSN draagt. De mapper `acting` van de koppeling krijgt hier de
+// eis `nameid.qualifier` (zoals het realm-template buiten ontwikkeling); een andere kwalificatie of een gewone tekstwaarde laat de login
+// falen, en het BSN komt daarbij nergens in de logs van Keycloak.
+describe("NameQualifier van het BSN (#550)", () => {
+  const BSN_KWALIFICATIE = "urn:nl-eid-gdi:1.0:id:legacy-BSN";
+  const OIN = "00000099000000000001";
+  const keycloakLog = () => {
+    const log = spawnSync(process.env.DOCKER_BIN ?? "docker", ["logs", "nlp-keycloak-it-keycloak-1"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(log.status, 0, log.stderr);
+    return `${log.stdout}${log.stderr}`;
+  };
+  const MAPPERS = "/portal/identity-provider/instances/digid-handmatig/mappers";
+  const nameIdWaarde = (waarde, kwalificatie) => ({
+    xml: `<saml:NameID Format="urn:oasis:names:tc:SAML:2.0:nameid-format:persistent"${kwalificatie ? ` NameQualifier="${kwalificatie}"` : ""}>${waarde}</saml:NameID>`,
+  });
+
+  async function zetKwalificatie(kwalificatie) {
+    const mapper = (await (await admin(MAPPERS)).json()).find((m) => m.name === "acting");
+    if (kwalificatie) {
+      mapper.config["nameid.qualifier"] = kwalificatie;
+      mapper.config.oin = OIN;
+    } else {
+      delete mapper.config["nameid.qualifier"];
+      delete mapper.config.oin;
+    }
+    const res = await admin(`${MAPPERS}/${mapper.id}`, { method: "PUT", body: JSON.stringify(mapper) });
+    assert.ok(res.ok, `mapper bijwerken: ${res.status}`);
+  }
+  beforeEach(() => zetKwalificatie(BSN_KWALIFICATIE));
+  after(() => zetKwalificatie(null));
+
+  it("neemt een BSN over dat als BSN is gekwalificeerd", async () => {
+    respons = ondertekend({ attributen: [{ naam: ACTING, waarden: [nameIdWaarde("999990008", BSN_KWALIFICATIE)] }] });
+    const { userinfo, result } = await inloggen();
+    assert.equal(userinfo?.acting_subject_id, "999990008", `geen BSN: ${result.pageText}`);
+  });
+
+  it("weigert een NameID met een afwijkende NameQualifier", async () => {
+    respons = ondertekend({ attributen: [{ naam: ACTING, waarden: [nameIdWaarde("999990008", "urn:nl-eid-gdi:1.0:id:pseudonym")] }] });
+    assertGeweigerd(await inloggen());
+    const regel = keycloakLog().split(/\r?\n/).filter((r) => r.includes("type=login_geweigerd reden=name_qualifier")).at(-1);
+    assert.ok(regel, "geen beveiligingsevent in de Keycloak-log");
+    assert.match(regel, new RegExp(`oin=${OIN} realm=portal koppeling=digid-handmatig actor=`));
+    assert.ok(!regel.includes("999990008") && !regel.includes("pseudonym"), "BSN of NameID in het beveiligingsevent");
+  });
+
+  it("weigert een NameID zonder NameQualifier en een gewone tekstwaarde", async () => {
+    respons = ondertekend({ attributen: [{ naam: ACTING, waarden: [nameIdWaarde("999990008", null)] }] });
+    assertGeweigerd(await inloggen());
+    respons = ondertekend({ attributen: [{ naam: ACTING, waarden: ["999990008"] }] });
+    assertGeweigerd(await inloggen());
   });
 });
