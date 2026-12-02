@@ -49,5 +49,10 @@ code stuurt naar tests die echt iets aantonen, zonder PR's te vertragen.
   blijft rood. Dat is bedoeld: het dwingt tests af waar code verandert.
 - Agents kunnen lokaal `mise run backend:pitest` draaien en overlevende mutanten per bestand en
   regel uit `mutations.xml` lezen.
+- Voor een korte lus bestaat `mise run backend:pitest-diff` (#565): alleen de gewijzigde klassen (ook
+  ongecommit) en alleen testbestanden die ze bij naam noemen (`-PpitestTargetTests`). Incrementele
+  analyse is geprobeerd maar kan niet: pitest 1.30 geeft "no history plugin" zonder de commerciële
+  arcmutate-plugin. Een test die een klasse alleen indirect raakt, valt buiten de set;
+  `backend:pitest-changed` blijft de volledige poort.
 - De drempel van het totaal moet bij elke verbetering handmatig omhoog; dat doet niemand
   automatisch. Een vervolg kan dat automatiseren.
