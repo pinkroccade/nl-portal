@@ -178,11 +178,59 @@ jobs:
             -   name: Lint the chart and check the version bump (ct lint)
                 run: mise run helm:ct-lint
 
-    helm-chart-install:
+    # De kind-installatie test de image uit dezelfde run (#647, ADR 0019), niet de laatst uitgebrachte appVersion:
+    #   - raakt de PR backend of frontend, dan bouwen helm-image-* dat image uit de PR (zonder te pushen) en laadt de installatie het in kind;
+    #   - een stack die de PR niet raakt (een chart-only PR heeft geen nieuw image) gebruikt het image van de laatste groene build-once-run
+    #     op main (de tag <versie>-<sha> uit het artefact build-digests): dat is het image waar de chart bij een merge mee samenkomt.
+    # Zie site/development/workflows/ci-toolchain.md.
+    helm-image-be:
         needs: changes
-        if: ${{ needs.changes.outputs.helm == 'true' }}
+        if: ${{ needs.changes.outputs.helm == 'true' && needs.changes.outputs.backend == 'true' }}
+        uses: ./.github/workflows/_stage-be.yml
+        with:
+            version: 0.0.0-ci
+            runTests: false # de backendtests draaien al in validate; hier is alleen het image van deze commit nodig
+
+    helm-image-be-build:
+        needs: helm-image-be
+        uses: ./.github/workflows/_image-build.yml
+        permissions:
+            contents: read
+            packages: write # vereist door _image-build.yml; met push=false wordt er niets gepusht
+        with:
+            stack: backend
+            image: ghcr.io/pinkroccade/nl-portal-backend
+            push: false
+
+    helm-image-fe:
+        needs: changes
+        if: ${{ needs.changes.outputs.helm == 'true' && needs.changes.outputs.frontend == 'true' }}
+        uses: ./.github/workflows/_stage-fe.yml
+        with:
+            version: 0.0.0-ci
+            runTests: false # de frontendtests draaien al in validate
+
+    helm-image-fe-build:
+        needs: helm-image-fe
+        uses: ./.github/workflows/_image-build.yml
+        permissions:
+            contents: read
+            packages: write # vereist door _image-build.yml; met push=false wordt er niets gepusht
+        with:
+            stack: frontend
+            image: ghcr.io/pinkroccade/nl-portal-frontend
+            push: false
+
+    helm-chart-install:
+        needs: [changes, helm-image-be-build, helm-image-fe-build]
+        # Draait ook als een image-job is overgeslagen (stack niet geraakt), maar niet als er een faalde of de run is afgebroken.
+        if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && needs.changes.outputs.helm == 'true' }}
         runs-on: ubuntu-latest
         timeout-minutes: 20
+        permissions:
+            contents: read
+            packages: read # image van main ophalen
+            actions: read # artefact build-digests van de laatste main-build ophalen
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
                 with:
@@ -195,7 +243,72 @@ jobs:
                 uses: ./.github/actions/setup-mise
                 with:
                     install: false # de helm:*-taken installeren hun eigen tools
+            -   name: Login to GitHub Container Registry
+                uses: ./.github/actions/ghcr-login
+            -   name: Download the backend image of this PR
+                if: ${{ needs.helm-image-be-build.result == 'success' }}
+                uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+                with:
+                    name: backend-image
+            -   name: Download the frontend image of this PR
+                if: ${{ needs.helm-image-fe-build.result == 'success' }}
+                uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+                with:
+                    name: frontend-image
+            -   name: Resolve the image under test
+                id: images
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    GH_REPO: ${{ github.repository }}
+                    SHA: ${{ github.sha }}
+                    BACKEND_FROM_PR: ${{ needs.helm-image-be-build.result == 'success' }}
+                    FRONTEND_FROM_PR: ${{ needs.helm-image-fe-build.result == 'success' }}
+                run: |
+                    pr_tag="ci-${SHA:0:12}"
+                    backend=""
+                    frontend=""
+                    # Het image van deze PR: de artefact-tar draagt de tag nl-portal-<stack>:smoke (_image-build.yml).
+                    if [ "${BACKEND_FROM_PR}" = "true" ]; then
+                      docker load -i backend-image.tar > /dev/null
+                      backend="ghcr.io/pinkroccade/nl-portal-backend:${pr_tag}"
+                      docker tag nl-portal-backend:smoke "${backend}"
+                      echo "::notice::backend: image uit deze PR (${pr_tag})"
+                    fi
+                    if [ "${FRONTEND_FROM_PR}" = "true" ]; then
+                      docker load -i frontend-image.tar > /dev/null
+                      frontend="ghcr.io/pinkroccade/nl-portal-frontend:${pr_tag}"
+                      docker tag nl-portal-frontend:smoke "${frontend}"
+                      echo "::notice::frontend: image uit deze PR (${pr_tag})"
+                    fi
+                    if [ -z "${backend}" ] || [ -z "${frontend}" ]; then
+                      # Een stack zonder PR-image: de laatste groene build-once-run op main (publiceert alleen op een push).
+                      run_id="$(gh run list --workflow build-once.yml --branch main --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+                      if [ -z "${run_id}" ]; then
+                        echo "::warning::Geen groene build-once-run op main gevonden: de chart gebruikt voor een stack zonder PR-image de appVersion (de laatst gepromoveerde release)."
+                      else
+                        gh run download "${run_id}" --name build-digests --dir main-digests
+                        main_tag="$(jq -r .tag main-digests/build-digests.json)"
+                        for stack in backend frontend; do
+                          [ -z "${!stack}" ] || continue
+                          ref="ghcr.io/pinkroccade/nl-portal-${stack}:${main_tag}"
+                          docker pull "${ref}" > /dev/null
+                          # De tag is onveranderlijk; controleer dat hij nog naar de digest van die build wijst.
+                          want="$(jq -r ".${stack}" main-digests/build-digests.json | sed 's/.*@//')"
+                          have="$(docker buildx imagetools inspect "${ref}" --format '{{.Manifest.Digest}}')"
+                          [ "${want}" = "${have}" ] || { echo "::error::${ref} wijst naar ${have}, niet naar ${want} uit build-once-run ${run_id}"; exit 1; }
+                          printf -v "${stack}" '%s' "${ref}"
+                          echo "::notice::${stack}: image van main (${main_tag}, build-once-run ${run_id}); deze PR wijzigt de stack niet"
+                        done
+                      fi
+                    fi
+                    {
+                      echo "backend=${backend}"
+                      echo "frontend=${frontend}"
+                    } >> "${GITHUB_OUTPUT}"
             -   name: Install the chart as a subchart on kind under Pod Security restricted (ct install)
+                env:
+                    KIND_BACKEND_IMAGE: ${{ steps.images.outputs.backend }}
+                    KIND_FRONTEND_IMAGE: ${{ steps.images.outputs.frontend }}
                 run: mise run helm:kind-install
 
     java-version-consistent:
@@ -394,7 +507,7 @@ jobs:
                     mise run helm:docs-touched
 
     ci-required:
-        needs: [changes, validate, test-scripts, java-version-consistent, mise-shell-consistent, copyright-headers, capabilities-docs-fresh, compliance-register-consistent, docs-site, workflows-lint, helm-chart, helm-chart-version, helm-chart-install, chart-docs-touched]
+        needs: [changes, validate, test-scripts, java-version-consistent, mise-shell-consistent, copyright-headers, capabilities-docs-fresh, compliance-register-consistent, docs-site, workflows-lint, helm-chart, helm-chart-version, helm-image-be-build, helm-image-fe-build, helm-chart-install, chart-docs-touched]
         if: always()
         runs-on: ubuntu-latest
         steps:
@@ -412,6 +525,8 @@ jobs:
                     HELM_CHART_RESULT: ${{ needs.helm-chart.result }}
                     HELM_VERSION_RESULT: ${{ needs.helm-chart-version.result }}
                     HELM_INSTALL_RESULT: ${{ needs.helm-chart-install.result }}
+                    HELM_IMAGE_BE_RESULT: ${{ needs.helm-image-be-build.result }}
+                    HELM_IMAGE_FE_RESULT: ${{ needs.helm-image-fe-build.result }}
                     CHART_DOCS_RESULT: ${{ needs.chart-docs-touched.result }}
                 run: |
                     echo "::notice::validate result = ${VALIDATE_RESULT}"
@@ -458,6 +573,12 @@ jobs:
                       exit 1
                     fi
                     if [ "${HELM_VERSION_RESULT}" = "failure" ] || [ "${HELM_VERSION_RESULT}" = "cancelled" ]; then
+                      exit 1
+                    fi
+                    if [ "${HELM_IMAGE_BE_RESULT}" = "failure" ] || [ "${HELM_IMAGE_BE_RESULT}" = "cancelled" ]; then
+                      exit 1
+                    fi
+                    if [ "${HELM_IMAGE_FE_RESULT}" = "failure" ] || [ "${HELM_IMAGE_FE_RESULT}" = "cancelled" ]; then
                       exit 1
                     fi
                     if [ "${HELM_INSTALL_RESULT}" = "failure" ] || [ "${HELM_INSTALL_RESULT}" = "cancelled" ]; then

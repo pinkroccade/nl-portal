@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Installeer de chart als subchart van een dummy-base-chart op kind (ct install), in een namespace met Pod Security restricted; bewijst dat backend en frontend ready worden. Vereist Docker; KIND_KEEP=1 laat het cluster staan"
+#MISE description="Installeer de chart als subchart van een dummy-base-chart op kind (ct install), in een namespace met Pod Security restricted; bewijst dat backend en frontend ready worden. KIND_BACKEND_IMAGE en KIND_FRONTEND_IMAGE (registry/repository:tag) kiezen het geteste image, zonder: de appVersion van de chart. Vereist Docker; KIND_KEEP=1 laat het cluster staan"
 #MISE tools={ helm = "{{vars.helm}}", "aqua:helm/chart-testing" = "{{vars.chart_testing}}", kind = "{{vars.kind}}", kubectl = "{{vars.kubectl}}" }
 set -euo pipefail
 
@@ -27,5 +27,30 @@ mise exec -- node -e "const {privateKey}=require('node:crypto').generateKeyPairS
 kubectl -n "$NAMESPACE" create secret generic nl-portal-sleutel-00000099000000000001 \
     --from-file=clientsleutel.jwk.json="$WORK/clientsleutel.jwk.json" --dry-run=client -o yaml | kubectl apply -f -
 
+# Het te testen image (#647). Zonder KIND_BACKEND_IMAGE / KIND_FRONTEND_IMAGE installeert de chart de appVersion, de laatst gepromoveerde
+# release (alleen voor lokaal gebruik: dat bewijst niets over de huidige commit). Met een waarde (registry/repository:tag, bijvoorbeeld
+# ghcr.io/pinkroccade/nl-portal-backend:0.1.0-abc123) komt het image uit de lokale Docker (of wordt het opgehaald), gaat het met
+# `kind load` het cluster in en zet deze task registry, repository en tag via values (geen chart-release nodig, ADR 0019). pullPolicy Never
+# zorgt dat het cluster nooit een ander image ophaalt dan het geladene.
+SET_ARGS=()
+laad_image() { # <stack: backend|frontend> <ref>
+    local stack="$1" ref="$2" registry rest repo tag
+    case "$ref" in
+        */*:*) ;;
+        *) echo "Het $stack-image moet registry/repository:tag zijn, kreeg '$ref'" >&2; exit 1 ;;
+    esac
+    registry="${ref%%/*}"; rest="${ref#*/}"; repo="${rest%:*}"; tag="${rest##*:}"
+    docker image inspect "$ref" >/dev/null 2>&1 || docker pull "$ref" >/dev/null
+    kind load docker-image "$ref" --name "$CLUSTER"
+    SET_ARGS+=(--set "nl-portal.$stack.image.registry=$registry" --set "nl-portal.$stack.image.repository=$repo"
+        --set "nl-portal.$stack.image.tag=$tag" --set "nl-portal.$stack.image.pullPolicy=Never")
+    echo "kind-install: $stack-image $ref"
+}
+[ -z "${KIND_BACKEND_IMAGE:-}" ] || laad_image backend "$KIND_BACKEND_IMAGE"
+[ -z "${KIND_FRONTEND_IMAGE:-}" ] || laad_image frontend "$KIND_FRONTEND_IMAGE"
+[ ${#SET_ARGS[@]} -gt 0 ] || echo "kind-install: geen KIND_*_IMAGE; de chart gebruikt de appVersion (de laatst gepromoveerde release)"
+
 # --namespace: ct maakt zelf geen namespace aan en gebruikt de gelabelde namespace hierboven.
-ct install --config helm/kind-test/ct.yaml --charts helm/kind-test/dummy-base --namespace "$NAMESPACE"
+CT_EXTRA=()
+[ ${#SET_ARGS[@]} -eq 0 ] || CT_EXTRA=(--helm-extra-set-args "${SET_ARGS[*]}")
+ct install --config helm/kind-test/ct.yaml --charts helm/kind-test/dummy-base --namespace "$NAMESPACE" ${CT_EXTRA[@]+"${CT_EXTRA[@]}"}

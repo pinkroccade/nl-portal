@@ -98,3 +98,23 @@ vóór `pnpm install`.
    Dat is geen ratelimit: bump de versie in `[vars]` en draai `mise lock -p linux-x64,windows-x64,macos-arm64` (punt 4).
 3. Raakt het alleen één domein (helm, security, perf), dan doet de scoping zijn werk — de rest van CI
    blijft groen en je kunt de bump rustig doen.
+
+## Welk image test de kind-installatie?
+
+De CI-job `helm-chart-install` (`mise run helm:kind-install`) draait alleen op een PR die `helm/` of de
+bijbehorende taken raakt, en test het image uit dezelfde run
+([#647](https://github.com/pinkroccade/nl-portal/issues/647), ADR 0019): niet de `appVersion`, de laatst
+uitgebrachte release. Per stack (backend en frontend apart) geldt:
+
+| Situatie | Image dat op kind draait |
+|---|---|
+| De PR raakt `backend/` (of `frontend/`) | Het image van die PR: `helm-image-*` bouwt het uit de PR met dezelfde `_stage-*`- en `_image-build.yml`-workflows als build-once (zonder tests, zonder push) en de installatie laadt het met `kind load` (`pullPolicy: Never`). |
+| De PR raakt die stack niet, zoals een chart-only PR | Er is geen nieuw image. De installatie gebruikt de tag `<versie>-<sha>` van de laatste groene `build-once`-run op `main` (uit het artefact `build-digests`), na controle dat de tag nog naar de gebouwde digest wijst. Dat is het image waar de chart bij een merge mee samenkomt. |
+| Er is nog geen groene `build-once`-run op `main` (alleen rond de invoering) | De job waarschuwt (`::warning::`) en laat de chart de `appVersion` nemen. |
+
+Op `main` draait `helm-chart-install` niet: `build-once` test het image daar met de smoke-poort op de
+digest die daarna wordt gepubliceerd, en een chartwijziging is al op de PR getest tegen de laatste
+`main`-build. De chart zet het image uitsluitend via `backend.image.tag|digest` en `frontend.image.tag|digest`;
+de task doet dat via `--set`, dus zonder chart-release. Lokaal: zet `KIND_BACKEND_IMAGE` en
+`KIND_FRONTEND_IMAGE` (`registry/repository:tag`, uit de lokale Docker of op te halen) om een eigen build te
+testen; zonder die variabelen installeert de task de `appVersion`, wat niets bewijst over de huidige commit.
