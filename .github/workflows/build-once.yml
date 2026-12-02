@@ -6,7 +6,7 @@ name: Build once
 # Volgorde en poorten:
 #   prepare -> stage-be | stage-fe (parallel: compileren, unit- en integratietests, SBOM-bundel)
 #           -> build-be | build-fe (parallel: één image-build per stack, op digest gepusht, non-root-check)
-#           -> smoke (quickstart-compose met precies die digests, BFF-login en GraphQL)
+#           -> smoke (quickstart-compose met precies die digests, BFF-login en GraphQL) | scan (grype op beide digests, #648)
 #           -> image-be | image-fe (parallel: tag op dezelfde digest, ondertekenen, SBOM attesteren, verifiëren op digest)
 #           -> summary (digest per build vindbaar)
 # Een falende poort laat alle volgende jobs vervallen: er wordt dan niets gepusht en er ontstaat geen tag.
@@ -161,8 +161,38 @@ jobs:
             backendRef: ${{ needs.build-be.outputs.ref }}
             frontendRef: ${{ needs.build-fe.outputs.ref }}
 
+    # Kwetsbaarhedenpoort (#648) op de gepushte digests, parallel aan de smoke-poort: vroeg signaal, zodat een build met een high/critical
+    # bevinding (met beschikbare fix) niet als "nieuwste groene" voor promote.yml gekozen wordt. Promote scant opnieuw met een dan verse
+    # database; dit is niet de laatste poort. Allowlist: .grype-image.yaml.
+    scan:
+        needs: [prepare, build-be, build-fe]
+        if: github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            packages: read # gepushte images op digest ophalen
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+            -   name: Set up Node.js
+                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                with:
+                    node-version: "24"
+            -   name: Set up mise
+                uses: ./.github/actions/setup-mise
+                with:
+                    install: false # security:image-scan installeert grype zelf
+                    cache: false
+            -   uses: ./.github/actions/ghcr-login
+            -   name: Scan the pushed digests
+                env:
+                    BACKEND_REF: ${{ needs.build-be.outputs.ref }}
+                    FRONTEND_REF: ${{ needs.build-fe.outputs.ref }}
+                run: mise run security:image-scan -- "${BACKEND_REF}" "${FRONTEND_REF}"
+
     image-be:
-        needs: [prepare, smoke, build-be]
+        needs: [prepare, smoke, scan, build-be]
         if: github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true'
         uses: ./.github/workflows/_build-app-image.yml
         permissions:
@@ -177,7 +207,7 @@ jobs:
                 ghcr.io/pinkroccade/nl-portal-backend:${{ needs.prepare.outputs.tag }}
 
     image-fe:
-        needs: [prepare, smoke, build-fe]
+        needs: [prepare, smoke, scan, build-fe]
         if: github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true'
         uses: ./.github/workflows/_build-app-image.yml
         permissions:
@@ -205,7 +235,7 @@ jobs:
                     {
                       echo "## Build ${TAG}"
                       echo ""
-                      echo "Commit \`${GITHUB_SHA}\`. Alle poorten (tests, smoke, SBOM) waren groen; de images zijn gepusht en ondertekend."
+                      echo "Commit \`${GITHUB_SHA}\`. Alle poorten (tests, smoke, image-scan, SBOM) waren groen; de images zijn gepusht en ondertekend."
                       echo ""
                       echo "| Image | Tag | Digest |"
                       echo "|---|---|---|"

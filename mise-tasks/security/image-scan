@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+#MISE description="Scan gepushte images op digest met grype na een verse kwetsbaarhedendatabase (faalt op high/critical met beschikbare fix; uitzonderingen in .grype-image.yaml). Gebruik: mise run security:image-scan -- <image@sha256:...>..."
+#MISE tools={ grype = "{{vars.grype}}" }
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+[ "$#" -gt 0 ] || { echo "Gebruik: mise run security:image-scan -- <image@sha256:...>..." >&2; exit 2; }
+
+# Geen uitzondering zonder reden of met een verstreken vervaldatum (grype kent zelf geen vervaldatum).
+node scripts/grype-allowlist-check.mjs .grype-image.yaml
+
+# Altijd een verse database: een poort op een verouderde database mist juist de nieuwste kwetsbaarheden.
+grype db update
+
+status=0
+for ref in "$@"; do
+  echo "::group::grype ${ref}"
+  # registry: haalt het image rechtstreeks uit het register (geen docker-daemon) met de inloggegevens van `docker login`.
+  # Een multi-arch-digest wordt op het platform van de runner gescand (linux/amd64).
+  grype "registry:${ref}" --config .grype-image.yaml --fail-on high --only-fixed || status=1
+  echo "::endgroup::"
+done
+exit "${status}"

@@ -447,11 +447,7 @@ tools = { grype = "{{vars.grype}}" }
 depends = ["sbom:frontend"]
 run = "grype sbom:frontend/sbom.cyclonedx.json --fail-on high"
 
-[tasks."security:backend-vuln-scan"]
-description = "Genereer de backend-SBOM en scan die op bekende kwetsbaarheden (faalt op high/critical)"
-tools = { grype = "{{vars.grype}}" }
-depends = ["sbom:backend"]
-run = "grype sbom:backend/sbom.cyclonedx.json --fail-on high"
+# security:image-scan staat in mise-tasks/security/image-scan (vervangt security:backend-vuln-scan: scant het gepushte image op digest)
 
 [tasks."security:verify-dependencies"]
 description = "Genereer backend/gradle/verification-metadata.xml opnieuw (sha256 van elke opgeloste dependency); draai na elke dependency-bump, ook de wekelijkse Renovate-PR, en commit het resultaat"

@@ -30,6 +30,7 @@ betekent*. Voor NL Portal:
 |---|---|---|
 | SAST (codekwaliteit + een deel beveiligingsregels) | Backend + frontend | ✅ SonarCloud (`sonarcloud.yml`) |
 | Dependency-kwetsbaarheden | **Alleen backend** | ✅ OWASP Dependency-Check (`dependency-check.yml`), ❌ frontend |
+| Kwetsbaarheden in de gepushte images (backend en frontend, incl. basisimage en OS-pakketten) | Beide | **✅ nieuw**: image-scan als poort in `build-once.yml` en `promote.yml` (`mise run security:image-scan`, grype op digest; zie [Image-scan als poort](#image-scan-als-poort-648)) |
 | Dependency-kwetsbaarheden | Frontend | **✅ nieuw**: `frontend-vulnerability-scan.yml` (grype tegen het SBOM uit `site/development/workflows/sbom.md`) |
 | Secret-scanning | Beide | **✅ nieuw**: `secret-scan.yml` (gitleaks, elke push/PR: werkmap en git-historie; bekende historische bevindingen staan in `.gitleaks-baseline.json`) |
 | SBOM | Beide | ✅ backend (release-only, zie `site/development/workflows/sbom.md`), **✅ nieuw**: frontend on-demand |
@@ -59,9 +60,33 @@ Lokaal draaien, zonder op CI te wachten:
 mise run security:secrets-scan          # werkt met .gitleaks.toml als allowlist
 mise run security:secrets-scan-history  # scant de historie van HEAD; alleen bevindingen buiten .gitleaks-baseline.json laten falen
 mise run security:frontend-vuln-scan    # SBOM + grype, fail-on high
-mise run security:backend-vuln-scan     # idem voor backend (vult dependency-check.yml aan met CVE-data van ná de laatste Dependency-Check-database-sync)
+mise run security:image-scan -- <image@sha256:...>   # grype op een gepushte image-digest (de poort van build-once en promote), vereist docker login voor ghcr.io
 mise run security:strix-scan   # zelfde agentic DAST-scan als strix-scan.yml; leest de LLM-gegevens uit .env of de omgeving (zie .env.example; de gecommitte strix_config.json verwijst naar die variabelen)
 ```
+
+### Image-scan als poort (#648)
+
+De poort scant het **gepushte image op digest**, niet de bronnen: dat is wat uitgerold wordt, inclusief basisimage en OS-pakketten.
+Eén taak, `mise run security:image-scan -- <image@sha256:...>...` (`mise-tasks/security/image-scan`), doet het werk voor beide
+workflows; grype komt dus via mise, niet als kale binary. Ze vervangt `security:backend-vuln-scan`, die geen enkele workflow aanriep.
+De bronnen blijven gedekt door `dependency-check.yml` (backend) en `frontend-vulnerability-scan.yml` (frontend, wekelijks).
+
+| Waar | Rol | Gedrag |
+|---|---|---|
+| `promote.yml`, job `promote` | **Blokkerende poort** | Scant de backend- en frontend-digest vóór de retag, de git-tag en de release. Een kwetsbaarheid die na de build bekend werd, stopt dus de promotie. |
+| `build-once.yml`, job `scan` | Vroeg signaal | Scant dezelfde digests parallel aan de smoke-poort. `image-be`/`image-fe` (tag, handtekening, attestatie) wachten erop, dus een rode scan maakt de run niet-groen en `promote.yml` kiest die build niet als "nieuwste groene". De scan draait alleen als er gepubliceerd wordt (push op main of dispatch met `publish=true`). |
+
+Instellingen, in beide gevallen: faalt op **high en critical** met `--only-fixed` (een bevinding zonder beschikbare fix blokkeert niet en
+vraagt geen uitzondering), en de taak draait eerst `grype db update` zodat de poort nooit op een oude database
+beslist. Alleen het platform van de runner (`linux/amd64`) wordt gescand; de `linux/arm64`-variant van dezelfde digest niet.
+
+**Een bevinding accepteren.** Staat de fix nog niet in een release die we kunnen nemen (een basisimage of dependency die nog niet gebumpt
+is), voeg dan een uitzondering toe aan `.grype-image.yaml` in een eigen PR met review. Elke uitzondering heeft direct erboven een
+commentaarblok met `# Reden:` (waarom het hier niet uitbuitbaar is, en wat er nog moet gebeuren) en `# Vervalt: JJJJ-MM-DD` (liefst binnen
+drie maanden). Grype kent geen vervaldatum; `scripts/grype-allowlist-check.mjs` (onderdeel van de taak, dus van beide poorten) faalt als een
+reden of datum ontbreekt of de datum verstreken is. Een verlopen uitzondering stopt dus ook de volgende build en promotie: herzie
+hem of verwijder hem. Het voorbeeld met dezelfde opzet voor het eigen Keycloak-image is `keycloak/.grype.yaml`. Een high/critical
+bevinding waarvoor een fix bestaat los je op (bump), je accepteert hem niet.
 
 ### Defend — hardening die niet in een scan-rapport staat
 
