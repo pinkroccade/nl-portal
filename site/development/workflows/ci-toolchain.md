@@ -119,12 +119,28 @@ de task doet dat via `--set`, dus zonder chart-release. Lokaal: zet `KIND_BACKEN
 `KIND_FRONTEND_IMAGE` (`registry/repository:tag`, uit de lokale Docker of op te halen) om een eigen build te
 testen; zonder die variabelen installeert de task de `appVersion`, wat niets bewijst over de huidige commit.
 
+## Backend-integratietests in een eigen job
+
+`validate` splitst de backend in twee parallelle jobs (#758), zodat de integratietests (`integrationTest`,
+Docker Compose) niet meer achter de unit-tests en lint staan:
+
+- `build-be`: `mise run backend:check-unit` (`./gradlew build -x integrationTest`: compileren, unit-tests, lint),
+  daarna SonarCloud en de samenvatting van laagwijzigingen.
+- `build-be-integratie`: `mise run backend:integration-test` (`./gradlew integrationTest --continue`). Dit is een
+  extra runner per run; `ci-required` blijft de uitkomst van beide via `validate` bewaken.
+
+SonarCloud heeft geen integratiedata nodig: `jacocoTestReport` leest alleen `build/jacoco/test.exec` (de
+unit-tests), dus de dekkingspoort is hetzelfde als toen `build` ook `integrationTest` draaide. De build van
+`build-once` (`_stage-be.yml`) draait nog het volledige `build`.
+
 ## Waar de backend-buildtijd heen gaat
 
-`validate / build-be` (`_stage-be.yml`) draait Gradle met `--profile` en vat daarna met
+`validate / build-be` en `validate / build-be-integratie` (`_validate-build.yml`) en de backendbuild van
+`build-once` (`_stage-be.yml`) draaien Gradle met `--profile` en vatten daarna met
 `mise run backend:meting` samen waar de tijd blijft: per Gradle-taak (uit het profielrapport) en per
 testklasse (uit de JUnit-XML). De samenvatting staat op de jobsamenvatting; het artefact
-`backend-buildmeting` (14 dagen) bevat het volledige profielrapport (HTML), `meting.md` en
+`backend-buildmeting-unit` en `backend-buildmeting-integratie` (validate) of `backend-buildmeting`
+(`_stage-be.yml`; 14 dagen) bevat het volledige profielrapport (HTML), `meting.md` en
 `testklassen.csv`. De stap draait ook na een falende build en blokkeert niets.
 
 Lokaal: `mise run backend:meet` draait `./gradlew build --profile` en toont dezelfde samenvatting; heb je al
