@@ -40,6 +40,9 @@ import java.util.stream.Stream
  * een securityevent. Het werkt over replica's heen: zie `RedisSessieIT`.
  */
 class BackchannelLogoutTest : BffTestBasis() {
+    @org.springframework.beans.factory.annotation.Autowired
+    private lateinit var register: OidcSessieRegister
+
     private val bosrand = BffTestOmgeving.bosrand
     private val wijdeveld = BffTestOmgeving.wijdeveld
 
@@ -146,8 +149,8 @@ class BackchannelLogoutTest : BffTestBasis() {
         assertThat(werkt(browser)).isFalse()
         BffTestOmgeving.gebeurtenissen.clear()
 
-        // dezelfde jti nog eens, nu voor een nieuwe sessie met dezelfde sid: niets mag nog gebeuren
-        val nieuw = inlog(bosrand, "sid-replay")
+        // dezelfde jti nog eens, nu met een sessie van een andere IdP-sessie ernaast: niets mag nog gebeuren
+        val nieuw = inlog(bosrand, "sid-replay-nieuw")
         assertThat(stuur(bosrand, geldig).status.value()).isEqualTo(400)
         assertThat(werkt(nieuw)).describedAs("een replay beëindigt niets").isTrue()
         assertThat(BffTestOmgeving.gebeurtenissen.map { it.type to it.reden }).containsExactly(GebeurtenisType.LOGOUT_TOKEN_GEWEIGERD to Reden.LOGOUT_TOKEN_REPLAY)
@@ -212,6 +215,54 @@ class BackchannelLogoutTest : BffTestBasis() {
         assertThat(werkt(browser)).describedAs(naam).isTrue()
         assertThat(BffTestOmgeving.gebeurtenissen.map { it.type to it.reden }).describedAs(naam).containsExactly(GebeurtenisType.LOGOUT_TOKEN_GEWEIGERD to Reden.LOGOUT_TOKEN_CLAIMS)
         assertThat(beveiligingsregels.filter { "logout_token_geweigerd" in it }.single()).doesNotContain("sid-claims")
+    }
+
+    @Test
+    fun `een login die zich na de logout registreert op de beeindigde sid overleeft niet (race tussen login en logout)`() {
+        assertThat(stuur(bosrand, token(claims(bosrand, "sid-race"))).status.value()).describedAs("de logout komt eerst, er is nog geen sessie").isEqualTo(200)
+        BffTestOmgeving.gebeurtenissen.clear()
+
+        val browser = Browser(bosrand)
+        log(bosrand, TokenSpec(sid = "sid-race"), browser = browser)
+
+        assertThat(werkt(browser)).describedAs("de sessie van een al beëindigde IdP-sessie is niet bruikbaar").isFalse()
+        assertThat(BffTestOmgeving.gebeurtenissen.map { it.type to it.reden }).contains(GebeurtenisType.BACKCHANNEL_LOGOUT to Reden.BACKCHANNEL)
+    }
+
+    @Test
+    fun `een sessie die de logout miste (verwijdering mislukt) eindigt bij het eerstvolgende request door de tombstone`() {
+        val browser = inlog(bosrand, "sid-gemist")
+        register.markeerBeeindigd(bosrand.oin.value, "sid-gemist", Duration.ofHours(1)).block()
+
+        assertThat(werkt(browser)).isFalse()
+        assertThat(BffTestOmgeving.gebeurtenissen.map { it.type to it.reden }).containsExactly(GebeurtenisType.BACKCHANNEL_LOGOUT to Reden.BACKCHANNEL)
+    }
+
+    @Test
+    fun `de tombstone van een sid geldt alleen bij de eigen tenant`() {
+        val anderTenant = inlog(wijdeveld, "sid-tombstone")
+
+        assertThat(stuur(bosrand, token(claims(bosrand, "sid-tombstone"))).status.value()).isEqualTo(200)
+
+        assertThat(werkt(anderTenant)).isTrue()
+    }
+
+    @Test
+    fun `een logout-token met een kapotte payload geeft 400 en een securityevent, geen 500`() {
+        val enc =
+            java.util.Base64
+                .getUrlEncoder()
+                .withoutPadding()
+        val kop = enc.encodeToString("{\"alg\":\"RS256\",\"kid\":\"logout-test\"}".toByteArray())
+        val kapot = "$kop.${enc.encodeToString("dit is geen json".toByteArray())}.${enc.encodeToString("x".toByteArray())}"
+        val geenObject = "$kop.${enc.encodeToString("[1,2]".toByteArray())}.${enc.encodeToString("x".toByteArray())}"
+
+        listOf(kapot, geenObject, "a.b", "geen-jwt").forEach {
+            assertThat(stuur(bosrand, it).status.value()).describedAs(it).isEqualTo(400)
+        }
+
+        assertThat(BffTestOmgeving.gebeurtenissen.map { it.type to it.reden }).containsOnly(GebeurtenisType.LOGOUT_TOKEN_GEWEIGERD to Reden.LOGOUT_TOKEN_CLAIMS)
+        assertThat(BffTestOmgeving.gebeurtenissen).hasSize(4)
     }
 
     @Test

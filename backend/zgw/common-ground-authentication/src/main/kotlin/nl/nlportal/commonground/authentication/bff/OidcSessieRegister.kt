@@ -44,9 +44,27 @@ interface OidcSessieRegister {
         oin: String,
         sid: String,
     ): Flux<String>
+
+    /**
+     * Legt vast dat de IdP-sessie [sid] van [oin] is beëindigd (een tombstone, `nlp:sid-uit:<OIN>:<sid>`) en blijft [ttl] staan: de
+     * absolute sessieduur van de tenant, want zolang kan een sessie van die `sid` nog bestaan. Zonder tombstone kan een login die
+     * gelijktijdig met de back-channel logout klaar is (de sessie wordt pas ná het wissen van het register geregistreerd) overleven.
+     * Een logout zet de tombstone vóór hij het register leegt; een login toetst hem ná het registreren, en de sessiebewaking bij elk request.
+     */
+    fun markeerBeeindigd(
+        oin: String,
+        sid: String,
+        ttl: Duration,
+    ): Mono<Void>
+
+    /** Is de IdP-sessie [sid] van [oin] beëindigd door een back-channel logout (zie [markeerBeeindigd])? */
+    fun isBeeindigd(
+        oin: String,
+        sid: String,
+    ): Mono<Boolean>
 }
 
-/** Redis: een set per `sid` (`SADD` en `EXPIRE`, `SPOP` bij het nemen), zodat meerdere portaalsessies bij één IdP-sessie kunnen horen. */
+/** Redis: een set per `sid` (`SADD` en `EXPIRE`, `SPOP` bij het nemen), zodat meerdere portaalsessies bij één IdP-sessie kunnen horen, en een tombstone per beëindigde `sid` (`SET` met TTL, `EXISTS`). */
 class RedisOidcSessieRegister(
     private val redis: ReactiveStringRedisTemplate,
 ) : OidcSessieRegister {
@@ -57,10 +75,14 @@ class RedisOidcSessieRegister(
         ttl: Duration,
     ): Mono<Void> {
         val sleutel = sleutel(oin, sid)
+        // `SADD` en `EXPIRE` zijn twee commando's (geen scripts: de ACL staat ze niet toe). Beide zijn idempotent, dus bij een fout
+        // wordt het paar opnieuw geprobeerd; slaagt ook dat niet, dan faalt de login en blijft hooguit een set zonder TTL staan, die
+        // de volgende registratie van dezelfde `sid` of de logout (`SPOP`) opruimt en die geen sessie raakt.
         return redis
             .opsForSet()
             .add(sleutel, sessieId)
             .then(redis.expire(sleutel, ttl))
+            .retry(HERPOGINGEN)
             .then()
     }
 
@@ -69,13 +91,30 @@ class RedisOidcSessieRegister(
         sid: String,
     ): Flux<String> = redis.opsForSet().pop(sleutel(oin, sid), MAX_PER_SID)
 
+    override fun markeerBeeindigd(
+        oin: String,
+        sid: String,
+        ttl: Duration,
+    ): Mono<Void> = redis.opsForValue().set(tombstone(oin, sid), "1", ttl).then()
+
+    override fun isBeeindigd(
+        oin: String,
+        sid: String,
+    ): Mono<Boolean> = redis.hasKey(tombstone(oin, sid))
+
     private fun sleutel(
         oin: String,
         sid: String,
     ) = "nlp:sid:$oin:$sid"
 
+    private fun tombstone(
+        oin: String,
+        sid: String,
+    ) = "nlp:sid-uit:$oin:$sid"
+
     private companion object {
         const val MAX_PER_SID = 1000L
+        const val HERPOGINGEN = 2L
     }
 }
 
@@ -114,4 +153,17 @@ class GeheugenOidcSessieRegister(
             val item = items.remove("$oin:$sid")
             Flux.fromIterable(item?.takeIf { clock.instant().isBefore(it.verloopt) }?.sessies.orEmpty())
         }
+
+    private val beeindigd = ConcurrentHashMap<String, Instant>()
+
+    override fun markeerBeeindigd(
+        oin: String,
+        sid: String,
+        ttl: Duration,
+    ): Mono<Void> = Mono.fromRunnable { beeindigd["$oin:$sid"] = clock.instant().plus(ttl) }
+
+    override fun isBeeindigd(
+        oin: String,
+        sid: String,
+    ): Mono<Boolean> = Mono.fromSupplier { beeindigd["$oin:$sid"]?.let { clock.instant().isBefore(it) } ?: false }
 }

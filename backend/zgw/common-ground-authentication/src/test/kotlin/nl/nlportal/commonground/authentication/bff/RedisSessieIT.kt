@@ -24,6 +24,9 @@ import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.MethodOrderer
+import org.junit.jupiter.api.Order
+import org.junit.jupiter.api.TestMethodOrder
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -43,6 +46,7 @@ import java.util.Date
  */
 @Tag("integration")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@TestMethodOrder(MethodOrderer.OrderAnnotation::class)
 class RedisSessieIT {
     private lateinit var redis: RedisTestInstantie
 
@@ -175,12 +179,12 @@ class RedisSessieIT {
                 ctxA.register().registreer("00000099000000000001", "sid-ha", ander, Duration.ofMinutes(5)).block()
                 assertThat(ctxA.sessies().findById(sessieId).block()).isNotNull()
 
-                assertThat(ctxB.verwerker().verwerk(logoutToken("sid-ha", "jti-1")).block()).describedAs("alleen de sessie van de eigen tenant").isEqualTo(1L)
+                assertThat(ctxB.verwerker().verwerk(logoutToken("sid-ha", "jti-1"), Duration.ofHours(1)).block()).describedAs("alleen de sessie van de eigen tenant").isEqualTo(1L)
 
                 assertThat(ctxA.sessies().findById(sessieId).block()).describedAs("sessie weg, gezien vanaf instantie A").isNull()
                 assertThat(ctxA.sessies().findById(ander).block()).describedAs("sessie van een andere tenant blijft").isNotNull()
-                assertThatThrownBy { ctxA.verwerker().verwerk(logoutToken("sid-ha", "jti-1")).block() }.isInstanceOf(LogoutTokenFout::class.java)
-                assertThat(ctxA.verwerker().verwerk(logoutToken("sid-ha", "jti-2")).block()).describedAs("het register is geleegd").isEqualTo(0L)
+                assertThatThrownBy { ctxA.verwerker().verwerk(logoutToken("sid-ha", "jti-1"), Duration.ofHours(1)).block() }.isInstanceOf(LogoutTokenFout::class.java)
+                assertThat(ctxA.verwerker().verwerk(logoutToken("sid-ha", "jti-2"), Duration.ofHours(1)).block()).describedAs("het register is geleegd").isEqualTo(0L)
             }
         }
     }
@@ -190,7 +194,7 @@ class RedisSessieIT {
         instantie { context ->
             context.register().registreer("00000099000000000001", "sid-ttl", "a", Duration.ofMinutes(5)).block()
             context.register().registreer("00000099000000000001", "sid-ttl", "b", Duration.ofMinutes(5)).block()
-            context.verwerker().verwerk(logoutToken("sid-onbekend", "jti-ttl")).block()
+            context.verwerker().verwerk(logoutToken("sid-onbekend", "jti-ttl"), Duration.ofHours(1)).block()
 
             assertThat(beheer("TTL", "nlp:sid:00000099000000000001:sid-ttl").trim().toLong()).isPositive()
             assertThat(beheer("TTL", "nlp:logout-jti:00000099000000000001:jti-ttl").trim().toLong()).isPositive()
@@ -272,6 +276,86 @@ class RedisSessieIT {
     }
 
     @Test
+    fun `een teller zonder TTL (een onderbroken telling) krijgt bij de volgende telling alsnog een TTL en blokkeert niet blijvend`() {
+        instantie { context ->
+            val sleutel = "nlp:limiet:test:zonder-ttl"
+            // De fout waar het om gaat: het proces viel uit tussen INCR en EXPIRE, dus er staat een teller zonder TTL boven de limiet.
+            beheer("SET", sleutel, "40")
+            assertThat(beheer("TTL", sleutel).trim()).isEqualTo("-1")
+
+            val stand = context.opslag().tel(sleutel, Duration.ofMinutes(1)).block()
+
+            assertThat(stand).isEqualTo(41L)
+            assertThat(beheer("TTL", sleutel).trim().toLong()).describedAs("de volgende telling heelt de teller").isPositive()
+        }
+    }
+
+    @Test
+    fun `het venster van een teller loopt vanaf de eerste telling en wordt door een volgende telling niet verlengd`() {
+        instantie { context ->
+            val sleutel = "nlp:limiet:test:venster"
+            context.opslag().tel(sleutel, Duration.ofSeconds(10)).block()
+            Thread.sleep(1_200)
+
+            context.opslag().tel(sleutel, Duration.ofSeconds(10)).block()
+
+            assertThat(beheer("PTTL", sleutel).trim().toLong()).describedAs("EXPIRE NX verlengt een bestaande TTL niet").isLessThan(9_000)
+        }
+    }
+
+    @Test
+    fun `gelijktijdige tellingen geven elk een eigen stand en de sleutel krijgt een TTL`() {
+        instantie { context ->
+            val sleutel = "nlp:limiet:test:race"
+
+            val standen =
+                Flux
+                    .range(0, 200)
+                    .flatMap({ context.opslag().tel(sleutel, Duration.ofMinutes(1)) }, 32)
+                    .collectList()
+                    .block()!!
+
+            assertThat(standen).containsExactlyInAnyOrderElementsOf((1L..200L).toList())
+            assertThat(beheer("TTL", sleutel).trim().toLong()).isPositive()
+        }
+    }
+
+    @Test
+    fun `de tombstone van een beeindigde sid heeft een TTL, geldt per tenant en verloopt`() {
+        instantie { context ->
+            val register = context.register()
+            register.markeerBeeindigd("00000099000000000001", "sid-uit", Duration.ofMinutes(5)).block()
+
+            assertThat(register.isBeeindigd("00000099000000000001", "sid-uit").block()).isTrue()
+            assertThat(register.isBeeindigd("00000099000000000002", "sid-uit").block()).describedAs("een andere tenant").isFalse()
+            assertThat(register.isBeeindigd("00000099000000000001", "andere-sid").block()).isFalse()
+            assertThat(beheer("TTL", "nlp:sid-uit:00000099000000000001:sid-uit").trim().toLong()).isPositive()
+
+            register.markeerBeeindigd("00000099000000000001", "sid-kort", Duration.ofMillis(300)).block()
+            Mono.delay(Duration.ofMillis(600)).block()
+            assertThat(register.isBeeindigd("00000099000000000001", "sid-kort").block()).isFalse()
+        }
+    }
+
+    @Test
+    fun `registreren zet een TTL op de set en een back-channel logout op de ene instantie maakt een login op de andere onmogelijk`() {
+        val a = redis.runner()
+        val b = redis.runner()
+        a.run { ctxA ->
+            b.run { ctxB ->
+                ctxA.register().registreer("00000099000000000001", "sid-race", "s1", Duration.ofMinutes(5)).block()
+                assertThat(beheer("TTL", "nlp:sid:00000099000000000001:sid-race").trim().toLong()).isPositive()
+
+                // de logout (instantie B) zet de tombstone en leegt het register
+                assertThat(ctxB.verwerker().verwerk(logoutToken("sid-race", "jti-race"), Duration.ofHours(1)).block()).isNotNull()
+
+                // een login die daarna registreert (instantie A) ziet de tombstone
+                assertThat(ctxA.register().isBeeindigd("00000099000000000001", "sid-race").block()).isTrue()
+            }
+        }
+    }
+
+    @Test
     fun `de ACL is een allowlist, alleen de commando's van Spring Session en de eenmalige opslag`() {
         instantie { context ->
             listOf(
@@ -308,6 +392,7 @@ class RedisSessieIT {
     }
 
     @Test
+    @Order(Int.MAX_VALUE)
     fun `na een herstart van Redis is er niets bewaard, want er is geen persistentie`() {
         assertThat(cli("SET", "nlp:persistentie", "x")).contains("OK")
         assertThat(cli("GET", "nlp:persistentie")).contains("x")

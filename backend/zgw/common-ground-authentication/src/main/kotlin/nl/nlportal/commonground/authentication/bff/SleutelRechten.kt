@@ -103,14 +103,30 @@ object SleutelRechten {
     ): String? {
         val rechten = bestand.rechten
         return when {
-            rechten.any { it in WERELD } -> "het bestand is leesbaar of schrijfbaar voor iedereen; toegestaan is 0600, 0400 of 0440"
-            rechten.any { it in GROEP_MUTEREN } -> "de groep mag het bestand schrijven of uitvoeren; toegestaan is 0600, 0400 of 0440"
-            bestand.eigenaarUid != proces.uid && bestand.eigenaarUid != ROOT -> "de eigenaar is niet het proces en niet root"
-            GROUP_READ in rechten && bestand.groepGid !in proces.gids -> "de groep van het bestand is geen groep van het proces"
+            rechten.any { it in WERELD } -> {
+                "het bestand is leesbaar of schrijfbaar voor iedereen; toegestaan is 0600, 0400 of 0440"
+            }
+
+            rechten.any { it in GROEP_MUTEREN } -> {
+                "de groep mag het bestand schrijven of uitvoeren; toegestaan is 0600, 0400 of 0440"
+            }
+
+            bestand.eigenaarUid != proces.uid && bestand.eigenaarUid != ROOT -> {
+                "de eigenaar is niet het proces en niet root"
+            }
+
+            GROUP_READ in rechten && bestand.groepGid !in proces.gids -> {
+                "de groep van het bestand is geen groep van het proces"
+            }
+
             // Het proces leest als eigenaar, via de groep (0440 met een groep van het proces) of als root.
-            bestand.eigenaarUid != proces.uid && proces.uid != ROOT && GROUP_READ !in rechten ->
+            bestand.eigenaarUid != proces.uid && proces.uid != ROOT && GROUP_READ !in rechten -> {
                 "het bestand is van root en niet leesbaar voor de groep; het proces kan het niet lezen (gebruik 0440 met de fsGroup van de pod)"
-            else -> null
+            }
+
+            else -> {
+                null
+            }
         }
     }
 
