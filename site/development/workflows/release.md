@@ -64,7 +64,7 @@ Er is geen apart hotfix-pad en geen onderhoudsbranch. Een fix volgt hetzelfde pa
 2. Wacht tot `Build once` op de merge groen is.
 3. Promoveer die build zoals onder [Stappen](#stappen). Een `fix` geeft een patchversie.
 
-Verwijs bij een security-fix in de commit naar de kwetsbaarheid (zie [CONTRIBUTING.md](../../../CONTRIBUTING.md)).
+Verwijs bij een security-fix in de commit naar de kwetsbaarheid (zie [CONTRIBUTING.md](https://github.com/pinkroccade/nl-portal/blob/main/CONTRIBUTING.md)).
 
 ## Als het misgaat
 
