@@ -130,7 +130,7 @@ modules:
             documenten-dummydoc:
                 rsin: "051845623"
         # toegestaneMimeTypes: [application/pdf, image/png, image/jpeg]
-        vertrouwelijkheidsaanduidingWitlijst: [openbaar, beperkt_openbaar, intern, zaakvertrouwelijk, vertrouwelijk, confidentieel, geheim, zeer_geheim]
+        vertrouwelijkheidsaanduidingWitlijst: [openbaar, beperkt_openbaar, intern, zaakvertrouwelijk, vertrouwelijk, confidentieel]
         statusWitlijst: [ter_vaststelling, in_bewerking, definitief, gearchiveerd]
     brp:
         # Doelbinding BRP per gemeente; leeg of weglaten geeft de standaardvelden en alle woonplaatsen.

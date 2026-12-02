@@ -4,7 +4,7 @@ status: needs-review
 
 # Document filtering
 
-Het is mogelijk om te bepalen welke Documenten een gebruiker te zien krijgt. Documenten worden gefilterd voor dat ze geretourneerd worden.
+Het is mogelijk om te bepalen welke Documenten een gebruiker te zien krijgt. Documenten worden gefilterd voor dat ze geretourneerd worden. Dezelfde witlijsten gelden bij het downloaden van een document (zaken, berichten en elke andere afnemer van de documenten-API): een document buiten de witlijsten geeft bij een download dezelfde weigering als een document dat niet bestaat, ook als de aanvrager de URL of het id kent.
 
 ## Configuratie
 
@@ -37,10 +37,18 @@ Documenten API specificatie.
 | vertrouwelijk               |                 |
 | confidentieel               |                 |
 | geheim                      |                 |
+| zeer_geheim                 |                 |
+
+### Uploads
+
+Ook uploads worden per tenant begrensd, onder `modules.documenten-api`:
+
+- `maximaleUploadgrootteBytes`: de grootste toegestane upload in bytes. Standaard 10485760 (10 MiB). Een grotere upload geeft HTTP 413 met de code `BESTAND_TE_GROOT`. Waarde nul of lager weigert het opstarten.
+- `toegestaneMimeTypes`: de toegestane mimetypes, vastgesteld op de inhoud van het bestand. Weglaten geeft een standaardlijst (pdf, png, jpeg, platte tekst en gangbare Word- en Excel-formaten). Een lege lijst weigert het opstarten van de tenant: niets toegestaan is een vergissing, geen instelling. Een upload van een ander type geeft HTTP 400 met de code `MIME_TYPE_NIET_TOEGESTAAN`.
 
 ### Voorbeeld
 
-Het volgende stuk tenantbestand zorgt ervoor dat alle informatieobjecten die bij een zaak horen worden geretourneerd. De
+Het volgende stuk tenantbestand legt de standaardwitlijsten vast. Wees terughoudend met uitbreiden: neem `geheim` en `zeer_geheim` niet op, tenzij de gemeente dat bewust wil. De
 documenten-API zelf (URL en authenticatie) staat als koppeling onder `koppelingen`; `documentApis` noemt die koppelingen bij naam
 en `standaardDocumentApi` kiest de koppeling voor uploads.
 
@@ -59,8 +67,8 @@ modules:
             documenten-api:
                 rsin: "051845623"
                 documentTypeUrl: https://open-zaak.example.nl/catalogi/api/v1/informatieobjecttypen/36e40d95-e411-4884-b08f-e5864ec8167f
-        vertrouwelijkheidsaanduidingWitlijst: [openbaar, beperkt_openbaar, intern, zaakvertrouwelijk, vertrouwelijk, confidentieel, geheim, zeer_geheim]
-        statusWitlijst: [ter_vaststelling, in_bewerking, definitief, gearchiveerd]
+        vertrouwelijkheidsaanduidingWitlijst: [openbaar, beperkt_openbaar, intern, zaakvertrouwelijk]
+        statusWitlijst: [definitief, gearchiveerd]
 ```
 
 Een document-URL uit een bron (bijvoorbeeld een bijlage van een bericht) hoort bij de document-API waarvan de basis-URL een exact

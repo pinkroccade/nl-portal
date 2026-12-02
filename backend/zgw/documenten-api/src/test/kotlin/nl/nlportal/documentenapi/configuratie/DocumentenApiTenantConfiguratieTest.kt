@@ -87,7 +87,8 @@ class DocumentenApiTenantConfiguratieTest {
         assertThat(configuratie.documentApis.keys).containsExactlyInAnyOrder("openzaak", "archief")
         assertThat(configuratie.documentApis.getValue("openzaak")).isEqualTo(DocumentApiConfiguratie("051845623", "https://catalogi.example/type"))
         assertThat(configuratie.documentApis.getValue("archief")).isEqualTo(DocumentApiConfiguratie())
-        assertThat(configuratie.toegestaneMimeTypes).isEmpty()
+        assertThat(configuratie.toegestaneMimeTypes).containsExactlyInAnyOrderElementsOf(DocumentenApiConfiguratie.STANDAARD_MIME_TYPES).contains("application/pdf")
+        assertThat(configuratie.maximaleUploadgrootteBytes).isEqualTo(DocumentenApiConfiguratie.STANDAARD_MAXIMALE_UPLOADGROOTTE_BYTES)
         assertThat(configuratie.vertrouwelijkheidsaanduidingWitlijst)
             .containsExactly(Vertrouwelijkheid.OPENBAAR, Vertrouwelijkheid.BEPERKT_OPENBAAR, Vertrouwelijkheid.INTERN, Vertrouwelijkheid.ZAAKVERTROUWELIJK)
         assertThat(configuratie.statusWitlijst).containsExactly(DocumentStatus.DEFINITIEF, DocumentStatus.GEARCHIVEERD)
@@ -113,6 +114,25 @@ class DocumentenApiTenantConfiguratieTest {
         assertThat(configuratie.vertrouwelijkheidsaanduidingWitlijst)
             .containsExactly(Vertrouwelijkheid.OPENBAAR, Vertrouwelijkheid.ZAAKVERTROUWELIJK, Vertrouwelijkheid.ZEER_GEHEIM)
         assertThat(configuratie.statusWitlijst).containsExactly(DocumentStatus.TER_VASTSTELLING, DocumentStatus.DEFINITIEF)
+    }
+
+    @Test
+    fun `een lege lijst toegestane mimetypes weigert het opstarten`() {
+        val result = laad("standaardDocumentApi: openzaak\ndocumentApis:\n  openzaak: {}\ntoegestaneMimeTypes: []")
+
+        assertThat(result.violations.map { it.code }).containsExactly(Code.MODULE_CONFIGURATIE_ONGELDIG)
+        assertThat(result.violations.single().pad).isEqualTo("modules.documenten-api.toegestaneMimeTypes")
+        assertThat(result.violations.single().bericht).startsWith("Tenant $bosrand")
+    }
+
+    @Test
+    fun `een maximale uploadgrootte van nul of minder weigert het opstarten`() {
+        listOf(0, -1).forEach {
+            val result = laad("standaardDocumentApi: openzaak\ndocumentApis:\n  openzaak: {}\nmaximaleUploadgrootteBytes: $it")
+
+            assertThat(result.violations.map { v -> v.code }).containsExactly(Code.MODULE_CONFIGURATIE_ONGELDIG)
+            assertThat(result.violations.single().pad).isEqualTo("modules.documenten-api.maximaleUploadgrootteBytes")
+        }
     }
 
     @Test

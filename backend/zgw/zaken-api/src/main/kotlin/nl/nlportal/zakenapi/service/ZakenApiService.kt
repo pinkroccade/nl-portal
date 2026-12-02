@@ -264,10 +264,8 @@ class ZakenApiService(
             true -> {
                 // Dezelfde toegangscontrole als bij de zaak zelf: een uitgesloten of niet-toegestaan zaaktype geeft geen document.
                 weigerUitgeslotenOfNietToegestaan(zakenApiClient.zaken().get(extractId(zaakDocument.zaak)).retrieve(), commonGroundAuthentication)
-                documentenApiService
-                    .getDocument(zaakDocument.informatieobject) to
-                    documentenApiService
-                        .getDocumentContentStreaming(zaakDocument.informatieobject)
+                // Dezelfde witlijsten als de documentlijst: een document daarbuiten geeft hier dezelfde weigering als geen toegang.
+                documentenApiService.getDocumentVoorDownload(zaakDocument.informatieobject) ?: (null to null)
             }
 
             else -> {

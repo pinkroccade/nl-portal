@@ -36,6 +36,8 @@ import nl.nlportal.documentenapi.configuratie.DocumentenApiConfiguratie
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.documentenapi.domain.DocumentStatus
 import nl.nlportal.documentenapi.domain.Vertrouwelijkheid
+import nl.nlportal.documentenapi.exceptions.BestandTeGrootException
+import nl.nlportal.documentenapi.exceptions.DocumentNietGevondenException
 import nl.nlportal.documentenapi.exceptions.MimeTypeDeniedException
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import okhttp3.mockwebserver.MockResponse
@@ -179,6 +181,7 @@ class DocumentenApiServiceTest {
 
     @Test
     fun `de inhoud van een document komt als stroom van de koppeling`() {
+        bosrandOpenZaak.enqueue(json())
         bosrandOpenZaak.enqueue(MockResponse().setHeader("Content-Type", "application/octet-stream").setBody("inhoud van het document"))
         val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)))
 
@@ -192,6 +195,7 @@ class DocumentenApiServiceTest {
             }
 
         assertThat(tekst).isEqualTo("inhoud van het document")
+        bosrandOpenZaak.takeRequest()
         val verzoek = bosrandOpenZaak.takeRequest()
         assertThat(verzoek.path).isEqualTo("/documenten/api/v1/enkelvoudiginformatieobjecten/$documentId/download")
         assertThat(verzoek.getHeader("Accept")).isEqualTo("application/octet-stream")
@@ -200,12 +204,13 @@ class DocumentenApiServiceTest {
 
     @Test
     fun `de inhoud van een document op id komt van de gekozen document-API`() {
+        bosrandArchief.enqueue(json())
         bosrandArchief.enqueue(MockResponse().setHeader("Content-Type", "application/octet-stream").setBody("x"))
         val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak, "archief" to bosrandArchief)))
 
         alsTenant(bosrand) { service.getDocumentContentStreaming(documentId, "archief").toList().forEach { DataBufferUtils.release(it) } }
 
-        assertThat(bosrandArchief.requestCount).isEqualTo(1)
+        assertThat(bosrandArchief.requestCount).isEqualTo(2)
         assertThat(bosrandOpenZaak.requestCount).isZero()
     }
 
@@ -349,6 +354,112 @@ class DocumentenApiServiceTest {
         val png = DocumentenApiServiceTest::class.java.getResourceAsStream("/logo.png")!!.readBytes()
 
         assertThatThrownBy { alsTenant(bosrand) { service.uploadDocument(png, "logo.png", "openzaak") } }.isInstanceOf(MimeTypeDeniedException::class.java)
+        assertThat(bosrandOpenZaak.requestCount).isZero()
+
+        alsTenant(bosrand) { service.uploadDocument("gewone tekst".toByteArray(), "tekst.txt", "openzaak") }
+        assertThat(bosrandOpenZaak.requestCount).isEqualTo(1)
+    }
+
+    // Downloads houden zich aan dezelfde witlijsten als de lijst (#538)
+
+    private fun jsonMet(
+        status: String,
+        vertrouwelijkheid: String,
+    ) = MockResponse()
+        .setHeader("Content-Type", "application/json")
+        .setBody(
+            DocumentenApiServiceTest::class.java
+                .getResourceAsStream("/data/get-enkelvoudiginformatieobject-response.json")!!
+                .readBytes()
+                .decodeToString()
+                .replace("\"vertrouwelijkheidaanduiding\": \"openbaar\"", "\"vertrouwelijkheidaanduiding\": \"$vertrouwelijkheid\"")
+                .replace("\"status\": \"definitief\"", "\"status\": \"$status\""),
+        )
+
+    private fun inhoud() = MockResponse().setHeader("Content-Type", "application/octet-stream").setBody("geheime inhoud")
+
+    @Test
+    fun `een download van een document binnen de witlijsten levert document en inhoud`() {
+        bosrandOpenZaak.enqueue(json())
+        bosrandOpenZaak.enqueue(inhoud())
+        val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)))
+
+        val (document, stroom) = alsTenant(bosrand) { service.getDocumentVoorDownload(documentUrl(bosrandOpenZaak))!! }
+        alsTenant(bosrand) { stroom.toList().forEach { DataBufferUtils.release(it) } }
+
+        assertThat(document.documentapi).isEqualTo("openzaak")
+        assertThat(bosrandOpenZaak.requestCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `een download van een document buiten de witlijst vertrouwelijkheid geeft niets en haalt de inhoud niet op`() {
+        bosrandOpenZaak.enqueue(jsonMet("definitief", "geheim"))
+        bosrandOpenZaak.enqueue(inhoud())
+        val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)))
+
+        val resultaat = alsTenant(bosrand) { service.getDocumentVoorDownload(documentUrl(bosrandOpenZaak)) }
+
+        assertThat(resultaat).isNull()
+        assertThat(bosrandOpenZaak.requestCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `een download van een document buiten de witlijst status geeft niets`() {
+        bosrandOpenZaak.enqueue(jsonMet("in_bewerking", "openbaar"))
+        val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)))
+
+        assertThat(alsTenant(bosrand) { service.getDocumentVoorDownload(documentUrl(bosrandOpenZaak)) }).isNull()
+        assertThat(bosrandOpenZaak.requestCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `de witlijsten voor een download zijn die van de eigen tenant`() {
+        bosrandOpenZaak.enqueue(jsonMet("definitief", "intern"))
+        val streng = tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)) { it.copy(vertrouwelijkheidsaanduidingWitlijst = listOf(Vertrouwelijkheid.OPENBAAR)) }
+        val service = service(streng)
+
+        assertThat(alsTenant(bosrand) { service.getDocumentVoorDownload(documentUrl(bosrandOpenZaak)) }).isNull()
+    }
+
+    @Test
+    fun `de inhoud van een document buiten de witlijst opvragen via de stroommethoden geeft niet gevonden`() {
+        bosrandOpenZaak.enqueue(jsonMet("definitief", "zeer_geheim"))
+        bosrandOpenZaak.enqueue(jsonMet("definitief", "zeer_geheim"))
+        val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)))
+
+        assertThatThrownBy { alsTenant(bosrand) { service.getDocumentContentStreaming(documentUrl(bosrandOpenZaak)) } }.isInstanceOf(DocumentNietGevondenException::class.java)
+        assertThatThrownBy { alsTenant(bosrand) { service.getDocumentContentStreaming(documentId, "openzaak") } }.isInstanceOf(DocumentNietGevondenException::class.java)
+        assertThat(bosrandOpenZaak.requestCount).isEqualTo(2)
+    }
+
+    // Uploadgrootte en mimetypes (#538)
+
+    @Test
+    fun `een upload boven de maximale grootte van de tenant wordt geweigerd voor er iets verstuurd is`() {
+        bosrandOpenZaak.enqueue(json("/data/post-enkelvoudiginformatieobject-response.json"))
+        val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)) { it.copy(maximaleUploadgrootteBytes = 10) })
+
+        assertThatThrownBy { alsTenant(bosrand) { service.uploadDocument("elf bytes!!".toByteArray(), "b.txt", "openzaak") } }.isInstanceOf(BestandTeGrootException::class.java)
+        assertThat(bosrandOpenZaak.requestCount).isZero()
+
+        alsTenant(bosrand) { service.uploadDocument("tien bytes".toByteArray(), "b.txt", "openzaak") }
+        assertThat(bosrandOpenZaak.requestCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `de maximale uploadgrootte van de tenant is te lezen voor een aanroeper die vooraf wil begrenzen`() {
+        val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)) { it.copy(maximaleUploadgrootteBytes = 1234) })
+
+        assertThat(alsTenant(bosrand) { service.maximaleUploadgrootteBytes() }).isEqualTo(1234)
+    }
+
+    @Test
+    fun `zonder ingestelde mimetypes geldt een veilige standaardlijst en geen alles-toegestaan`() {
+        bosrandOpenZaak.enqueue(json("/data/post-enkelvoudiginformatieobject-response.json"))
+        val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)))
+        val uitvoerbaar = byteArrayOf(0x7f, 'E'.code.toByte(), 'L'.code.toByte(), 'F'.code.toByte(), 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 62, 0)
+
+        assertThatThrownBy { alsTenant(bosrand) { service.uploadDocument(uitvoerbaar, "programma.bin", "openzaak") } }.isInstanceOf(MimeTypeDeniedException::class.java)
         assertThat(bosrandOpenZaak.requestCount).isZero()
 
         alsTenant(bosrand) { service.uploadDocument("gewone tekst".toByteArray(), "tekst.txt", "openzaak") }

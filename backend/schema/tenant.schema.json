@@ -232,6 +232,9 @@
                 "minLength" : 1
               }
             },
+            "maximaleUploadgrootteBytes" : {
+              "type" : "integer"
+            },
             "vertrouwelijkheidsaanduidingWitlijst" : {
               "type" : "array",
               "items" : {
