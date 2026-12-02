@@ -159,7 +159,7 @@ overslaan.**
   zo is ingericht (code-flow, clientauthenticatie, TLS-endpoints) en geen implicit of hybrid flow gebruikt.
 - `nlportal-saml-attribute-note-mapper` kent de instelling `nameid.qualifier` (#550). Is die gevuld, dan moet de attribuutwaarde een
   `NameID` zijn met precies die `NameQualifier` (hoofdlettergevoelig); anders faalt de login en logt de mapper een beveiligingsevent
-  (logger `nl.nlportal.keycloak.beveiliging`: realm, koppeling, uitgever van de assertie, attribuutnaam; nooit de waarde). Het
+  (logger `nl.nlportal.keycloak.beveiliging`: OIN van de gemeente (instelling `oin`, door de realm-generator gevuld uit de tenant), realm, koppeling, uitgever van de assertie, attribuutnaam; nooit de waarde). Het
   realm-template zet `urn:nl-eid-gdi:1.0:id:legacy-BSN` buiten ontwikkeling altijd; in ontwikkeling is hij leeg, omdat de
   DigiD-simulator gewone tekstattributen stuurt. Zonder de instelling controleert de mapper niets: stel hem in op elke koppeling
   die een BSN levert.

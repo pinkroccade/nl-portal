@@ -155,6 +155,7 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
 
   const context = {
     realm,
+    oin,
     naam,
     brokerUrl,
     sslRequired: ontwikkeling ? "external" : "all",

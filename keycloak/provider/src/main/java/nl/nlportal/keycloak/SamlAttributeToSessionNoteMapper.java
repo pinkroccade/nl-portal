@@ -38,13 +38,14 @@ import org.keycloak.provider.ProviderConfigProperty;
  * <p>Is {@code nameid.qualifier} ingesteld (bij DigiD en Toegang {@code urn:nl-eid-gdi:1.0:id:legacy-BSN}), dan moet de
  * waarde een NameID zijn met precies die {@code NameQualifier}: alleen dan is bekend dat de waarde een BSN is en geen
  * pseudoniem of sectoraal nummer van een andere sector. Een gewone tekstwaarde draagt geen kwalificatie en wordt dan
- * geweigerd. De weigering is een beveiligingsevent in de Keycloak-log (realm, koppeling en uitgever van de assertion,
+ * geweigerd. De weigering is een beveiligingsevent in de Keycloak-log (OIN van de gemeente, realm, koppeling en uitgever van de assertion,
  * nooit de waarde of de NameID, want die bevat het BSN) en laat de login falen.
  */
 public class SamlAttributeToSessionNoteMapper extends SamlSessionNoteMapper {
     public static final String PROVIDER_ID = "nlportal-saml-attribute-note-mapper";
     public static final String ATTRIBUTE_NAME = "attribute.name";
     public static final String NAME_QUALIFIER = "nameid.qualifier";
+    public static final String OIN = "oin";
     private static final Logger SECURITY = Logger.getLogger("nl.nlportal.keycloak.beveiliging");
 
     @Override
@@ -70,7 +71,8 @@ public class SamlAttributeToSessionNoteMapper extends SamlSessionNoteMapper {
                         NAME_QUALIFIER,
                         "Vereiste NameQualifier",
                         "Als ingesteld: de waarde moet een NameID zijn met precies deze NameQualifier (BSN: "
-                                + "urn:nl-eid-gdi:1.0:id:legacy-BSN); anders faalt de login."));
+                                + "urn:nl-eid-gdi:1.0:id:legacy-BSN); anders faalt de login."),
+                property(OIN, "OIN van de gemeente", "Voor het beveiligingsevent bij een geweigerde NameQualifier (geen geheim)."));
     }
 
     @Override
@@ -131,7 +133,8 @@ public class SamlAttributeToSessionNoteMapper extends SamlSessionNoteMapper {
         String issuer = assertion == null || assertion.getIssuer() == null ? null : assertion.getIssuer().getValue();
         // Alleen vaste velden en veilige tekens: de issuer komt uit een externe assertion (logregelvervalsing).
         SECURITY.warnf(
-                "beveiligingsevent type=login_geweigerd reden=name_qualifier realm=%s koppeling=%s actor=%s attribuut=%s",
+                "beveiligingsevent type=login_geweigerd reden=name_qualifier oin=%s realm=%s koppeling=%s actor=%s attribuut=%s",
+                clean(model.getConfig().get(OIN)),
                 clean(realm == null ? null : realm.getName()),
                 clean(context.getIdpConfig() == null ? null : context.getIdpConfig().getAlias()),
                 clean(issuer),

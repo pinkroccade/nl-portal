@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEV_BROKER_URL, TENANTS_MAP } from "../dev-setup.mjs";
 import { maakClientSleutel } from "./clientsleutel.mjs";
-import { genereerRealm } from "./realm.mjs";
+import { BSN_NAME_QUALIFIER, genereerRealm } from "./realm.mjs";
 import { leesTenantbestanden } from "./tenantbestand.mjs";
 
 const sleutel = maakClientSleutel();
@@ -263,7 +263,10 @@ for (const [naam, tenant] of Object.entries({ acceptatie: ACC, productie: PRD, "
   test(`${naam}: beide BSN-mappers van DigiD eisen de NameQualifier van een BSN`, () => {
     const mappers = bsnMappers(realm(tenant));
     assert.equal(mappers.length, 2);
-    for (const m of mappers) assert.equal(m.config["nameid.qualifier"], "urn:nl-eid-gdi:1.0:id:legacy-BSN");
+    for (const m of mappers) {
+      assert.equal(m.config["nameid.qualifier"], BSN_NAME_QUALIFIER);
+      assert.equal(m.config.oin, tenant.oin, "het OIN van de gemeente staat in de mapper voor het beveiligingsevent");
+    }
   });
 }
 

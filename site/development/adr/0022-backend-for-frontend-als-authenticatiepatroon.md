@@ -150,7 +150,7 @@ en wie de OAuth-client is.
   SAML-assertie na de handtekeningcontrole; de userinfo die de backend leest, bevat alleen de waarde en geen kwalificatie, dus de
   backend kan een pseudoniem of sectoraal nummer dat aan het formaat voldoet niet van een BSN onderscheiden. De mapper eist een
   `NameID` met precies die `NameQualifier` (hoofdlettergevoelig); een andere of ontbrekende kwalificatie, of een gewone
-  tekstwaarde, laat de login falen en zet geen notitie. De weigering is een beveiligingsevent in de Keycloak-log (realm, koppeling en
+  tekstwaarde, laat de login falen en zet geen notitie. De weigering is een beveiligingsevent in de Keycloak-log (OIN van de gemeente, realm, koppeling en
   uitgever van de assertie als actor; nooit de waarde of de NameID, want die bevat het BSN). De backend houdt zijn eigen vangnet
   (sectorprefix `s00000000:`, negen cijfers, elfproef) en logt een weigering van de login met OIN en actor, nooit met BSN. Het
   realm-template zet de eis buiten ontwikkeling altijd aan; in ontwikkeling is hij leeg omdat de DigiD-simulator (Keycloak) gewone

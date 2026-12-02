@@ -75,7 +75,7 @@ class SamlAttributeToSessionNoteMapperTest {
 
     private static final String BSN_KWALIFICATIE = "urn:nl-eid-gdi:1.0:id:legacy-BSN";
     private final IdentityProviderMapperModel metKwalificatie =
-            mapperModel("attribute.name", ACTING, "note", "acting_subject_id", "nameid.qualifier", BSN_KWALIFICATIE);
+            mapperModel("attribute.name", ACTING, "note", "acting_subject_id", "nameid.qualifier", BSN_KWALIFICATIE, "oin", "00000099000000000001");
 
     private static NameIDType nameId(String waarde, String nameQualifier) {
         NameIDType nameId = nameId(waarde);
@@ -134,7 +134,7 @@ class SamlAttributeToSessionNoteMapperTest {
         }
 
         assertThat(regels).singleElement().satisfies(regel -> {
-            assertThat(regel).contains("type=login_geweigerd", "reden=name_qualifier", "actor=https://idp.example/");
+            assertThat(regel).contains("type=login_geweigerd", "reden=name_qualifier", "oin=00000099000000000001", "actor=https://idp.example/");
             assertThat(regel).doesNotContain(BSN, "s00000000", "pseudonym");
         });
     }
@@ -392,7 +392,7 @@ class SamlAttributeToSessionNoteMapperTest {
         assertThat(mapper.getCompatibleProviders()).containsExactly("saml");
         assertThat(mapper.supportsSyncMode(IdentityProviderSyncMode.IMPORT)).isTrue();
         assertThat(mapper.getId()).isEqualTo("nlportal-saml-attribute-note-mapper");
-        assertThat(mapper.getConfigProperties()).extracting("name").containsExactly("attribute.name", "nameid.qualifier", "note");
+        assertThat(mapper.getConfigProperties()).extracting("name").containsExactly("attribute.name", "nameid.qualifier", "oin", "note");
         assertThat(mapper.getDisplayCategory()).isNotBlank();
         assertThat(mapper.getDisplayType()).isNotBlank();
         assertThat(mapper.getHelpText()).isNotBlank();

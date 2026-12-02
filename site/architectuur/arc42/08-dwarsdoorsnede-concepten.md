@@ -18,7 +18,7 @@ weigering is een securityevent met OIN en actor, nooit met BSN. De sessie staat 
 persistentie, `noeviction`, TTL op elke sleutel) en bevat de afgeleide identiteit (met het BSN van de vertegenwoordigde: een restrisico, zie ADR 0022) en het ID-token voor RP-initiated logout.
 De herleiding van het BSN naar een BSN (en niet naar een pseudoniem of sectoraal nummer) gebeurt in de broker: de mapper voor
 `ActingSubjectID` en `LegalSubjectID` eist een `NameID` met de `NameQualifier` `urn:nl-eid-gdi:1.0:id:legacy-BSN` en laat anders de
-login falen, met een beveiligingsevent in de Keycloak-log zonder BSN (ADR 0022). De backend ziet de kwalificatie niet en houdt zijn
+login falen, met een beveiligingsevent in de Keycloak-log met OIN, realm, koppeling en uitgever, zonder BSN (ADR 0022). De backend ziet de kwalificatie niet en houdt zijn
 eigen controle op sectorprefix, formaat en elfproef.
 Het BSN komt bij de callback uit de userinfo van Keycloak en staat niet in het ID-token; het ID-token bevat alleen `sub` (Keycloak-gebruikers-ID),
 `acr`, `inlogmiddel`, `auth_time`, `sid` en de standaardclaims, geen `preferred_username`, `name` of `email`.
