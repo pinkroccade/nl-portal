@@ -45,10 +45,18 @@ class AuthenticatiePadRules(
             ).allowEmptyShould(false)
             .because("ADR 0022 besluit 14: een Bearer-token van buiten wordt nergens geaccepteerd; de browser heeft alleen een sessiecookie")
 
-    /** Geen decoder voor een binnenkomend token. */
+    /**
+     * Geen decoder voor een binnenkomend token. Enige uitzondering: de klassen van de back-channel-logout-validatie (`*LogoutToken*` in
+     * het BFF-pakket), die de handtekening van het logout-token van de IdP controleren; dat is geen Bearer-token van een client en geeft
+     * geen identiteit (ADR 0022 besluit 14, toelichting bij back-channel logout).
+     */
     fun geenJwtDecoder(): ArchRule =
         noClasses()
-            .should()
+            .that(
+                DescribedPredicate.describe("not a logout-token validation class") { c: JavaClass ->
+                    !(c.name.startsWith("nl.nlportal.commonground.authentication.bff.") && c.simpleName.contains("LogoutToken"))
+                },
+            ).should()
             .dependOnClassesThat(
                 DescribedPredicate.describe("a JWT decoder") { c: JavaClass ->
                     c.name in

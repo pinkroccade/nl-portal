@@ -34,6 +34,11 @@ class BffRedisConfiguration {
     @ConditionalOnMissingBean(EenmaligeOpslag::class)
     fun eenmaligeOpslag(redis: ReactiveStringRedisTemplate): EenmaligeOpslag = RedisEenmaligeOpslag(redis)
 
+    /** Het OIDC-sessieregister voor back-channel logout (T24): in Redis, gedeeld tussen replica's. */
+    @Bean
+    @ConditionalOnMissingBean(OidcSessieRegister::class)
+    fun oidcSessieRegister(redis: ReactiveStringRedisTemplate): OidcSessieRegister = RedisOidcSessieRegister(redis)
+
     /** Sessie-ID's van 256 bit uit een eigen generator (Spring Session gebruikt standaard een UUID van 122 bit). */
     @Bean
     @ConditionalOnClass(ReactiveRedisSessionRepository::class)

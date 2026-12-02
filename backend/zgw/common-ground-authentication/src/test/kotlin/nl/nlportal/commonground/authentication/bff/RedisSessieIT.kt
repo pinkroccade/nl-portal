@@ -154,6 +154,70 @@ class RedisSessieIT {
         }
     }
 
+    private fun AssertableReactiveWebApplicationContext.register() = getBean(OidcSessieRegister::class.java)
+
+    private fun AssertableReactiveWebApplicationContext.verwerker() = BackchannelLogoutVerwerker(opslag(), register(), sessies())
+
+    private fun logoutToken(
+        sid: String,
+        jti: String,
+    ) = GeldigLogoutToken("00000099000000000001", "https://idp.test/realms/bosrand", sid, "gebruiker-1", jti)
+
+    @Test
+    fun `back-channel logout op de ene instantie beeindigt de sessie van de andere, en een jti-replay op de andere is geweigerd`() {
+        val a = redis.runner()
+        val b = redis.runner()
+        a.run { ctxA ->
+            b.run { ctxB ->
+                val sessieId = ctxA.bewaar()
+                val ander = ctxA.bewaar(mapOf("nlp.tenant" to "00000099000000000002"))
+                ctxA.register().registreer("00000099000000000001", "sid-ha", sessieId, Duration.ofMinutes(5)).block()
+                ctxA.register().registreer("00000099000000000001", "sid-ha", ander, Duration.ofMinutes(5)).block()
+                assertThat(ctxA.sessies().findById(sessieId).block()).isNotNull()
+
+                assertThat(ctxB.verwerker().verwerk(logoutToken("sid-ha", "jti-1")).block()).describedAs("alleen de sessie van de eigen tenant").isEqualTo(1L)
+
+                assertThat(ctxA.sessies().findById(sessieId).block()).describedAs("sessie weg, gezien vanaf instantie A").isNull()
+                assertThat(ctxA.sessies().findById(ander).block()).describedAs("sessie van een andere tenant blijft").isNotNull()
+                assertThatThrownBy { ctxA.verwerker().verwerk(logoutToken("sid-ha", "jti-1")).block() }.isInstanceOf(LogoutTokenFout::class.java)
+                assertThat(ctxA.verwerker().verwerk(logoutToken("sid-ha", "jti-2")).block()).describedAs("het register is geleegd").isEqualTo(0L)
+            }
+        }
+    }
+
+    @Test
+    fun `het register en de jti-sleutel hebben een TTL en een nieuwe login op dezelfde sid kan naast een oude staan`() {
+        instantie { context ->
+            context.register().registreer("00000099000000000001", "sid-ttl", "a", Duration.ofMinutes(5)).block()
+            context.register().registreer("00000099000000000001", "sid-ttl", "b", Duration.ofMinutes(5)).block()
+            context.verwerker().verwerk(logoutToken("sid-onbekend", "jti-ttl")).block()
+
+            assertThat(beheer("TTL", "nlp:sid:00000099000000000001:sid-ttl").trim().toLong()).isPositive()
+            assertThat(beheer("TTL", "nlp:logout-jti:00000099000000000001:jti-ttl").trim().toLong()).isPositive()
+            assertThat(
+                context
+                    .register()
+                    .neem("00000099000000000001", "sid-ttl")
+                    .collectList()
+                    .block(),
+            ).containsExactlyInAnyOrder("a", "b")
+        }
+    }
+
+    @Test
+    fun `een sessie van een nieuwe login op een bestaande sessie (nieuw sessie-ID) werkt met de ACL`() {
+        instantie { context ->
+            val id = context.bewaar()
+            val sessie = context.sessies().findById(id).block()!!
+            val nieuw = sessie.changeSessionId()
+
+            context.sessies().save(sessie).block()
+
+            assertThat(context.sessies().findById(nieuw).block()).isNotNull()
+            assertThat(context.sessies().findById(id).block()).isNull()
+        }
+    }
+
     @Test
     fun `lezen en verwijderen werken tegen Redis en de waarde verloopt`() {
         instantie { context ->

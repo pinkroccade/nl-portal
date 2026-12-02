@@ -152,10 +152,11 @@ describe("keycloak-config-cli laadt het realm-template", () => {
     assert.deepEqual(c.protocolMappers.map((m) => m.name).sort(), ["acr", "acting-subject-id", "audience", "inlogmiddel", "legal-subject-id", "test-acr", "test-bsn", "test-inlogmiddel"]);
   });
 
-  it("B-M1: het acceptatierealm heeft de test-mappers niet en een alleen-lezen gebruikersprofiel; B-L3: geen back-channel-logout-URL", async () => {
+  it("B-M1: het acceptatierealm heeft de test-mappers niet en een alleen-lezen gebruikersprofiel; T24: wel de back-channel-logout-URL van de host (#523)", async () => {
     const [c] = await rep("acceptatie", `/clients?clientId=${CLIENT}`);
     assert.deepEqual(c.protocolMappers.map((m) => m.name).sort(), ["acr", "acting-subject-id", "audience", "inlogmiddel", "legal-subject-id"]);
-    assert.ok(!c.attributes["backchannel.logout.url"], "geen back-channel-logout-URL geregistreerd");
+    assert.equal(c.attributes["backchannel.logout.url"], "https://mijn.hetwijdeveld.example/api/public/backchannel-logout");
+    assert.equal(c.attributes["backchannel.logout.session.required"], "true");
     const profiel = await (await admin("/acceptatie/users/profile")).json();
     assert.equal(profiel.unmanagedAttributePolicy, "ADMIN_VIEW");
     const dev = await (await admin("/nlportal/users/profile")).json();

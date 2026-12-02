@@ -34,8 +34,14 @@ object BffNamen {
     const val SESSIEPAD = "/api/public/sessie"
     const val GRAPHQLPAD = "/graphql"
 
-    /** De enige benoemde CSRF/Origin-uitzondering (exact pad, alleen POST): de postsale-webhook met eigen handtekeningcontrole in de betaalmodule. Back-channel logout bestaat bewust niet (T24). */
+    /** Benoemde CSRF/Origin-uitzondering (exact pad, alleen POST): de postsale-webhook met eigen handtekeningcontrole in de betaalmodule. */
     const val POSTSALE_WEBHOOK = "/api/public/payment/direct/postsale"
+
+    /** Benoemde CSRF/Origin-uitzondering (exact pad, alleen POST): back-channel logout van de IdP (T24, #523); het logout-token is zelf de authenticatie. De host bepaalt de tenant. */
+    const val BACKCHANNEL_LOGOUT = "/api/public/backchannel-logout"
+
+    /** De gebeurtenis in het logout-token (OIDC Back-Channel Logout 1.0, par. 2.4). */
+    const val LOGOUT_EVENT = "http://schemas.openid.net/event/backchannel-logout"
 
     /** Het veilige return-pad na het inloggen, door de pre-auth-sessie meegedragen. */
     const val RETURN_TO = "return_to"

@@ -23,7 +23,7 @@ Het realm bevat precies één client:
 | Clientauthenticatie | "Signed JWT" (`private_key_jwt`), algoritme `PS256`; de publieke sleutel staat als JWKS in het realm, nooit een `client_secret` |
 | PKCE | `S256` verplicht |
 | Redirect-URI's | exact: `https://<domein van de tenant>/login/oauth2/code/<OIN>` per domein uit het tenantbestand |
-| Back-channel logout | de URL staat in het realm; de backend beantwoordt hem nog niet (zie de open punten in ADR 0022) |
+| Back-channel logout | `https://<eerste domein van de tenant>/api/public/backchannel-logout`, met `sid` in het logout-token (`backchannel.logout.session.required`). Keycloak moet dat adres vanuit zijn netwerk kunnen bereiken (de host bepaalt de tenant); een logout die niet aankomt laat de portaalsessie staan tot de eigen timeouts. |
 | Access-token | `at+jwt` (RFC 9068) aan |
 
 De mappers zetten de gegevens van het inlogmiddel in het **ID-token** (nooit in het access-token):

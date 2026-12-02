@@ -40,6 +40,13 @@ interface EenmaligeOpslag {
 
     fun verwijder(sleutel: String): Mono<Void>
 
+    /** Zet [waarde] alleen als [sleutel] nog niet bestaat (met een TTL van [ttl]) en geeft terug of dat gelukt is: de basis van replaybescherming. */
+    fun zetAlsNieuw(
+        sleutel: String,
+        waarde: String,
+        ttl: Duration,
+    ): Mono<Boolean>
+
     /** Telt één op bij de teller van [sleutel] en geeft de nieuwe stand; de eerste telling zet de sleutel met een TTL van [venster]. */
     fun tel(
         sleutel: String,
@@ -62,6 +69,12 @@ class RedisEenmaligeOpslag(
     override fun neem(sleutel: String): Mono<String> = redis.opsForValue().getAndDelete(sleutel)
 
     override fun verwijder(sleutel: String): Mono<Void> = redis.delete(sleutel).then()
+
+    override fun zetAlsNieuw(
+        sleutel: String,
+        waarde: String,
+        ttl: Duration,
+    ): Mono<Boolean> = redis.opsForValue().setIfAbsent(sleutel, waarde, ttl)
 
     /** `SET NX` met TTL en daarna `INCR`: een teller zonder TTL (en dus zonder einde bij `noeviction`) kan niet ontstaan. */
     override fun tel(
@@ -95,6 +108,25 @@ class GeheugenEenmaligeOpslag(
     override fun neem(sleutel: String): Mono<String> = Mono.defer { Mono.justOrEmpty(geldig(items.remove(sleutel))) }
 
     override fun verwijder(sleutel: String): Mono<Void> = Mono.fromRunnable { items.remove(sleutel) }
+
+    override fun zetAlsNieuw(
+        sleutel: String,
+        waarde: String,
+        ttl: Duration,
+    ): Mono<Boolean> =
+        Mono.fromSupplier {
+            val nu = clock.instant()
+            var nieuw = false
+            items.compute(sleutel) { _, oud ->
+                if (oud == null || !nu.isBefore(oud.verloopt)) {
+                    nieuw = true
+                    Item(waarde, nu.plus(ttl))
+                } else {
+                    oud
+                }
+            }
+            nieuw
+        }
 
     override fun tel(
         sleutel: String,

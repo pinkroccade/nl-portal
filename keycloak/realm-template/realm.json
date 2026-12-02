@@ -64,6 +64,9 @@
         "client_credentials.use_refresh_token": "false",
         "use.refresh.tokens": "false",
         "oauth2.device.authorization.grant.enabled": "false",
+        "backchannel.logout.url": "{{backchannelLogoutUrl}}",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false",
         "post.logout.redirect.uris": "{{postLogoutRedirectUris}}"
       },
       "defaultClientScopes": [

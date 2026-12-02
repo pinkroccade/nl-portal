@@ -26,6 +26,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.core.env.Environment
+import org.springframework.session.ReactiveSessionRepository
 import org.springframework.web.server.session.CookieWebSessionIdResolver
 import org.springframework.web.server.session.WebSessionIdResolver
 import java.nio.file.Path
@@ -74,7 +75,34 @@ class BffAutoConfiguration {
     fun sessieSecurityContextRepository(
         clock: Clock,
         tenants: TenantDirectory,
-    ) = SessieSecurityContextRepository(clock, tenants)
+        register: OidcSessieRegister,
+    ) = SessieSecurityContextRepository(clock, tenants, register)
+
+    @Bean
+    @ConditionalOnMissingBean(LogoutTokenDecoders::class)
+    fun logoutTokenDecoders(): LogoutTokenDecoders = JwksLogoutTokenDecoders()
+
+    @Bean
+    fun logoutTokenValidator(
+        registraties: TenantClientRegistraties,
+        decoders: LogoutTokenDecoders,
+        clock: Clock,
+    ) = LogoutTokenValidator(registraties, decoders, clock)
+
+    @Bean
+    fun backchannelLogoutVerwerker(
+        opslag: EenmaligeOpslag,
+        register: OidcSessieRegister,
+        sessies: ReactiveSessionRepository<*>,
+    ) = BackchannelLogoutVerwerker(opslag, register, sessies)
+
+    @Bean
+    fun backchannelLogoutController(
+        tenants: TenantDirectory,
+        validator: LogoutTokenValidator,
+        verwerker: BackchannelLogoutVerwerker,
+        gebeurtenissen: Beveiligingsgebeurtenissen,
+    ) = BackchannelLogoutController(tenants, validator, verwerker, gebeurtenissen)
 
     @Bean
     fun tenantOriginFilter(tenants: TenantDirectory) = TenantOriginFilter(tenants)

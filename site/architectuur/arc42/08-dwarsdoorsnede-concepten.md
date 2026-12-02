@@ -43,7 +43,9 @@ veilige context behandelen.
 host-tenant, of `Sec-Fetch-Site: same-origin`. GraphQL accepteert alleen `application/json`. Een Bearer-header wordt niet
 gelezen: er is geen resource-server. **Uitzondering:** de postsale-webhook van payment-direct (`POST /api/public/payment/direct/postsale`)
 komt niet uit een browser en authenticeert met zijn eigen handtekening/`keyId`; die ene route is vrijgesteld van CSRF- en Origin-controle.
-Back-channel logout is nog niet gebouwd en dus ook geen uitzondering.
+Tweede uitzondering: back-channel logout van de IdP (`POST /api/public/backchannel-logout`, exact dat pad): het logout-token is de authenticatie en de host bepaalt de tenant.
+
+**Back-channel logout (T24).** Een in Keycloak beëindigde sessie beëindigt ook de portaalsessie, op elke replica. Het sessieregister in Redis (`nlp:sid:<OIN>:<sid>`) koppelt de `sid` van het ID-token aan de portaalsessie van de tenant; de logout-URI loopt via de host van de tenant. De backend valideert het logout-token volledig (handtekening met de sleutels van de tenant-realm, `iss`, `aud`, `iat`, `exp`, `events`, geen `nonce`, `jti`) en weigert een herhaald `jti` (`nlp:logout-jti:<OIN>:<jti>`, gedeeld tussen replica's). Elke weigering is een securityevent (`logout_token_geweigerd`) met een vaste reden. De SSO-tijden van het realm zijn niet langer dan de portaaltijden en elke login begint met `prompt=login`, dus een verlopen portaalsessie wordt niet stil hersteld. De CSP van het frontend-image (`connect-src 'self'`, `frame-ancestors 'none'`, `base-uri 'self'`, `object-src 'none'`, geen `localhost`) wordt in `scripts/nginx-conf.test.mjs` getoetst.
 
 **Niveau (`acr`) per inlogmiddel.** De callback zet de `acr` van het ID-token om via een vaste tabel; een onbekende of lege waarde
 (ook `""`) geldt als afwezig en wordt geweigerd. Daarna geldt het minimum van de tenant. Keycloak laat zelf een lager niveau door,

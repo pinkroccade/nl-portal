@@ -129,6 +129,7 @@ object SessieAttributen {
 class SessieSecurityContextRepository(
     private val clock: Clock,
     private val tenants: TenantDirectory,
+    private val register: OidcSessieRegister,
 ) : ServerSecurityContextRepository {
     override fun save(
         exchange: ServerWebExchange,
@@ -144,17 +145,22 @@ class SessieSecurityContextRepository(
                 TenantContext.currentMono().flatMap { oin ->
                     val tenant = tenants.forOin(oin) ?: error("Onbekende tenant bij het opslaan van de sessie")
                     wis(session)
-                    session.changeSessionId().then(
-                        Mono.fromRunnable {
-                            val nu = clock.instant().toEpochMilli()
-                            session.attributes[SessieAttributen.IDENTITEIT] = OpgeslagenIdentiteit.serialiseer(opgeslagen)
-                            session.attributes[SessieAttributen.TENANT] = oin.value
-                            session.attributes[SessieAttributen.AANGEMAAKT] = nu
-                            session.attributes[SessieAttributen.LAATSTE_ACTIVITEIT] = nu
-                            // TTL van de sessiestore als vangnet; de bewaking handhaaft de exacte tijden
-                            session.maxIdleTime = tenant.sessie.inactiviteit.plus(TTL_MARGE)
-                        },
-                    )
+                    session
+                        .changeSessionId()
+                        .then(
+                            Mono.fromRunnable {
+                                val nu = clock.instant().toEpochMilli()
+                                session.attributes[SessieAttributen.IDENTITEIT] = OpgeslagenIdentiteit.serialiseer(opgeslagen)
+                                session.attributes[SessieAttributen.TENANT] = oin.value
+                                session.attributes[SessieAttributen.AANGEMAAKT] = nu
+                                session.attributes[SessieAttributen.LAATSTE_ACTIVITEIT] = nu
+                                // TTL van de sessiestore als vangnet; de bewaking handhaaft de exacte tijden
+                                session.maxIdleTime = tenant.sessie.inactiviteit.plus(TTL_MARGE)
+                            },
+                        ).then(
+                            // Het OIDC-sessieregister: een back-channel logout noemt alleen de `sid` van de IdP-sessie en vindt zo deze portaalsessie.
+                            Mono.defer { registreer(oin.value, sid(context?.authentication), session.id, tenant.sessie.absoluut.plus(TTL_MARGE)) },
+                        )
                 }
             }
         }
@@ -166,6 +172,16 @@ class SessieSecurityContextRepository(
             val authentication = json?.let { OpgeslagenIdentiteit.parse(it) }?.runCatching { naarAuthentication() }?.getOrNull()
             if (authentication == null) Mono.empty() else Mono.just(SecurityContextImpl(authentication))
         }
+
+    private fun registreer(
+        oin: String,
+        sid: String?,
+        sessieId: String,
+        ttl: Duration,
+    ): Mono<Void> = if (sid == null) Mono.empty() else register.registreer(oin, sid, sessieId, ttl)
+
+    /** De `sid` van het ID-token van de login (de IdP-sessie); er is er geen als de IdP hem niet meestuurt, en dan is er geen back-channel logout. */
+    private fun sid(authentication: Authentication?): String? = ((authentication as? OAuth2AuthenticationToken)?.principal as? BffOidcUser)?.idToken?.getClaimAsString("sid")?.takeIf { it.isNotBlank() }
 
     /** De callback levert een `OAuth2AuthenticationToken` met een [BffOidcUser]; daarna werkt alleen de [PortalAuthentication]. */
     private fun naarPortal(authentication: Authentication?): PortalAuthentication? =
