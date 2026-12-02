@@ -40,7 +40,7 @@ jobs:
                         --runs-dir strix_runs \
                         --out site/compliance/security-status.md
             -   name: Open PR with updated security status
-                uses: peter-evans/create-pull-request@22a9089034f40e5a961c8808d113e2c98fb63676 # v7.0.11
+                uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
                 with:
                     commit-message: "docs(compliance): update security scan status"
                     title: "docs(compliance): update security scan status"
