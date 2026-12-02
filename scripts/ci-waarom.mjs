@@ -122,6 +122,11 @@ async function main() {
       console.log(`  geen GitHub Actions-run; zie ${check.link}`);
       continue;
     }
+    const runStatus = JSON.parse(gh(["run", "view", runId, "--json", "status"])).status;
+    if (runStatus !== "completed") {
+      console.log("  run loopt nog, logs nog niet beschikbaar");
+      continue;
+    }
     const jobId = /\/job\/(\d+)/.exec(check.link)?.[1];
     let log = "";
     try {
