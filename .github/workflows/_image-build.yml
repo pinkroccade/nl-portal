@@ -74,11 +74,24 @@ jobs:
                     BUILD_ARGS: ${{ inputs.buildArgs }}
                     STACK: ${{ inputs.stack }}
                 run: |
+                    # stage-build-args komt uit het stage-artefact (door een eerdere job geschreven, niet door deze stap): behandel het als
+                    # invoer. Alleen regels NAAM=waarde met een beperkte tekenset gaan door; een andere regel stopt de build. De delimiter is
+                    # willekeurig, zodat een regel in het bestand de output-heredoc niet kan afsluiten en extra outputs kan injecteren.
+                    delimiter="ARGS_$(openssl rand -hex 16)"
+                    if [ -f "${STACK}/stage-build-args" ]; then
+                      while IFS= read -r regel || [ -n "${regel}" ]; do
+                        [ -n "${regel}" ] || continue
+                        if ! [[ "${regel}" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9._-]+$ ]]; then
+                          echo "::error::Ongeldige regel in ${STACK}/stage-build-args (verwacht NAAM=waarde, NAAM met A-Z0-9_ en waarde met A-Za-z0-9._-)"
+                          exit 1
+                        fi
+                      done < "${STACK}/stage-build-args"
+                    fi
                     {
-                      echo "build-args<<ARGS_EOF"
+                      echo "build-args<<${delimiter}"
                       echo "${BUILD_ARGS}"
                       if [ -f "${STACK}/stage-build-args" ]; then cat "${STACK}/stage-build-args"; fi
-                      echo "ARGS_EOF"
+                      echo "${delimiter}"
                     } >> "${GITHUB_OUTPUT}"
 
             -   name: Set up QEMU

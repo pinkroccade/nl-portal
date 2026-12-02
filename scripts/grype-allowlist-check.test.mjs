@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { controleerAllowlist } from "./grype-allowlist-check.mjs";
+import { bijnaVerlopen, controleerAllowlist, MAX_DAGEN } from "./grype-allowlist-check.mjs";
 
 const VANDAAG = new Date("2026-12-02T12:00:00Z");
 
@@ -72,8 +72,34 @@ test("een item dat met package begint, zonder reden of datum, faalt", () => {
   assert.equal(fouten.length, 2);
 });
 
-test("een item dat met fix-state begint, zonder reden of datum, faalt", () => {
-  assert.equal(controleerAllowlist("ignore:\n  - fix-state: unknown\n", VANDAAG).length, 2);
+test("een item dat met fix-state begint, zonder package, reden of datum, faalt", () => {
+  assert.equal(controleerAllowlist("ignore:\n  - fix-state: unknown\n", VANDAAG).length, 3);
+});
+
+test("een uitzondering zonder package-sectie faalt, ook met reden en datum", () => {
+  const tekst = "ignore:\n  # Reden: geen fix.\n  # Vervalt: 2027-01-31\n  - vulnerability: CVE-2026-9\n";
+  const fouten = controleerAllowlist(tekst, VANDAAG);
+  assert.equal(fouten.length, 1);
+  assert.match(fouten[0], /CVE-2026-9.*package/);
+});
+
+const datumNa = (dagen) => new Date(VANDAAG.getTime() + dagen * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+test("een vervaldatum precies op de maximale termijn is geldig", () => {
+  assert.deepEqual(controleerAllowlist(GELDIG.replace("2027-01-31", datumNa(MAX_DAGEN)), VANDAAG), []);
+});
+
+test("een vervaldatum verder dan de maximale termijn faalt", () => {
+  const fouten = controleerAllowlist(GELDIG.replace("2027-01-31", datumNa(MAX_DAGEN + 1)), VANDAAG);
+  assert.equal(fouten.length, 1);
+  assert.match(fouten[0], /GHSA-xxph-c9ww-hj94.*meer dan 90 dagen/);
+});
+
+test("bijnaVerlopen meldt een uitzondering binnen het venster, niet daarbuiten of verlopen", () => {
+  assert.equal(bijnaVerlopen(GELDIG, 61, VANDAAG).length, 1);
+  assert.match(bijnaVerlopen(GELDIG, 61, VANDAAG)[0], /GHSA-xxph-c9ww-hj94.*2027-01-31.*60 dagen/);
+  assert.deepEqual(bijnaVerlopen(GELDIG, 59, VANDAAG), []);
+  assert.deepEqual(bijnaVerlopen(GELDIG.replace("2027-01-31", "2026-12-01"), 61, VANDAAG), []);
 });
 
 test("een item met vulnerability als tweede sleutel telt en noemt dat id", () => {

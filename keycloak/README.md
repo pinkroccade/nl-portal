@@ -88,7 +88,9 @@ bij Keycloak intern gemarkeerd (waarschuwing `KC-SERVICES0047`), dus een patchre
 **Renovate en CI (#524):** twee regex-managers in `.github/renovate.json` lezen `KEYCLOAK_VERSION` en `KEYCLOAK_DIGEST` uit de
 Dockerfile en `keycloakVersion` uit `gradle.properties` als update van `quay.io/keycloak/keycloak`. Minor-, patch- en digestupdates komen
 in een eigen groep `keycloak` (één PR met alle drie de plekken, buiten de wekelijkse bundel "all non-major dependencies"); een major
-krijgt een eigen PR via de major-regel. Die PR draait de verplichte CI-job `keycloak` in `ci.yml` (`keycloak:test`,
+krijgt een eigen PR via de major-regel. Een packageRule zet de standaard gradle-manager uit voor `org.keycloak:*`: de Keycloak-jars in
+`provider/build.gradle.kts` volgen `keycloakVersion`, en een tweede voorstel via Maven Central zou in de bundel "all non-major dependencies" belanden en
+uit de pas lopen met het basisimage. Die PR draait de verplichte CI-job `keycloak` in `ci.yml` (`keycloak:test`,
 `keycloak:check-version`, `keycloak:integration-test`, `security:keycloak-vuln-scan`) en de smoke-stack (`keycloak-stack`): wijzig je
 `keycloak/`, dan draaien ze ook, en `ci-required` aggregeert ze. Lees bij elke bump de release notes (de mapper-SPI is intern) en draai na een
 bump van de provider-dependencies `keycloak:verify-dependencies`. Renovate-PR's met een Keycloak-update kunnen `verification-metadata.xml`
@@ -134,13 +136,15 @@ het pad `/` (geen `/auth`): de compose-stack en de backend- en frontendconfigura
   Dezelfde job zit dus in elke Keycloak-bump-PR.
 - **Publicatie en ondertekening (`build-once.yml`, alleen op `main`):** `stage-kc` bouwt de provider-jar, `build-kc` bouwt het image
   (`linux/amd64`) met SLSA-provenance (`provenance: mode=max`) en pusht het op digest, `security:keycloak-image-scan` scant die digest, en
+  `smoke-kc` draait de stack met precies die Keycloak-digest (naast de digests van backend en frontend), en
   `image-kc` (`_build-app-image.yml`) tagt de digest als `ghcr.io/pinkroccade/nl-portal-keycloak:<versie>-<sha>`, ondertekent hem keyless met
-  cosign, attesteert de SBOM en verifieert beide. De digest staat onder `keycloak` in het artefact `build-digests`. Een PR draait deze keten
-  niet (geen push, geen handtekening). Retaggen naar `x.y.z` en `latest` bij een release (`promote.yml`) doet voor Keycloak nog niet mee.
+  cosign, attesteert de SBOM en verifieert beide. De digest staat onder `keycloak` in het artefact `build-digests`. Dit is een eigen keten: `image-be` en `image-fe` hangen er niet van af, dus een falende
+  provider-build, Keycloak-smoke of upstream-bevinding in `scan-kc` stopt alleen de publicatie van Keycloak; `summary` meldt dat zichtbaar
+  (waarschuwing, en `keycloak` is `null` in `build-digests.json`; ADR 0019). Een PR draait deze keten niet (geen push, geen handtekening). Retaggen naar `x.y.z` en `latest` bij een release (`promote.yml`) doet voor Keycloak nog niet mee.
 - **Controlepunt van de uitzondering in `keycloak/.grype.yaml`:** de uitzondering voor guava 33.6.0-jre (GHSA-xxph-c9ww-hj94 en alias
   CVE-2026-102554) heeft `# Reden:` en `# Vervalt: 2027-01-31`. `security:keycloak-vuln-scan` en `security:keycloak-image-scan` draaien
   eerst `scripts/grype-allowlist-check.mjs`: na die datum faalt de CI-job `keycloak` (en dus elke PR onder `keycloak/`) en de publicatie
-  van main, tot de uitzondering is herzien of verwijderd. Verwijder hem eerder zodra een Keycloak-patch guava >= 33.7.2 meelevert.
+  van het Keycloak-image op main (niet die van backend en frontend), tot de uitzondering is herzien of verwijderd. Verwijder hem eerder zodra een Keycloak-patch guava >= 33.7.2 meelevert.
 - **SonarCloud:** de job `keycloak-provider` in `sonarcloud.yml` analyseert `keycloak/provider` (project
   `pinkroccade_nl-portal-keycloak-provider`, `keycloak/provider/sonar-project.properties`) met de dekking van `keycloak:test`; op `main`
   escaleert `escalate` Blocker/Critical-kwetsbaarheden.

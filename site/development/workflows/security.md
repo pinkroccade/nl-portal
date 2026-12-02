@@ -91,10 +91,13 @@ goedkeuren. Wie lang wacht met goedkeuren, start de promotie opnieuw.
 **Een bevinding accepteren.** Dit is de enige plek waar de afspraak staat; `.grype-image.yaml` en `scripts/grype-allowlist-check.mjs`
 verwijzen hierheen. Staat de fix nog niet in een release die we kunnen nemen (een basisimage of dependency die nog niet gebumpt is),
 voeg dan een uitzondering toe aan `.grype-image.yaml` in een eigen PR met review. Elk item onder `ignore:`, met welke sleutel het ook
-begint (`vulnerability`, `package`, ...), heeft direct erboven een eigen commentaarblok met `# Reden:` (waarom het hier niet
-uitbuitbaar is, en wat er nog moet gebeuren) en `# Vervalt: JJJJ-MM-DD` (liefst binnen drie maanden). Grype kent geen vervaldatum;
-`scripts/grype-allowlist-check.mjs` (onderdeel van de taak, dus van beide poorten) faalt als een reden of datum ontbreekt of de datum
-verstreken is. Een verlopen uitzondering stopt dus ook de volgende build en promotie: herzie hem of verwijder hem. Een high/critical
+begint (`vulnerability`, `package`, ...), heeft een `package:`-sectie (een uitzondering geldt voor één pakket en bij voorkeur één versie,
+nooit voor een hele kwetsbaarheid) en direct erboven een eigen commentaarblok met `# Reden:` (waarom het hier niet
+uitbuitbaar is, en wat er nog moet gebeuren) en `# Vervalt: JJJJ-MM-DD`, hoogstens 90 dagen vooruit. Grype kent geen vervaldatum;
+`scripts/grype-allowlist-check.mjs` (onderdeel van de taak, dus van beide poorten) faalt als een package-sectie, reden of datum ontbreekt,
+de datum verder dan 90 dagen ligt of verstreken is. Een verlopen uitzondering stopt dus ook de volgende build en promotie: herzie hem
+of verwijder hem. Het maandelijkse `periodic-maintenance.yml` draait dezelfde controle met `--waarschuw=45` en meldt als
+`::warning::` elke uitzondering die binnen 45 dagen verloopt, zodat een verloop niet pas de build stukloopt. Een high/critical
 bevinding waarvoor een fix bestaat los je op (bump), je accepteert hem niet.
 
 **Bevindingen in het basisimage.** De Dockerfiles pinnen hun basisimage op tag én digest (`docker:pinDigests` in Renovate);

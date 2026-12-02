@@ -4,6 +4,8 @@ name: _smoke-stack
 # met GraphQL 200. Twee manieren om aan de app-images te komen:
 #   prebuilt=true  : de images komen van _image-build.yml (dezelfde build die daarna gepubliceerd wordt): backendRef en frontendRef
 #                    (image@digest, gepusht) of, zonder ref, het artefact backend-image / frontend-image (docker save).
+#                    keycloakRef (image@digest) laat de stack ook het Keycloak-image van de build draaien (de smoke-poort van image-kc);
+#                    leeg bouwt de job Keycloak zelf uit de bron.
 #   prebuilt=false : de images worden hier gebouwd uit de stage-bundels (artefacten backend-stage en frontend-stage), zoals de vroegere smoke.yml (nu de job keycloak-stack in ci.yml, met prebuilt=true).
 # e2e=true draait op dezelfde stackstart ook de Playwright-suite (e2e:test, #524 deel 2): login in Chromium, Firefox en WebKit en de
 # cross-tenant-scenario's tegen De Bosrand en Het Wijde Veld; het cross-tenant-rapport komt als artefact e2e-cross-tenant-rapport.
@@ -23,6 +25,10 @@ on:
                 default: ""
             frontendRef:
                 description: "image@digest van het frontend-image; leeg = artefact frontend-image. Alleen bij prebuilt=true."
+                type: string
+                default: ""
+            keycloakRef:
+                description: "image@digest van het Keycloak-image; leeg = in de job uit de bron gebouwd (smoke:images). Alleen bij prebuilt=true."
                 type: string
                 default: ""
             e2e:
@@ -60,7 +66,7 @@ jobs:
                     tar -xf backend/backend-stage.tar -C backend && rm backend/backend-stage.tar
                     tar -xf frontend/frontend-stage.tar -C frontend && rm frontend/frontend-stage.tar
             -   name: Login to GitHub Container Registry
-                if: ${{ inputs.prebuilt && (inputs.backendRef != '' || inputs.frontendRef != '') }}
+                if: ${{ inputs.prebuilt && (inputs.backendRef != '' || inputs.frontendRef != '' || inputs.keycloakRef != '') }}
                 uses: ./.github/actions/ghcr-login
             -   name: Download the prebuilt backend image
                 if: ${{ inputs.prebuilt && inputs.backendRef == '' }}
@@ -77,7 +83,12 @@ jobs:
                 env:
                     BACKEND_REF: ${{ inputs.backendRef }}
                     FRONTEND_REF: ${{ inputs.frontendRef }}
+                    KEYCLOAK_REF: ${{ inputs.keycloakRef }}
                 run: |
+                    if [ -n "${KEYCLOAK_REF}" ]; then
+                      docker pull "${KEYCLOAK_REF}"
+                      docker tag "${KEYCLOAK_REF}" nl-portal-keycloak:smoke
+                    fi
                     for stack in backend frontend; do
                       ref_var="${stack^^}_REF"
                       if [ -n "${!ref_var}" ]; then
@@ -113,9 +124,11 @@ jobs:
                 if: ${{ inputs.e2e }}
                 # Chromium lost *.localhost zelf op; Firefox en WebKit gebruiken de resolver van het systeem.
                 run: echo "127.0.0.1 debosrand.localhost hetwijdeveld.localhost" | sudo tee -a /etc/hosts
-            -   name: Build the Keycloak image (and the app images unless prebuilt)
+            -   name: Build the Keycloak image unless prebuilt (and the app images unless prebuilt)
                 env:
                     SMOKE_BUILD_MODE: ${{ inputs.prebuilt && 'extern' || 'ci' }}
+                    # Met keycloakRef staat het Keycloak-image al klaar als nl-portal-keycloak:smoke: dan niet opnieuw bouwen.
+                    SMOKE_KEYCLOAK_MODE: ${{ inputs.keycloakRef != '' && 'extern' || 'bron' }}
                 run: |
                     start=$SECONDS
                     mise run smoke:images

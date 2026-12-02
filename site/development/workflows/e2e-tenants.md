@@ -75,7 +75,7 @@ melden voor een test die faalde.
 
 De job `e2e-tenants` in `ci.yml` roept `_smoke-stack.yml` aan met `prebuilt: true` en `e2e: true`: dezelfde images als de job
 `keycloak-stack` (uit `helm-image-*-build`), dezelfde stackstart. Hij draait bij elke wijziging die ook de smoke-stack
-raakt (`keycloak/`, `docker-compose/`, de smoke- en e2e-taken en -package) en is onderdeel van `ci-required`. Het rapport staat in
+raakt (`keycloak/`, `docker-compose/`, de smoke- en e2e-taken en -package, `scripts/dev-setup.mjs` en de realm-, clientsleutel- en tenantbestand-scripts, en de workflowbestanden zelf) en is onderdeel van `ci-required`. Het rapport staat in
 de samenvatting van de job en als artefact `e2e-cross-tenant-rapport` (14 dagen).
 
 ## Een scenario toevoegen

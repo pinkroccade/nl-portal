@@ -6,11 +6,15 @@ name: Build once
 # Volgorde en poorten:
 #   prepare -> stage-be | stage-fe | stage-kc (parallel: compileren, unit- en integratietests, SBOM-bundel; bij Keycloak alleen de provider-jar,
 #              de tests daarvan zijn de CI-job keycloak in ci.yml)
-#           -> build-be | build-fe | build-kc (parallel: één image-build per stack, op digest gepusht, non-root-check)
+#           -> build-be | build-fe | build-kc (parallel: één image-build per stack, op digest gepusht, non-root-check; build-kc alleen bij publiceren)
 #           -> smoke (quickstart-compose met precies die digests van backend en frontend, BFF-login en GraphQL) | scan (grype op de digests, #648)
+#              smoke-kc | scan-kc (dezelfde poorten voor Keycloak: de stack met de gepubliceerde Keycloak-digest, grype op die digest)
 #           -> image-be | image-fe | image-kc (parallel: tag op dezelfde digest, ondertekenen, SBOM attesteren, verifiëren op digest)
 #           -> summary (digest per build vindbaar)
-# Een falende poort laat alle volgende jobs vervallen: er wordt dan niets gepusht en er ontstaat geen tag.
+# Een falende poort laat de volgende jobs van dezelfde stack vervallen: er wordt dan niets van die stack gepusht en er ontstaat geen tag.
+# Keycloak is een eigen keten (ADR 0019: een upstream-bevinding of een falende provider-build mag de publicatie van backend en frontend niet
+# blokkeren): image-be en image-fe hangen niet van stage-kc, build-kc, smoke-kc of scan-kc af. image-kc wacht wel op smoke-kc en scan-kc;
+# faalt een van die poorten, dan publiceren backend en frontend door en meldt summary zichtbaar dat Keycloak niet gepubliceerd is.
 # Alleen een push op main publiceert; een pull_request of dispatch zonder publish=true draait enkel de poorten.
 # Een commit die alleen documentatie raakt, start deze workflow niet (paths-ignore): er is dan niets nieuws om uit te rollen.
 on:
@@ -53,6 +57,7 @@ permissions:
 jobs:
     prepare:
         runs-on: ubuntu-latest
+        timeout-minutes: 10
         outputs:
             tag: ${{ steps.v.outputs.tag }}
             publish: ${{ steps.v.outputs.publish }}
@@ -98,6 +103,7 @@ jobs:
         needs: stage-be
         if: ${{ always() && github.event_name == 'push' && needs.stage-be.result == 'success' }}
         runs-on: ubuntu-latest
+        timeout-minutes: 10
         permissions:
             contents: read
             issues: write # escaleert bevindingen als issue
@@ -152,12 +158,16 @@ jobs:
 
     # Het Keycloak-image (#524): provider-jar uit de stage, daarna dezelfde image-build, scan, tag, handtekening en attestatie als de andere
     # images. Alleen linux/amd64: kc.sh build onder QEMU voor arm64 is traag en we draaien Keycloak niet op arm64.
+    # Een eigen keten die alleen bij publiceren draait: zonder publicatie is er geen digest om te smoken of te scannen. De smoke-poort bouwt
+    # dan zelf een Keycloak uit de bron, en de CI-job keycloak (ci.yml) toetst elke wijziging onder keycloak/ op de PR.
     stage-kc:
         needs: prepare
+        if: github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true'
         uses: ./.github/workflows/_stage-kc.yml
 
     build-kc:
         needs: [prepare, stage-kc]
+        if: github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true'
         uses: ./.github/workflows/_image-build.yml
         permissions:
             contents: read
@@ -167,12 +177,14 @@ jobs:
             image: ghcr.io/pinkroccade/nl-portal-keycloak
             platforms: linux/amd64
             buildArgs: "" # de Dockerfile kent geen BUILD_MODE; PROVIDER_SHA256 komt uit de stage-bundel
-            push: ${{ github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true' }}
+            push: true # de job draait alleen bij publiceren (zie de if hierboven)
             labels: |
                 org.opencontainers.image.revision=${{ github.sha }}
                 org.opencontainers.image.version=${{ needs.prepare.outputs.tag }}
 
-    # Smoke-poort (#524 deel 1): draait de stack met de images van de builds hierboven, dus geen tweede build.
+    # Smoke-poort (#524 deel 1): draait de stack met de images van de builds hierboven, dus geen tweede build. Keycloak wordt hier in de
+    # job uit de bron gebouwd (smoke:images): backend en frontend hangen zo niet van de Keycloak-keten af. De gepubliceerde Keycloak-digest
+    # gaat door smoke-kc.
     smoke:
         needs: [build-be, build-fe]
         permissions:
@@ -184,13 +196,29 @@ jobs:
             backendRef: ${{ needs.build-be.outputs.ref }}
             frontendRef: ${{ needs.build-fe.outputs.ref }}
 
+    # Smoke-poort voor Keycloak (#524): dezelfde stack, maar met precies de gepubliceerde digests van alle drie de images, dus ook de
+    # Keycloak-digest die image-kc straks tagt en ondertekent. Alleen image-kc wacht hierop: een falende poort stopt Keycloak, niet
+    # backend of frontend (ADR 0019).
+    smoke-kc:
+        needs: [build-be, build-fe, build-kc]
+        permissions:
+            contents: read
+            packages: read # gepushte images op digest ophalen
+        uses: ./.github/workflows/_smoke-stack.yml
+        with:
+            prebuilt: true
+            backendRef: ${{ needs.build-be.outputs.ref }}
+            frontendRef: ${{ needs.build-fe.outputs.ref }}
+            keycloakRef: ${{ needs.build-kc.outputs.ref }}
+
     # Kwetsbaarhedenpoort (#648) op de gepushte digests, parallel aan de smoke-poort: vroeg signaal, zodat een build met een high/critical
     # bevinding (met beschikbare fix) niet als "nieuwste groene" voor promote.yml gekozen wordt. Promote scant opnieuw met een dan verse
     # database; dit is niet de laatste poort. Allowlist: .grype-image.yaml.
     scan:
-        needs: [prepare, build-be, build-fe, build-kc]
+        needs: [prepare, build-be, build-fe]
         if: github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true'
         runs-on: ubuntu-latest
+        timeout-minutes: 20
         permissions:
             contents: read
             packages: read # gepushte images op digest ophalen
@@ -213,6 +241,31 @@ jobs:
                     BACKEND_REF: ${{ needs.build-be.outputs.ref }}
                     FRONTEND_REF: ${{ needs.build-fe.outputs.ref }}
                 run: mise run security:image-scan -- "${BACKEND_REF}" "${FRONTEND_REF}"
+
+    # Dezelfde poort voor het Keycloak-image, apart: een upstream-bevinding in Keycloak of zijn basisimage stopt zo alleen image-kc
+    # (allowlist: keycloak/.grype.yaml), niet de publicatie van backend en frontend.
+    scan-kc:
+        needs: [prepare, build-kc]
+        if: github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        permissions:
+            contents: read
+            packages: read # gepushte images op digest ophalen
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+            -   name: Set up Node.js
+                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                with:
+                    node-version: "24"
+            -   name: Set up mise
+                uses: ./.github/actions/setup-mise
+                with:
+                    install: false # security:keycloak-image-scan installeert grype zelf
+                    cache: false
+            -   uses: ./.github/actions/ghcr-login
             -   name: Scan the pushed Keycloak digest
                 env:
                     KEYCLOAK_REF: ${{ needs.build-kc.outputs.ref }}
@@ -249,7 +302,7 @@ jobs:
                 ghcr.io/pinkroccade/nl-portal-frontend:${{ needs.prepare.outputs.tag }}
 
     image-kc:
-        needs: [prepare, smoke, scan, build-kc]
+        needs: [prepare, smoke-kc, scan-kc, build-kc]
         if: github.repository_owner == 'pinkroccade' && needs.prepare.outputs.publish == 'true'
         uses: ./.github/workflows/_build-app-image.yml
         permissions:
@@ -265,27 +318,43 @@ jobs:
                 ghcr.io/pinkroccade/nl-portal-keycloak:${{ needs.prepare.outputs.tag }}
 
     # Maakt de digest per build vindbaar: job summary van de run en artefact build-digests (voor promotie, #607, en de dev-uitrol).
+    # Draait zodra backend en frontend gepubliceerd zijn, ook als de Keycloak-keten mislukte of overgeslagen werd: dat staat dan zichtbaar
+    # in de samenvatting en als waarschuwing, en keycloak is null in build-digests.json (promote.yml gebruikt alleen backend en frontend).
     summary:
         needs: [prepare, image-be, image-fe, image-kc]
+        if: ${{ always() && needs.prepare.outputs.publish == 'true' && needs.image-be.result == 'success' && needs.image-fe.result == 'success' }}
         runs-on: ubuntu-latest
+        timeout-minutes: 10
         steps:
             -   name: Write digests
                 env:
                     TAG: ${{ needs.prepare.outputs.tag }}
                     BACKEND_DIGEST: ${{ needs.image-be.outputs.digest }}
                     FRONTEND_DIGEST: ${{ needs.image-fe.outputs.digest }}
+                    KEYCLOAK_RESULT: ${{ needs.image-kc.result }}
                     KEYCLOAK_DIGEST: ${{ needs.image-kc.outputs.digest }}
                 run: |
+                    if [ "${KEYCLOAK_RESULT}" = "success" ] && [ -n "${KEYCLOAK_DIGEST}" ]; then
+                      keycloak_rij="| keycloak | \`ghcr.io/pinkroccade/nl-portal-keycloak:${TAG}\` | \`${KEYCLOAK_DIGEST}\` |"
+                      keycloak_json="\"ghcr.io/pinkroccade/nl-portal-keycloak@${KEYCLOAK_DIGEST}\""
+                    else
+                      keycloak_rij="| keycloak | niet gepubliceerd (resultaat van image-kc: ${KEYCLOAK_RESULT}) | - |"
+                      keycloak_json="null"
+                      echo "::warning::Het Keycloak-image is niet gepubliceerd (image-kc: ${KEYCLOAK_RESULT}); backend en frontend zijn wel gepubliceerd. Zie stage-kc, build-kc, smoke-kc en scan-kc."
+                    fi
                     {
                       echo "## Build ${TAG}"
                       echo ""
-                      echo "Commit \`${GITHUB_SHA}\`. Alle poorten (tests, smoke, image-scan, SBOM) waren groen; de images zijn gepusht en ondertekend."
+                      echo "Commit \`${GITHUB_SHA}\`. De poorten (tests, smoke, image-scan, SBOM) van backend en frontend waren groen; die images zijn gepusht en ondertekend."
+                      if [ "${keycloak_json}" = "null" ]; then
+                        echo "**Let op:** het Keycloak-image is niet gepubliceerd. Backend en frontend zijn dat wel (de Keycloak-keten blokkeert ze niet, ADR 0019)."
+                      fi
                       echo ""
                       echo "| Image | Tag | Digest |"
                       echo "|---|---|---|"
                       echo "| backend | \`ghcr.io/pinkroccade/nl-portal-backend:${TAG}\` | \`${BACKEND_DIGEST}\` |"
                       echo "| frontend | \`ghcr.io/pinkroccade/nl-portal-frontend:${TAG}\` | \`${FRONTEND_DIGEST}\` |"
-                      echo "| keycloak | \`ghcr.io/pinkroccade/nl-portal-keycloak:${TAG}\` | \`${KEYCLOAK_DIGEST}\` |"
+                      echo "${keycloak_rij}"
                     } >> "${GITHUB_STEP_SUMMARY}"
                     cat > build-digests.json <<JSON
                     {
@@ -293,7 +362,7 @@ jobs:
                       "commit": "${GITHUB_SHA}",
                       "backend": "ghcr.io/pinkroccade/nl-portal-backend@${BACKEND_DIGEST}",
                       "frontend": "ghcr.io/pinkroccade/nl-portal-frontend@${FRONTEND_DIGEST}",
-                      "keycloak": "ghcr.io/pinkroccade/nl-portal-keycloak@${KEYCLOAK_DIGEST}"
+                      "keycloak": ${keycloak_json}
                     }
                     JSON
             -   name: Upload digests

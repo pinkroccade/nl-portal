@@ -70,6 +70,16 @@ jobs:
                             - 'mise-tasks/keycloak/**'
                             - 'scripts/check-keycloak-version*'
                             - 'scripts/grype-allowlist-check*'
+                            # De integratie- en BFF-logintests (keycloak/integratietest) genereren hun realm met dezelfde scripts als dev:setup.
+                            - 'scripts/dev-setup.mjs'
+                            - 'scripts/lib/realm.mjs'
+                            - 'scripts/lib/clientsleutel.mjs'
+                            - 'scripts/lib/tenantbestand.mjs'
+                            - 'scripts/lib/brp-demo.mjs'
+                            - '.github/workflows/ci.yml'
+                            - '.github/workflows/_smoke-stack.yml'
+                            - '.github/workflows/_stage-kc.yml'
+                            - '.github/workflows/_image-build.yml'
                         # De smoke-stack (quickstart-compose met de images van deze PR, BFF-login en GraphQL; #524 deel 1 en 2).
                         stack:
                             - 'keycloak/**'
@@ -79,7 +89,15 @@ jobs:
                             # De Playwright-suite draait op dezelfde stack (e2e-tenants); een wijziging eraan heeft ook de images nodig.
                             - 'mise-tasks/e2e/**'
                             - 'frontend/packages/e2e/**'
+                            # smoke:stack en de e2e-taken draaien scripts/dev-setup.mjs, dat realm, clientsleutel, tenantbestanden en demo-BRP-data genereert.
+                            - 'scripts/dev-setup.mjs'
+                            - 'scripts/lib/realm.mjs'
+                            - 'scripts/lib/clientsleutel.mjs'
+                            - 'scripts/lib/tenantbestand.mjs'
+                            - 'scripts/lib/brp-demo.mjs'
+                            - '.github/workflows/ci.yml'
                             - '.github/workflows/_smoke-stack.yml'
+                            - '.github/workflows/_stage-kc.yml'
                             - '.github/workflows/_image-build.yml'
                         docs:
                             - 'docs/**'
