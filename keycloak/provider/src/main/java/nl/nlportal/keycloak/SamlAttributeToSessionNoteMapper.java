@@ -35,8 +35,8 @@ import org.keycloak.provider.ProviderConfigProperty;
  * waarde), ook bij een attribuut zonder waarde. Een versleuteld attribuut (de naam zit in de versleuteling) laat de
  * login ook falen.
  *
- * <p>Is {@code nameid.qualifier} ingesteld (bij DigiD en Toegang {@code urn:nl-eid-gdi:1.0:id:legacy-BSN}), dan moet de
- * waarde een NameID zijn met precies die {@code NameQualifier}: alleen dan is bekend dat de waarde een BSN is en geen
+ * <p>De toets is fail-closed: zonder instelling geldt {@code nameid.qualifier} = {@code urn:nl-eid-gdi:1.0:id:legacy-BSN}
+ * (DigiD en Toegang); alleen {@code nameid.qualifier.toets=uit} zet hem uit. De waarde moet een NameID zijn met precies die {@code NameQualifier}: alleen dan is bekend dat de waarde een BSN is en geen
  * pseudoniem of sectoraal nummer van een andere sector. Een gewone tekstwaarde draagt geen kwalificatie en wordt dan
  * geweigerd. De weigering is een beveiligingsevent in de Keycloak-log (OIN van de gemeente, realm, koppeling en uitgever van de assertion,
  * nooit de waarde of de NameID, want die bevat het BSN) en laat de login falen.
@@ -45,6 +45,10 @@ public class SamlAttributeToSessionNoteMapper extends SamlSessionNoteMapper {
     public static final String PROVIDER_ID = "nlportal-saml-attribute-note-mapper";
     public static final String ATTRIBUTE_NAME = "attribute.name";
     public static final String NAME_QUALIFIER = "nameid.qualifier";
+    public static final String NAME_QUALIFIER_CHECK = "nameid.qualifier.toets";
+    /** De enige waarde van {@link #NAME_QUALIFIER_CHECK} die de toets uitzet; elke andere waarde laat hem aan. */
+    public static final String CHECK_OFF = "uit";
+    public static final String BSN_NAME_QUALIFIER = "urn:nl-eid-gdi:1.0:id:legacy-BSN";
     public static final String OIN = "oin";
     private static final Logger SECURITY = Logger.getLogger("nl.nlportal.keycloak.beveiliging");
 
@@ -72,14 +76,18 @@ public class SamlAttributeToSessionNoteMapper extends SamlSessionNoteMapper {
                         "Vereiste NameQualifier",
                         "Als ingesteld: de waarde moet een NameID zijn met precies deze NameQualifier (BSN: "
                                 + "urn:nl-eid-gdi:1.0:id:legacy-BSN); anders faalt de login."),
+                property(
+                        NAME_QUALIFIER_CHECK,
+                        "BSN-toets uitzetten",
+                        "Alleen de waarde \"uit\" zet de NameQualifier-toets uit (alleen ontwikkeling, DigiD-simulator); anders "
+                                + "is hij aan, ook als dit veld of de NameQualifier leeg is."),
                 property(OIN, "OIN van de gemeente", "Voor het beveiligingsevent bij een geweigerde NameQualifier (geen geheim)."));
     }
 
     @Override
     protected String readValue(IdentityProviderMapperModel model, BrokeredIdentityContext context) {
         String wanted = required(model, ATTRIBUTE_NAME);
-        String qualifier = model.getConfig().get(NAME_QUALIFIER);
-        if (qualifier != null && qualifier.isBlank()) qualifier = null;
+        String qualifier = qualifier(model);
         AssertionType assertion = assertion(context);
         if (assertion == null) return null;
         List<String> values = new ArrayList<>();
@@ -105,6 +113,13 @@ public class SamlAttributeToSessionNoteMapper extends SamlSessionNoteMapper {
         }
         // Geen attribuut: expliciet leeg, niet weglaten (zie SessionNoteMapper).
         return values.isEmpty() ? "" : values.get(0);
+    }
+
+    // Fail-closed (#550): zonder instelling, of met een lege, geldt de BSN-kwalificatie. Alleen de exacte waarde "uit" zet de toets uit.
+    private static String qualifier(IdentityProviderMapperModel model) {
+        if (CHECK_OFF.equals(model.getConfig().get(NAME_QUALIFIER_CHECK))) return null;
+        String qualifier = model.getConfig().get(NAME_QUALIFIER);
+        return qualifier == null || qualifier.isBlank() ? BSN_NAME_QUALIFIER : qualifier;
     }
 
     // Alleen tekst of een NameID (BSN in de NameID zonder versleuteling); een EncryptedID of een ander type laat de login

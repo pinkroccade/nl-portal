@@ -133,9 +133,7 @@
         "intern",
         "zaakvertrouwelijk",
         "vertrouwelijk",
-        "confidentieel",
-        "geheim",
-        "zeer_geheim"
+        "confidentieel"
       ],
       "statusWitlijst": [
         "ter_vaststelling",

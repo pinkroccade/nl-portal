@@ -88,8 +88,8 @@ In de ontwikkelomgeving staat een testgebruiker `burger` (BSN `999993847`, `inlo
 ontwikkelrealm; het wachtwoordhash staat in `keycloak/realm-template/demo-gebruikers.json`. Een gebruiker `bedrijf` bestaat niet meer.
 
 De mappers voor `ActingSubjectID` en `LegalSubjectID` eisen bij een DigiD-koppeling buiten ontwikkeling een `NameID` met de
-`NameQualifier` `urn:nl-eid-gdi:1.0:id:legacy-BSN` (instelling `nameid.qualifier`); een ander type (pseudoniem, sectoraal nummer) laat de
-login falen. Zet de instelling ook op een handmatig gemaakte koppeling.
+`NameQualifier` `urn:nl-eid-gdi:1.0:id:legacy-BSN`; een ander type (pseudoniem, sectoraal nummer) laat de login falen. De toets is
+fail-closed: ook een handmatig gemaakte koppeling zonder instelling toetst. Alleen `nameid.qualifier.toets=uit` zet hem uit (alleen ontwikkeling).
 
 Keycloak bewaart bij een gekoppelde (federated) identiteit de NameID, met daarin het BSN, in zijn database. Dat is een bekend restrisico
 (T26, ASVS-verificatierapport): beperk de toegang tot de beheerconsole en de database.

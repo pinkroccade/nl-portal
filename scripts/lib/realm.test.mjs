@@ -270,11 +270,18 @@ for (const [naam, tenant] of Object.entries({ acceptatie: ACC, productie: PRD, "
   });
 }
 
-test("in ontwikkeling is de eis van de NameQualifier leeg: de DigiD-simulator stuurt gewone tekstattributen", () => {
+test("alleen in ontwikkeling staat de BSN-toets uit: de DigiD-simulator stuurt gewone tekstattributen", () => {
   const mappers = bsnMappers(realm({ ...DEV, inlogmiddelen: ["digid"] }));
   assert.equal(mappers.length, 2);
-  for (const m of mappers) assert.equal(m.config["nameid.qualifier"], "");
+  for (const m of mappers) assert.equal(m.config["nameid.qualifier.toets"], "uit");
 });
+
+// #550: fail-closed. Buiten ontwikkeling zet geen enkele mapper de toets uit.
+for (const [naam, tenant] of Object.entries({ acceptatie: ACC, productie: PRD, "productie met wallet": PRD_WALLET })) {
+  test(`${naam}: geen BSN-mapper zet de NameQualifier-toets uit`, () => {
+    for (const m of bsnMappers(realm(tenant))) assert.notEqual(m.config["nameid.qualifier.toets"], "uit");
+  });
+}
 
 test("het minimumniveau van de tenant bepaalt de authnContextClassRef; zonder niveau geldt substantieel", () => {
   const ref = (tenant) => JSON.parse(realm(tenant).identityProviders[0].config.authnContextClassRefs)[0].split(":").pop();
