@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { parseTenantYaml } from "./tenantbestand.mjs";
+import { parseTenantYaml, voegTenantSamen } from "./tenantbestand.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const corpus = join(repoRoot, "backend", "core", "src", "test", "resources", "tenantbestand-pariteit");

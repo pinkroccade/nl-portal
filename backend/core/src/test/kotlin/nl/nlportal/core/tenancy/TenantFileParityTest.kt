@@ -29,7 +29,7 @@ import kotlin.io.path.readText
 
 /**
  * Seam: het corpus in `src/test/resources/tenantbestand-pariteit` is de gedeelde afspraak tussen deze lezer en `scripts/lib/tenantbestand.mjs`
- * (zie tenantbestand-pariteit.test.mjs). Beide geven voor `geldig/` en `echt/` dezelfde waarden en weigeren `geweigerd/`; `scriptsweigeren/`
+ * (zie tenantbestand-pariteit.test.mjs). Beide geven voor `geldig/` en `echt/` dezelfde waarden, weigeren `geweigerd/` om dezelfde reden (de code en, waar SnakeYAML er een geeft, de regel in `<naam>.json`), en voegen `samenvoegen/` hetzelfde samen; `scriptsweigeren/`
  * is wat YAML 1.1 hier nog toestaat en de scriptlezer weigert. Wijzigt het subset, pas dan het corpus en de documentatie aan.
  */
 class TenantFileParityTest {
@@ -65,7 +65,21 @@ class TenantFileParityTest {
     fun `geweigerd wordt geweigerd`() =
         yamlBestanden("geweigerd").map { yaml ->
             DynamicTest.dynamicTest(yaml.nameWithoutExtension) {
-                assertThat(leesRuweInhoud(yaml.readText())).isInstanceOf(RuweInhoud.Geweigerd::class.java)
+                val geweigerd = leesRuweInhoud(yaml.readText())
+                assertThat(geweigerd).isInstanceOf(RuweInhoud.Geweigerd::class.java)
+                val reden = verwacht(yaml.resolveSibling("${yaml.nameWithoutExtension}.json"))
+                assertThat((geweigerd as RuweInhoud.Geweigerd).code.name).isEqualTo(reden["code"])
+                (reden["regel"] as Int?)?.let { assertThat(geweigerd.bericht).contains("(regel $it)") }
+            }
+        }
+
+    @TestFactory
+    fun `samenvoegen geeft dezelfde uitkomst als het verwachte resultaat`() =
+        corpus.resolve("samenvoegen").listDirectoryEntries().sorted().map { map ->
+            DynamicTest.dynamicTest(map.fileName.toString()) {
+                val basis = waarden(leesRuweInhoud(map.resolve("base.yaml").readText()))
+                val tenant = waarden(leesRuweInhoud(map.resolve("tenant.yaml").readText()))
+                assertThat(voegSamen(basis, tenant)).isEqualTo(verwacht(map.resolve("verwacht.json")))
             }
         }
 

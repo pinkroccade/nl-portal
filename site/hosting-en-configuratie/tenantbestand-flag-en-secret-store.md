@@ -254,8 +254,10 @@ binnen dit subset; dan geven beide lezers dezelfde waarden.
 - **Samenvoegen met `base.yaml`:** mappen diep, al het andere, ook lijsten, vervangt de basis.
 
 De pariteit is afgedwongen door een gedeeld corpus in `backend/core/src/test/resources/tenantbestand-pariteit`:
-`geldig/` (yaml met het verwachte resultaat in json), `geweigerd/` (beide lezers weigeren), `scriptsweigeren/` (alleen de
-scriptlezer weigert) en `echt/` (de demo- en testtenantbestanden van de repo, met het verwachte resultaat). `TenantFileParityTest`
+`geldig/` (yaml met het verwachte resultaat in json), `geweigerd/` (beide lezers weigeren, met in een json ernaast de foutcode en, waar
+beide lezers dezelfde regel melden, die regel), `scriptsweigeren/` (alleen de scriptlezer weigert), `samenvoegen/` (basis, tenantbestand en
+verwachte samenvoeging, voor `voegSamen` in Kotlin en `voegTenantSamen` in de scripts) en `echt/` (de demo- en testtenantbestanden van de repo,
+met het verwachte resultaat). De berichttekst vergelijken de lezers niet: die verschilt per lezer. `TenantFileParityTest`
 (Kotlin) en `scripts/lib/tenantbestand-pariteit.test.mjs` (Node) lezen dezelfde bestanden; een nieuw tenantbestand in de repo
 moet in `echt/bestanden.json` staan, anders faalt de Kotlin-test. De scripts gebruiken bewust niet de validator-CLI: die toetst
 regels maar geeft geen waarden terug, en een JVM-opstart past niet bij een snel dev-script. De validatie van schema en regels blijft

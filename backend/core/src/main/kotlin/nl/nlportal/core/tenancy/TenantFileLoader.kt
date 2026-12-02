@@ -129,6 +129,25 @@ internal fun leesRuweInhoud(tekst: String): RuweInhoud {
     }
 }
 
+/** Voegt de basis en een tenantbestand samen: mappen diep, al het andere (ook lijsten) vervangt de basis. Het zusterstuk is `voegTenantSamen` in `scripts/lib/tenantbestand.mjs`. */
+internal fun voegSamen(
+    basis: Map<String, Any?>,
+    eigen: Map<String, Any?>,
+): Map<String, Any?> {
+    val resultaat = LinkedHashMap(basis)
+    eigen.forEach { (sleutel, waarde) ->
+        val bestaand = resultaat[sleutel]
+        @Suppress("UNCHECKED_CAST")
+        resultaat[sleutel] =
+            if (bestaand is Map<*, *> && waarde is Map<*, *>) {
+                voegSamen(bestaand as Map<String, Any?>, waarde as Map<String, Any?>)
+            } else {
+                waarde
+            }
+    }
+    return resultaat
+}
+
 private const val MAX_BESTAND = 64 * 1024
 
 /**
@@ -629,24 +648,6 @@ class TenantFileLoader(
 
             else -> {}
         }
-    }
-
-    private fun voegSamen(
-        basis: Map<String, Any?>,
-        eigen: Map<String, Any?>,
-    ): Map<String, Any?> {
-        val resultaat = LinkedHashMap(basis)
-        eigen.forEach { (sleutel, waarde) ->
-            val bestaand = resultaat[sleutel]
-            @Suppress("UNCHECKED_CAST")
-            resultaat[sleutel] =
-                if (bestaand is Map<*, *> && waarde is Map<*, *>) {
-                    voegSamen(bestaand as Map<String, Any?>, waarde as Map<String, Any?>)
-                } else {
-                    waarde
-                }
-        }
-        return resultaat
     }
 
     private class Geladen(
