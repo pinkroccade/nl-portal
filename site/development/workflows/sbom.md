@@ -12,7 +12,7 @@ De backend-release-pijplijn genereert al een CycloneDX-SBOM:
 (`format: cyclonedx-json`) over `backend/`; het resultaat wordt als `sbom.cyclonedx.json`
 bij een release als asset aan de GitHub Release gehangen
 (`nl-portal-backend-<versie>.sbom.cyclonedx.json`, zie de stap "Attach SBOM and reports" in
-`build-and-publish-release.yml`).
+`promote.yml`).
 
 **Beperkingen van de huidige opzet:**
 

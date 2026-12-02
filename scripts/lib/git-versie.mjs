@@ -1,5 +1,5 @@
 // Git-kant van de versie-afleiding: de laatste versietag en de Conventional Commits sinds die tag. Gedeeld door
-// versie-uit-tags.mjs en release-cut-rc.mjs; de pure rekenregels staan in versie.mjs en changelog.mjs.
+// versie-uit-tags.mjs; de pure rekenregels staan in versie.mjs en changelog.mjs.
 import { execFileSync } from "node:child_process";
 import { parseConventionalCommit } from "./changelog.mjs";
 import { hoogsteVersieTag, vergelijkSemver } from "./versie.mjs";

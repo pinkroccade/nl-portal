@@ -1,15 +1,12 @@
 name: Performance (k6)
 
-# Nachtelijk op main en per release-candidate (push naar rc/*): de read-only journeys onder gemiddelde
+# Nachtelijk op main: de read-only journeys onder gemiddelde
 # belasting, 3 runs, mediaan vergeleken met performance/baseline/load.json. Signalerend, niet blokkerend
 # (ADR 0018): een verslechtering wordt een waarschuwing in de workflow-summary. De baseline verandert
 # alleen via een PR (mise run perf:baseline, zie site/development/workflows/performance-testing.md).
 on:
     schedule:
         -   cron: "0 2 * * *"
-    push:
-        branches:
-            - "rc/**"
     workflow_dispatch:
 
 permissions:

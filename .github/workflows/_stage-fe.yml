@@ -8,7 +8,7 @@ on:
                 type: string
                 required: true
             runTests:
-                description: "Run the test suite. Release sets false (the RC already passed it on this commit)."
+                description: "Run the test suite."
                 type: boolean
                 default: true
             nodeVersion:

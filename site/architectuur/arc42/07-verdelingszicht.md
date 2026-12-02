@@ -24,7 +24,7 @@ poorten en profielen.
 - **Bibliotheken**: de backendmodules en de `@nl-portal/*`-pakketten worden niet los gepubliceerd
   (geen Maven Central of npm); alleen de twee images worden uitgeleverd.
 - **CI** (`.github/workflows/`): `ci.yml` (algemene build/test), `_stage-be.yml`/`_stage-fe.yml`
-  (buildartefacten + reports/SBOM), `build-and-publish-*.yml` (snapshot/release-candidate/release),
+  (buildartefacten + reports/SBOM), `build-once.yml` (één build per commit op `main`) en `promote.yml` (retagt dezelfde digest tot release),
   `sonarcloud.yml` (kwaliteitspoort), `dependency-check.yml` (beveiligingspoort — zie deliverable 6).
 
 ## 7.3 Productie

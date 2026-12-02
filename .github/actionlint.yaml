@@ -6,6 +6,3 @@ paths:
   .github/workflows/_stage-be.yml:
     ignore:
       - 'shellcheck reported issue in this script: SC2046:warning'
-  .github/workflows/build-and-publish-release.yml:
-    ignore:
-      - 'shellcheck reported issue in this script: SC2129:style'

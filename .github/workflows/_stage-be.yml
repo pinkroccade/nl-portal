@@ -8,7 +8,7 @@ on:
                 type: string
                 required: true
             runTests:
-                description: "Run the unit + integration test matrix. Release sets false (the RC already passed it on this commit)."
+                description: "Run the unit + integration test matrix."
                 type: boolean
                 default: true
             generateReports:

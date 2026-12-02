@@ -523,10 +523,6 @@ run = 'helm push "dist/nl-portal-${VERSION:?Zet VERSION}.tgz" "oci://${CHART_REP
 description = "Toon open SonarCloud-Bug-issues van beide projecten, gegroepeerd per regel (geef BUG/CODE_SMELL/VULNERABILITY mee om het type te wijzigen)"
 run = "node scripts/sonar-issues.mjs"
 
-[tasks."release:cut-rc"]
-description = "Bepaal de volgende SemVer-versie uit Conventional Commits sinds de laatste tag, werk CHANGELOG.md en de chart bij en commit die op een nieuwe rc/<versie>-branch (pusht niet; zie ADR 0004)"
-run = "node scripts/release-cut-rc.mjs"
-
 # --- Performance-stack (overlay docker-compose/compose.perf.yaml) ---
 # De perf-taken draaien onder een eigen compose-projectnaam (nl-portal-perf): `perf:stack-down` raakt zo de gewone
 # dev-stack niet, en andersom. De containernamen zijn vast, dus beide stacks tegelijk draaien kan niet; dat geeft een

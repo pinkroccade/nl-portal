@@ -18,7 +18,7 @@ legt vast *dat* en *hoe* beslissingen worden vastgelegd.
 
 - [`0004-changelog-release-proces.md`](../../development/adr/0004-changelog-release-proces.md) — **voorgesteld**.
   `CHANGELOG.md` (Keep a Changelog + SemVer) wordt automatisch afgeleid uit Conventional Commits via
-  `mise run release:cut-rc`, bij het cutten van een `rc/*`-branch. Zie de bijbehorende
+  de changelog-bot bij de promotie van een release (ADR 0019). Zie de bijbehorende
   [spec](../../development/adr/0004-changelog-release-proces-spec.md).
 
 - [`0005-build-test-gates.md`](../../development/adr/0005-build-test-gates.md) — **geaccepteerd**. AGENTS.md,

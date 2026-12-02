@@ -1,4 +1,4 @@
-// Pure tekstbewerking op helm/nl-portal/Chart.yaml voor `mise run release:cut-rc`.
+// Pure tekstbewerking op helm/nl-portal/Chart.yaml voor de koppeling van de chart aan de release (#610).
 // Bewust geen YAML-parser: alleen de regels `version`, `appVersion` en de image-tags in de
 // `artifacthub.io/images`-annotatie veranderen; commentaar en opmaak blijven staan.
 

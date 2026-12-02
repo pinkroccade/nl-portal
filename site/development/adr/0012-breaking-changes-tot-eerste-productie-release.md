@@ -29,9 +29,9 @@ werkelijkheid. Een nieuw lezer vraagt zich af waarom er hier wel hard verwijderd
 
 ## Gevolgen
 
-- Versienummers van deze repo en de originele repo lopen vanaf nu uiteen; een tag zoals `v0` of
-  `release/0.x` verwijst altijd naar deze repo.
-- Container-images en `release/<major>.x`-branches gebruiken major `0` tot 1.0.0.
+- Versienummers van deze repo en de originele repo lopen vanaf nu uiteen; een tag zoals
+  `v0` verwijst altijd naar deze repo.
+- Container-images gebruiken major `0` tot 1.0.0.
 - Tools die versies vergelijken (Renovate, Dependabot) zien een lagere versie dan 4.1.0. Er zijn nog
   geen consumenten, dus dit heeft nu geen gevolgen.
 - Het moment van de eerste productie-release moet bewust gekozen worden; daarna is dit venster

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Prints one version's CHANGELOG.md section body to stdout. Used by
-// .github/workflows/build-and-publish-release.yml as the GitHub Release notes (see ADR 0004) -
+// .github/workflows/promote.yml as the GitHub Release notes (see ADR 0004) -
 // exits non-zero with a clear error instead of silently publishing an empty release.
 import { readFileSync } from "node:fs";
 import { extractSection } from "./lib/changelog.mjs";

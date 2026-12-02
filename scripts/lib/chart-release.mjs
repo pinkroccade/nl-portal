@@ -20,7 +20,7 @@ export function chartChangesSection(changelog, version) {
   return (end === -1 ? rest : rest.slice(0, end)).join("\n").trim();
 }
 
-// event "tag": de run is gestart door een chart-tag; "push": door een push naar main of release/*.
+// event "tag": de run is gestart door een chart-tag; "push": door een push naar main.
 export function decideRelease({ event, tagVersion, chartVersion, ociExists, tagExists, imagesExist }) {
   if (event === "tag" && tagVersion !== chartVersion) {
     throw new Error(`Tag wijst naar chartversie ${tagVersion}, maar Chart.yaml heeft versie ${chartVersion}.`);
