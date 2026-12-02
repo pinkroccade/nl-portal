@@ -19,7 +19,7 @@ maintainers:
     url: https://github.com/pinkroccade/nl-portal
 annotations:
   category: Government
-  # Verwijzing van chart naar images (Artifact Hub). De tags horen gelijk te zijn aan appVersion (de koppeling aan de release volgt in #610);
+  # Verwijzing van chart naar images (Artifact Hub). `mise run release:cut-rc` houdt de tags gelijk aan appVersion;
   # de images verwijzen terug via het OCI-label nl.nlportal.chart.
   artifacthub.io/images: |
     - name: backend
