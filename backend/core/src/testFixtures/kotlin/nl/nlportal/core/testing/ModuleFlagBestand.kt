@@ -20,7 +20,10 @@ import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.tenancy.Oin
 import org.awaitility.Awaitility.await
 import org.springframework.test.context.DynamicPropertyRegistry
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.FileSystemException
 import java.nio.file.Files
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.FileTime
@@ -86,6 +89,34 @@ class ModuleFlagBestand(
         Files.writeString(tijdelijk, inhoud)
         val vorige = Files.getLastModifiedTime(bestand).toMillis()
         Files.setLastModifiedTime(tijdelijk, FileTime.fromMillis(maxOf(System.currentTimeMillis(), vorige + 1000)))
-        Files.move(tijdelijk, bestand, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        // Vermoedelijk weigert Windows de vervanging zolang de flagd-poller het bestand open heeft (AccessDeniedException of sharing violation, #776); niet bewezen.
+        metHerhalingBijBezetBestand {
+            Files.move(tijdelijk, bestand, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+}
+
+private const val STANDAARD_MAX_POGINGEN = 100
+private const val PAUZE_TUSSEN_POGINGEN_MS = 50L
+
+/**
+ * Voert [actie] uit en herhaalt hem na [pauze] als het bestand bezet is (toegang geweigerd of sharing violation), tot [maxPogingen] pogingen. Een andere fout (ook een ontbrekend bestand) gaat
+ * ongewijzigd door; bij de laatste weigering gaat die door met het aantal pogingen in het bericht.
+ */
+fun metHerhalingBijBezetBestand(
+    maxPogingen: Int = STANDAARD_MAX_POGINGEN,
+    pauze: () -> Unit = { Thread.sleep(PAUZE_TUSSEN_POGINGEN_MS) },
+    actie: () -> Unit,
+) {
+    for (poging in 1..maxPogingen) {
+        try {
+            return actie()
+        } catch (e: FileSystemException) {
+            if (e is NoSuchFileException || e is AtomicMoveNotSupportedException) throw e
+            if (poging == maxPogingen) {
+                throw FileSystemException(e.file, e.otherFile, "${e.reason} (na $maxPogingen pogingen)").apply { initCause(e) }
+            }
+            pauze()
+        }
     }
 }
