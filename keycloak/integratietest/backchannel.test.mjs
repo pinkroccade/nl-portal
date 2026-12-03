@@ -66,7 +66,7 @@ describe("back-channel logout van de echte Keycloak", () => {
 
     assert.equal(kop.alg, "RS256");
     assert.ok(kop.kid, "kid staat in de kop");
-    assert.ok(["logout+jwt", "JWT"].includes(kop.typ), `typ: ${kop.typ}`);
+    assert.equal(kop.typ, "logout+jwt");
     assert.equal(claims.iss, `${KC}/realms/portal`);
     assert.ok([].concat(claims.aud).includes("nl-portal-backend"));
     assert.ok("http://schemas.openid.net/event/backchannel-logout" in claims.events);

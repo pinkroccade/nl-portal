@@ -15,6 +15,7 @@
  */
 package nl.nlportal.commonground.authentication.bff
 
+import com.nimbusds.jose.JOSEObjectType
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.JWSHeader
 import com.nimbusds.jose.crypto.MACSigner
@@ -67,6 +68,7 @@ class BackchannelLogoutTest : BffTestBasis() {
     private fun token(
         c: Claims,
         sleutel: com.nimbusds.jose.jwk.RSAKey = BffTestOmgeving.logoutSleutel,
+        typ: String? = LOGOUT_TOKEN_TYP,
     ): String {
         val set =
             JWTClaimsSet
@@ -82,7 +84,13 @@ class BackchannelLogoutTest : BffTestBasis() {
                     c.events?.let { claim("events", it) }
                     c.nonce?.let { claim("nonce", it) }
                 }.build()
-        return SignedJWT(JWSHeader.Builder(JWSAlgorithm.RS256).keyID(sleutel.keyID).build(), set).apply { sign(RSASSASigner(sleutel)) }.serialize()
+        val kop =
+            JWSHeader
+                .Builder(JWSAlgorithm.RS256)
+                .keyID(sleutel.keyID)
+                .apply { typ?.let { type(JOSEObjectType(it)) } }
+                .build()
+        return SignedJWT(kop, set).apply { sign(RSASSASigner(sleutel)) }.serialize()
     }
 
     private fun stuur(
@@ -179,7 +187,11 @@ class BackchannelLogoutTest : BffTestBasis() {
         val geknoeid = token(claims(bosrand, "sid-sleutel")).split(".").let { "${it[0]}.${it[1]}.${it[2].reversed()}" }
         val hmac =
             SignedJWT(
-                JWSHeader.Builder(JWSAlgorithm.HS256).keyID(BffTestOmgeving.logoutSleutel.keyID).build(),
+                JWSHeader
+                    .Builder(JWSAlgorithm.HS256)
+                    .keyID(BffTestOmgeving.logoutSleutel.keyID)
+                    .type(JOSEObjectType("logout+jwt"))
+                    .build(),
                 JWTClaimsSet
                     .Builder()
                     .issuer(bosrand.issuer)
@@ -299,7 +311,30 @@ class BackchannelLogoutTest : BffTestBasis() {
         assertThat(stuur(bosrand, token(claims(bosrand, "sid-exp").copy(verloopt = null, uitgegeven = Instant.now().minus(Duration.ofMinutes(10))))).status.value()).isEqualTo(400)
     }
 
+    @Test
+    fun `alleen een logout-token met typ logout+jwt wordt geaccepteerd`() {
+        inlog(bosrand, "sid-typ")
+
+        listOf("JWT", "at+jwt", null).forEach { typ ->
+            assertThat(stuur(bosrand, token(claims(bosrand, "sid-typ"), typ = typ)).status.value()).describedAs("typ: $typ").isEqualTo(400)
+        }
+        assertThat(BffTestOmgeving.gebeurtenissen.map { it.type }).containsOnly(GebeurtenisType.LOGOUT_TOKEN_GEWEIGERD)
+        assertThat(stuur(bosrand, token(claims(bosrand, "sid-typ"))).status.value()).isEqualTo(200)
+    }
+
+    @Test
+    fun `een logout-token van een minuut oud is geldig, een van drie minuten oud niet`() {
+        inlog(bosrand, "sid-leeftijd")
+        val drieMinuten = claims(bosrand, "sid-leeftijd").copy(uitgegeven = Instant.now().minus(Duration.ofMinutes(3)), verloopt = null)
+        val eenMinuut = claims(bosrand, "sid-leeftijd").copy(uitgegeven = Instant.now().minus(Duration.ofMinutes(1)), verloopt = null)
+
+        assertThat(stuur(bosrand, token(drieMinuten)).status.value()).isEqualTo(400)
+        assertThat(stuur(bosrand, token(eenMinuut)).status.value()).isEqualTo(200)
+    }
+
     companion object {
+        private const val LOGOUT_TOKEN_TYP = "logout+jwt"
+
         @JvmStatic
         fun onjuisteClaims(): Stream<Arguments> =
             Stream.of(

@@ -63,8 +63,14 @@ class JwkSetBronTest {
         kid: String,
         sleutel: RSAKey = sleutelA,
     ): SignedJWT =
-        SignedJWT(JWSHeader.Builder(JWSAlgorithm.RS256).keyID(kid).build(), JWTClaimsSet.Builder().subject("x").build())
-            .apply { sign(RSASSASigner(sleutel)) }
+        SignedJWT(
+            JWSHeader
+                .Builder(JWSAlgorithm.RS256)
+                .keyID(kid)
+                .type(JOSEObjectType("logout+jwt"))
+                .build(),
+            JWTClaimsSet.Builder().subject("x").build(),
+        ).apply { sign(RSASSASigner(sleutel)) }
 
     private fun sleutels(vararg keys: RSAKey) = JWKSet(keys.map { it.toPublicJWK() })
 
@@ -184,13 +190,13 @@ class JwkSetBronTest {
      * accepteert alleen `JWT`, waardoor elk echt logout-token als claimfout werd geweigerd (gevonden met de e2e-suite, #524).
      */
     @Test
-    fun `de JWKS-decoder accepteert de kop typ logout+jwt van Keycloak en weigert een ander type`() {
+    fun `de JWKS-decoder accepteert alleen de kop typ logout+jwt van Keycloak`() {
         server.dispatcher = jwksDispatcher(sleutels(sleutelA))
         val decoder = JwksLogoutTokenDecoders(klok).voor(registratie())
 
         assertThat(decoder.decode(tokenMetTyp(JOSEObjectType("logout+jwt")).serialize()).block()).describedAs("logout+jwt").isNotNull()
-        assertThat(decoder.decode(tokenMetTyp(JOSEObjectType.JWT).serialize()).block()).describedAs("JWT").isNotNull()
-        assertThat(decoder.decode(tokenMetTyp(null).serialize()).block()).describedAs("zonder typ").isNotNull()
+        assertThatThrownBy { decoder.decode(tokenMetTyp(JOSEObjectType.JWT).serialize()).block() }.describedAs("JWT").isInstanceOf(JwtException::class.java)
+        assertThatThrownBy { decoder.decode(tokenMetTyp(null).serialize()).block() }.describedAs("zonder typ").isInstanceOf(JwtException::class.java)
         assertThatThrownBy { decoder.decode(tokenMetTyp(JOSEObjectType("at+jwt")).serialize()).block() }.describedAs("access token").isInstanceOf(JwtException::class.java)
     }
 

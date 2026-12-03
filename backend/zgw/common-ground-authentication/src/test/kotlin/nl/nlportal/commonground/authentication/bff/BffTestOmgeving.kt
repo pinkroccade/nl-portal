@@ -352,9 +352,14 @@ class BffTestConfiguratie {
 
     /** De tokens van `logoutSleutel` gaan langs een lokale sleutel, alle andere (kid) langs de echte JWKS van de testprovider. */
     @Bean
-    fun logoutTokenDecoders(): LogoutTokenDecoders {
-        val echt = JwksLogoutTokenDecoders()
-        val lokaal = NimbusReactiveJwtDecoder.withPublicKey(BffTestOmgeving.logoutSleutel.toRSAPublicKey()).signatureAlgorithm(SignatureAlgorithm.RS256).build()
+    fun logoutTokenDecoders(clock: Clock): LogoutTokenDecoders {
+        val echt = JwksLogoutTokenDecoders(clock)
+        val lokaal =
+            NimbusReactiveJwtDecoder
+                .withPublicKey(BffTestOmgeving.logoutSleutel.toRSAPublicKey())
+                .signatureAlgorithm(SignatureAlgorithm.RS256)
+                .build()
+                .apply { setJwtValidator(logoutTokenValidatie(clock)) }
         return LogoutTokenDecoders { registratie ->
             val jwks = echt.voor(registratie)
             ReactiveJwtDecoder { token -> if (SignedJWT.parse(token).header.keyID == BffTestOmgeving.logoutSleutel.keyID) lokaal.decode(token) else jwks.decode(token) }
