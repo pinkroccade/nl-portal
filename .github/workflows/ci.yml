@@ -4,10 +4,17 @@ on:
     pull_request:
         branches:
             - main
+    # De merge queue (ADR 0027) vraagt ci-required op de tijdelijke queue-branch; zonder deze trigger meldt de check zich
+    # niet en faalt elke merge. Nog niet actief zolang "Require merge queue" op main uit staat.
+    merge_group:
+        types: [checks_requested]
+        branches:
+            - main
 
 concurrency:
     group: ci-${{ github.workflow }}-${{ github.ref }}
-    cancel-in-progress: true
+    # Alleen een PR-run laat zich door een nieuwe push annuleren: een geannuleerde queue-run telt als falen en haalt de PR uit de queue.
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
     contents: read
@@ -28,9 +35,15 @@ jobs:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
                 with:
                     persist-credentials: false
+                    fetch-depth: ${{ github.event_name == 'merge_group' && '0' || '1' }} # het filter in een queue-groep vergelijkt met main
             -   uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
                 id: filter
                 with:
+                    # In een queue-groep meten tegen main: dan tellen ook de wijzigingen van de PR's die in de queue voor deze staan
+                    # mee, en niet alleen die van deze PR. Anders kan een docs-PR achter een backend-PR de backend overslaan, terwijl
+                    # de combinatie juist backend raakt (het #744/#745-scenario). Op een PR blijft de standaard. Gedrag nog te toetsen
+                    # in de proef van ADR 0027; valt het tegen, dan gaan in een groep alle filters op true.
+                    base: ${{ github.event_name == 'merge_group' && 'main' || '' }}
                     filters: |
                         backend:
                             - 'backend/**'
@@ -483,7 +496,8 @@ jobs:
     # Het label wordt live gelezen: na het zetten van het label volstaat een herstart van deze job.
     chart-docs-touched:
         needs: changes
-        if: ${{ needs.changes.outputs.helm == 'true' }}
+        # Alleen op een PR: het label staat op de PR, en een merge_group heeft er geen (lege PR_NUMBER zou ci-required laten falen).
+        if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.helm == 'true' }}
         runs-on: ubuntu-latest
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -592,7 +606,7 @@ jobs:
 
     fast-track-label:
         needs: [changes, ci-required]
-        if: always()
+        if: ${{ always() && github.event_name == 'pull_request' }}
         runs-on: ubuntu-latest
         permissions:
             contents: read
