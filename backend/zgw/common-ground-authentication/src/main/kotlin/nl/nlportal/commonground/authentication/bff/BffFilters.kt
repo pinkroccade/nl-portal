@@ -210,6 +210,7 @@ class SessieBewakingFilter(
     private val tenants: TenantDirectory,
     private val gebeurtenissen: Beveiligingsgebeurtenissen,
     private val register: OidcSessieRegister,
+    private val versleuteling: SessieVersleuteling,
 ) : WebFilter,
     Ordered {
     override fun getOrder() = TenantOriginFilter.ORDER + 30
@@ -258,7 +259,7 @@ class SessieBewakingFilter(
             if (exchange.request.path.value() != BffNamen.SESSIEPAD) session.attributes[SessieAttributen.LAATSTE_ACTIVITEIT] = nu.toEpochMilli()
             chain.filter(exchange)
         } else {
-            val actor = session.getAttribute<String>(SessieAttributen.IDENTITEIT)?.let { OpgeslagenIdentiteit.parse(it) }?.let { Actor(it.issuer, it.subject) }
+            val actor = versleuteling.lees(session, oin.value)?.let { Actor(it.issuer, it.subject) }
             val type =
                 when (reden) {
                     Reden.TENANT -> GebeurtenisType.SESSIE_TENANT_MISMATCH

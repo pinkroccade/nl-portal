@@ -90,6 +90,33 @@ ook bij een verzoek via het interne adres (`KC_HOSTNAME` op de publieke URL en `
 
 **Redis voor de sessies.** Geef de ACL-gebruiker van de backend alleen de commando's die Spring Session en de eenmalige opslag gebruiken (een allowlist, geen `+@all`), alleen op de sleutels `nlp:*` en `spring:session:*`, zet de `default`-gebruiker uit en bewaar het wachtwoord als SHA-256 (`#<hash>`) in de ACL-regel, niet leesbaar in een bestand: `user nlportal on #<sha256> ~nlp:* ~spring:session:* -@all +hello +auth +ping +info +client|setinfo +client|setname +set +get +getdel +del +incr +expire +pexpire +exists +rename +sadd +spop +hset +hmset +hgetall +hdel` (de compose-stack rendert dit uit `docker-compose/templates/redis/users.acl`; de integratietest `RedisSessieIT` draait de backend ertegen). Een healthcheck zet het wachtwoord in `REDISCLI_AUTH`, niet op de commandoregel. Met `maxmemory-policy noeviction` ruimt Redis niets op als hij vol zit; stel daarom een **alarm op het geheugengebruik** in: waarschuw bij meer dan 70% en alarmeer bij meer dan 85% van `maxmemory` (`used_memory` / `maxmemory` uit `INFO memory`). De backend zet die verhouding zelf als gauge klaar (`nlportal.redis.geheugen.verhouding`, met `.gebruikt` en `.maximum` in bytes; 15 seconden gecachet; zonder `maxmemory` is de verhouding niet beschikbaar en geeft de gauge NaN), dus de alarmregel kan op die gauge of op de Redis-exporter van het platform staan; de alarmregel zelf hoort bij de inrichting van het platform en staat niet in dit project. Een snelle groei duidt op een aanval op de login-start (zie de limiet hierboven) of op een te kleine `maxmemory`.
 
+### Sessiesleutel van de cel
+
+De backend versleutelt de identiteit (met het BSN) in de Redis-sessie met AES-256-GCM (ADR 0022, #796). Er is één sleutel per cel: alle replica's en tenants van de cel delen hem; het sessie-ID en de OIN van de tenant
+zijn aan de versleutelde waarde gebonden. De sleutel hoort in de secret store en komt als omgevingsvariabele in de backend; hij staat nooit in een tenantbestand, in values of in een image.
+Buiten ontwikkeling start de backend niet zonder sleutel; een ongeldige sleutel (geen base64 of geen 32 byte) weigert het opstarten altijd. Alleen als alle tenants `ONTWIKKELING` zijn, gebruikt de backend een willekeurige sleutel per proces:
+sessies overleven dan geen herstart en zijn niet te delen tussen replica's.
+
+**Aanmaken.** Genereer 32 willekeurige bytes, base64-gecodeerd, met een tool van het platform (bijvoorbeeld `openssl rand -base64 32`), en zet de waarde in de secret store. Toon of log hem nergens.
+
+| Vorm | Variabelen | Gebruik |
+|---|---|---|
+| Enkele sleutel | `NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTEL=<base64, 32 byte>` | Versie 1, actief. Voldoende zolang je niet roteert. |
+| Sleutelring | `NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTELS_<n>_VERSIE` (1-255), `..._<n>_SLEUTEL`, `..._<n>_ACTIEF` (`true` voor precies één) | Voor rotatie. `n` telt vanaf 0. Niet samen met de enkele sleutel: beide vormen tegelijk is een opstartfout. |
+
+In Kubernetes zet je ze als keys in het Secret van `backend.existingSecret` (zie [referentie-secret-keys](./kubernetes/referentie-secret-keys.md)); het hele Secret staat als omgeving in de container.
+
+**Roteren, in twee uitrolrondes.** Een replica die de nieuwe versie nog niet kent, ziet een sessie met die versie als geen sessie en logt de burger uit. Daarom eerst verspreiden, dan activeren:
+
+1. Voeg de nieuwe sleutel toe met een nieuwe versie (bijvoorbeeld 2) en `ACTIEF=false`; de oude blijft actief. Rol uit over alle replica's en wacht tot alle pods zijn vervangen. (Ga je van de enkele sleutel naar de ring, zet dan de bestaande waarde met dezelfde bytes als versie 1 in de lijst; anders vervallen de bestaande sessies.)
+2. Zet versie 2 op `ACTIEF=true` en de oude op `false`; rol uit. Nieuwe sessies krijgen versie 2, bestaande sessies met versie 1 blijven leesbaar.
+3. Verwijder de oude sleutel pas na de absolute sessieduur van 8 uur, bij voorkeur na minimaal 24 uur. Eerder vervallen de sessies die er nog mee zijn versleuteld.
+
+Na een gelekte sleutel sla je de wachttijd over: verwijder de oude sleutel direct; de sessies erop vervallen en de burgers loggen opnieuw in.
+
+**Eerste uitrol (eenmalig opnieuw inloggen).** Sessies die vóór deze wijziging in Redis zijn gezet, staan leesbaar opgeslagen en worden niet meer geaccepteerd. Burgers die op het moment van de uitrol zijn ingelogd, moeten eenmalig opnieuw inloggen.
+Plan de uitrol buiten piekuren en meld het vooraf. Er is geen migratie van oude sessies.
+
 Het frontend-image heeft geen identity-instellingen meer. De reverse proxy (nginx in het image, of de ingress) moet `/graphql`, `/api`,
 `/oauth2`, `/login` en `/logout` naar de backend sturen en de `Host`-header van de browser doorgeven: de host bepaalt de tenant.
 

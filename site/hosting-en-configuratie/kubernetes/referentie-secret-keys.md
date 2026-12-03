@@ -13,14 +13,19 @@ onder `backend.secretKeys` (de standaard is de naam van de omgevingsvariabele). 
 | `REDIS_PASSWORD` | altijd | Wachtwoord van de Redis ACL-gebruiker |
 | `REDIS_USERNAME` | optioneel | ACL-gebruiker; overschrijft `backend.redis.username` |
 | `REDIS_SSL` | optioneel | `true` of `false`; overschrijft `backend.redis.ssl` |
+| `NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTEL` | buiten ontwikkeling (of de sleutelring) | Sessiesleutel van de cel, base64 van 32 byte (AES-256); versleutelt de identiteit in de Redis-sessie. Voor rotatie een sleutelring in hetzelfde Secret: `NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTELS_<n>_VERSIE`, `..._SLEUTEL`, `..._ACTIEF`; niet samen met de enkele sleutel |
 | `NLPORTAL_BEHEER_WACHTWOORDHASH` | `backend.beheer.enabled` | Wachtwoordhash van de beheergebruiker, met prefix (`{bcrypt}$2a$...`) |
 | `NL_PORTAL_GEHEIMEN_<OIN>_<NAAM>` | per tenantbestand | De geheimen waar het tenantbestand naar verwijst, bijvoorbeeld `NL_PORTAL_GEHEIMEN_00000099000000000001_ZAKEN_SECRET`, `..._CATALOGIAPI_SECRET`, `..._BESLUITENAPI_SECRET`, `..._OBJECTENAPI_TOKEN` (waarde `Token <token>`), `..._DOCUMENTEN_API_SECRET`, `..._VERIFICATIE_SECRET` |
 <!-- secret-tabel:einde -->
 
 De `NL_PORTAL_GEHEIMEN_*`-keys hangen van de tenants af, dus het hele Secret staat als omgeving in de backend-container. De overige keys worden één voor één
-gerefereerd: een ontbrekende key stopt de pod (`CreateContainerConfigError`) in plaats van pas tijdens runtime te falen. De chart kan het Secret niet lezen
+gerefereerd (de sessiesleutel is optioneel in de chart, zie hieronder): een ontbrekende key stopt de pod (`CreateContainerConfigError`) in plaats van pas tijdens runtime te falen. De chart kan het Secret niet lezen
 (geen `lookup`); hij faalt bij het renderen alleen op een ontbrekende `backend.existingSecret`. Na een rotatie pakken de pods de nieuwe waarde pas na een
 herstart: verhoog `backend.secretVersion` of gebruik een secret-reloader via `backend.podAnnotations`.
+
+De sessiesleutel (`NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTEL`) is voor de chart optioneel omdat een sleutelring (`..._SESSIE_SLEUTELS_<n>_VERSIE`, `_SLEUTEL`, `_ACTIEF`)
+dezelfde plek inneemt, maar de backend weigert buiten ontwikkeling op te starten zonder een van beide. Aanmaken en roteren:
+[Sessiesleutel van de cel](../deployment-guide.md#sessiesleutel-van-de-cel).
 
 ## Clientsleutel per tenant (`tenancy.keys[].existingSecret`)
 

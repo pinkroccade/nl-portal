@@ -161,11 +161,16 @@ en wie de OAuth-client is.
   haalt het bij de callback uit het userinfo-antwoord van Keycloak. Het ID-token dat in de sessie blijft voor
   `id_token_hint` bevat daardoor geen BSN en geen identificerende claims (`preferred_username`, `name`, `email`); `sub` is het
   Keycloak-gebruikers-ID. De rooktest `keycloak:bff-login-test` toetst dat.
-- **Restrisico: BSN in de Redis-sessie.** De afgeleide identiteit, met het BSN van de ingelogde burger, staat in de sessie in Redis,
+- **Restrisico: BSN in de Redis-sessie (afgedekt in #796).** De afgeleide identiteit, met het BSN van de ingelogde burger, staat in de sessie in Redis,
   omdat modulecalls het BSN nodig hebben. Besluit (21-11): dit is een restrisico. Mitigaties: Redis-ACL, TLS naar Redis buiten
-  ontwikkeling, geen persistentie, TTL op elke sleutel en een allowlist-serializer. Versleuteling op applicatieniveau (AES-GCM, de
-  sessie-ID als AAD) is een criterium in T26 ([#525](https://github.com/pinkroccade/nl-portal/issues/525)) en moet vóór de eerste
-  productie-uitrol af zijn.
+  ontwikkeling, geen persistentie, TTL op elke sleutel en een allowlist-serializer. De versleuteling op applicatieniveau die dit besluit als
+  voorwaarde voor de eerste productie-uitrol noemde (AES-GCM, de sessie-ID als AAD; criterium in T26,
+  [#525](https://github.com/pinkroccade/nl-portal/issues/525)) is gebouwd in [#796](https://github.com/pinkroccade/nl-portal/issues/796):
+  de identiteit staat als AES-256-GCM-ciphertext in de sessie, met een nonce per versleuteling en als AAD het sessie-ID en de OIN van de tenant. Een gekopieerde of
+  gemanipuleerde waarde is dus onbruikbaar en een sessie van een andere tenant of onder een ander ID geldt als geen sessie. De sleutel geldt per cel, komt uit de secret store en
+  heeft een versienummer in een sleutelring, zodat hij roteert zonder dat sessies vervallen. Bestaande leesbare sessies vervielen bij de uitrol
+  (eenmalig opnieuw inloggen). Wat overblijft: wie zowel Redis als de sessiesleutel van de cel heeft, kan de identiteit lezen; het BSN staat in het geheugen van de backend.
+  Zie [de hosting-handleiding](../../hosting-en-configuratie/deployment-guide.md#sessiesleutel-van-de-cel).
 - **NameQualifier-controle van het BSN** zit in de broker-mapper `nlportal-saml-attribute-note-mapper` (instelling
   `nameid.qualifier`, bij DigiD en Toegang `urn:nl-eid-gdi:1.0:id:legacy-BSN`), niet in de backend. Reden: alleen de broker ziet de
   SAML-assertie na de handtekeningcontrole; de userinfo die de backend leest, bevat alleen de waarde en geen kwalificatie, dus de

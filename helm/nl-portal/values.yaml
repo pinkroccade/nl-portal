@@ -58,6 +58,9 @@ backend:
     # Optional keys: when present they override backend.redis.username and backend.redis.ssl.
     redisUsername: REDIS_USERNAME
     redisSsl: REDIS_SSL
+    # Session key of the cell (base64, 32 bytes). Optional in the chart, required by the backend outside development; a key ring for
+    # rotation goes in the same Secret under NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTELS_<n>_VERSIE, _SLEUTEL and _ACTIEF.
+    sessieSleutel: NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTEL
     # Needed when backend.beheer.enabled.
     beheerPasswordHash: NLPORTAL_BEHEER_WACHTWOORDHASH
   # -- Changes the pod template (and so restarts the pods) when you bump it. Use it after rotating a value in the Secret,

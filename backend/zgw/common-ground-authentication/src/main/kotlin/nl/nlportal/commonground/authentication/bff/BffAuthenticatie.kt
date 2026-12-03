@@ -222,6 +222,7 @@ class UitlogHandler(
     private val registraties: TenantClientRegistraties,
     private val tenants: TenantDirectory,
     private val gebeurtenissen: Beveiligingsgebeurtenissen,
+    private val versleuteling: SessieVersleuteling,
 ) : ServerLogoutHandler,
     ServerLogoutSuccessHandler {
     override fun logout(
@@ -231,7 +232,7 @@ class UitlogHandler(
         val webExchange = exchange.exchange
         return TenantContext.currentMono().flatMap { oin ->
             webExchange.session.flatMap { session ->
-                val opgeslagen = session.getAttribute<String>(SessieAttributen.IDENTITEIT)?.let { OpgeslagenIdentiteit.parse(it) }
+                val opgeslagen = versleuteling.lees(session, oin.value)
                 if (opgeslagen != null) {
                     // Een fout bij het bouwen van de IdP-URL (ontbrekende registratie, kapot eindpunt) mag het beëindigen van de sessie nooit tegenhouden.
                     runCatching { bouwUrl(webExchange, oin.value, opgeslagen.idToken) }

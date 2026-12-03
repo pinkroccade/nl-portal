@@ -43,7 +43,7 @@ lag. Onbekend is niet nul.
 
 | Issue | Ernst | Onderwerp |
 |---|---|---|
-| [#796](https://github.com/pinkroccade/nl-portal/issues/796) | Midden, blokkerend vóór productie | BSN onversleuteld in de Redis-sessie; de AES-GCM-versleuteling die ADR 0022 aan T26 koppelt, ontbreekt |
+| [#796](https://github.com/pinkroccade/nl-portal/issues/796) | Midden, blokkerend vóór productie; opgelost | BSN onversleuteld in de Redis-sessie; de AES-GCM-versleuteling die ADR 0022 aan T26 koppelt, ontbrak. Opgelost met AES-256-GCM en een sleutelring per cel |
 | [#797](https://github.com/pinkroccade/nl-portal/issues/797) | Midden | BSN in de Keycloak-database (NameID, mogelijk sessie-notes) zonder besluit of opschoning; inmiddels verwerkt, zie [de bijwerking](#bijwerking-na-de-toetsing-797) |
 | [#798](https://github.com/pinkroccade/nl-portal/issues/798) | Laag | Logout-token accepteert ook `typ: JWT` of geen `typ` (ASVS 10.5.5) |
 | [#799](https://github.com/pinkroccade/nl-portal/issues/799) | Laag | De runtime start zonder TLS naar Redis, ook in productie |
@@ -240,7 +240,7 @@ vermeld.
 | Eis | Status | Bewijs | Afwijking of bevinding |
 |---|---|---|---|
 | Sleutels niet gedeeld tussen tenants (11.1.1 volgens ADR 0021) | Voldoet | Eigen clientsleutel per tenant, dubbel weigert het opstarten (`TenantClientRegistraties.kt:50-64`) | Nummer bij de review gecontroleerd: 11.1.1 (L2) vraagt vooral een vastgelegd sleutelbeleid met levenscyclus (NIST SP 800-57); deze rij dekt alleen het deel "sleutels niet overdelen". Het sleutelbeleid zelf is niet getoetst |
-| Versleuteling van het BSN in Redis (eis uit ADR 0022) | Voldoet niet | Geen cipher in `Sessie.kt` of `SessieSerializer.kt` | [#796](https://github.com/pinkroccade/nl-portal/issues/796); ADR 0022 noemt het een criterium van T26 en een voorwaarde voor productie |
+| Versleuteling van het BSN in Redis (eis uit ADR 0022) | Voldoet (opgelost in #796; bij het schrijven van het rapport: voldoet niet) | AES-256-GCM met sessie-ID en OIN als AAD, sleutelring met versienummer (`SessieVersleuteling`, `SessieSecurityContextRepository`); `SessieVersleutelingTest`, `SessieEnUitlogUnitTest` | [#796](https://github.com/pinkroccade/nl-portal/issues/796) opgelost; sleutel per cel uit de secret store, procedure in de [hosting-handleiding](../hosting-en-configuratie/deployment-guide.md#sessiesleutel-van-de-cel) |
 | HSM-backed secret store (13.3.1/13.3.3 L3 volgens ADR 0021) | Niet geverifieerd | Bestandsmount van de secret store | Open punt in ADR 0021; hosting moet het bevestigen |
 
 ### V12 Veilige communicatie
@@ -264,7 +264,7 @@ vermeld.
 |---|---|---|---|
 | 14.1.1, 14.1.2 (L2) gevoelige gegevens geïdentificeerd en beschermingsniveaus vastgelegd | Voldoet gedeeltelijk | ADR 0022 noemt BSN, ID-token en restrisico's | Geen classificatie per gegeven; de BSN in Keycloak had geen besluit: [#797](https://github.com/pinkroccade/nl-portal/issues/797), inmiddels verwerkt (zie [de bijwerking](#bijwerking-na-de-toetsing-797)) |
 | 14.2.1 (L1) geen gevoelige gegevens in URL's | Voldoet gedeeltelijk | Geen BSN in de ID-token-claims die nu toegelaten worden (`Inlogbeslisser.kt:84`); sessie-endpoint zonder BSN (`SessieController.kt:34-83`) | `legal_subject_id` in het ID-token: [#803](https://github.com/pinkroccade/nl-portal/issues/803) |
-| 14.2.4 (L2) maatregelen per niveau uitgevoerd | Voldoet niet | Zie V11, versleuteling | [#796](https://github.com/pinkroccade/nl-portal/issues/796) |
+| 14.2.4 (L2) maatregelen per niveau uitgevoerd | Voldoet voor de sessieopslag (opgelost in #796) | Zie V11, versleuteling | [#796](https://github.com/pinkroccade/nl-portal/issues/796) opgelost |
 | 14.3.1 (L1) clientopslag wissen na de sessie | Voldoet gedeeltelijk | Geen tokens in de browser | Paden in `localStorage` blijven staan: [#802](https://github.com/pinkroccade/nl-portal/issues/802) |
 | 14.3.2 (L2) anti-caching | Voldoet | `Cache-Control: no-store` op sessie-endpoint, tussenpagina, uitloggen en back-channel; Spring `cache` (`OauthSecurityAutoConfiguration.kt:63`) | - |
 | 14.3.3 (L2) geen gevoelige gegevens in browseropslag | Voldoet | Alleen paden, taal en de REST-URI (`AppContext.tsx:71-85`, `frontend/packages/api/src/contexts/ApiContext.tsx:114`) | - |
