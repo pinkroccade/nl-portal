@@ -18,7 +18,7 @@ package nl.nlportal.zakenapi.client
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
-import nl.nlportal.commonground.authentication.JwtBuilder
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.KoppelingFoutsoort
 import nl.nlportal.core.modulestatus.ModuleState

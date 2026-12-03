@@ -15,7 +15,7 @@
  */
 package nl.nlportal.haalcentraalbrp.service
 
-import nl.nlportal.commonground.authentication.JwtBuilder
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantContextMissingException

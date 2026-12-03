@@ -16,7 +16,7 @@
 package nl.nlportal.zgw.taak.graphql
 
 import nl.nlportal.zgw.taak.MetTaakVlaggen
-import nl.nlportal.commonground.authentication.WithBurgerUser
+import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.zgw.taak.TAAK_MODULE

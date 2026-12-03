@@ -40,6 +40,7 @@ dependencies {
     testImplementation(TestDependencies.mockitoKotlin)
     testImplementation(TestDependencies.okHttpMockWebserver)
     testImplementation(TestDependencies.okHttp)
+    testImplementation(project(":portal-authentication-test"))
     testImplementation(project(":zgw:common-ground-authentication-test"))
     testImplementation(testFixtures(project(":core")))
 }

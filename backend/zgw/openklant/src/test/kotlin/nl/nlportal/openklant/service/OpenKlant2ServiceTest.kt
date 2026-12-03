@@ -16,7 +16,7 @@
 package nl.nlportal.openklant.service
 
 import java.util.UUID
-import nl.nlportal.commonground.authentication.JwtBuilder
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.openklant.TestHelper
 import nl.nlportal.openklant.openKlantService
 import nl.nlportal.openklant.openKlantTestTenant

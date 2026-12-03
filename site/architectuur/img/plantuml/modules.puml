@@ -7,7 +7,7 @@ package "kern" {
 }
 package "gedeelde infrastructuur" {
   [:graphql\n<size:10>omvang S, risico laag</size>] as graphql #CFE8CF
-  [:portal-authentication\n<size:10>omvang S, risico laag</size>] as portal_authentication #CFE8CF
+  [:portal-authentication / :portal-authentication-test\n<size:10>omvang S, risico laag</size>] as portal_authentication #CFE8CF
 }
 package "functionaliteit" {
   [:form\n<size:10>omvang S, risico laag, tenancy: config</size>] as form #CFE8CF

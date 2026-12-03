@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package nl.nlportal.commonground.authentication
+package nl.nlportal.portal.authentication.test
 
 import nl.nlportal.core.tenancy.Betrouwbaarheidsniveau
 import nl.nlportal.core.tenancy.Inlogmiddel

@@ -64,7 +64,8 @@ object ModuleLayers {
                 "de GraphQL-koppeling waarmee de frontend gegevens van het portaal opvraagt",
             ),
             ModuleMapping(
-                ":portal-authentication",
+                // portal-authentication-test deelt het pakketvoorvoegsel: testhulpen (JwtBuilder, WithBurgerUser) staan in src/main.
+                listOf(":portal-authentication", ":portal-authentication-test"),
                 "nl.nlportal.portal.authentication",
                 Layer.SHARED_INFRA,
                 "inloggen en herkennen van burgers en bedrijven in het portaal",
@@ -125,7 +126,7 @@ object ModuleLayers {
             ),
             ModuleMapping(
                 // common-ground-authentication-test shares the package prefix: it is test support
-                // for authentication and ships production classes below nl.nlportal.commonground.
+                // (ModuleTestApplicatie) and ships production classes below nl.nlportal.commonground.
                 listOf(":zgw:common-ground-authentication", ":zgw:common-ground-authentication-test"),
                 "nl.nlportal.commonground",
                 Layer.FEATURE,

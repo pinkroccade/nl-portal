@@ -19,7 +19,7 @@ import kotlinx.coroutines.reactor.ReactorContext
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.berichten.configuratie.BerichtenConfiguratie
-import nl.nlportal.commonground.authentication.JwtBuilder
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService

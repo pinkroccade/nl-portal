@@ -36,7 +36,7 @@ dependencies {
     testImplementation(TestDependencies.kotlinTest)
     testImplementation(TestDependencies.mockitoKotlin)
     testImplementation(TestDependencies.okHttpMockWebserver)
-    testImplementation(project(":zgw:common-ground-authentication-test"))
+    testImplementation(project(":portal-authentication-test"))
     testImplementation(TestDependencies.mockOauth2Server)
     testImplementation(TestDependencies.assertJCore)
     testImplementation(TestDependencies.kotlinCoroutines)

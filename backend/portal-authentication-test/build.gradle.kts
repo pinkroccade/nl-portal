@@ -13,15 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package nl.nlportal.commonground.authentication
+plugins {
+    kotlin("jvm")
+}
 
-import org.springframework.security.test.context.support.WithSecurityContext
-import java.lang.annotation.Inherited
+dependencies {
+    implementation(kotlin("stdlib-jdk8"))
+    api(project(":portal-authentication"))
+    implementation(TestDependencies.springSecurityTest)
 
-@Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION)
-@Retention(AnnotationRetention.RUNTIME)
-@Inherited
-@WithSecurityContext(factory = WithBurgerUserSecurityContextFactory::class)
-annotation class WithBurgerUser(
-    val vertegenwoordigdeBsn: String,
-)
+    testImplementation(TestDependencies.springBootTest)
+}
+
+val jar: Jar by tasks
+val bootJar: org.springframework.boot.gradle.tasks.bundling.BootJar by tasks
+bootJar.enabled = false
+jar.enabled = true

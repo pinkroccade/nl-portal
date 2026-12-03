@@ -37,8 +37,9 @@ import nl.nlportal.portal.authentication.domain.Vertegenwoordigde
  *
  * Alle gegevens zijn parameters zodat een overtredende fixture de regels kan bewijzen.
  *
- * @param authenticationPackages de pakketten van de authenticatiemodule. `nl.nlportal.commonground.authentication..`
- * is ook het pakket van de testmodule `common-ground-authentication-test` (`JwtBuilder`, in `src/main`);
+ * @param authenticationPackages de pakketten van de authenticatiemodule. `nl.nlportal.portal.authentication..` en
+ * `nl.nlportal.commonground.authentication..` zijn ook de pakketten van de testmodules `portal-authentication-test`
+ * (`JwtBuilder`, in `src/main`) en `common-ground-authentication-test` (`ModuleTestApplicatie`);
  * [authenticationPackagesStayInTheirModules] bewaakt dat alleen [authenticationModules] er klassen in hebben.
  * @param identityTypes de typen die een identiteit vormen.
  * @param tokenPackages de pakketten waarmee een token wordt gelezen of geparsed.
@@ -166,7 +167,12 @@ class IdentityRules(
                         "nl.nlportal.core.tenancy.TenantFileLoader",
                     ),
                 authenticationModules =
-                    setOf("/portal-authentication/", "/common-ground-authentication/", "/common-ground-authentication-test/"),
+                    setOf(
+                        "/portal-authentication/",
+                        "/portal-authentication-test/",
+                        "/common-ground-authentication/",
+                        "/common-ground-authentication-test/",
+                    ),
             )
     }
 }

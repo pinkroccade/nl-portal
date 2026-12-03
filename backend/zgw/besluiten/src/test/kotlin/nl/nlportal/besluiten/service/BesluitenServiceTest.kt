@@ -18,7 +18,7 @@ package nl.nlportal.besluiten.service
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.besluiten.client.BesluitenApiClient
 import nl.nlportal.besluiten.domain.BesluitDocument
-import nl.nlportal.commonground.authentication.JwtBuilder
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.documentenapi.domain.DocumentStatus
 import nl.nlportal.documentenapi.domain.Vertrouwelijkheid

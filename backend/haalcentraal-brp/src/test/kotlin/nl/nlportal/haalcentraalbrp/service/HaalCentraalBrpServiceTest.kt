@@ -15,7 +15,7 @@
  */
 package nl.nlportal.haalcentraalbrp.service
 
-import nl.nlportal.commonground.authentication.JwtBuilder
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.haalcentraalbrp.tenant.BrpConfiguratie
 import okhttp3.mockwebserver.MockResponse

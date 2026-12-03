@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package nl.nlportal.commonground.authentication
+package nl.nlportal.portal.authentication.test
 
 import org.springframework.security.test.context.support.WithSecurityContext
 import java.lang.annotation.Inherited

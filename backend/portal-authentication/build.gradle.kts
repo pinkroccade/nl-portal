@@ -25,7 +25,7 @@ dependencies {
     testImplementation(TestDependencies.springSecurityTest)
     testImplementation(TestDependencies.kotlinTest)
     testImplementation(TestDependencies.mockitoKotlin)
-    testImplementation(project(":zgw:common-ground-authentication-test"))
+    testImplementation(project(":portal-authentication-test"))
 }
 
 val jar: Jar by tasks
