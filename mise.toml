@@ -95,6 +95,16 @@ dir = "backend"
 shell = "bash -c"
 run = "./gradlew build --console=plain"
 
+[tasks."backend:meting"]
+description = "Vat de duur per Gradle-taak (--profile) en per testklasse (JUnit-XML) van de laatste backend-build samen; draai eerst backend:meet of ./gradlew build --profile"
+run = "node scripts/gradle-meting.mjs"
+
+[tasks."backend:meet"]
+description = "Draai de backend-build met --profile en vat de duur per Gradle-taak en testklasse samen (nulmeting; zelfde meting als CI-job validate / build-be)"
+dir = "backend"
+shell = "bash -c"
+run = ["./gradlew build --profile --console=plain", "node ../scripts/gradle-meting.mjs"]
+
 [tasks."backend:dependency-report"]
 description = "Genereer het HTML-dependencyrapport van de backend (release-artefact)"
 dir = "backend"
@@ -298,9 +308,9 @@ run = "node performance/baseline/omslagpunt.ts"
 # --- Scripts, docs, architectuurmodel, compliance ---
 
 [tasks."workflows:lint"]
-description = "Controleer de GitHub-workflows met actionlint (syntax, expressies, verwijzingen naar acties en secrets) en zizmor (beveiliging: injectie, rechten, gepinde acties)"
+description = "Controleer de GitHub-workflows met actionlint (syntax, expressies, verwijzingen naar acties en secrets), zizmor (beveiliging: injectie, rechten, gepinde acties) en scripts/check-actions-runtime.mjs (faalt op een action met runtime node20 of ouder; haalt action.yml op via GITHUB_TOKEN of gh)"
 tools = { actionlint = "{{vars.actionlint}}", zizmor = "{{vars.zizmor}}", shellcheck = "{{vars.shellcheck}}" }
-run = ["actionlint", "zizmor --no-progress --format plain .github/workflows .github/actions"]
+run = ["actionlint", "zizmor --no-progress --format plain .github/workflows .github/actions", "node scripts/check-actions-runtime.mjs"]
 
 [tasks."scripts:test"]
 description = "Draai de tests van de repo-scripts (scripts/*.test.mjs)"

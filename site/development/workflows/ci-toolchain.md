@@ -90,6 +90,13 @@ retry- en timeout-instellingen van Gradle's dependency-resolutie; `frontend/.npm
 pnpm. De pnpm-store wordt gecachet via `.github/actions/cache-pnpm-store`, direct na de mise-stap en
 vóór `pnpm install`.
 
+## Verouderde action-runtimes
+
+`mise run workflows:lint` draait naast actionlint en zizmor ook `scripts/check-actions-runtime.mjs`. Die haalt van elke
+gepinde action (workflows én composite-actions onder `.github/actions`) de `action.yml` op via de GitHub-API en faalt
+op `using: node20` of ouder, zodat een runtime-deprecation in CI opvalt vóór GitHub de runtime uitzet. Het token komt uit
+`GITHUB_TOKEN`/`GH_TOKEN` of `gh auth token`; een netwerk- of API-fout laat de taak falen, nooit stil slagen.
+
 ## Als een job toch op een download valt
 
 1. Lees de log: staat er een checksum- of cosign-fout, dan is de download beschadigd (meestal een
@@ -136,3 +143,16 @@ digest die daarna wordt gepubliceerd, en een chartwijziging is al op de PR getes
 de task doet dat via `--set`, dus zonder chart-release. Lokaal: zet `KIND_BACKEND_IMAGE` en
 `KIND_FRONTEND_IMAGE` (`registry/repository:tag`, uit de lokale Docker of op te halen) om een eigen build te
 testen; zonder die variabelen installeert de task de `appVersion`, wat niets bewijst over de huidige commit.
+
+## Waar de backend-buildtijd heen gaat
+
+`validate / build-be` (`_stage-be.yml`) draait Gradle met `--profile` en vat daarna met
+`mise run backend:meting` samen waar de tijd blijft: per Gradle-taak (uit het profielrapport) en per
+testklasse (uit de JUnit-XML). De samenvatting staat op de jobsamenvatting; het artefact
+`backend-buildmeting` (14 dagen) bevat het volledige profielrapport (HTML), `meting.md` en
+`testklassen.csv`. De stap draait ook na een falende build en blokkeert niets.
+
+Lokaal: `mise run backend:meet` draait `./gradlew build --profile` en toont dezelfde samenvatting; heb je al
+een build gedraaid, dan volstaat `mise run backend:meting`. Let op: de duren van taken overlappen
+(Gradle draait modules parallel), dus de som van de taken is geen wall-time. Lokaal meten op een machine met
+meer cores geeft een andere verdeling dan de CI-runner (4 cores); vergelijk daarom voor/na op dezelfde plek.

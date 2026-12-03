@@ -546,6 +546,8 @@ jobs:
                 with:
                     install: false # workflows:lint installeert actionlint, zizmor en shellcheck zelf
             -   name: Lint de workflows
+                env:
+                    GITHUB_TOKEN: ${{ github.token }} # check-actions-runtime haalt action.yml op; anoniem loopt tegen de ratelimit
                 run: mise run workflows:lint
 
     # Eén PR-comment met de diff van de gerenderde chart-manifests tegen de basisbranch (#195). Een nieuwe commit werkt
