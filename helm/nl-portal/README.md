@@ -192,7 +192,7 @@ The table is generated from the comments in `values.yaml` by helm-docs (`mise ru
 | backend.resources.requests.cpu | string | `"250m"` |  |
 | backend.resources.requests.memory | string | `"768Mi"` |  |
 | backend.revisionHistoryLimit | int | `3` |  |
-| backend.secretKeys | object | `{"beheerPasswordHash":"NLPORTAL_BEHEER_WACHTWOORDHASH","redisPassword":"REDIS_PASSWORD","redisSsl":"REDIS_SSL","redisUsername":"REDIS_USERNAME"}` | Key names in the existing Secret, by purpose. The defaults are the environment variable names; override a key name when your secret store uses another one. |
+| backend.secretKeys | object | `{"beheerPasswordHash":"NLPORTAL_BEHEER_WACHTWOORDHASH","redisPassword":"REDIS_PASSWORD","redisSsl":"REDIS_SSL","redisUsername":"REDIS_USERNAME","sessieSleutel":"NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTEL"}` | Key names in the existing Secret, by purpose. The defaults are the environment variable names; override a key name when your secret store uses another one. |
 | backend.secretVersion | string | `""` | Changes the pod template (and so restarts the pods) when you bump it. Use it after rotating a value in the Secret, or use a secret reloader via podAnnotations. |
 | backend.service.annotations | object | `{}` |  |
 | backend.service.port | int | `8080` |  |

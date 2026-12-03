@@ -83,6 +83,15 @@ spec:
                   name: {{ $secret }}
                   key: {{ $b.secretKeys.redisSsl }}
                   optional: true
+            # Session key of the cell (base64, 32 bytes) for the encrypted identity in the Redis session. For rotation put the key ring
+            # in the same Secret as NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTELS_<n>_VERSIE/_SLEUTEL/_ACTIEF; the whole Secret is exposed
+            # through envFrom. Never a value in values.yaml.
+            - name: NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTEL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $secret }}
+                  key: {{ $b.secretKeys.sessieSleutel }}
+                  optional: true
             {{- if $b.beheer.enabled }}
             - name: NLPORTAL_BEHEER_WACHTWOORDHASH
               valueFrom:

@@ -136,6 +136,7 @@ private object BrpVoorTest : TenantModuleConfiguratie<BrpConfiguratieVoorTest> {
  */
 class SessieEnUitlogUnitTest {
     private val klok = MutableClock()
+    private val versleuteling = SessieVersleuteling(ByteArray(32) { 7 })
     private val gebeurtenissen = mutableListOf<Beveiligingsgebeurtenis>()
     private val vastleggen = Beveiligingsgebeurtenissen { gebeurtenissen += it }
     private val store = InMemoryWebSessionStore().also { it.setClock(klok) }
@@ -156,13 +157,13 @@ class SessieEnUitlogUnitTest {
             it.attributes[SessieAttributen.TENANT] = tenant.oin.value
             it.attributes[SessieAttributen.AANGEMAAKT] = aangemaakt
             it.attributes[SessieAttributen.LAATSTE_ACTIVITEIT] = aangemaakt
-            identiteit?.let { json -> it.attributes[SessieAttributen.IDENTITEIT] = json }
+            identiteit?.let { json -> it.attributes[SessieAttributen.IDENTITEIT] = versleuteling.versleutel(json, it.id, tenant.oin.value) }
             it.maxIdleTime = Duration.ofDays(1)
             it.start()
             it.save().block()
         }
 
-    private fun identiteitJson() = OpgeslagenIdentiteit.serialiseer(OpgeslagenIdentiteit("https://idp.test/realm", "sub-1", "test", "basis", "bsn", "999993653", null, "eyJ.id.token"))
+    private fun identiteitJson() = OpgeslagenIdentiteit.serialiseer(OpgeslagenIdentiteit("https://idp.test/realm", "sub-1", "digid", "basis", "bsn", "999993653", null, "eyJ.id.token"))
 
     private fun bestaat(sessie: WebSession) = store.retrieveSession(sessie.id).block() != null
 
@@ -196,7 +197,7 @@ class SessieEnUitlogUnitTest {
     ): Boolean {
         var doorgelaten = false
         metTenant(listOf(tenant), tenant.domeinen.first(), sessie) { exchange ->
-            SessieBewakingFilter(klok, TenantDirectory(listOf(tenant)), vastleggen, GeheugenOidcSessieRegister(klok)).filter(exchange) { Mono.fromRunnable { doorgelaten = true } }
+            SessieBewakingFilter(klok, TenantDirectory(listOf(tenant)), vastleggen, GeheugenOidcSessieRegister(klok), versleuteling).filter(exchange) { Mono.fromRunnable { doorgelaten = true } }
         }
         return doorgelaten && bestaat(sessie)
     }
@@ -237,6 +238,28 @@ class SessieEnUitlogUnitTest {
         assertThat(gebeurtenissen.single().reden).isEqualTo(Reden.VERLOPEN_ABSOLUUT)
     }
 
+    /** De sessie-context die [SessieSecurityContextRepository.load] voor [sessie] levert, binnen de tenantresolutie van de demo-tenant. */
+    private fun laad(sessie: WebSession): Boolean {
+        var gevonden = false
+        val repository = SessieSecurityContextRepository(klok, TenantDirectory(listOf(demo)), GeheugenOidcSessieRegister(klok), vastleggen, versleuteling)
+        metTenant(listOf(demo), demo.domeinen.first(), sessie) { exchange -> repository.load(exchange).doOnNext { gevonden = true }.then() }
+        return gevonden
+    }
+
+    @Test
+    fun `de sessie-context laadt de versleutelde identiteit, en niet de waarde van een andere sessie of een leesbare waarde`() {
+        val eigen = sessie(demo)
+        val andere = sessie(demo)
+        assertThat(eigen.attributes[SessieAttributen.IDENTITEIT] as String).doesNotContain("999993653")
+        assertThat(laad(eigen)).isTrue()
+
+        andere.attributes[SessieAttributen.IDENTITEIT] = eigen.attributes[SessieAttributen.IDENTITEIT]!!
+        assertThat(laad(andere)).describedAs("versleutelde waarde van een andere sessie gekopieerd").isFalse()
+
+        andere.attributes[SessieAttributen.IDENTITEIT] = identiteitJson()
+        assertThat(laad(andere)).describedAs("een leesbare waarde zonder versleuteling").isFalse()
+    }
+
     @Test
     fun `een gestarte sessie zonder tenant is een protocolfout en geen tenant-mismatch`() {
         val sessie = sessie(demo)
@@ -263,7 +286,7 @@ class SessieEnUitlogUnitTest {
         val tenants = geregistreerd.map(::metTestSleutel)
         val sleutels = TenantClientSleutels.laad(tenants, BffTestOmgeving.sleutelMap)
         val registraties = TenantClientRegistraties(tenants, sleutels) { issuer, basis -> IdpEindpunten("$issuer/auth", "$basis/token", "$basis/certs", endSession, "$basis/userinfo") }
-        return UitlogHandler(registraties, TenantDirectory(listOf(demo)), vastleggen)
+        return UitlogHandler(registraties, TenantDirectory(listOf(demo)), vastleggen, versleuteling)
     }
 
     /** Een uitlog-request; controleert dat de lokale sessie weg is en geeft de redirect-URL terug. */

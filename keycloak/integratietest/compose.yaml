@@ -29,6 +29,8 @@ services:
       KC_HTTP_ENABLED: "true"
       KC_HTTP_PORT: "18080"
       KC_HOSTNAME: http://localhost:18080
+      # De BSN-opruimworkflow (#797, bsn-opruimen.test.mjs) draait in productie elke 12 uur; hier elke paar seconden, zodat de test snel is.
+      KC_SPI_EVENTS_LISTENER__WORKFLOW_EVENT_LISTENER__STEP_RUNNER_TASK_INTERVAL: 3s
     # De back-channel-test (backchannel.test.mjs) laat Keycloak een luisteraar op de host aanroepen; op Linux bestaat die naam niet vanzelf.
     extra_hosts:
       - "host.docker.internal:host-gateway"
