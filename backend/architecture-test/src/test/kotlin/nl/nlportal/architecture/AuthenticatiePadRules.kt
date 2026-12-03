@@ -100,9 +100,9 @@ class AuthenticatiePadRules(
          */
         val LOGOUT_VALIDATIE: Set<String> =
             setOf(
-                "nl.nlportal.commonground.authentication.bff.LogoutTokenDecoders",
-                "nl.nlportal.commonground.authentication.bff.JwksLogoutTokenDecoders",
-                "nl.nlportal.commonground.authentication.bff.LogoutTokenValidator",
+                "nl.nlportal.bff.LogoutTokenDecoders",
+                "nl.nlportal.bff.JwksLogoutTokenDecoders",
+                "nl.nlportal.bff.LogoutTokenValidator",
             )
 
         val production = AuthenticatiePadRules()

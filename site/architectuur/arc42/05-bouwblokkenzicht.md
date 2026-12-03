@@ -97,7 +97,7 @@ ingangen (GraphQL-operaties, REST-endpoints, event-listeners) het bereikbaar is.
 | Capability | Status | Modules | Ingangen |
 |---|---|---|---|
 | [Portaalconfiguratie en health](#capability-portaal-configuratie) | `actief` | `backend/core` | 2 |
-| [Inloggen en portaalsessie](#capability-inloggen-sessie) | `actief` | `backend/zgw/common-ground-authentication` | 2 |
+| [Inloggen en portaalsessie](#capability-inloggen-sessie) | `actief` | `backend/bff-authentication` | 2 |
 | [Zaken inzien](#capability-zaken-inzien) | `actief` | `backend/zgw/zaken`, `backend/zgw/zaken-api`, `backend/zgw/catalogi-api` | 3 |
 | [Besluiten inzien](#capability-besluiten-inzien) | `twijfel` | `backend/zgw/besluiten` | 0 |
 | [Berichten ontvangen](#capability-berichten-ontvangen) | `actief` | `backend/zgw/berichten`, `backend/zgw/documenten-api`, `backend/zgw/objectenapi` | 4 |
@@ -134,7 +134,7 @@ De backend is de OIDC-client (BFF); de browser krijgt alleen een sessiecookie. H
 
 - **Status:** `actief`
 - **Bewijs:** SessionProvider in de frontend vraagt GET /api/public/sessie bij opstart; login, callback en uitloggen zijn Spring-Security-routes (/oauth2, /login, /logout).
-- **Modules:** `backend/zgw/common-ground-authentication`
+- **Modules:** `backend/bff-authentication`
 
 | Type | Ingang | Frontend gebruikt | Status | Voorwaarde |
 |---|---|---|---|---|
@@ -363,7 +363,9 @@ Opvragen van bestanden, contacten, links, locaties, organisaties en prijzen uit 
 |---|---|
 | `backend/graphql` | library (GraphQL-config, scalars, exceptionhandler) |
 | `backend/portal-authentication` | infra (authenticatie-basis) |
-| `backend/zgw/common-ground-authentication-test` | test-library |
+| `backend/bff-authentication-test` | test-library |
+| `backend/portal-authentication-test` | test-library |
+| `backend/machtigingsbereik` | library (afbakening van zaak-, product- en taaktypes per machtigingsbereik) |
 | `backend/zgw/objectenapi` | library (client Objecten API) |
 | `backend/zgw/catalogi-api` | library (client Catalogi API) |
 | `backend/zgw/zaken-api` | library (client Zaken API) |

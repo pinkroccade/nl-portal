@@ -88,7 +88,7 @@ modules:
     risico: laag
     toelichting: Gemigreerd (T20 #519); de bron is de koppeling verificatie van de tenant, API-sleutel, templates en typen met verificatie zijn tenantconfiguratie (modules.verificatie).
     signalen: {}
-  ":zgw:common-ground-authentication":
+  ":bff-authentication":
     omvang: L
     risico: hoog
     toelichting: De BFF (ADR 0022) leest client-registratie, issuer en sleutel per tenant uit het tenantbestand.

@@ -23,7 +23,7 @@ import java.nio.file.Path
 /**
  * Een moduletest sluit de login (BFF) niet met de hand uit (#551): de testbestanden van een module (Kotlin, properties en YAML) bevatten geen
  * uitsluiting van `BffAutoConfiguration`, niet via `exclude` of `excludeName` op een annotatie en niet via `spring.autoconfigure.exclude`. De
- * `TestApplication` van een module gebruikt `@ModuleTestApplicatie` uit `:zgw:common-ground-authentication-test`, zodat een nieuwe module of
+ * `TestApplication` van een module gebruikt `@ModuleTestApplicatie` uit `:bff-authentication-test`, zodat een nieuwe module of
  * migratie geen eigen uitsluiting hoeft toe te voegen. De regel toetst op die uitsluitingen en schrijft niet voor dat elke `TestApplication`
  * de annotatie gebruikt. De uitzonderingen zijn `:app` en `:app-dev` (die draaien de echte login) en de tests van de BFF zelf.
  */
@@ -39,7 +39,7 @@ class TestApplicatieRegelTest {
 
         val overtreders =
             modules
-                .filter { it.fileName.toString() !in setOf("app", "app-dev", "common-ground-authentication") }
+                .filter { it.fileName.toString() !in setOf("app", "app-dev", "bff-authentication") }
                 .map { it.resolve("src/test") }
                 .filter { Files.isDirectory(it) }
                 .flatMap { testmap -> uitsluitingen(testmap) }
@@ -58,10 +58,10 @@ class TestApplicatieRegelTest {
 
     @Test
     fun `de regel vangt ook excludeName en spring-autoconfigure-exclude`() {
-        assertThat(handmatigeBffUitsluiting("@SpringBootApplication(excludeName = [\"nl.nlportal.commonground.authentication.bff.BffAutoConfiguration\"])")).isTrue()
-        assertThat(handmatigeBffUitsluiting("properties = [\"spring.autoconfigure.exclude=nl.nlportal.commonground.authentication.bff.BffAutoConfiguration\"]")).isTrue()
-        assertThat(handmatigeBffUitsluiting("spring.autoconfigure.exclude=a.B,nl.nlportal.commonground.authentication.bff.BffAutoConfiguration")).isTrue()
-        assertThat(handmatigeBffUitsluiting("spring:\n  autoconfigure.exclude: nl.nlportal.commonground.authentication.bff.BffAutoConfiguration")).isTrue()
+        assertThat(handmatigeBffUitsluiting("@SpringBootApplication(excludeName = [\"nl.nlportal.bff.BffAutoConfiguration\"])")).isTrue()
+        assertThat(handmatigeBffUitsluiting("properties = [\"spring.autoconfigure.exclude=nl.nlportal.bff.BffAutoConfiguration\"]")).isTrue()
+        assertThat(handmatigeBffUitsluiting("spring.autoconfigure.exclude=a.B,nl.nlportal.bff.BffAutoConfiguration")).isTrue()
+        assertThat(handmatigeBffUitsluiting("spring:\n  autoconfigure.exclude: nl.nlportal.bff.BffAutoConfiguration")).isTrue()
         assertThat(handmatigeBffUitsluiting("spring.autoconfigure.exclude=a.B")).isFalse()
     }
 

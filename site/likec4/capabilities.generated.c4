@@ -24,7 +24,7 @@ model {
     description 'De backend is de OIDC-client (BFF); de browser krijgt alleen een sessiecookie. Het sessie-endpoint zegt of er is ingelogd, zonder tokens of BSN.'
     metadata {
       status 'actief'
-      modules 'backend/zgw/common-ground-authentication'
+      modules 'backend/bff-authentication'
       ingangen '2'
     }
   }

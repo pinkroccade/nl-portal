@@ -131,12 +131,12 @@ object ModuleLayers {
                 "het verifiëren van contactgegevens van burgers, zoals een e-mailadres of telefoonnummer",
             ),
             ModuleMapping(
-                // common-ground-authentication-test shares the package prefix: it is test support
-                // (ModuleTestApplicatie) and ships production classes below nl.nlportal.commonground.
-                listOf(":zgw:common-ground-authentication", ":zgw:common-ground-authentication-test"),
-                "nl.nlportal.commonground",
+                // bff-authentication-test shares the package prefix: it is test support
+                // (ModuleTestApplicatie) and ships production classes below nl.nlportal.bff.
+                listOf(":bff-authentication", ":bff-authentication-test"),
+                "nl.nlportal.bff",
                 Layer.FEATURE,
-                "de beveiliging van API-aanroepen naar Common Ground-registraties",
+                "het inloggen van gebruikers via OIDC en het beheren van hun sessie (backend-for-frontend)",
             ),
             ModuleMapping(
                 ":zgw:objectenapi",

@@ -26,7 +26,8 @@ const MODULE_ELEMENTS = {
   "backend/portal-authentication": `${BACKEND}.portalAuthentication`,
   "backend/haalcentraal-brp": `${BACKEND}.haalCentraalIntegrations.haalcentraalBrp`,
   "backend/kvk": `${BACKEND}.haalCentraalIntegrations.kvk`,
-  "backend/zgw/common-ground-authentication": `${ZGW}.commonGroundAuthentication`,
+  // Het element commonGroundAuthentication wordt in #780 (docs) naar een eigen BFF-component verplaatst.
+  "backend/bff-authentication": `${ZGW}.commonGroundAuthentication`,
   "backend/zgw/objectenapi": `${ZGW}.objectenapi`,
   "backend/zgw/catalogi-api": `${ZGW}.catalogiApi`,
   "backend/zgw/openklant": `${ZGW}.openklant`,

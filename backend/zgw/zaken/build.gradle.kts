@@ -23,7 +23,7 @@ dependencies {
 
     api(project(":graphql"))
     api(project(":zgw:zaken-api"))
-    api(project(":zgw:common-ground-authentication"))
+    api(project(":portal-authentication"))
     api(project(":zgw:documenten-api"))
     api(project(":zgw:objectenapi"))
     api(project(":zgw:besluiten"))
@@ -44,7 +44,7 @@ dependencies {
 
     testImplementation(testFixtures(project(":core")))
     testImplementation(project(":portal-authentication-test"))
-    testImplementation(project(":zgw:common-ground-authentication-test"))
+    testImplementation(project(":bff-authentication-test"))
     testImplementation(TestDependencies.kotlinCoroutines)
     testImplementation(TestDependencies.mockitoKotlin)
     testImplementation(TestDependencies.okHttpMockWebserver)

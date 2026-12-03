@@ -24,7 +24,6 @@ dependencies {
     api(project(":core"))
     api(project(":graphql"))
     api(project(":portal-authentication"))
-    api(project(":zgw:common-ground-authentication"))
 
     implementation(Dependencies.springBootStarter)
     implementation(Dependencies.clamAv)
