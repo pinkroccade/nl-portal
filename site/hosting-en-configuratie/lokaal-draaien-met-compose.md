@@ -2,6 +2,10 @@
 
 Voor beheerders en ontwikkelaars die NL Portal lokaal opzetten en er eigen API's of mocks op aansluiten. Starten, inloggen, profielen en poorten staan in de [README van `docker-compose/`](https://github.com/pinkroccade/nl-portal/blob/main/docker-compose/README.md); deze pagina beschrijft wat daarna komt.
 
+## Twee gemeenten
+
+De stack bedient twee fictieve gemeenten, De Bosrand en Het Wijde Veld, elk met een eigen tenantbestand in `docker-compose/imports/tenants/`, een eigen Keycloak-realm en clientsleutel en een eigen BRP-bron. De host bepaalt de tenant: `debosrand.localhost` (ook `localhost`) of `hetwijdeveld.localhost`, beide op poort 3000. Een tenant meer toevoegen is een tenantbestand `<OIN>.yaml` erbij, zet de modules van de tenant aan in `imports/flags/` (zonder vermelding krijgt een tenant geen module), draai `mise run dev:setup` (genereert realm en sleutelpaar) en herstart; draai ook de `nl-portal-keycloak-config`-service opnieuw. Tabel, demogebruikers en bewijs: [README van `docker-compose/`](https://github.com/pinkroccade/nl-portal/blob/main/docker-compose/README.md#twee-gemeenten-de-bosrand-en-het-wijde-veld). Controleer een tenantbestand met de [validator](./tenantbestand-flag-en-secret-store.md#validator-en-controles).
+
 ## Het netwerk `mijngemeente`
 
 De stack hangt standaard aan het Docker-netwerk `mijngemeente`. Andere applicaties uit het mijngemeente-ecosysteem draaien op hetzelfde netwerk, zodat ze elkaar op hostnaam bereiken, bijvoorbeeld `http://nl-portal-openzaak:8001`.

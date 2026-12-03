@@ -9,16 +9,19 @@ er zijn.
 | Container | Verantwoordelijkheid | Technologie |
 |---|---|---|
 | Frontend | Presentatie en interactie voor de klant | React, TypeScript, Vite |
-| Backend | GraphQL-contract, orkestratie van ZGW-aanroepen, autorisatie | Kotlin, Spring Boot |
+| Backend | GraphQL-contract, orkestratie van ZGW-aanroepen, autorisatie; tevens de backend-for-frontend (BFF): enige OIDC-client, portaalsessie, tenantresolutie | Kotlin, Spring Boot |
+
+Daarnaast zijn twee externe systemen onderdeel van het authenticatiepad: **Keycloak** (ID-broker met een realm per tenant) en **Redis** (vluchtige sessiestore per cel, [ADR 0017](../../development/adr/0017-vluchtige-state-toegestaan.md)). Ze staan in de LikeC4-view `containers`. De browser praat alleen met de frontend-nginx en de backend (same-origin, met cookies), nooit met Redis, en krijgt van Keycloak alleen een redirect naar de loginpagina van de broker.
 
 ## 5.2 Niveau 2 — Backend-componenten (zie likec4-view `backendComponents`)
 
 De backend is Gradle-modules per verantwoordelijkheid (`backend/settings.gradle.kts`):
 
-- **Core** — gedeelde domeinbegrippen, configuratie, security-basis en feature flags (`FeatureGate` op
-  OpenFeature, zie 8.8). Elke andere module hangt hierop.
+- **Core** — gedeelde domeinbegrippen, security-basis en feature flags (`FeatureGate` op OpenFeature, zie 8.8). Sinds de
+  multi-tenant runtime ook: `core.tenancy` (tenantresolutie uit de host, tenantbestand, loader, schema en validator),
+  `core.koppeling` (register van koppelingen per tenant en de `KoppelingClient`, zie 8.9) en `core.modulegate`
+  (`ModuleGate`, zie 8.8). Elke andere module hangt hierop.
 - **GraphQL** — het externe contract; roept de domeinmodules aan.
-- **Case** — zaakdossier-orkestratie (leunt op de ZGW-integraties).
 - **Form** — formulierinzendingen en -definities.
 - **ZGW-integraties** — één module per ZGW-bron: `zaken`, `zaken-api`, `besluiten`, `documenten-api`,
   `openklant`, `taak`, `berichten`, `verificatie`, `objectenapi`, `catalogi-api`,
@@ -26,8 +29,29 @@ De backend is Gradle-modules per verantwoordelijkheid (`backend/settings.gradle.
   hoofdstuk 11) en het onderwerp van de sterkste bevindingen uit de architectuurreview.
 - **Haal Centraal-integraties** — `haalcentraal-brp` (BRP), `kvk` (handelsregister).
 - **Payment** — `payment-direct`, betaalprovider-integratie.
-- **Product** — productinformatie, gevoed door OpenProduct.
-- **Portal authentication** — Keycloak/OIDC-integratie en autorisatieregels.
+- **Portal authentication** (`portal-authentication`) — alleen het identiteitsmodel: `Gebruiker` (wie logt in),
+  `Vertegenwoordigde` (namens wie; burger of bedrijf) en `PortalAuthentication`, dat alle modules uit de sessie lezen
+  ([ADR 0022](../../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md) besluit 11). Alleen de
+  authenticatiemodule bouwt een identiteit (ArchUnit, `IdentityRules`).
+
+De `case`- en `product`-modules bestaan niet meer ([ADR 0010](../../development/adr/0010-verwijderen-case-module.md); productinformatie loopt via `openproduct`).
+
+### 5.2.1 De BFF in `common-ground-authentication`
+
+De BFF zit in het pakket `nl.nlportal.commonground.authentication.bff` (Spring WebFlux, Spring Security `oauth2Login` per tenant). De belangrijkste bouwstenen:
+
+| Bouwsteen | Verantwoordelijkheid |
+|---|---|
+| `TenantClientRegistraties` | Per tenant de OIDC-client `nl-portal-backend` (`private_key_jwt`, PS256) met de private sleutel uit de sleutelmap; weigert het opstarten bij een ontbrekende of onbruikbare sleutel |
+| `InlogStartResolver`, `PreAutorisatieRepository` | Start van de login (PKCE, `state`, `nonce`, `prompt=login`); de lopende login staat eenmalig in Redis, verwezen door het flowcookie |
+| `Inlogbeslisser` | Toets na de callback: issuer, inlogmiddel, niveau (`acr`), BSN, vertegenwoordiging; een weigering is een securityevent |
+| `Sessie`, `SessieSerializer`, `BffRedisConfiguration` | Portaalsessie in Redis (Spring Session) met allowlist-serializer; geen access- of refreshtoken |
+| `SessieBewakingFilter`, `OriginRegelFilter`, `TenantOriginFilter` | Tenantcontrole van de sessie, Origin-regel en CSRF (8.1) |
+| `SessieController` | `GET /api/public/sessie`: ingelogd of niet, zonder token of BSN |
+| `BackchannelLogout`, `OidcSessieRegister`, `JwkSetBron` | Back-channel logout: validatie van het logout-token, sessieregister per `sid`, JWKS-cache |
+| `Limiet`, `HerkomstIp`, `RedisGeheugenMeting` | Limieten op login-start en logout, herkomst-IP achter de ingress, geheugengauge van Redis |
+
+Een ArchUnit-regelset (`AuthenticatiePadRules`) borgt dat dit het enige authenticatiepad is (8.1).
 
 **Observatie uit de architectuurreview** (zie het meegeleverde HTML-rapport): de ZGW-
 integratiemodules delen een vrijwel identieke vorm (eigen HTTP-client, eigen auth-token-injectie,
@@ -42,7 +66,7 @@ pnpm-workspacepakketten (`frontend/pnpm-workspace.yaml`):
 - **`@nl-portal/nl-portal-user-interface`** — gedeelde React-componenten en pagina's; verreweg het
   grootste en meest gewijzigde pakket.
 - **`@nl-portal/nl-portal-api`** — gegenereerde GraphQL-client + queries/fragments/hooks.
-- **`@nl-portal/nl-portal-authentication`** — OIDC-login/sessiebeheer aan SPA-zijde.
+- **`@nl-portal/nl-portal-authentication`** — sessiebeheer aan SPA-zijde: `SessionProvider` (vraagt `GET /api/public/sessie`), de inlogpagina met een kaart per inlogmiddel, de inactiviteitstimer en uitloggen. Geen OIDC-bibliotheek en geen tokens in de browser.
 - **`@nl-portal/nl-portal-localization`** — vertalingen/locale-afhandeling.
 
 Beide apps (`app`, de shippable productievorm, en `app-dev`, de ontwikkel-sandbox) importeren deze

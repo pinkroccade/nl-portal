@@ -4,9 +4,9 @@ Concepten die meerdere bouwblokken overstijgen en dus niet in één bouwblok thu
 
 ## 8.1 Authenticatie en autorisatie
 
-Zie [`site/architectuur/authentication-en-authorization.md`](../authentication-en-authorization.md).
+Het patroon, de authenticatieroutes en de afwegingen staan in [Authenticatie en autorisatie](../authentication-en-authorization.md); deze paragraaf is de technische uitwerking.
 
-> **Gebouwd (T7, #506):** [ADR 0022](../../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md)
+> **Gebouwd (T7, #506 en verder):** [ADR 0022](../../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md)
 > beschrijft de backend-for-frontend die hieronder staat. De tokenvalidatie op elke GraphQL-aanroep, de token exchange en de
 > publieke SPA-client bestaan niet meer.
 
@@ -61,8 +61,10 @@ dus de backend toetst altijd.
 | eHerkenning | (nog geen waarden: geweigerd) | n.v.t. |
 | Gebruikersnaam (niet in productie) | `Basis` | Basis |
 
-**Sessiecookie na de tussenpagina.** De callback antwoordt met een tussenpagina (`meta refresh`) zodat de sessiecookie `Strict` kan blijven. Dat is
-niet in een echte browser getoetst; de Playwright-toets hoort bij T25 (#524).
+**Sessiecookie na de tussenpagina.** De callback antwoordt met een tussenpagina (`meta refresh`) zodat de sessiecookie `Strict` kan blijven. De
+Playwright-suite (`mise run e2e:test`) toetst de login in Chromium en Firefox. WebKit stuurt `Secure`-cookies niet over http, ook niet naar
+`*.localhost`; die test staat als verwachte mislukking tot de CI-stack https spreekt ([#788](https://github.com/pinkroccade/nl-portal/issues/788)).
+De sessiecookie in WebKit is dus niet bewezen.
 
 **Nginx-sidecar: headers en proxy.** De nginx van de frontend overschrijft `X-Forwarded-Host` (met `$http_host`) en `Forwarded` (leeg), zodat een
 client de hostbepaling van de tenant niet kan sturen, en zet per location een CSP (`default-src 'self'`, `object-src 'none'`, `base-uri 'self'`,
@@ -78,8 +80,42 @@ backend. Het bestand is alleen leesbaar voor het uid van de backend (0600); dit 
 **Sessietijden.** Standaard 15 minuten inactiviteit en 8 uur absoluut; per tenant strenger in te stellen. `GET /api/public/sessie`
 telt niet als activiteit. Uitloggen is een `POST /logout` (CSRF) dat de sessie beëindigt en bij Keycloak uitlogt met `id_token_hint`.
 
-Samengevat is het doelbeeld voor de authenticatie dat DigiD (burgers) en eHerkenning (ondernemers/ketenpartners) via een
-OIDC-broker (Keycloak) lopen; zie ook [authentication-en-authorization](../authentication-en-authorization.md).
+**Eén authenticatiepad, afgedwongen.** De BFF-login is het enige pad naar een identiteit. `AuthenticatiePadRules` (ArchUnit, in
+`backend/architecture-test`) verbiedt een resource-server- of Bearer-configuratie, een `JwtDecoder` (behalve de exacte klassenset voor het
+logout-token), een token exchange en het zelf bouwen van een `Authentication`; `IdentityRules` laat alleen de authenticatiemodule een
+identiteit bouwen (ADR 0022 besluit 14).
+
+**Authenticatieroutes.** Een route is een inlogmiddel in `inlogmiddelen` van het tenantbestand; de backend staat alleen die middelen toe
+(ADR 0024). Alle routes lopen via dezelfde BFF-login en dezelfde `Inlogbeslisser`; het verschil zit in de koppeling in Keycloak en in de
+niveau-tabel hierboven. Bron: ASVS 5.0 6.1.3 (`N-ASVS-5.0`).
+
+| Route | Stand | Via | Niveau en afdwinging |
+|---|---|---|---|
+| DigiD | gebouwd | SAML-koppeling in het realm (mappers van het eigen Keycloak-image), of OIDC-broker (Signicat, nog geen realm-fragment) | `acr` naar niveau, minimum per tenant (standaard Substantieel); BSN uit de userinfo met sectorprefix, elfproef en NameQualifier-toets in de broker |
+| Wallet (Yivi via Ver.iD) | alleen demo | OIDC-koppeling; het realm weigert hem buiten `omgevingstype: ontwikkeling` | Vast niveau Basis, want Ver.iD levert geen niveau ([#529](https://github.com/pinkroccade/nl-portal/issues/529)) |
+| Gebruikersnaam en wachtwoord | alleen niet-productie | Standaardformulier van Keycloak | Basis; niet toegestaan in een productie-tenant |
+| DigiD Machtigen | niet gebouwd | n.v.t. | De backend weigert een login ermee |
+| eHerkenning | niet gebouwd | n.v.t. | De backend weigert een login ermee en een token met een KvK-nummer |
+| Medewerker | bestaat niet | n.v.t. | Medewerkers loggen niet in op het portaal. De beheerpoort (`/actuator`, poort 8091) gebruikt HTTP Basic met een beheerrol en is alleen intern bereikbaar; de Keycloak-beheerconsole is platformbeheer |
+
+Een middel dat niet in `inlogmiddelen` staat, wordt geweigerd bij het starten en afronden van de login. Frontend en realm tonen het ook niet,
+maar de afdwinging zit in de backend.
+
+**Bekende beperkingen en open punten.** Dit is wat bewust niet of nog niet gedekt is; elk punt heeft een issue. De toetsing per eis staat in het
+[ASVS 5.0-verificatierapport](../../compliance/asvs-5-verificatierapport-bff.md).
+
+| Punt | Effect | Issue |
+|---|---|---|
+| BSN onversleuteld in de Redis-sessie; de AES-GCM uit ADR 0022 is niet gebouwd | Wie Redis kan lezen, leest BSN's. Mitigaties: ACL, TLS, geen persistentie, TTL. Vóór de eerste productie-uitrol op te lossen of als restrisico te aanvaarden | [#796](https://github.com/pinkroccade/nl-portal/issues/796) |
+| BSN in de Keycloak-database (NameID en sessienotities) | Beperk toegang tot beheerconsole en database; geen besluit over opschoning | [#797](https://github.com/pinkroccade/nl-portal/issues/797) |
+| Login-limiet per IP achter de ingress | Bij een lege `trusted-proxies` ziet de backend het adres van de ingress: alle burgers delen één teller. Zet `NL_PORTAL_TRUSTED_PROXIES` op de ingress | [#795](https://github.com/pinkroccade/nl-portal/issues/795) |
+| WebKit in de CI-stack | De login in WebKit is niet bewezen zolang de stack geen https spreekt | [#788](https://github.com/pinkroccade/nl-portal/issues/788) |
+| Menu verbergt items nog niet per module | De e2e-suite toetst de bron van het menu (modulelijst); de DOM-toets staat op `test.fixme` | [#666](https://github.com/pinkroccade/nl-portal/issues/666) |
+| Geen alarmregel op het Redis-geheugen | De backend levert de gauge, de alarmregel is platforminrichting. Bij `noeviction` vallen logins uit als Redis vol zit | [#785](https://github.com/pinkroccade/nl-portal/issues/785) |
+| DigiD-NameQualifier en Signicat-BSN niet getoetst tegen echt verkeer | Blokkeert de eerste DigiD-productie-uitrol; de OIDC-broker (Signicat) heeft nog geen realm-fragment | [#550](https://github.com/pinkroccade/nl-portal/issues/550) |
+
+Verder: back-channel logout is best effort, een gemiste logout laat de sessie staan tot de eigen timeouts; DigiD Substantieel voldoet niet aan
+ASVS 6.3.3 (L3), een vastgelegde afwijking (ADR 0022 besluit 12); de bestandsrechten van de sleutelmap zijn niet op Linux met een tweede uid getoetst.
 
 ## 8.2 Het ZGW-integratiepatroon
 
@@ -112,6 +148,7 @@ lopen, niet als hardcoded string.
   integratietests; die hebben geen database nodig; alleen de `zgw:openklant`-tests starten via de
   Gradle docker-compose-plugin een OpenKlant-container (Docker moet dan draaien). De CI-poort
   `mise run backend:check` draait beide via `./gradlew build`.
+- **End-to-end**: `mise run e2e:test` start de quickstart-stack met de smoke-images en draait de Playwright-suite (login in Chromium en Firefox, cross-tenant-scenario's, back-channel logout); `mise run keycloak:bff-login-test` en `keycloak:integration-test` toetsen de BFF en de Keycloak-mappers tegen een echte Keycloak. Alle drie vragen Docker en draaien niet in `mise run test`.
 - **Frontend**: `mise run frontend:test` (vitest, workspace-breed via `vitest.workspace.ts`) en
   `mise run frontend:lint` (ESLint en Stylelint); de CI-poort `mise run frontend:check` voegt
   build, typecheck en Prettier toe.
@@ -165,19 +202,20 @@ via een rolling update wordt uitgerold, niet via hot reload; een andere OpenFeat
   op de gate (#521, #664, [ADR 0026](../../development/adr/0026-least-functionality-in-een-gedeelde-runtime.md)).
 - **Grens**: credentials en andere secrets horen niet in een flag-systeem.
 
-## 8.9 Tenantscheiding en configuratiemodel (voorgesteld)
+## 8.9 Tenantscheiding en configuratiemodel
 
-> **Geaccepteerd (2026-11-21), nog niet gebouwd.** Uitgewerkt in
-> [ADR 0021](../../development/adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md). Vandaag is NL Portal één
-> tenant per deployment en geldt het beeld uit 8.1 en 8.8 ongewijzigd; dit is het doelbeeld voor een gedeelde
-> runtime.
+> **Geaccepteerd (2026-11-21); applicatiekant gebouwd.** Uitgewerkt in
+> [ADR 0021](../../development/adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md). De runtime bedient meerdere tenants
+> (tenantresolutie, tenantbestand, koppelingenregister, modulegate, BFF per tenant). Wat niet in deze repository zit, is de
+> inrichting van cellen, gitops-uitrol, Gateway API en de gedeelde Keycloaks (7.4). Het thema van de gemeente wordt pas
+> toegepast na het inloggen: de inlogpagina toont het neutrale basisthema ("Correctie na de bouw" in ADR 0021, onder *Voor de frontend*).
 
 - **Tenantresolutie.** Het hostdomein bepaalt de tenant (allowlist van domein naar OIN; een onbekend domein
   geeft 404, nooit een standaardtenant). De tenant leeft in de Reactor Context, niet in een `ThreadLocal`.
-  Bij een geauthenticeerd request moet de issuer van het token bij dezelfde tenant horen, anders 403: de
-  issuer is de tenantbinding, er komt geen aparte tenant-claim bij.
+  Bij de callback moet de issuer van het ID-token bij de tenant van de host horen, en de sessie draagt de tenant (OIN) als
+  attribuut; een sessie op de host van een andere tenant is ongeldig (401, securityevent). De issuer is de tenantbinding, er komt geen aparte tenant-claim bij.
 - **Identiteit.** Een realm per tenant op de publieke ID-broker, gegenereerd uit één template. De runtime
-  vertrouwt alleen issuers uit de tenantconfiguratie en nooit de private ID-broker (zie ook 8.1).
+  vertrouwt alleen issuers uit de tenantconfiguratie (onder `KEYCLOAK_BROKER_URL`) en nooit de private ID-broker (zie ook 8.1).
 - **Per-tenant clientregister.** Een onveranderlijk register `OIN naar koppelingen` (`KoppelingRegister` in
   `core.koppeling`), bij opstarten volledig gebouwd (alle clients, limieten en circuit breakers; een koppeling zonder volledige configuratie staat er niet in en telt als niet geconfigureerd, een ongeldige URL laat het opstarten falen). `registry.current(module)` leest de tenant uit de Reactor Context
   (zonder tenant volgt een fout, nooit een standaardtenant) en geeft de `KoppelingClient` van die tenant. De client

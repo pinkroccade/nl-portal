@@ -1,7 +1,3 @@
----
-status: needs-review
----
-
 # Keycloak configuratie
 
 NL Portal gebruikt Keycloak als OIDC-broker voor DigiD (en later eHerkenning en de wallet). De backend is de
@@ -73,9 +69,50 @@ Aandachtspunten:
   kan hij de sleutel niet lezen en start de backend niet: geef het bestand die uid als eigenaar (in de docker-compose gebeurt dat via
   `LOCAL_UID`/`LOCAL_GID`, die `mise run dev:setup` in `docker-compose/.env` zet) of laat de secret store (ESO) het bestand met de juiste
   eigenaar mounten. Verruim de rechten niet naar 0644: bij het opstarten toetst de runtime de rechten, numeriek op uid en gid (niet op naam, want een willekeurige uid heeft geen naam). Toegestaan zijn 0600 en 0400 voor het proces als eigenaar, en 0440 met root als eigenaar en een groep waar het proces lid van is: dat geeft een Kubernetes-secretmount met `fsGroup` (Helm-chart: `tenancy.keysDefaultMode` 288 = 0440, `fsGroup` 1001). Een root-eigen 0400-bestand is onleesbaar voor een proces dat geen root is; gebruik daar dus 0440. Wereld-rechten, groep-schrijf en een vreemde groep weigert de runtime altijd. Is het bestand te ruim, dan weigert de runtime het opstarten voor een tenant buiten de omgevingstype `ontwikkeling`; in ontwikkeling is het een waarschuwing. Op Windows (geen POSIX-rechten) slaat de controle over en zegt dat in de log.
-* **Rotatie.** Zet tijdens een sleutelrotatie beide publieke sleutels in de JWKS van het realm en wissel daarna het bestand.
+* **Rotatie.** Zie [Clientsleutel roteren](#clientsleutel-roteren).
 * **Gebruikersevents blijven uit** (`eventsEnabled: false`): de events bevatten de NameID (BSN) en het IP-adres. De backend logt zelf elke
   inlogpoging als securityevent met OIN en actor, zonder BSN.
+
+## Clientsleutel roteren
+
+Elke tenant heeft een eigen sleutelpaar. De backend leest bij het opstarten één privésleutel (`authenticatie.sleutelBestand`); het realm
+kent de publieke sleutel(s) van de client `nl-portal-backend` als JWKS en accepteert een clientassertie met een `kid` uit die set. Het
+realm-template ondersteunt daarom twee publieke sleutels tegelijk (`scripts/lib/realm.mjs`: "twee tijdens rotatie"), zodat een rotatie
+zonder onderbreking kan. Doe het in deze volgorde, per tenant:
+
+1. **Maak een nieuw paar** (RSA van minimaal 3072 bit, `alg: PS256`, `kid` = JWK-thumbprint, uniek over alle tenants). In de secret store doe je dat
+   bij voorkeur daar zelf; de helper die de dev-omgeving gebruikt maakt een geldig paar: `mise exec -- node --input-type=module -e "const m = await import('./scripts/lib/clientsleutel.mjs'); const k = m.maakClientSleutel(); console.log(JSON.stringify(k.publiek)); console.error(k.kid)"` (de privésleutel is `k.prive`; schrijf die nooit naar een gedeelde plek).
+2. **Publiceer eerst de nieuwe publieke sleutel naast de oude** in de JWKS van de client (de realm-generator neemt een lijst), en laat keycloak-config-cli het
+   realm bijwerken. Beide sleutels zijn nu geldig; er verandert nog niets voor de backend.
+3. **Zet de nieuwe privésleutel in de secret store**, op hetzelfde pad (`<sleutelmap>/<OIN>/…`), met de bestandsrechten uit de aandachtspunten hierboven.
+4. **Herstart de backend rollend** (Helm: verhoog `backend.secretVersion`, zie [Secrets uit Vault via ESO](./kubernetes/how-to-secrets-eso.md#na-een-rotatie)).
+   Pods met de oude en de nieuwe sleutel draaien kort naast elkaar; beide worden door Keycloak geaccepteerd.
+5. **Controleer** dat een login slaagt en dat er geen weigering van de clientassertie in de Keycloak-log staat.
+6. **Verwijder de oude publieke sleutel** uit de JWKS (opnieuw via keycloak-config-cli) en vernietig de oude privésleutel.
+
+Bij een vermoeden van compromittering sla je de wachttijd niet over: stap 2 tot en met 6 snel achter elkaar, en de oude publieke sleutel zo snel mogelijk verwijderen.
+De opstartcontrole weigert een dubbele `kid` of dezelfde sleutel bij twee tenants. **Niet beproefd:** er is geen mise-taak voor de rotatie en de procedure is
+niet doorlopen op een echte cel (de dev-omgeving genereert bij elke `mise run dev:setup` een nieuw paar). De volgorde volgt uit de code en uit ADR 0022 besluit 9.
+
+## Keycloak upgraden
+
+Keycloak volgt de laatste stabiele release (ADR 0022 besluit 13; minimaal 26.4). Het eigen image `nl-portal-keycloak` bevat een provider met
+mappers die een interne Keycloak-SPI gebruiken, dus een upgrade is nooit alleen een nieuwe tag. De procedure:
+
+1. **Lees de release notes** van de nieuwe versie, en die van `keycloak-config-cli` (de tool die het realm laadt moet de versie ondersteunen; de huidige pin
+   ondersteunt 26.8 formeel nog niet maar werkt, zie de opmerking in `docker-compose/compose.yaml`).
+2. **Wijzig drie plekken samen**: `KEYCLOAK_VERSION` en `KEYCLOAK_DIGEST` in `keycloak/Dockerfile` en `keycloakVersion` in
+   `keycloak/provider/gradle.properties` (Renovate doet dit als één PR in de groep `keycloak`). Draai daarna `mise run keycloak:verify-dependencies`.
+3. **Draai de verplichte controles**: `mise run keycloak:check-version` (versie-gelijkheid, basisimage op digest), `mise run keycloak:test` (mappers) en
+   `mise run keycloak:integration-test` (echte Keycloak met gesimuleerde DigiD en wallet); voor de volledige BFF-keten ook `mise run keycloak:bff-login-test`
+   en `mise run security:keycloak-vuln-scan`. Dezelfde controles draaien in de CI-job `keycloak` en de smoke-stack.
+4. **Eerst dev, dan hoger.** Rol het nieuwe image eerst uit op de ontwikkelomgeving en doorloop een login per inlogmiddel voordat het naar een hogere
+   omgeving gaat. Een Keycloak-minor kan de mapper-SPI breken.
+5. **Breekt een mapper** of ondersteunt de tool de versie niet, dan geldt het terugvalplan uit [keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md#terugvalplan):
+   de tussenbroker-variant, of logins weigeren tot de fix. **Nooit het betrouwbaarheidsniveau overslaan.** Een beveiligingspatch gaat vóór de tool: zit hij alleen
+   in een release die de tool niet ondersteunt, dan worden realm-wijzigingen bevroren of handmatig onder change-procedure doorgevoerd (ADR 0022 besluit 13).
+6. **Keycloak-database.** Het image start met `start --optimized` en wijzigt zijn eigen code niet; Keycloak migreert zijn database volgens zijn eigen documentatie zelf bij de eerste start (niet in deze repository getoetst).
+   Maak vooraf een back-up van de Keycloak-database. Hoe de platformteams dat doen, valt buiten deze repository.
 
 ## Gebruikers en externe identity providers
 

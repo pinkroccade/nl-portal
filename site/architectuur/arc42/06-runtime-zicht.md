@@ -1,23 +1,36 @@
 # 6. Runtime-zicht
 
-Drie representatieve scenario's. Elk laat zien waarom de backend de enige ZGW-cliënt is (hoofdstuk
+Vier representatieve scenario's. Elk laat zien waarom de backend de enige ZGW-cliënt is (hoofdstuk
 4.2) en wat dat betekent voor foutafhandeling.
 
 ## 6.1 Burger logt in en bekijkt een zaakdossier
 
+De backend is de enige OIDC-client; de browser krijgt nooit een token (8.1, [ADR 0022](../../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md)).
+
 ```
-Burger → Frontend: opent NL Portal
-Frontend → Keycloak: redirect naar login (OIDC)
-Burger → Keycloak: authenticeert met DigiD
-Keycloak → Frontend: authorization code / tokens
-Frontend → Backend: GraphQL-query (zaken), met access token
-Backend → Keycloak: valideert token (JWT/OIDC)
-Backend → Open Zaak: haalt zaken op (ZGW zaken-API), gefilterd op de geauthenticeerde burger
+Burger → Frontend: opent NL Portal (de host bepaalt de tenant)
+Frontend → Backend: GET /api/public/sessie
+Backend → Frontend: { ingelogd: false, loginPad, inlogmiddelen } (zonder token of BSN)
+Burger → Frontend: kiest een inlogmiddel op de inlogpagina
+Frontend → Backend: navigatie naar /oauth2/authorization/<OIN>?inlogmiddel=digid&returnTo=<pad>
+Backend → Redis: legt de lopende login vast (state, nonce, PKCE; eenmalig, korte TTL); zet het flowcookie
+Backend → Burger: redirect naar Keycloak (realm van de tenant, prompt=login)
+Burger → Keycloak → DigiD: authenticeert
+Keycloak → Burger: redirect naar /login/oauth2/code/<OIN> op het domein van de tenant
+Backend → Keycloak: wisselt de code in; clientassertie met private_key_jwt (PS256)
+Backend → Keycloak: haalt de userinfo op (daar staat het BSN, niet in het ID-token)
+Backend: Inlogbeslisser toetst issuer, inlogmiddel, niveau, BSN en vertegenwoordiging
+Backend → Redis: nieuwe sessie (nieuw sessie-ID, tenant als attribuut, identiteit, ID-token voor uitloggen)
+Backend → Burger: tussenpagina (meta refresh) en sessiecookie __Host-Http-NLP (SameSite=Strict)
+Burger → Backend: GraphQL-query (zaken), met sessiecookie en X-XSRF-TOKEN
+Backend: SessieBewakingFilter (tenant van de sessie = tenant van de host), ModuleGate, identiteit uit de sessie
+Backend → Open Zaak: haalt zaken op (ZGW zaken-API), gefilterd op het BSN van de vertegenwoordigde
 Backend → Frontend: zaaksamenvattingen (GraphQL-response)
 ```
 
-Noot: Keycloak federeert DigiD/eHerkenning; NL Portal zelf kent geen eigen identiteiten (zie
-hoofdstuk 2 en 3).
+Noot: Keycloak federeert DigiD; NL Portal zelf kent geen eigen identiteiten (zie hoofdstuk 2 en 3). Een weigering door de
+`Inlogbeslisser` of de callback eindigt op `?inloggen=mislukt` zonder reden voor de burger; de reden staat als securityevent
+in de log (zonder BSN). eHerkenning en machtigen zijn niet gebouwd (8.1).
 
 ## 6.2 Klant dient een document in bij een verzoek
 
@@ -56,3 +69,21 @@ Backend → Open Object: markeert de taak als afgerond
 Een virusscan-afwijzing moet een expliciete, voor de klant begrijpelijke fout opleveren (zie
 hoofdstuk 8, "generieke foutpagina") in plaats van een generieke 500 — dit is een concreet
 testscenario voor hoofdstuk 10.
+
+## 6.4 Sessie eindigt: uitloggen, time-out en back-channel logout
+
+```
+Burger → Backend: POST /logout (formulier met _csrf)
+Backend → Redis: maakt de sessie ongeldig
+Backend → Burger: redirect naar het end_session_endpoint van Keycloak (id_token_hint, post_logout_redirect_uri)
+
+Keycloak → Backend: POST <origin van de tenant>/api/public/backchannel-logout (logout-token, bij een beëindigde Keycloak-sessie)
+Backend: valideert het logout-token (handtekening, iss, aud, iat, exp, events, geen nonce, jti, sid)
+Backend → Redis: zet een tombstone per sid, verwijdert de sessies uit het sessieregister, legt daarna het jti vast
+```
+
+Los daarvan verloopt de sessie na 15 minuten inactiviteit of 8 uur absoluut (per tenant strenger in te stellen); de
+frontend toont daarvoor een waarschuwing, de backend handhaaft. Back-channel logout is best effort: Keycloak herhaalt
+niet, dus een gemiste logout laat de portaalsessie staan tot die time-outs. In de lokale compose bereikt Keycloak het
+tenantadres via een netwerkalias van de frontend; de e2e-suite bewijst het, zie
+[e2e-tenants](../../development/workflows/e2e-tenants.md). Zie 8.1 voor de details.

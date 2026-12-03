@@ -1,7 +1,17 @@
 model {
   extend nlPortal.backend {
     component core 'Core' {
-      description 'Gedeelde domeinbegrippen, configuratie en security-basis.'
+      description 'Gedeelde domeinbegrippen, tenantmodel, configuratie en security-basis.'
+
+      component tenancy 'Tenancy' {
+        description 'Tenantresolutie uit de host, tenantbestand met loader, schema en validator (ADR 0021).'
+      }
+      component koppeling 'Koppelingen' {
+        description 'Register van koppelingen per tenant en de KoppelingClient: de enige weg naar een bronsysteem, met host-binding, limieten en circuit breaker.'
+      }
+      component moduleGate 'Modulegate' {
+        description 'ModuleGate: beslist per request en per tenant of een module bruikbaar is (flag en configuratie), deny by default.'
+      }
 
       component featureFlags 'Feature flags' {
         description 'FeatureGate op OpenFeature met flagd-bestand als standaardprovider (ADR 0014).'
@@ -17,7 +27,7 @@ model {
       description 'Eén module per ZGW-bron: openklant, taak, documenten-api, berichten, besluiten, zaken, zaken-api, verificatie, objectenapi, catalogi-api, openproduct, common-ground-authentication. Huidige structuur (backend/settings.gradle.kts, zgw:*); zie ADR 0002 voor het geplande vervolg dat objectenapi/catalogi-api/zaken-api/documenten-api consolideert in zgw-client.'
 
       component commonGroundAuthentication 'common-ground-authentication' {
-        description 'Gedeelde Common Ground/OIDC-autorisatielogica voor alle ZGW-integraties.'
+        description 'De BFF-authenticatie (OIDC-login per tenant, portaalsessie in Redis, CSRF, back-channel logout) en de machtigingsdienst-configuratie; levert de identiteit aan alle integraties.'
       }
       component objectenapi 'objectenapi' {
         description 'Integratie met Open Object (objecten-API), o.a. voor taken.'
@@ -97,7 +107,7 @@ model {
       description 'Productinformatie voor de klant, gevoed door OpenProduct.'
     }
     component portalAuthentication 'Portal authentication' {
-      description 'Keycloak/OIDC-integratie en autorisatieregels.'
+      description 'Het identiteitsmodel (Gebruiker, Vertegenwoordigde, PortalAuthentication) dat alle modules via de sessie lezen. De BFF zelf zit in common-ground-authentication.'
     }
 
     graphqlApi -> form 'Roept aan'
@@ -111,6 +121,7 @@ model {
     payment -> core 'Gebruikt'
     form -> core 'Gebruikt'
     portalAuthentication -> core 'Gebruikt'
+    zgwIntegrations.commonGroundAuthentication -> portalAuthentication 'Gebruikt'
 
     haalCentraalIntegrations.haalcentraalBrp -> zgwIntegrations.commonGroundAuthentication 'Gebruikt'
     haalCentraalIntegrations.kvk -> zgwIntegrations.commonGroundAuthentication 'Gebruikt'
@@ -124,7 +135,7 @@ model {
       description 'Gegenereerde GraphQL client + hooks (@nl-portal/nl-portal-api).'
     }
     component authentication 'Authentication' {
-      description 'OIDC-login/sessiebeheer aan de kant van de SPA (@nl-portal/nl-portal-authentication).'
+      description 'Sessiestatus uit GET /api/public/sessie, inlogpagina, inactiviteitstimer en uitloggen (@nl-portal/nl-portal-authentication). Geen OIDC en geen tokens in de browser.'
     }
     component localization 'Localization' {
       description 'Vertalingen en locale-afhandeling (@nl-portal/nl-portal-localization).'
