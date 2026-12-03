@@ -24,11 +24,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
-import org.springframework.context.annotation.Import
 import org.springframework.graphql.test.tester.HttpGraphQlTester
 import org.springframework.http.MediaType
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.reactive.server.WebTestClient
 
 /**
@@ -37,7 +34,7 @@ import org.springframework.test.web.reactive.server.WebTestClient
  * beslist de gate per tenant (de tenant volgt uit de host), dus een uitgeschakelde module antwoordt hem met 503.
  */
 @SpringBootTest
-@Import(PaymentTestConfiguration::class)
+@MetPaymentVlaggen
 @AutoConfigureHttpGraphQlTester
 @AutoConfigureWebTestClient(timeout = "36000")
 internal class PaymentDirectModuleGateIT(
@@ -46,10 +43,6 @@ internal class PaymentDirectModuleGateIT(
     @Autowired private val moduleGate: ModuleGate,
 ) {
     companion object {
-        @JvmStatic
-        @DynamicPropertySource
-        fun featureFlags(registry: DynamicPropertyRegistry) = PaymentFlagFile.registreer(registry)
-
         private const val QUERY = """query { getDirectPaymentStatus(identifier: "belastingzaken", hostedCheckoutId: "4373041363") { status } }"""
         private const val MUTATIE =
             """mutation { doDirectPayment(paymentRequest: { identifier: "belastingzaken", amount: 100.25, orderId: "123456", reference: "12345" }) { redirectUrl } }"""

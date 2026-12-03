@@ -22,22 +22,33 @@ import nl.nlportal.core.testing.VasteTenantWebFilter
 import okhttp3.mockwebserver.MockWebServer
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
-import org.springframework.core.env.Environment
 
 /** De nepserver die de Objecten API van de testtenant is; één per JVM, de ITs zetten er per test hun eigen dispatcher op. */
 object ObjectenTestServer {
     val server: MockWebServer by lazy { MockWebServer().also { it.start() } }
 }
 
+/** De nepserver die de betaalprovider van de testtenant is; één per JVM, zodat alle ITs één testcontext delen. De ITs zetten er per test hun eigen dispatcher op. */
+object PaymentProviderServer {
+    val server: MockWebServer by lazy { MockWebServer().also { it.start() } }
+}
+
 /**
  * Voor de Spring-ITs van de module, zonder tenantresolutie: een tenant met payment-direct, waarvan de koppeling naar de nep-provider
- * wijst (`test.payment.url`, pas bij runtime bekend), en een filter dat die tenant op elk request zet.
+ * wijst ([PaymentProviderServer]), en een filter dat die tenant op elk request zet.
  */
 @TestConfiguration
 class PaymentTestConfiguration {
     @Bean
-    fun tenantDirectory(environment: Environment): TenantDirectory {
-        val tenant = PaymentTestTenants.tenant(TestTenants.BOSRAND, environment.getProperty("test.payment.url", "http://localhost:1").trimEnd('/'))
+    fun tenantDirectory(): TenantDirectory {
+        val tenant =
+            PaymentTestTenants.tenant(
+                TestTenants.BOSRAND,
+                PaymentProviderServer.server
+                    .url("/")
+                    .toString()
+                    .trimEnd('/'),
+            )
         // De Objecten API van de tenant: de nepserver van [ObjectenTestServer], één per JVM.
         return TestTenants.directory(
             tenant.copy(

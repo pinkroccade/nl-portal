@@ -16,8 +16,18 @@
 package nl.nlportal.zgw.taak
 
 import nl.nlportal.core.testing.ModuleFlagBestand
+import nl.nlportal.core.testing.ModuleFlagInitializer
+import org.springframework.test.context.ContextConfiguration
 
 /** Eén flagbestand voor alle testcontexts van deze module (OpenFeature is een JVM-brede singleton). */
 object TaakFlagFile {
     val vlaggen = ModuleFlagBestand(listOf(TAAK_MODULE))
 }
+
+class TaakFlagInitializer : ModuleFlagInitializer(TaakFlagFile.vlaggen::registreer)
+
+/** Zet het flagbestand in de testcontext; ITs van deze module delen daardoor één context (geen eigen `@DynamicPropertySource` per klasse). */
+@Target(AnnotationTarget.CLASS)
+@Retention(AnnotationRetention.RUNTIME)
+@ContextConfiguration(initializers = [TaakFlagInitializer::class])
+annotation class MetTaakVlaggen

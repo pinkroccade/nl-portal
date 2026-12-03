@@ -23,6 +23,7 @@ import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestInstance.Lifecycle.PER_CLASS
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.http.HttpMethod
@@ -55,6 +56,8 @@ import org.springframework.web.reactive.result.method.annotation.RequestMappingH
  **/
 
 @SpringBootTest(classes = [TestApplication::class])
+// Dezelfde Spring Boot-annotaties als GraphQLEndpointAuthorizationIT, zodat deze klassen één testcontext delen.
+@AutoConfigureHttpGraphQlTester
 @AutoConfigureWebTestClient(timeout = "30000")
 @TestInstance(PER_CLASS)
 @Tag("integration")

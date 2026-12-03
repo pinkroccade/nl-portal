@@ -22,6 +22,8 @@ import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.documentenapi.DOCUMENTENAPIS_MODULE
 import org.awaitility.Awaitility.await
+import nl.nlportal.core.testing.ModuleFlagInitializer
+import org.springframework.test.context.ContextConfiguration
 import org.springframework.test.context.DynamicPropertyRegistry
 
 /**
@@ -74,3 +76,11 @@ object BerichtenFlagFile {
         )
     }
 }
+
+class BerichtenFlagInitializer : ModuleFlagInitializer(BerichtenFlagFile::register)
+
+/** Zet het flagbestand in de testcontext; ITs van deze module delen daardoor één context (geen eigen `@DynamicPropertySource` per klasse). */
+@Target(AnnotationTarget.CLASS)
+@Retention(AnnotationRetention.RUNTIME)
+@ContextConfiguration(initializers = [BerichtenFlagInitializer::class])
+annotation class MetBerichtenVlaggen

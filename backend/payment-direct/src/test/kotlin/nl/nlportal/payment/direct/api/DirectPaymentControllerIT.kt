@@ -17,8 +17,7 @@ package nl.nlportal.payment.direct.api
 
 import nl.nlportal.payment.direct.TestHelper
 import nl.nlportal.payment.direct.ObjectenTestServer
-import nl.nlportal.payment.direct.PaymentFlagFile
-import nl.nlportal.payment.direct.PaymentTestConfiguration
+import nl.nlportal.payment.direct.MetPaymentVlaggen
 import nl.nlportal.payment.direct.PaymentTestTenants
 import nl.nlportal.payment.direct.service.DirectPaymentService
 import okhttp3.mockwebserver.Dispatcher
@@ -31,13 +30,11 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.context.annotation.Import
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.reactive.server.WebTestClient
 import java.nio.charset.Charset
 import javax.crypto.Mac
@@ -45,7 +42,9 @@ import javax.crypto.spec.SecretKeySpec
 import nl.nlportal.payment.direct.service.WebhookHandtekeningen
 
 @SpringBootTest
-@Import(PaymentTestConfiguration::class)
+@MetPaymentVlaggen
+// Dezelfde annotaties als de andere ITs van de module, zodat ze één testcontext delen.
+@AutoConfigureHttpGraphQlTester
 @AutoConfigureWebTestClient(timeout = "36000")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 internal class DirectPaymentControllerIT(
@@ -343,10 +342,6 @@ internal class DirectPaymentControllerIT(
 
     companion object {
         const val PAYMENT_DIRECT_POSTSALE_ENDPOINT: String = "/api/public/payment/direct/postsale"
-
-        @JvmStatic
-        @DynamicPropertySource
-        fun featureFlags(registry: DynamicPropertyRegistry) = PaymentFlagFile.registreer(registry)
 
         fun createSignature(
             body: String,

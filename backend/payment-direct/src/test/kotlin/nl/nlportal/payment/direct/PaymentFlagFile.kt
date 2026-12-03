@@ -16,6 +16,9 @@
 package nl.nlportal.payment.direct
 
 import nl.nlportal.core.testing.ModuleFlagBestand
+import nl.nlportal.core.testing.ModuleFlagInitializer
+import org.springframework.context.annotation.Import
+import org.springframework.test.context.ContextConfiguration
 import org.springframework.test.context.DynamicPropertyRegistry
 
 /** Eén flagbestand voor alle testcontexts van de module (OpenFeature is een JVM-brede singleton): elke IT registreert het via [registreer]. */
@@ -24,3 +27,15 @@ object PaymentFlagFile {
 
     fun registreer(registry: DynamicPropertyRegistry) = vlaggen.registreer(registry)
 }
+
+class PaymentFlagInitializer : ModuleFlagInitializer(PaymentFlagFile::registreer)
+
+/**
+ * Voor de Spring-ITs van deze module: de testtenant en het flagbestand. Alle ITs dragen dezelfde annotatie en delen daardoor één testcontext
+ * (geen eigen `@DynamicPropertySource` of `@TestConfiguration` per klasse).
+ */
+@Target(AnnotationTarget.CLASS)
+@Retention(AnnotationRetention.RUNTIME)
+@Import(PaymentTestConfiguration::class)
+@ContextConfiguration(initializers = [PaymentFlagInitializer::class])
+annotation class MetPaymentVlaggen
