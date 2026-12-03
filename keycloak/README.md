@@ -172,9 +172,9 @@ overslaan.**
   `nlportal-saml-attribute-note-mapper` (`acting_subject_id`, `legal_subject_id`), en per OIDC-koppeling (wallet)
   `nlportal-oidc-claim-note-mapper`, elk met `syncMode: FORCE`. keycloak-config-cli kent het mappertype pas als het in
   het image zit: draai hem tegen dit image.
-- Zet op `nl-portal-backend` de client-mappers `oidc-usersessionmodel-note-mapper` en haal de scope `acr` eraf. De mapper voor
-  `acting_subject_id` (het BSN) zet de claim alleen in userinfo (`userinfo.token.claim: true`, `id.token.claim: false`): het ID-token gaat als
-  `id_token_hint` de browser in en de BFF leest het BSN uit userinfo.
+- Zet op `nl-portal-backend` de client-mappers `oidc-usersessionmodel-note-mapper` en haal de scope `acr` eraf. De mappers voor
+  `acting_subject_id` (het BSN) en `legal_subject_id` (het BSN van de vertegenwoordigde) zetten de claim alleen in userinfo (`userinfo.token.claim: true`, `id.token.claim: false`): het ID-token gaat als
+  `id_token_hint` de browser in en de BFF leest het BSN uit userinfo en weigert een ID-token met een van beide claims.
 - Een SAML-koppeling met `useMetadataDescriptorUrl` (certificaat uit de metadata-URL, niet vastgepind) faalt gesloten: de mapper eist
   een vastgepind `signingCertificate` en geeft anders een loginfout. Pin het certificaat in de koppeling; de realm-generator weigert
   een metadata-URL al bij het genereren.

@@ -97,8 +97,8 @@ for (const [naam, tenant] of Object.entries(ALLE)) {
     for (const m of noteMappers(c)) {
       assert.equal(m.protocolMapper, "oidc-usersessionmodel-note-mapper");
       assert.equal(m.config["access.token.claim"], "false");
-      // Het BSN (acting_subject_id) staat alleen in userinfo: het ID-token gaat als id_token_hint de browser in.
-      const bsn = m.config["user.session.note"] === "acting_subject_id";
+      // Elke BSN-claim (acting_subject_id, legal_subject_id) staat alleen in userinfo: het ID-token gaat als id_token_hint de browser in.
+      const bsn = ["acting_subject_id", "legal_subject_id"].includes(m.config["user.session.note"]);
       assert.equal(m.config["id.token.claim"], String(!bsn), m.name);
       assert.equal(m.config["userinfo.token.claim"], String(bsn), m.name);
     }

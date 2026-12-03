@@ -408,7 +408,8 @@ describe("SAML-login (gesimuleerd DigiD) tegen het gegenereerde realm", () => {
     assert.equal(id.acr, "urn:oasis:names:tc:SAML:2.0:ac:classes:MobileTwoFactorContract");
     assert.equal(id.acting_subject_id, undefined, "het BSN staat niet in het ID-token");
     assert.equal((await userinfo(body.access_token, "samllogin")).acting_subject_id, BSN, "het BSN staat in userinfo");
-    assert.ok(id.legal_subject_id === undefined || id.legal_subject_id === "");
+    assert.ok(id.legal_subject_id === undefined, "de vertegenwoordigde staat niet in het ID-token");
+    assert.ok(["", undefined].includes((await userinfo(body.access_token, "samllogin")).legal_subject_id));
     assert.ok(!JSON.stringify(decodeJwt(body.access_token)).includes(BSN), "het access-token draagt geen BSN");
   });
 

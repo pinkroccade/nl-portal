@@ -97,6 +97,8 @@ data class TokenSpec(
     val inlogmiddel: String? = "digid",
     val acr: Any? = DIGID_SUBSTANTIEEL,
     val actingSubjectId: Any? = "s00000000:999993653",
+    /** Claim `legal_subject_id` in de userinfo (de echte realm zet hem daar, niet in het ID-token). */
+    val legalSubjectId: String? = null,
     val extra: Map<String, Any> = emptyMap(),
     val metAuthTime: Boolean = true,
     /** Verschuiving van `auth_time` ten opzichte van de klok van de test. */
@@ -176,7 +178,11 @@ object BffTestOmgeving {
                         tokens.spec.actingSubjectId
                             ?.let { ",\"acting_subject_id\":\"$it\"" }
                             .orEmpty()
-                    val antwoord = "{\"sub\":\"${tokens.spec.subject}\"$bsn}".toByteArray()
+                    val vertegenwoordigde =
+                        tokens.spec.legalSubjectId
+                            ?.let { ",\"legal_subject_id\":\"$it\"" }
+                            .orEmpty()
+                    val antwoord = "{\"sub\":\"${tokens.spec.subject}\"$bsn$vertegenwoordigde}".toByteArray()
                     uitwisseling.responseHeaders.add("Content-Type", "application/json")
                     uitwisseling.sendResponseHeaders(200, antwoord.size.toLong())
                     uitwisseling.responseBody.use { it.write(antwoord) }

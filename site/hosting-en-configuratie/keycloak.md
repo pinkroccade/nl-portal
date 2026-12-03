@@ -29,7 +29,7 @@ De mappers zetten de gegevens van het inlogmiddel in het **ID-token** (nooit in 
 | `acr` | het betrouwbaarheidsniveau van de login; de backend zet het om met de tabel in [arc42 8.1](../architectuur/arc42/08-dwarsdoorsnede-concepten.md) |
 | `inlogmiddel` | `digid`, `digid-machtigen`, `yivi`, `eherkenning` of (niet in productie) `gebruikersnaam` |
 | `acting_subject_id` | het BSN van de ingelogde persoon; negen cijfers met geldige elfproef |
-| `legal_subject_id` | het identificerende nummer van de vertegenwoordigde; geweigerd zolang machtigen voor de tenant uit staat |
+| `legal_subject_id` | het identificerende nummer van de vertegenwoordigde; alleen in userinfo (nooit in het ID-token, dat is `id_token_hint`); geweigerd zolang machtigen voor de tenant uit staat |
 
 Een onbekende of lege `acr` wordt door de backend geweigerd, ook als Keycloak de login toestond: Keycloak laat een lager niveau door,
 dus de backend toetst altijd zelf en vergelijkt het met het minimumniveau van de tenant.
