@@ -15,6 +15,7 @@
  */
 package nl.nlportal.commonground.authentication.bff
 
+import com.nimbusds.jose.JOSEObjectType
 import com.nimbusds.jose.JWSAlgorithm
 import com.nimbusds.jose.JWSHeader
 import com.nimbusds.jose.crypto.RSASSASigner
@@ -26,12 +27,14 @@ import com.nimbusds.jwt.SignedJWT
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.security.oauth2.client.registration.ClientRegistration
 import org.springframework.security.oauth2.core.AuthorizationGrantType
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm
+import org.springframework.security.oauth2.jwt.JwtException
 import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicInteger
@@ -175,6 +178,31 @@ class JwkSetBronTest {
 
         assertThat(server.requestCount).isEqualTo(1)
     }
+
+    /**
+     * Keycloak zet `typ: logout+jwt` in de kop van een logout-token (OIDC Back-Channel Logout, expliciete typering). Springs standaardvalidatie
+     * accepteert alleen `JWT`, waardoor elk echt logout-token als claimfout werd geweigerd (gevonden met de e2e-suite, #524).
+     */
+    @Test
+    fun `de JWKS-decoder accepteert de kop typ logout+jwt van Keycloak en weigert een ander type`() {
+        server.dispatcher = jwksDispatcher(sleutels(sleutelA))
+        val decoder = JwksLogoutTokenDecoders(klok).voor(registratie())
+
+        assertThat(decoder.decode(tokenMetTyp(JOSEObjectType("logout+jwt")).serialize()).block()).describedAs("logout+jwt").isNotNull()
+        assertThat(decoder.decode(tokenMetTyp(JOSEObjectType.JWT).serialize()).block()).describedAs("JWT").isNotNull()
+        assertThat(decoder.decode(tokenMetTyp(null).serialize()).block()).describedAs("zonder typ").isNotNull()
+        assertThatThrownBy { decoder.decode(tokenMetTyp(JOSEObjectType("at+jwt")).serialize()).block() }.describedAs("access token").isInstanceOf(JwtException::class.java)
+    }
+
+    private fun tokenMetTyp(typ: JOSEObjectType?): SignedJWT =
+        SignedJWT(
+            JWSHeader
+                .Builder(JWSAlgorithm.RS256)
+                .keyID("a")
+                .type(typ)
+                .build(),
+            JWTClaimsSet.Builder().subject("x").build(),
+        ).apply { sign(RSASSASigner(sleutelA)) }
 
     /** Het vermoeden achter [JwkSetBron]: Springs eigen `withJwkSetUri` haalt voor elke onbekende `kid` opnieuw op. Faalt dit ooit, dan is de bron overbodig. */
     @Test

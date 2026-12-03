@@ -25,6 +25,14 @@ services:
             NL_PORTAL_BACKEND_UPSTREAM: nl-portal-backend:8080
         depends_on:
             - nl-portal-backend
+        networks:
+            default:
+                # Back-channel logout (#523): Keycloak stuurt het logout-token naar http://<eerste domein van de tenant>:8081/api/public/backchannel-logout
+                # (scripts/lib/realm.mjs, alleen ontwikkeling); binnen de compose is de tenanthost dus een alias van de frontend. Eén alias per
+                # tenant in docker-compose/imports/tenants (het eerste domein); een extra tenant met een eigen host voegt hier zijn alias toe.
+                aliases:
+                    - debosrand.localhost
+                    - hetwijdeveld.localhost
         ports:
             - "127.0.0.1:${FRONTEND_PORT:-3000}:8081"
 

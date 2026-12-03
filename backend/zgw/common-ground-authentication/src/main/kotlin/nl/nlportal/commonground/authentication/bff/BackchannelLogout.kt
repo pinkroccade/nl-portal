@@ -24,8 +24,12 @@ import org.springframework.http.CacheControl
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.oauth2.client.registration.ClientRegistration
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator
+import org.springframework.security.oauth2.core.OAuth2TokenValidator
 import org.springframework.security.oauth2.jwt.BadJwtException
 import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator
+import org.springframework.security.oauth2.jwt.JwtTypeValidator
 import org.springframework.security.oauth2.jwt.JwtValidationException
 import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder
@@ -60,6 +64,17 @@ fun interface LogoutTokenDecoders {
 }
 
 /**
+ * De standaardvalidatie van Spring accepteert alleen `typ: JWT`, maar Keycloak ondertekent een logout-token met `typ: logout+jwt` (expliciete
+ * typering, OIDC Back-Channel Logout). We toetsen de tijdsclaims en laten `JWT`, `logout+jwt` en een ontbrekend `typ` toe; elk ander type (zoals
+ * `at+jwt`) is geen logout-token. De overige claims toetst [LogoutTokenValidator.controleerClaims].
+ */
+private fun logoutTokenValidatie(clock: Clock): OAuth2TokenValidator<Jwt> =
+    DelegatingOAuth2TokenValidator(
+        JwtTimestampValidator(Duration.ofSeconds(60)).apply { setClock(clock) },
+        JwtTypeValidator("JWT", "logout+jwt").apply { setAllowEmpty(true) },
+    )
+
+/**
  * De JWKS van de realm (interne basis-URL), met [BffNamen.ID_TOKEN_ALGORITME] als enige toegestane algoritme; één decoder per tenant.
  * De sleutels komen uit een [JwkSetBron] met een cooldown: Springs eigen `withJwkSetUri` haalt de JWKS opnieuw op voor elk token met een
  * onbekende `kid`, en dit endpoint is ongeauthenticeerd, dus een aanvaller kon de realm zo met ophaalverzoeken bestoken.
@@ -71,7 +86,11 @@ class JwksLogoutTokenDecoders(
 
     override fun voor(registratie: ClientRegistration): ReactiveJwtDecoder =
         decoders.computeIfAbsent(registratie.registrationId) {
-            NimbusReactiveJwtDecoder.withJwkSource(JwkSetBron(checkNotNull(registratie.providerDetails.jwkSetUri), clock)).jwsAlgorithm(BffNamen.ID_TOKEN_ALGORITME).build()
+            NimbusReactiveJwtDecoder
+                .withJwkSource(JwkSetBron(checkNotNull(registratie.providerDetails.jwkSetUri), clock))
+                .jwsAlgorithm(BffNamen.ID_TOKEN_ALGORITME)
+                .build()
+                .apply { setJwtValidator(logoutTokenValidatie(clock)) }
         }
 }
 
