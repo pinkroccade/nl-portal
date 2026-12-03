@@ -41,8 +41,24 @@ jobs:
                     install_args: "java"
             -   name: Set up Gradle
                 uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-            -   name: Build, test and lint
-                run: mise run backend:check
+            # Zonder integratietests (die draaien parallel in build-be-integratie, #758): dat haalt ze uit het
+            # kritieke pad. --profile voor de buildmeting (#755).
+            -   name: Build, unit-test and lint
+                run: mise run backend:check-unit -- --profile
+            -   name: Meet duur per taak en testklasse
+                if: ${{ !cancelled() }}
+                continue-on-error: true
+                run: mise run backend:meting
+            -   name: Upload buildmeting
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+                with:
+                    name: backend-buildmeting-unit
+                    path: |
+                        backend/build/reports/profile
+                        backend/build/reports/meting
+                    if-no-files-found: ignore
+                    retention-days: 14
             # Hergebruikt de testresultaten van de build hierboven: de unit-tests zijn dan UP-TO-DATE en
             # draaien niet nog eens (#651). Informatief, zoals de aparte Sonar-workflow dat was: geen
             # required check, dus een falende analyse blokkeert de PR niet.
@@ -84,6 +100,38 @@ jobs:
                     name: module-layers-summary
                     path: backend/architecture-test/build/reports/module-layers/pr-summary.md
                     if-no-files-found: error
+
+    # Integratietests (Docker Compose, `integrationTest`) naast build-be in plaats van erachter (#758). Ze leveren geen
+    # data aan SonarCloud: jacocoTestReport leest alleen build/jacoco/test.exec, dus de dekkingspoort blijft gelijk.
+    build-be-integratie:
+        if: ${{ inputs.runBackend }}
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+            -   name: Set up mise (java uit mise.toml)
+                uses: ./.github/actions/setup-mise
+                with:
+                    install_args: "java"
+            -   name: Set up Gradle
+                uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+            -   name: Integration tests
+                run: mise run backend:integration-test -- --profile
+            -   name: Meet duur per taak en testklasse
+                if: ${{ !cancelled() }}
+                continue-on-error: true
+                run: mise run backend:meting
+            -   name: Upload buildmeting
+                if: ${{ !cancelled() }}
+                uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+                with:
+                    name: backend-buildmeting-integratie
+                    path: |
+                        backend/build/reports/profile
+                        backend/build/reports/meting
+                    if-no-files-found: ignore
+                    retention-days: 14
 
     build-fe:
         if: ${{ inputs.runFrontend }}

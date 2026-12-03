@@ -94,6 +94,12 @@ dir = "backend"
 shell = "bash -c"
 run = "./gradlew build --console=plain"
 
+[tasks."backend:check-unit"]
+description = "Bouw, test en lint de backend zonder integratietests (./gradlew build -x integrationTest; de CI-job validate / build-be, #758); extra Gradle-opties na --, bijvoorbeeld --profile"
+dir = "backend"
+shell = "bash -c"
+run = "./gradlew build -x integrationTest --console=plain"
+
 [tasks."backend:meting"]
 description = "Vat de duur per Gradle-taak (--profile) en per testklasse (JUnit-XML) van de laatste backend-build samen; draai eerst backend:meet of ./gradlew build --profile"
 run = "node scripts/gradle-meting.mjs"
@@ -140,10 +146,10 @@ done
 """
 
 [tasks."backend:integration-test"]
-description = "Backend-integratietests over alle modules (vereist Docker voor de OpenKlant-container in zgw:openklant)"
+description = "Backend-integratietests over alle modules (vereist Docker voor de OpenKlant-container in zgw:openklant; de CI-job validate / build-be-integratie, #758); extra Gradle-opties na --, bijvoorbeeld --profile"
 dir = "backend"
 shell = "bash -c"
-run = "./gradlew integrationTest --continue"
+run = "./gradlew integrationTest --continue --console=plain"
 
 [tasks."backend:integration-test-app"]
 description = "Backend-integratietests alleen voor :app (sneller)"
