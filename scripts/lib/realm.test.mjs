@@ -510,7 +510,8 @@ const kotlin = (pad) => readFileSync(join(REPO, pad), "utf8");
 for (const [naam, tenant] of [["dev", DEV], ["acceptatie", ACC], ["productie", PRD]]) {
   test(`${naam}: nl-portal-backend heeft een back-channel-logout-URL via de host van de tenant, met sid`, () => {
     const c = client(realm(tenant), "nl-portal-backend");
-    const origin = tenant.omgevingstype === "ontwikkeling" ? `http://${tenant.domeinen[0]}:3000` : `https://${tenant.domeinen[0]}`;
+    // Ontwikkeling: Keycloak bereikt de frontend via het compose-netwerk (netwerkalias = tenantdomein, interne poort 8081); :3000 is alleen de host-poort voor de browser.
+    const origin = tenant.omgevingstype === "ontwikkeling" ? `http://${tenant.domeinen[0]}:8081` : `https://${tenant.domeinen[0]}`;
     assert.equal(c.attributes["backchannel.logout.url"], `${origin}${BACKCHANNEL_LOGOUT_PAD}`);
     assert.equal(c.attributes["backchannel.logout.session.required"], "true", "het logout-token draagt de sid, waarop het sessieregister van de backend is gebouwd");
     assert.equal(c.attributes["backchannel.logout.revoke.offline.tokens"], "false");

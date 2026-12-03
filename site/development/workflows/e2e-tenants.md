@@ -31,14 +31,14 @@ Het rapport laat ze zien als `overgeslagen` of `bekende beperking`, met de reden
 - **WebKit en http.** WebKit stuurt `Secure`-cookies niet over http, ook niet naar `*.localhost` (getoetst met Playwright WebKit 27
   op Windows en op Ubuntu 24.04). De BFF zet alleen `__Host-`-cookies, dus de login slaagt in WebKit pas als de stack https
   spreekt. De WebKit-test staat als verwachte mislukking (`test.fail`): zodra de quickstart https biedt, meldt Playwright dat hij
-  onverwacht slaagt en haal je de regel weg. Chromium en Firefox slagen.
+  onverwacht slaagt en haal je de regel weg. Chromium en Firefox slagen. Een https-route in de CI-stack is beoordeeld en bewust
+  niet gebouwd: ze vraagt TLS-terminatie met een vertrouwd certificaat voor beide tenanthosts, https-origins in de dev-realms
+  (ontwikkeling gebruikt nu `http://<domein>:3000`), `KC_HOSTNAME` en de redirect-URI's, en `ignoreHTTPSErrors` of een CA in de
+  browser. Dat is een eigen wijziging van de quickstart (vervolgissue, zie #524).
 - **Menu van de SPA.** De frontend verbergt menu-items nog niet op basis van de modulelijst
   ([#666](https://github.com/pinkroccade/nl-portal/issues/666)); de suite toetst nu de bron van het menu (de modulelijst) en laat
   de DOM-toets op `test.fixme` staan.
-- **Back-channel logout.** Keycloak stuurt het logout-token naar `http://debosrand.localhost:3000/api/public/backchannel-logout`.
-  In de quickstart-compose bereikt de Keycloak-container dat adres niet (zijn eigen loopback, de poort staat alleen op de host
-  gepubliceerd): Keycloak logt `KC-SERVICES0057 ... Connection refused`. De ontvanger zelf is getoetst in `BackchannelLogoutTest`; de
-  e2e-toets staat op `test.fixme` tot de compose de tenanthosts vanuit Keycloak bereikbaar maakt.
+- **Back-channel logout** is bewezen (geen beperking meer). Keycloak stuurt het logout-token in ontwikkeling naar `http://debosrand.localhost:8081/api/public/backchannel-logout`: het frontend-netwerkalias per tenanthost in `docker-compose/compose.yaml` en de interne poort 8081 (`scripts/lib/realm.mjs`) maken dat bereikbaar vanuit de Keycloak-container. De e2e-toets vond ook een fout in de backend: Keycloak ondertekent met `typ: logout+jwt`, terwijl Springs standaardvalidatie alleen `JWT` toeliet; elk echt logout-token werd als claimfout geweigerd. `JwksLogoutTokenDecoders` laat nu `JWT`, `logout+jwt` en een ontbrekend `typ` toe.
 
 ## Draaien
 

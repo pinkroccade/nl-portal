@@ -75,10 +75,8 @@ for (const tenant of TENANTS) {
   });
 }
 
-// Keycloak stuurt het logout-token naar https://<eerste domein van de tenant>/api/public/backchannel-logout. In de quickstart-compose
-// kan de Keycloak-container dat adres niet bereiken: debosrand.localhost:3000 is daar zijn eigen loopback (de poort is alleen op de host
-// gepubliceerd). Keycloak logt "KC-SERVICES0057: Logout for client nl-portal-backend failed ... Connection refused". Haal fixme weg
-// zodra de compose de tenanthosts vanuit Keycloak bereikbaar maakt; de back-channel-ontvanger zelf is getoetst in BackchannelLogoutTest.
+// Keycloak stuurt het logout-token naar de tenanthost (scripts/lib/realm.mjs); in de quickstart-compose is dat de host een netwerkalias van de
+// frontend op poort 8081, zodat Keycloak hem bereikt. De ontvanger zelf is getoetst in BackchannelLogoutTest.
 test("uitloggen: een sessie die Keycloak beëindigt, beëindigt via back-channel logout ook de portaalsessie", async ({
   browser,
 }, info) => {
@@ -86,10 +84,6 @@ test("uitloggen: een sessie die Keycloak beëindigt, beëindigt via back-channel
   verwacht(
     info,
     `Beëindigt een beheerder de Keycloak-sessie van de gebruiker, dan is de portaalsessie van ${tenant.naam} kort daarna ook weg (back-channel logout, #523)`,
-  );
-  test.fixme(
-    true,
-    "De Keycloak-container bereikt het tenantadres van de back-channel logout niet in de quickstart-compose (Connection refused op debosrand.localhost:3000)",
   );
   const context = await browser.newContext({ locale: "nl-NL" });
   try {

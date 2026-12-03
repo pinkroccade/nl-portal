@@ -30,6 +30,8 @@ const MAX_INACTIVITEIT = 15 * 60;
 const MAX_ABSOLUUT = 8 * 60 * 60;
 
 // Het back-channel-logout-endpoint van de backend (BffNamen.BACKCHANNEL_LOGOUT); een test houdt beide gelijk.
+// De poort waarop de nginx van de frontend binnen de compose luistert (EXPOSE in frontend/Dockerfile).
+export const FRONTEND_INTERN_POORT = 8081;
 export const BACKCHANNEL_LOGOUT_PAD = "/api/public/backchannel-logout";
 
 /** Inlogmiddelen met een koppeling naar een externe IdP; `gebruikersnaam` heeft een fragment zonder koppeling (de demo-gebruikers komen alleen in ontwikkeling, zie `genereerRealm`). */
@@ -170,7 +172,8 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
     redirectUris: origins.map((o) => `${o}/login/oauth2/code/${oin}`),
     postLogoutRedirectUris: origins.map((o) => `${o}/`).join("##"),
     // Back-channel logout (T24, #523): de logout-URI loopt via de host van de tenant (de host bepaalt de tenant in de backend); met meerdere domeinen het eerste.
-    backchannelLogoutUrl: `${origins[0]}${BACKCHANNEL_LOGOUT_PAD}`,
+    // Ontwikkeling: Keycloak draait in de compose en bereikt de frontend op het netwerkalias van het domein en de interne poort (:3000 is alleen de hostpoort van de browser).
+    backchannelLogoutUrl: `${ontwikkeling ? `http://${domeinen[0]}:${FRONTEND_INTERN_POORT}` : origins[0]}${BACKCHANNEL_LOGOUT_PAD}`,
     // Gebruikersattributen die een claim kunnen worden (test-mappers) schrijft alleen ontwikkeling; elders is het profiel alleen-lezen.
     unmanagedAttributePolicy: ontwikkeling ? "ADMIN_EDIT" : "ADMIN_VIEW",
     digidAuthnContextClassRefs: JSON.stringify([DIGID_NIVEAU[niveau]]),
