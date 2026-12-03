@@ -1,38 +1,72 @@
 #!/usr/bin/env bash
-#MISE description="Wacht tot de checks van een PR groen zijn en squash-merge hem (auto-merge staat uit in deze repo). Stopt bij een falende check, een conflict of na PR_WACHT_SECONDEN (standaard 3600). Gebruik: mise run pr:merge <PR-nummer>"
+#MISE description="Voeg een PR toe aan de merge queue (ADR 0027), of merge hem direct zolang de queue uit staat, en wacht tot hij MERGED is. Stopt bij een falende check, een conflict, een PR die uit de queue is gehaald of na PR_WACHT_SECONDEN (standaard 3600). Gebruik: mise run pr:merge <PR-nummer>"
 set -euo pipefail
 
 nr="${1:?Gebruik: mise run pr:merge <PR-nummer>}"
 limiet="${PR_WACHT_SECONDEN:-3600}"
+interval="${PR_POLL_SECONDEN:-30}"
 start=$SECONDS
+ingediend=0
+zonder_queue=0
+eigenaar=$(gh repo view --json owner --jq .owner.login)
+repo=$(gh repo view --json name --jq .name)
+
+# Is de PR in de merge queue? Alleen via GraphQL: gh pr view kent het veld niet.
+in_queue() {
+  gh api graphql -F nr="$nr" -f o="$eigenaar" -f r="$repo" -f query='query($nr:Int!,$o:String!,$r:String!){repository(owner:$o,name:$r){pullRequest(number:$nr){mergeQueueEntry{state}}}}' \
+    --jq '.data.repository.pullRequest.mergeQueueEntry != null' 2>/dev/null || echo onbekend
+}
 
 while true; do
   state=$(gh pr view "$nr" --json state --jq .state)
   if [ "$state" = MERGED ]; then echo "PR #$nr is gemerged"; exit 0; fi
   if [ "$state" = CLOSED ]; then echo "PR #$nr is gesloten zonder merge" >&2; exit 1; fi
 
-  falend=$(gh pr view "$nr" --json statusCheckRollup \
-    --jq '[.statusCheckRollup[]? | select(.conclusion=="FAILURE" or .conclusion=="CANCELLED" or .conclusion=="TIMED_OUT") | .name] | join(", ")')
-  if [ -n "$falend" ]; then echo "PR #$nr heeft falende checks: $falend" >&2; exit 1; fi
+  if [ "$ingediend" = 1 ]; then
+    # Na het indienen is de PR in de queue, wacht op auto-merge, of net gemerged. Is hij niets daarvan
+    # meer (drie polls achter elkaar, tegen vertraging in de GitHub-API), dan is hij uit de queue gehaald.
+    auto=$(gh pr view "$nr" --json autoMergeRequest --jq '.autoMergeRequest != null')
+    if [ "$auto" = false ] && [ "$(in_queue)" = false ]; then
+      zonder_queue=$((zonder_queue + 1))
+      if [ "$zonder_queue" -ge 3 ]; then
+        echo "PR #$nr is niet gemerged en staat niet meer in de merge queue (conflict, falende check of time-out): kijk op de PR en voeg hem opnieuw toe" >&2
+        exit 1
+      fi
+    else
+      zonder_queue=0
+    fi
+  else
+    falend=$(gh pr view "$nr" --json statusCheckRollup \
+      --jq '[.statusCheckRollup[]? | select(.conclusion=="FAILURE" or .conclusion=="CANCELLED" or .conclusion=="TIMED_OUT") | .name] | join(", ")')
+    if [ -n "$falend" ]; then echo "PR #$nr heeft falende checks: $falend" >&2; exit 1; fi
 
-  aantal=$(gh pr view "$nr" --json statusCheckRollup --jq '.statusCheckRollup | length')
-  status=$(gh pr view "$nr" --json mergeStateStatus --jq .mergeStateStatus)
-  case "$status" in
-    CLEAN)
-      # Direct na het aanmaken zijn de checks nog niet geregistreerd: dan is er niets om op te vertrouwen.
-      if [ "$aantal" -gt 0 ]; then
-        gh pr merge "$nr" --squash
-        echo "PR #$nr is gemerged"
-        exit 0
-      fi ;;
-    DIRTY|BEHIND)
-      echo "PR #$nr kan niet gemerged worden (status $status): los het conflict op of werk de branch bij" >&2
-      exit 1 ;;
-  esac
+    aantal=$(gh pr view "$nr" --json statusCheckRollup --jq '.statusCheckRollup | length')
+    status=$(gh pr view "$nr" --json mergeStateStatus --jq .mergeStateStatus)
+    case "$status" in
+      CLEAN)
+        # Direct na het aanmaken zijn de checks nog niet geregistreerd: dan is er niets om op te vertrouwen.
+        if [ "$aantal" -gt 0 ]; then
+          # Met queue voegt dit toe aan de queue, zonder queue merget het direct. Een branch die een
+          # queue eist weigert soms een expliciete strategie: probeer dan zonder.
+          if ! uitvoer=$(gh pr merge "$nr" --squash 2>&1); then
+            case "$uitvoer" in
+              *strategy*|*"--merge"*) gh pr merge "$nr" ;;
+              *) echo "$uitvoer" >&2; exit 1 ;;
+            esac
+          fi
+          echo "PR #$nr is ingediend; wacht tot hij gemerged is"
+          ingediend=1
+        fi ;;
+      DIRTY|BEHIND)
+        # Zonder queue (strict aan) betekent BEHIND bijwerken; met queue komt het niet voor.
+        echo "PR #$nr kan niet gemerged worden (status $status): los het conflict op of werk de branch bij" >&2
+        exit 1 ;;
+    esac
+  fi
 
   if [ $((SECONDS - start)) -ge "$limiet" ]; then
-    echo "PR #$nr is na $limiet s nog niet klaar (status $status, $aantal checks)" >&2
+    echo "PR #$nr is na $limiet s nog niet gemerged (status ${status:-onbekend}, ingediend: $ingediend)" >&2
     exit 1
   fi
-  sleep 30
+  sleep "$interval"
 done
