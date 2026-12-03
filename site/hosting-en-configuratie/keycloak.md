@@ -130,8 +130,22 @@ De mappers voor `ActingSubjectID` en `LegalSubjectID` eisen bij een DigiD-koppel
 fail-closed: ook een handmatig gemaakte koppeling zonder instelling toetst. Alleen `nameid.qualifier.toets=uit` zet hem uit (alleen ontwikkeling).
 Bij een OIDC-koppeling (DigiD via Signicat) stelt u op `nlportal-oidc-claim-note-mapper` `qualifier.claim` (`nin_type`) en `qualifier.value` (`BSN`) in; dan is de toets fail-closed en zet alleen `qualifier.toets=uit` hem uit.
 
-Keycloak bewaart bij een gekoppelde (federated) identiteit de NameID, met daarin het BSN, in zijn database. Dat is een bekend restrisico
-([#797](https://github.com/pinkroccade/nl-portal/issues/797), uit het [ASVS-verificatierapport](../compliance/asvs-5-verificatierapport-bff.md)): beperk de toegang tot de beheerconsole en de database.
+### BSN in de Keycloak-database
+
+Keycloak bewaart bij een gekoppelde (federated) identiteit de NameID, met daarin het BSN, in zijn database (`federated_identity`), en zolang de sessie bestaat
+ook in de sessierij. Dat was een bekend restrisico ([#797](https://github.com/pinkroccade/nl-portal/issues/797), uit het
+[ASVS-verificatierapport](../compliance/asvs-5-verificatierapport-bff.md)). De maatregel is een workflow `bsn-opruimen` per realm die het burgeraccount, en daarmee
+de koppeling, na de bewaartermijn verwijdert. De termijn is `accountBewaartermijn` in het tenantbestand (ISO-8601-duur, standaard `PT24H`, minimaal de
+absolute sessieduur); de effectieve maximale bewaartijd is de termijn plus het interval van de achtergrondtaak (standaard 12 uur), dus standaard tot ongeveer 36 uur.
+Persistente gebruikerssessies blijven aan. Onderbouwing: [Bewaartermijn van burgeraccounts in Keycloak](./bsn-bewaartermijn-onderbouwing.md); invoer voor het
+verwerkingsregister en de DPIA van de gemeente: [BSN in Keycloak](./bsn-in-keycloak.md).
+
+**Uitrolstap voor de beheerder.** keycloak-config-cli 6.5.1 importeert geen workflows en de Helm-chart provisioneert geen realms, dus de workflow komt niet mee met
+de realm-import. Draai na elke realm-import (en na elke wijziging van `accountBewaartermijn`) `mise run keycloak:workflows` tegen de draaiende Keycloak
+(`KEYCLOAK_URL`, beheerder `admin`, wachtwoord uit `KEYCLOAK_ADMIN_PASSWORD`). Dat zet de workflow in het realm van elke tenant; herhalen is veilig, de bestaande
+workflow wordt vervangen. Zonder deze stap staat het BSN onbeperkt in de database. Zonder de mise-taak kan hetzelfde via de admin-API:
+`POST /admin/realms/<realm>/workflows` met `application/yaml` (de YAML komt uit `scripts/lib/workflow.mjs`). De dev-omgeving (`mise run dev:setup`) doet deze stap niet zelf.
+Beperk daarnaast de toegang tot de beheerconsole en de database. Back-ups van de database vallen niet onder de opruiming.
 
 ## Referentieconfiguratie
 
