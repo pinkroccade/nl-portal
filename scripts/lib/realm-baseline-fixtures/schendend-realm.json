@@ -1,0 +1,15 @@
+{
+  "realm": "schendend",
+  "registrationAllowed": true,
+  "ssoSessionIdleTimeout": 3600,
+  "browserFlow": "browser",
+  "clients": [
+    { "clientId": "nl-portal-backend", "enabled": true, "directAccessGrantsEnabled": true },
+    { "clientId": "nl-portal-perf", "enabled": true, "directAccessGrantsEnabled": false }
+  ],
+  "identityProviders": [
+    { "alias": "digid", "firstBrokerLoginFlowAlias": "first broker login" },
+    { "alias": "onbekend" }
+  ],
+  "users": [{ "username": "beheerder", "credentials": [{ "type": "password" }] }]
+}

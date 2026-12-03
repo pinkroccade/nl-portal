@@ -162,6 +162,31 @@ Niet (allemaal) nieuw toegevoegd in deze PR, maar het expliciete "Defend"-tegenw
   `backend/*/src/test/` zijn bewust toegankelijk (lokale ontwikkelstack, geen productie-secrets) —
   zie het bestand zelf voor de volledige lijst en motivatie.
 
+### Realm-baseline als policy as code (#489)
+
+De realmafdwinging van de BFF (geen lokale login, geen directe grants, alleen koppelingen) mag niet ongemerkt eroderen. `mise run keycloak:realm-baseline`
+(`scripts/check-realm-baseline.mjs`, toets in `scripts/lib/realm-baseline.mjs`) toetst deze invarianten en faalt bij een schending:
+
+- geen lokale gebruikers met credentials (buiten ontwikkeling);
+- `directAccessGrantsEnabled=false` op elke eigen client (de ingebouwde clients van Keycloak, zoals `admin-cli`, vallen erbuiten);
+- geen wachtwoordauthenticator in de browserflow en in de first-broker-flow van elke koppeling; een ingebouwde flow die niet in het realm staat telt als schending (buiten ontwikkeling; het testinlogmiddel `gebruikersnaam` houdt buiten productie zijn browserflow);
+- de identity providers zijn precies de inlogmiddelen met een koppeling (`digid`, `yivi`) uit de tenantconfig;
+- registratie uit, geen client met `perf` in de naam, SSO-idle ten hoogste 15 minuten bij DigiD;
+- `gebruikersnaam` staat nooit in de tenantconfig van een productietenant.
+
+Zonder argumenten draait de taak op wat de repo heeft: de realms die het template oplevert voor een acceptatie- en een productietenant (met dummy-koppelingsgegevens,
+omdat de repo alleen ontwikkeltenants kent) en elke tenant in `docker-compose/imports/tenants`. De CI-job `keycloak` (`ci.yml`) draait hem bij elke wijziging onder `keycloak/`.
+De schendende fixture staat in `scripts/lib/realm-baseline-fixtures/`; de tests in `scripts/lib/realm-baseline.test.mjs` en `scripts/check-realm-baseline.test.mjs`.
+
+Tegen een draaiende omgeving bouwt hij het realm uit de admin-API (alleen lezen) en toetst het aan het tenantbestand van die omgeving:
+
+```bash
+KEYCLOAK_ADMIN_TOKEN=<kortlevend bearer-token> mise run keycloak:realm-baseline -- --url https://<keycloak> --realm <realmnaam> --tenants <map met tenantbestanden>
+```
+
+Het token komt uit de omgeving, nooit uit een bestand of argument in Git; gebruik een serviceaccount met alleen `view-realm`, `view-clients`, `view-users` en `view-identity-providers`.
+Een periodieke run (planner of pipeline van de beheerder) is een omgevingskeuze en staat niet in deze repo: hij hoort bij de tenantbestanden van die omgeving.
+
 ### Repeat
 
 - Renovate (wekelijks) en de nieuwe `frontend-vulnerability-scan.yml` (wekelijks, zondag 19:00 UTC,
