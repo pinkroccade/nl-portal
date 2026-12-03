@@ -45,6 +45,10 @@ jobs:
             # kritieke pad. --profile voor de buildmeting (#755).
             -   name: Build, unit-test and lint
                 run: mise run backend:check-unit -- --profile
+            # Dezelfde taak als het release-artefact (_stage-be): een parallel-regressie in de rapportage was
+            # anders pas op main rood (#790). Main en PR-pipeline mogen hierin niet uiteenlopen.
+            -   name: Dependencyrapport
+                run: mise run backend:dependency-report
             -   name: Meet duur per taak en testklasse
                 if: ${{ !cancelled() }}
                 continue-on-error: true

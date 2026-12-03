@@ -232,11 +232,15 @@ listOf(":app", ":app-dev", ":gradle:license-report", ":architecture-test").forEa
     }
 }
 
-tasks.register<HtmlDependencyReportTask>("htmlDependencyReport")
-
-tasks.named<HtmlDependencyReportTask>("htmlDependencyReport") {
-    projects = project.allprojects
-    reports.html.outputLocation = file("build/reports/project/dependencies")
+// Eén rapporttaak per project (#790): een taak op het root-project die de configuraties van andere projecten oplost,
+// doet dat zonder het exclusieve lock van die projecten en faalt met org.gradle.parallel=true. Zo lost elk project
+// alleen zijn eigen configuraties op; `./gradlew htmlDependencyReport` selecteert de taak in alle projecten.
+allprojects {
+    val rapportSubmap = if (path == ":") "root" else path.removePrefix(":").replace(":", "-")
+    tasks.register<HtmlDependencyReportTask>("htmlDependencyReport") {
+        projects = setOf(project)
+        reports.html.outputLocation = rootProject.layout.buildDirectory.dir("reports/project/dependencies/$rapportSubmap")
+    }
 }
 
 tasks.bootJar {
