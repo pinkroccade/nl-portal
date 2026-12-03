@@ -44,8 +44,8 @@ sealed interface Inlogbeslissing {
  *  - inlogmiddel uit een claim die een IdP-mapper zet (nooit uit de hint), en het middel staat aan voor de tenant;
  *  - digid-machtigen en eHerkenning worden geweigerd (eHerkenning is nog niet gebouwd); yivi komt via een broker (Ver.iD, #677)
  *    met een vast niveau laag (eIDAS) tot #529 vaststelt welk niveau een wallet echt levert;
- *  - geen BSN-claim (`acting_subject_id`) in het ID-token: die hoort alleen in de userinfo, anders weigert de login;
- *  - geen vertegenwoordiging (`legal_subject_id`) en geen KvK-identiteit zolang machtigen en eHerkenning uit staan;
+ *  - geen BSN-claim (`acting_subject_id`, `legal_subject_id`) in het ID-token: die horen alleen in de userinfo, anders weigert de login;
+ *  - geen vertegenwoordiging (`legal_subject_id`, uit de userinfo) en geen KvK-identiteit zolang machtigen en eHerkenning uit staan;
  *  - betrouwbaarheidsniveau uit `acr` via de volgordetabel van het inlogmiddel, minstens het minimum van de tenant; een
  *    onbekende of lege waarde geldt als afwezig en wordt geweigerd;
  *  - het BSN uit de claim `acting_subject_id` van de userinfo (nooit uit het ID-token: dat gaat als `id_token_hint` de browser in): bij DigiD de `NameID` met de sectorprefix `s00000000:` (precies gestript; een andere
@@ -81,8 +81,9 @@ class Inlogbeslisser {
         if (middel !in ONDERSTEUND) return weiger(Reden.INLOGMIDDEL_NIET_ONDERSTEUND)
 
         // Defense in depth: het ID-token gaat als `id_token_hint` de browser in en hoort geen BSN te dragen (realm-drift).
-        if (idToken.claims.containsKey(CLAIM_ACTING_SUBJECT)) return weiger(Reden.BSN_IN_ID_TOKEN)
-        if (idToken.claims[CLAIM_VERTEGENWOORDIGDE] != null) return weiger(Reden.VERTEGENWOORDIGING)
+        if (BSN_CLAIMS.any { idToken.claims.containsKey(it) }) return weiger(Reden.BSN_IN_ID_TOKEN)
+        // Een vertegenwoordigde (BSN van de vertegenwoordigde) staat net als het BSN alleen in de userinfo; een lege claim telt als aanwezig.
+        if (userInfo[CLAIM_VERTEGENWOORDIGDE] != null) return weiger(Reden.VERTEGENWOORDIGING)
         if (idToken.claims[CLAIM_KVK] != null) return weiger(Reden.KVK_IDENTITEIT)
 
         val acr = idToken.claims[CLAIM_ACR]
@@ -122,6 +123,9 @@ class Inlogbeslisser {
         const val CLAIM_ACTING_SUBJECT = "acting_subject_id"
         const val CLAIM_VERTEGENWOORDIGDE = "legal_subject_id"
         const val CLAIM_KVK = "kvk"
+
+        /** Claims met een BSN: ze horen alleen in de userinfo, nooit in het ID-token (dat gaat als `id_token_hint` de browser in). */
+        private val BSN_CLAIMS = listOf(CLAIM_ACTING_SUBJECT, CLAIM_VERTEGENWOORDIGDE)
 
         /** DigiD-sectorprefix van een BSN in de `NameID`; andere prefixen horen bij andere nummers (pseudoniem, onderwijsnummer). */
         const val BSN_SECTORPREFIX = "s00000000:"

@@ -108,7 +108,8 @@ describe("Ondertekende SAML-assertions via de mappers van het eigen image", () =
     assert.equal(idToken.acr, MIDDEN);
     assert.equal(userinfo.acting_subject_id, "999990008");
     assert.equal(idToken.acting_subject_id, undefined, "het BSN staat alleen in userinfo");
-    assert.equal(idToken.legal_subject_id, "999990020");
+    assert.equal(userinfo.legal_subject_id, "999990020");
+    assert.equal(idToken.legal_subject_id, undefined, "de vertegenwoordigde staat alleen in userinfo");
   });
 
   // De callbacktoets in #506 weigert een lege of ontbrekende acr; hier alleen bewezen dat de mapper geen niveau verzint.
@@ -135,9 +136,10 @@ describe("Ondertekende SAML-assertions via de mappers van het eigen image", () =
 
   it("geeft een lege notitie, geen weglating, als een attribuut ontbreekt", async () => {
     respons = ondertekend();
-    const { idToken, result } = await inloggen();
+    const { idToken, userinfo, result } = await inloggen();
     assert.ok(idToken, `geen token: ${result.pageText}`);
     assert.ok(afwezig(idToken.legal_subject_id));
+    assert.ok(afwezig(userinfo.legal_subject_id));
   });
 
   it("leest een NameID als attribuutwaarde (BSN in de NameID, zonder versleuteling)", async () => {

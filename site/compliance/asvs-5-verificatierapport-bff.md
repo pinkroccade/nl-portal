@@ -263,7 +263,7 @@ vermeld.
 | Eis | Status | Bewijs | Afwijking of bevinding |
 |---|---|---|---|
 | 14.1.1, 14.1.2 (L2) gevoelige gegevens geïdentificeerd en beschermingsniveaus vastgelegd | Voldoet gedeeltelijk | ADR 0022 noemt BSN, ID-token en restrisico's | Geen classificatie per gegeven; de BSN in Keycloak had geen besluit: [#797](https://github.com/pinkroccade/nl-portal/issues/797), inmiddels verwerkt (zie [de bijwerking](#bijwerking-na-de-toetsing-797)) |
-| 14.2.1 (L1) geen gevoelige gegevens in URL's | Voldoet gedeeltelijk | Geen BSN in de ID-token-claims die nu toegelaten worden (`Inlogbeslisser.kt:84`); sessie-endpoint zonder BSN (`SessieController.kt:34-83`) | `legal_subject_id` in het ID-token: [#803](https://github.com/pinkroccade/nl-portal/issues/803) |
+| 14.2.1 (L1) geen gevoelige gegevens in URL's | Voldoet | Geen BSN-claim (`acting_subject_id`, `legal_subject_id`) in het ID-token: de realm zet ze alleen in userinfo en `Inlogbeslisser` weigert ze in het ID-token; sessie-endpoint zonder BSN (`SessieController.kt:34-83`) | `legal_subject_id` stond in het ID-token: opgelost in [#803](https://github.com/pinkroccade/nl-portal/issues/803) |
 | 14.2.4 (L2) maatregelen per niveau uitgevoerd | Voldoet voor de sessieopslag (opgelost in #796) | Zie V11, versleuteling | [#796](https://github.com/pinkroccade/nl-portal/issues/796) opgelost |
 | 14.3.1 (L1) clientopslag wissen na de sessie | Voldoet gedeeltelijk | Geen tokens in de browser | Paden in `localStorage` blijven staan: [#802](https://github.com/pinkroccade/nl-portal/issues/802) |
 | 14.3.2 (L2) anti-caching | Voldoet | `Cache-Control: no-store` op sessie-endpoint, tussenpagina, uitloggen en back-channel; Spring `cache` (`OauthSecurityAutoConfiguration.kt:63`) | - |

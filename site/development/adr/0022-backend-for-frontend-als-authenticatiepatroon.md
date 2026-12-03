@@ -157,8 +157,8 @@ en wie de OAuth-client is.
   (`GETDEL`) en bevat alleen een verwijzing.
 - **Niveau per inlogmiddel.** De callback zet de `acr` van het ID-token om via een vaste tabel (arc42 8.1) en weigert een
   onbekende of lege waarde; het minimum per tenant komt uit het tenantbestand.
-- **BSN alleen via userinfo.** Het BSN (`acting_subject_id`) zit niet in het ID-token en niet in het access-token; de backend
-  haalt het bij de callback uit het userinfo-antwoord van Keycloak. Het ID-token dat in de sessie blijft voor
+- **BSN alleen via userinfo.** Het BSN (`acting_subject_id`) en het BSN van een vertegenwoordigde (`legal_subject_id`) zitten niet in het ID-token en niet in het access-token; de backend
+  haalt ze bij de callback uit het userinfo-antwoord van Keycloak en weigert een ID-token met een van beide claims. Het ID-token dat in de sessie blijft voor
   `id_token_hint` bevat daardoor geen BSN en geen identificerende claims (`preferred_username`, `name`, `email`); `sub` is het
   Keycloak-gebruikers-ID. De rooktest `keycloak:bff-login-test` toetst dat.
 - **Restrisico: BSN in de Redis-sessie (afgedekt in #796).** De afgeleide identiteit, met het BSN van de ingelogde burger, staat in de sessie in Redis,
