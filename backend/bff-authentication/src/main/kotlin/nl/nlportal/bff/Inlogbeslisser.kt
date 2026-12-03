@@ -82,8 +82,10 @@ class Inlogbeslisser {
 
         // Defense in depth: het ID-token gaat als `id_token_hint` de browser in en hoort geen BSN te dragen (realm-drift).
         if (BSN_CLAIMS.any { idToken.claims.containsKey(it) }) return weiger(Reden.BSN_IN_ID_TOKEN)
-        // Een vertegenwoordigde (BSN van de vertegenwoordigde) staat net als het BSN alleen in de userinfo; een lege claim telt als aanwezig.
-        if (userInfo[CLAIM_VERTEGENWOORDIGDE] != null) return weiger(Reden.VERTEGENWOORDIGING)
+        // Een vertegenwoordigde (BSN van de vertegenwoordigde) staat net als het BSN alleen in de userinfo. De Keycloak-provider schrijft bij
+        // "geen LegalSubjectID" bewust een lege notitie (overschrijft een oude waarde bij SSO-hergebruik): leeg of blanco is dus geen
+        // vertegenwoordiging; elke andere waarde weigert.
+        if (userInfo[CLAIM_VERTEGENWOORDIGDE]?.let { (it as? String)?.isBlank() != true } == true) return weiger(Reden.VERTEGENWOORDIGING)
         if (idToken.claims[CLAIM_KVK] != null) return weiger(Reden.KVK_IDENTITEIT)
 
         val acr = idToken.claims[CLAIM_ACR]

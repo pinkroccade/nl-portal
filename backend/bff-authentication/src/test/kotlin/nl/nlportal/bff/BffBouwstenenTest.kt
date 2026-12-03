@@ -121,7 +121,8 @@ class InlogbeslisserTest {
     @Test
     fun `een vertegenwoordigde in de userinfo weigert de login en in het ID-token geldt dat als BSN in het ID-token`() {
         assertThat(reden(token(), userInfo = userInfo(legal = "s00000000:999993847"))).isEqualTo(Reden.VERTEGENWOORDIGING)
-        assertThat(reden(token(), userInfo = userInfo(legal = ""))).isEqualTo(Reden.VERTEGENWOORDIGING)
+        assertThat(reden(token(), userInfo = userInfo(legal = ""))).isNull()
+        assertThat(reden(token(), userInfo = userInfo(legal = "  "))).isNull()
         assertThat(reden(token { put("legal_subject_id", "s00000000:999993847") })).isEqualTo(Reden.BSN_IN_ID_TOKEN)
         assertThat(reden(token { put("legal_subject_id", "") })).isEqualTo(Reden.BSN_IN_ID_TOKEN)
     }
