@@ -29,9 +29,11 @@ class RedisTlsGuardTest {
         vararg typen: Omgevingstype,
         ssl: String? = null,
         url: String? = null,
+        bundle: String? = null,
     ) = RedisTlsGuard(
         MockEnvironment().also { env ->
             ssl?.let { env.setProperty("spring.data.redis.ssl.enabled", it) }
+            bundle?.let { env.setProperty("spring.data.redis.ssl.bundle", it) }
             url?.let { env.setProperty("spring.data.redis.url", it) }
         },
     ) { typen.toList() }.controleer()
@@ -49,10 +51,30 @@ class RedisTlsGuardTest {
     }
 
     @Test
-    fun `met TLS aan, expliciet of standaard, is elke omgeving goed`() {
+    fun `met TLS aan is elke omgeving goed`() {
         assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "true")).isEmpty()
-        assertThat(fouten(Omgevingstype.PRODUCTIE)).isEmpty()
         assertThat(fouten(Omgevingstype.ACCEPTATIE, url = "rediss://redis:6379")).isEmpty()
+    }
+
+    @Test
+    fun `zonder waarde voor ssl of met een lege waarde telt TLS als uit zoals in Spring Boot`() {
+        assertThat(fouten(Omgevingstype.PRODUCTIE)).hasSize(1)
+        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "")).hasSize(1)
+        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "  ")).hasSize(1)
+        assertThat(fouten(Omgevingstype.PRODUCTIE, bundle = "")).hasSize(1)
+    }
+
+    @Test
+    fun `een ssl-bundel zet TLS aan zonder enabled, een expliciet false wint van de bundel`() {
+        assertThat(fouten(Omgevingstype.PRODUCTIE, bundle = "redis")).isEmpty()
+        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "false", bundle = "redis")).hasSize(1)
+    }
+
+    @Test
+    fun `ssl en rediss tellen allebei, dus redis-url met ssl aan en rediss-url met ssl uit zijn toegestaan`() {
+        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "true", url = "redis://redis:6379")).isEmpty()
+        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "false", url = "rediss://redis:6379")).isEmpty()
+        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "false", url = "redis://redis:6379")).hasSize(1)
     }
 
     @Test

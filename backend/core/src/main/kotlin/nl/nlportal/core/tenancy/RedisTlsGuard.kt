@@ -16,6 +16,7 @@
 package nl.nlportal.core.tenancy
 
 import org.springframework.beans.factory.InitializingBean
+import org.springframework.boot.context.properties.bind.Binder
 import org.springframework.core.env.Environment
 
 /**
@@ -44,15 +45,23 @@ class RedisTlsGuard(
         )
     }
 
-    /** Spring Boot leidt TLS uit het schema van `spring.data.redis.url` af als die gezet is; anders beslist de ssl-instelling (standaard uit in Boot, hier aan in de applicatieconfiguratie). */
+    /**
+     * Dezelfde afleiding als Spring Boot 4.2 (`DataRedisProperties.Ssl.isEnabled` en `LettuceConnectionConfiguration`): TLS staat aan als
+     * `ssl.enabled` true is, of `ssl.bundle` gezet is zolang `enabled` geen waarde heeft, of de url het schema `rediss` heeft.
+     * Zonder waarde of met een lege waarde is TLS uit; er is geen standaard "aan" (die staat alleen in de applicatieconfiguratie).
+     * De url heeft geen voorrang: `redis://` met ssl aan gebruikt TLS, `rediss://` met ssl uit ook.
+     */
     private fun tlsAan(): Boolean {
-        val url = environment.getProperty(URL)?.trim()
-        if (!url.isNullOrEmpty()) return url.startsWith("rediss:", ignoreCase = true)
-        return environment.getProperty(SSL, Boolean::class.java, true)
+        val binder = Binder.get(environment)
+        val enabled = binder.bind(SSL, Boolean::class.javaObjectType).orElse(null)
+        val bundleGezet = !environment.getProperty(BUNDLE).isNullOrBlank()
+        val rediss = environment.getProperty(URL)?.trim()?.startsWith("rediss:", ignoreCase = true) == true
+        return (enabled ?: bundleGezet) || rediss
     }
 
     private companion object {
         const val SSL = "spring.data.redis.ssl.enabled"
+        const val BUNDLE = "spring.data.redis.ssl.bundle"
         const val URL = "spring.data.redis.url"
     }
 }
