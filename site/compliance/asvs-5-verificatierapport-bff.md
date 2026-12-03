@@ -248,7 +248,7 @@ vermeld.
 | Eis | Status | Bewijs | Afwijking of bevinding |
 |---|---|---|---|
 | TLS naar IdP en koppelingen in productie en acceptatie | Voldoet | Issuer en interne basis-URL https buiten ontwikkeling (`backend/core/src/main/kotlin/nl/nlportal/core/tenancy/TenantFileLoader.kt:370-397`); koppelingen https in productie en acceptatie, in test en ontwikkeling mag http (`TenantRegels.kt:76-93`); realm `sslRequired: all` buiten ontwikkeling (`scripts/lib/realm.mjs:166`) | V12-nummers niet tegen de bron gecontroleerd |
-| TLS naar Redis | Voldoet gedeeltelijk | Standaard aan (`application.yml:38-39`) | Niet afgedwongen: [#799](https://github.com/pinkroccade/nl-portal/issues/799) |
+| TLS naar Redis | Voldoet gedeeltelijk | Standaard aan (`application.yml:38-39`) | Verholpen in [#799](https://github.com/pinkroccade/nl-portal/issues/799): de runtime start niet zonder TLS naar Redis bij een tenant `productie` of `acceptatie` |
 | TLS tot de browser | Niet geverifieerd | Eis aan de ingress; de CI-stack is http ([#788](https://github.com/pinkroccade/nl-portal/issues/788)) | - |
 
 ### V13 Configuratie
