@@ -141,7 +141,7 @@ describe("login met de DigiD-kaart via de lokale DigiD-simulator", () => {
     }
   });
 
-  it("merel: de BFF zet een sessie met inlogmiddel digid; het BSN staat nergens in het ID-token of de sessiestatus", { todo: "Open: Keycloak zet voor een gewone burger legal_subject_id als lege tekst in de userinfo (SessionNoteMapper schrijft expliciet een lege notitie) en Inlogbeslisser weigert een lege claim als vertegenwoordiging (reden VERTEGENWOORDIGING). Zie de oplevering van #492." }, async () => {
+  it("merel: de BFF zet een sessie met inlogmiddel digid; het BSN staat nergens in het ID-token of de sessiestatus", async () => {
     const b = browser();
     const { authUrl, callback } = await loginViaSimulator(b, "merel");
     assert.equal(authUrl.searchParams.get("kc_idp_hint"), "digid", "de kaart zet de hint voor de koppeling");
@@ -167,7 +167,7 @@ describe("login met de DigiD-kaart via de lokale DigiD-simulator", () => {
     assert.ok(!JSON.stringify(claims).includes(BSN) && !JSON.stringify(claims).includes("s00000000"), "geen BSN of NameID in het ID-token");
   });
 
-  it("ongeldig: een BSN zonder geldige elfproef wordt door de BFF geweigerd en geeft geen sessie", { todo: "Open: Keycloak zet voor een gewone burger legal_subject_id als lege tekst in de userinfo (SessionNoteMapper schrijft expliciet een lege notitie) en Inlogbeslisser weigert een lege claim als vertegenwoordiging (reden VERTEGENWOORDIGING). Zie de oplevering van #492." }, async () => {
+  it("ongeldig: een BSN zonder geldige elfproef wordt door de BFF geweigerd en geeft geen sessie", async () => {
     const b = browser();
     const { callback } = await loginViaSimulator(b, "ongeldig");
     const klaar = await b.verzoek(callback.toString());

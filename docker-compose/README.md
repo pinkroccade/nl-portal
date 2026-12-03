@@ -69,9 +69,7 @@ negen cijfers met de elfproef. De simulator werkt op elk portaal (De Bosrand en 
 De niveaus volgen de `AuthnContextClassRef`-volgorde Basis, Midden, Substantieel, Hoog; de demo-tenants vragen minimaal Basis (`minimumNiveau: basis`). Een
 hoger minimum laat de simulator opschalen tot dat niveau (opnieuw wachtwoord).
 
-**Bekende beperking (open):** de simulator en de koppeling leveren een geldige assertion en userinfo met `acting_subject_id` (`s00000000:<bsn>`), maar Keycloak zet voor een
-gewone burger `legal_subject_id` als lege tekst in de userinfo (de mappers schrijven bewust een lege notitie) en `Inlogbeslisser` telt een lege claim als vertegenwoordiging. De BFF weigert de
-DigiD-login daarom nog met reden `VERTEGENWOORDIGING`; de tests in `bff-login.test.mjs` staan als `todo` tot dat is opgelost. Dit is geen gevolg van de simulator: echte DigiD levert hetzelfde.
+Een gewone burger heeft geen `legal_subject_id`: Keycloak zet die claim als lege tekst in de userinfo en `Inlogbeslisser` telt een lege claim niet als vertegenwoordiging, dus de DigiD-login van een gewone burger slaagt.
 
 **DigiD Machtigen is niet gesimuleerd.** De kaart toont de knop "Inloggen als gemachtigde" alleen als de tenant `digid-machtigen` aan heeft. De BFF
 weigert `digid-machtigen` nu nog (`Inlogbeslisser`: geen ondersteuning, ook geen `legal_subject_id`); zolang dat zo is bouwt de simulator er niets voor. Zodra de BFF
