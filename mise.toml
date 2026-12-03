@@ -395,7 +395,7 @@ run = "node scripts/check-java-version.mjs"
 description = "Toon beschikbare backend-dependency-updates (past niets aan; versies staan vast in Dependencies.kt/Versions.kt, bijwerken is handwerk of Renovate)"
 dir = "backend"
 shell = "bash -c"
-run = "./gradlew dependencyUpdates -Drevision=release"
+run = "./gradlew dependencyUpdates -Drevision=release --no-parallel"
 
 [tasks."deps:outdated-frontend"]
 description = "Toon beschikbare frontend-dependency-updates (past niets aan)"
@@ -470,13 +470,13 @@ run = "./gradlew --write-verification-metadata sha256 build -x integrationTest -
 description = "Genereer het licentierapport van de backend-dependencies (laat de build niet falen; zie site/development/workflows/dependency-updates.md §3)"
 dir = "backend"
 shell = "bash -c"
-run = "./gradlew generateLicenseReport"
+run = "./gradlew generateLicenseReport --no-parallel"
 
 [tasks."security:check-license"]
 description = "Toets de licenties van backend-dependencies aan de allowlist (backend/gradle/license-report/allowed-licenses.json)"
 dir = "backend"
 shell = "bash -c"
-run = "./gradlew checkLicense"
+run = "./gradlew checkLicense --no-parallel"
 
 # security:strix-scan staat in mise-tasks/security/strix-scan
 
