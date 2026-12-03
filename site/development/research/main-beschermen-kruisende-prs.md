@@ -1,6 +1,8 @@
 # main beschermen tegen kruisende PR's: merge queue of "branch moet up-to-date zijn"
 
-Geraadpleegd op: 2026-12-03. Onderzoek voor [#764](https://github.com/pinkroccade/nl-portal/issues/764), onderdeel van epic [#754](https://github.com/pinkroccade/nl-portal/issues/754) (CI sneller, actueel, betrouwbaar). De repo-instelling is aan de beheerders: dit onderzoek wijzigt geen instelling en geen workflow.
+Geraadpleegd op: 2026-12-03. Onderzoek voor [#764](https://github.com/pinkroccade/nl-portal/issues/764), onderdeel van epic [#754](https://github.com/pinkroccade/nl-portal/issues/754) (CI sneller, actueel, betrouwbaar). De repo-instelling is aan de beheerders: dit onderzoek zelf wijzigt geen instelling en geen workflow. De PR die het meebrengt (ADR 0027) wijzigt wel `ci.yml`, alleen als voorbereiding op een queue.
+
+> **Bijgewerkt na samenvoegen met `main` (2026-12-03).** Sinds de meting staan `keycloak`, `keycloak-stack` en `e2e-tenants` (ex-`smoke.yml`) in `ci.yml` en in `ci-required`, en is de backendbuild opgesplitst (#758). De cijfers over 15,7 minuten hieronder zijn van vóór die wijzigingen; zie "Nieuwe meting na #758 en de stackjobs". Waar de tekst `smoke.yml` noemt, bedoelt hij de situatie van vóór die wijziging.
 
 Bronnen (alleen primair; per bewering in de tekst herhaald):
 
@@ -16,7 +18,7 @@ Bronnen (alleen primair; per bewering in de tekst herhaald):
 ## Samenvatting
 
 - **Het probleem is bevestigd en tijdgevoelig.** [#744](https://github.com/pinkroccade/nl-portal/pull/744) en [#745](https://github.com/pinkroccade/nl-portal/pull/745) zijn op 2026-12-02 binnen 23 seconden na elkaar gemerged (18:59:08 en 18:59:31 UTC), twee PR's die binnen een minuut van elkaar zijn aangemaakt. De repo staat nu op "niets doen": de verplichte check `ci-required` staat **niet** op "branch moet up-to-date zijn" (`strict: false`) en er is geen merge queue.
-- **Alleen één check is verplicht: `ci-required`.** Dat is de aggregatiejob in `ci.yml`. Wat die niet afdekt (SonarCloud, smoke, secret-scan, build-once) beschermt `main` dus ook niet tegen kruisende PR's.
+- **Alleen één check is verplicht: `ci-required`.** Dat is de aggregatiejob in `ci.yml`. Wat die niet afdekt (SonarCloud, secret-scan, build-once) beschermt `main` dus ook niet tegen kruisende PR's.
 - **Gemeten kritiek pad: de backendbuild.** Mediaan 15,7 minuten, p90 18,4 minuten (muurkloktijd van `ci.yml` op PR's met backendwijzigingen). Alle andere PR's zijn in mediaan 1 tot 2 minuten groen.
 - **Strict (b)** is in te stellen zonder codewijziging, maar serialiseert: elke merge maakt alle wachtende PR's `BEHIND`, en elke PR moet na het bijwerken de volle CI opnieuw doorlopen. `mise run pr:merge` stopt bij `BEHIND`, dus de werkwijze moet ook aangepast worden.
 - **Merge queue (c)** is voor deze repo beschikbaar (publieke repo in een organisatie) en test elke PR op de combinatie met `main` en de PR's die voor hem staan, zonder dat een auteur zijn branch hoeft bij te werken. Het vraagt wel een codewijziging in `ci.yml`: zonder `merge_group`-trigger rapporteert `ci-required` niet en faalt elke merge. Er zit een concrete valkuil in `chart-docs-touched` (zie "Wat merge_group vraagt van deze workflows").
@@ -45,8 +47,8 @@ Alleen `ci-required` is verplicht. De job heeft `if: always()` en vouwt de uitko
 
 | Workflow | Trigger | Verplicht? |
 |---|---|---|
-| `ci.yml` (CI) | `pull_request` naar `main` en `release/*.x`; `concurrency` per ref met `cancel-in-progress: true`; paths-filter in een `changes`-job (`dorny/paths-filter`) | ja, via `ci-required` |
-| `smoke.yml` | `pull_request` naar `main` met `paths:` (workflows, `mise-tasks/smoke`, `keycloak`, `docker-compose`), `workflow_dispatch` | nee |
+| `ci.yml` (CI) | `pull_request` naar alleen `main` (`release/*.x` staat er niet in); `concurrency` per ref met `cancel-in-progress: true` (in deze PR: alleen voor `pull_request`); paths-filter in een `changes`-job (`dorny/paths-filter`) | ja, via `ci-required` |
+| `smoke.yml` | bestaat niet meer op `main`: vervangen door de jobs `keycloak`, `keycloak-stack` en `e2e-tenants` in `ci.yml` (via `_smoke-stack.yml`), die wel in `ci-required` zitten | nu ja |
 | `secret-scan.yml` | `push` naar `main`, `pull_request`, `workflow_dispatch` | nee |
 | `sonarcloud.yml` | `pull_request`, `push` naar `main`, `workflow_dispatch` | nee |
 | `build-once.yml` en de `build-and-publish-*`-workflows | push op `main`, PR en release (niet per workflow uitgespit) | nee |
@@ -94,10 +96,10 @@ Dit is een inventaris op basis van de huidige `ci.yml` en `_validate-build.yml`,
    - `chart-docs-touched` leest het label `docs-not-needed` via `gh pr view "${PR_NUMBER}"`. Met een lege `PR_NUMBER` faalt die stap, en omdat de job in de `needs` van `ci-required` zit, faalt dan `ci-required`: de queue-entry wordt verwijderd. Dit gebeurt alleen als het `helm`-filter aanslaat, dus het zou pas bij een chartwijziging in de queue opduiken. Dat is de gevaarlijkste vondst. Voeg `github.event_name == 'pull_request'` aan de `if` toe.
    - `fast-track-label` en `helm-manifest-diff` en `module-layers-comment` schrijven op een PR (label of comment). Op `merge_group` hebben ze geen PR. `fast-track-label` heeft `if: always()` en zit niet in `ci-required`; hij zou rood worden zonder de queue te blokkeren, maar dat is ruis. Zet ook hier een `pull_request`-voorwaarde op.
    - `copyright-headers` heeft die voorwaarde al (`github.event_name == 'pull_request'`) en wordt op `merge_group` overgeslagen. Dat telt als groen. Of dat gewenst is, is een bewuste keuze: de controle draait al op de PR zelf.
-   - In `_validate-build.yml` staat `SONAR` aan op `github.event.pull_request.head.repo.full_name == github.repository`; op `merge_group` is dat leeg, dus de SonarCloud-stap blijft uit. De Sonar-poort (`sonarqube-quality-gate-action`) hoort in dat geval ook over te slaan; niet nagelezen of dat nu al zo is.
+   - In `_validate-build.yml` staat `SONAR` aan op `github.event.pull_request.head.repo.full_name == github.repository`; op `merge_group` is dat leeg, dus de SonarCloud-stap blijft uit. De Sonar-poort (`sonarqube-quality-gate-action`) hangt aan `steps.sonar.outcome == 'success'` (`_validate-build.yml`) en slaat dus mee over. De SonarCloud-controle telt op `merge_group` daardoor stil als groen; dat valt onder "alles buiten `ci-required`".
 4. **Paths-filter (`changes`).** `dorny/paths-filter` ondersteunt `merge_group` (F). Gevolg voor de dekking: staat de PR met `backend/**` voor jouw PR in de queue en raakt jouw PR alleen de docs, dan kan het filter op `backend` uit staan, terwijl de combinatie juist backend raakt. Dat is hetzelfde gat in het klein als bij #744 en #745, alleen nu bij de combinatie van twee PR's. Opties: (i) filteren op het verschil tegen `main` via de `base`-input, zodat de groep alle wijzigingen van de PR's ervoor meetelt (voorstel, te toetsen), (ii) in `merge_group` alle filters op waar zetten (volle CI, +15,7 minuten voor elke entry).
-5. **Niet verplichte workflows** (`smoke`, `secret-scan`, `sonarcloud`) draaien niet op `merge_group`. Dat is goed zolang ze niet verplicht zijn; ze dekken de combinatie dan ook niet af. Wordt er een verplicht, dan krijgt die ook de trigger nodig (en `smoke.yml` heeft `paths:`, waarvan niet bekend is hoe het zich op `merge_group` gedraagt).
-6. **Branch `release/*.x`** blijft buiten beschouwing: de ruleset daarvoor draait zonder queue.
+5. **Niet verplichte workflows** (`secret-scan`, `sonarcloud`) draaien niet op `merge_group`. Dat is goed zolang ze niet verplicht zijn; ze dekken de combinatie dan ook niet af. Wordt er een verplicht, dan krijgt die ook de trigger nodig. De stackjobs `keycloak`, `keycloak-stack` en `e2e-tenants` zijn wel verplicht; ze gebruiken de images uit artefacten van `helm-image-*-build` en geen PR-context (nagelezen in `ci.yml` en de `_smoke-stack.yml`, `_stage-*.yml` en `_image-build.yml` waar ze naar verwijzen), maar ze zijn nog niet op `merge_group` gedraaid.
+6. **Branch `release/*.x`** blijft buiten beschouwing: de ruleset daarvoor draait zonder queue. Let op: `ci.yml` draait alleen op `main`, terwijl die ruleset `ci-required` op `release/*.x` eist; die check kan daar dus niet groen worden. Dat is een bestaand punt, buiten dit ticket.
 7. **De naam van de verplichte check blijft `ci-required`.** De branch-protectionregel hoeft dus niet te veranderen, behalve het aanzetten van "Require merge queue".
 
 ## Gemeten doorlooptijd
@@ -133,7 +135,22 @@ De bimodale verdeling van CI (mediaan 2,1 tegenover p90 15,3) komt doordat docs-
 | alleen frontend (`validate / build-fe`) | 13 | 2,1 | 2,7 |
 | geen van beide (docs, helm, scripts, workflows) | 26 | 1,0 | 2,1 |
 
-**Langste kritieke pad:** `validate / build-be`: mediaan 15,2, p90 18,0 (alleen die job, 21 runs). Daarna `helm-chart-install` (mediaan 1,5, p90 1,9) en `validate / build-fe` (mediaan 1,8). Alle andere jobs in `ci-required` zijn onder een minuut.
+### Nieuwe meting na #758 en de stackjobs
+
+Gemeten op 2026-12-03 op de vier recente geslaagde `pull_request`-runs van `ci.yml` waarin ook de stackjobs draaiden (n = 4, dus een indicatie, geen verdeling):
+
+| | Duur |
+|---|---|
+| CI muurklok per run | 7,1 tot 10,0 minuten |
+| `validate / build-be` | 380 tot 559 s (6,3 tot 9,3 minuten) |
+| `validate / build-be-integratie` | 253 tot 313 s |
+| `keycloak-stack / smoke` | 145 tot 162 s |
+| `e2e-tenants / smoke` | 241 tot 275 s |
+| `keycloak` | 203 tot 268 s |
+
+De backendbuild is dus niet meer 15,7 minuten, maar ongeveer 6 tot 9 minuten, met de stackjobs daarna in een run van 7 tot 10 minuten. De rekenvoorbeelden hieronder (15,7 / 31,4 / 47,1 minuten) schalen evenredig: bij ongeveer 10 minuten per run zijn drie gelijktijdige backend-PR's bij strict klaar na ongeveer 10, 20 en 30 minuten, bij een queue na ongeveer 10. De verhouding (lineair bij strict, parallel bij een queue) blijft gelijk. Voorstel voor de timeout (40 minuten) is daarmee ruim; de waarde wordt na de proef bepaald. Niet gemeten: runs met alleen frontend of docs na de samenvoeging, en de wachttijd op runners.
+
+**Langste kritieke pad (vóór #758):** `validate / build-be`: mediaan 15,2, p90 18,0 (alleen die job, 21 runs). Daarna `helm-chart-install` (mediaan 1,5, p90 1,9) en `validate / build-fe` (mediaan 1,8). Alle andere jobs in `ci-required` zijn onder een minuut.
 
 **PR-aantallen.** De laatste 200 gemergde PR's lopen van 2026-11-08 tot 2026-12-02 (19 dagen met merges): mediaan 9 PR's per dag met merges, piek 34 op 2026-12-02. (Het gaat om alle gemergde PR's, ook die van bots; het aandeel dat ook backend raakt is niet gemeten per gemergde PR, maar volgt hierboven uit CI-runs: ongeveer 35%.)
 
@@ -191,7 +208,7 @@ Rekenwaarden: backend-PR 15,7 minuten (p90 18,4), overige PR's 1 tot 2 minuten (
 *(Dit is een aanbeveling van het onderzoek; het besluit en de instelling zijn aan de beheerders.)*
 
 1. **Kies merge queue (c) voor `main`, in twee stappen.**
-   - **Stap 1: de workflows voorbereiden** zonder de instelling aan te raken. Voeg `merge_group` toe aan `ci.yml`, zet `cancel-in-progress` alleen aan voor `pull_request`, laat `chart-docs-touched`, `fast-track-label`, `helm-manifest-diff` en `module-layers-comment` op `merge_group` overslaan, en zet het paths-filter in `merge_group` tegen `main` (zodat de combinatie meetelt). Dit is veilig voor de huidige PR-flow en kan als gewone PR mee.
+   - **Stap 1: de workflows voorbereiden** zonder de instelling aan te raken. Voeg `merge_group` toe aan `ci.yml`, zet `cancel-in-progress` alleen aan voor `pull_request`, laat `chart-docs-touched` en `fast-track-label` op `merge_group` overslaan (`helm-manifest-diff` en `module-layers-comment` slaan daar al over, omdat hun voorwaarde `github.event.pull_request.head.repo.full_name == github.repository` op `merge_group` onwaar is), laat `ci-required` falen als `changes` niet slaagt, en zet het paths-filter in `merge_group` tegen `main` (zodat de combinatie meetelt). Dit is veilig voor de huidige PR-flow en kan als gewone PR mee.
    - **Stap 2: de beheerders zetten "Require merge queue" aan** met merge method squash, "Only merge non-failing pull requests" aan, build concurrency 3 (te verhogen als de runnercapaciteit het toestaat), minimum 1 en maximum 5 PR's per groep, en een status check timeout van minstens 40 minuten (ruim twee keer het p90 van de backendbuild; de waarde is een voorstel). Pas `mise run pr:merge` aan op het pollen tot `MERGED`.
 2. **Waarom (c) en niet (b):** in beide opties is het #744/#745-scenario dicht, maar (b) serialiseert. Bij een mediaan van 9 PR's per dag, pieken van 34 en een backendbuild van ongeveer 16 minuten wordt de wachttijd bij (b) lineair in het aantal PR's die tegelijk klaar zijn; bij (c) niet. Daarbij komt dat PR's in deze repo vaak in parallelle sessies ontstaan (#744 en #745 binnen één minuut aangemaakt), precies het patroon waarin (b) leidt tot een rij herstarts.
 3. **Wat (c) niet oplost, en daarom apart vastleggen:** de beheerder-bypass (`enforce_admins` uit) en alles wat niet in `ci-required` zit. Ook als de queue aanstaat, beschermt hij alleen tegen wat `ci-required` kan zien.
@@ -203,7 +220,7 @@ Rekenwaarden: backend-PR 15,7 minuten (p90 18,4), overige PR's 1 tot 2 minuten (
 1. **Wil je merge queue op `main`** en akkoord met de bijkomende wachttijd (+15,7 minuten op een backend-PR, +1 tot 2 minuten overig) en een CI-run extra per PR?
 2. **Wat is het limiet aan gelijktijdige jobs** voor de organisatie op het gratis plan, en hoeveel gelijktijdige builds mogen er lopen? Dit bepaalt de build concurrency; niet nagelezen.
 3. **Mag `enforce_admins` aan** (of blijft de omzeiling bewust bestaan, bijvoorbeeld voor hotfixes)? Zonder dat blijft de bypass bij elke optie bestaan.
-4. **Mag `ci-required` breder** (bijvoorbeeld `smoke` en een geslaagde `build-once`)? Wat niet verplicht is, dekt de combinatie niet.
+4. **Mag `ci-required` breder** (bijvoorbeeld een geslaagde `build-once`; de stackjobs zitten er inmiddels al in)? Wat niet verplicht is, dekt de combinatie niet.
 5. **Moet de queue ook voor `release/*.x`?** Die staan in een ruleset met een wildcard; of daar een queue op kan, is uit de bron niet vast te stellen (Q beperkt dit voor klassieke regels met een wildcard).
 6. **Moet een queue-groep alle jobs draaien (zonder paths-filter), of volstaat het filter tegen `main`?** Volledig geeft de meeste dekking (alle PR's wachten dan ook rond 15,7 minuten), filter tegen `main` is goedkoper.
 7. **Mag er een wegwerp-PR met een bewust brekende combinatie** als proef, met een kopie van #744/#745, om `merge_group`, `concurrency` en `paths-filter` te toetsen voordat de instelling blijft staan?
@@ -212,7 +229,8 @@ Rekenwaarden: backend-PR 15,7 minuten (p90 18,4), overige PR's 1 tot 2 minuten (
 ## Wat niet is geverifieerd
 
 - Het gedrag van `concurrency` met `cancel-in-progress` en van `paths-filter` op `merge_group` in deze repo (geen enkele queue-run bestaat; de documentatie zegt er niets over, E, Q).
-- Welke basiscommit `dorny/paths-filter` gebruikt in `merge_group` (README zegt alleen "commit hashes from the event", F).
+- Welke basiscommit `dorny/paths-filter` gebruikt in `merge_group` (README zegt alleen "commit hashes from the event", F; volgens de broncode is dat `merge_group.base_sha..head_sha`, en of `base_sha` de tip van `main` of de vorige queue-entry is, is niet vastgesteld). Daarom meet `ci.yml` in een groep tegen `main`.
+- De naam van de tijdelijke queue-branch: de tekst noemt `main/pr-N`, maar de werkelijke ref is waarschijnlijk `gh-readonly-queue/main/pr-N-<sha>`. Niet gecontroleerd; geen invloed op de werking.
 - Of `gh pr merge --squash` op een queue-branch werkt of een fout geeft (de CLI-broncode zegt dat geen strategie nodig is, C; niet uitgeprobeerd, want dat zou de PR echt mergen).
 - Of een queue op `release/*.x` (ruleset met wildcard) kan (Q noemt de beperking voor klassieke regels).
 - De bypass-lijst van de ruleset en de limieten van het gratis plan op gelijktijdige jobs.

@@ -20,13 +20,13 @@ alternatief serieus is overwogen.
 
 ## Voorgesteld
 
-- [ADR 0027: merge queue beschermt `main` tegen kruisende PR's](./0027-merge-queue-beschermt-main-tegen-kruisende-prs.md):
-  merge queue op `main`, `ci.yml` voorbereid op `merge_group`, proef vóór het aanzetten; wacht op de beheerders (#764).
 - [ADR 0023: architectuurprincipes en toetsing](./0023-architectuurprincipes-en-toetsing.md): principeregister
   in TOGAF-vorm, elk principe met een bron en een toetsing; wacht op beoordeling door de architect.
 - [ADR 0026: least functionality in een gedeelde runtime](./0026-least-functionality-in-een-gedeelde-runtime.md):
   vier lagen, één centrale gate (deny by default), introspectie uit, removability fitness function en de
   eisen aan #521; wacht op beoordeling door de architect.
+- [ADR 0027: merge queue beschermt `main` tegen kruisende PR's](./0027-merge-queue-beschermt-main-tegen-kruisende-prs.md):
+  merge queue op `main`, `ci.yml` voorbereid op `merge_group`, proef vóór het aanzetten; wacht op de beheerders (#764).
 
 ## Recent geaccepteerd
 

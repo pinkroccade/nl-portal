@@ -41,10 +41,11 @@ jobs:
             -   uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
                 id: filter
                 with:
-                    # In een queue-groep meten tegen main: dan tellen ook de wijzigingen van de PR's die in de queue voor deze staan
-                    # mee, en niet alleen die van deze PR. Anders kan een docs-PR achter een backend-PR de backend overslaan, terwijl
-                    # de combinatie juist backend raakt (het #744/#745-scenario). Op een PR blijft de standaard. Gedrag nog te toetsen
-                    # in de proef van ADR 0027; valt het tegen, dan gaan in een groep alle filters op true.
+                    # In een queue-groep meten tegen main, zodat ook de wijzigingen van de PR's die in de queue voor deze staan meetellen
+                    # en niet alleen die van deze PR. Zonder base meet de action tegen merge_group.base_sha; of dat de tip van main of
+                    # de vorige queue-entry is, is niet vastgesteld, en een docs-PR achter een backend-PR kan dan de backend overslaan
+                    # (het #744/#745-scenario). Tegen main meten is in beide gevallen veilig. Op een PR blijft de standaard. Nog te
+                    # toetsen in de proef van ADR 0027; valt het tegen, dan gaan in een groep alle filters op true.
                     base: ${{ github.event_name == 'merge_group' && 'main' || '' }}
                     filters: |
                         backend:
@@ -643,6 +644,7 @@ jobs:
         steps:
             -   name: Aggregate result
                 env:
+                    CHANGES_RESULT: ${{ needs.changes.result }}
                     VALIDATE_RESULT: ${{ needs.validate.result }}
                     SCRIPTS_RESULT: ${{ needs.test-scripts.result }}
                     JAVA_VERSION_RESULT: ${{ needs.java-version-consistent.result }}
@@ -662,6 +664,7 @@ jobs:
                     KEYCLOAK_STACK_RESULT: ${{ needs.keycloak-stack.result }}
                     E2E_TENANTS_RESULT: ${{ needs.e2e-tenants.result }}
                 run: |
+                    echo "::notice::changes result = ${CHANGES_RESULT}"
                     echo "::notice::validate result = ${VALIDATE_RESULT}"
                     echo "::notice::test-scripts result = ${SCRIPTS_RESULT}"
                     echo "::notice::java-version-consistent result = ${JAVA_VERSION_RESULT}"
@@ -678,6 +681,11 @@ jobs:
                     echo "::notice::keycloak result = ${KEYCLOAK_RESULT}"
                     echo "::notice::keycloak-stack result = ${KEYCLOAK_STACK_RESULT}"
                     echo "::notice::e2e-tenants result = ${E2E_TENANTS_RESULT}"
+                    # Faalt changes (bijvoorbeeld het paths-filter in een queue-groep), dan worden alle jobs eronder overgeslagen en telt
+                    # dat elders als groen: zonder deze controle merget de queue dan alles ongetest.
+                    if [ "${CHANGES_RESULT}" != "success" ]; then
+                      exit 1
+                    fi
                     if [ "${VALIDATE_RESULT}" = "failure" ] || [ "${VALIDATE_RESULT}" = "cancelled" ]; then
                       exit 1
                     fi
