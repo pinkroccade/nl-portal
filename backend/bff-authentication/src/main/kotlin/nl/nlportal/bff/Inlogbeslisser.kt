@@ -85,7 +85,7 @@ class Inlogbeslisser {
         // Een vertegenwoordigde (BSN van de vertegenwoordigde) staat net als het BSN alleen in de userinfo. De Keycloak-provider schrijft bij
         // "geen LegalSubjectID" bewust een lege notitie (overschrijft een oude waarde bij SSO-hergebruik): leeg of blanco is dus geen
         // vertegenwoordiging; elke andere waarde weigert.
-        if (userInfo[CLAIM_VERTEGENWOORDIGDE]?.let { (it as? String)?.isBlank() != true } == true) return weiger(Reden.VERTEGENWOORDIGING)
+        if (isVertegenwoordiging(userInfo)) return weiger(Reden.VERTEGENWOORDIGING)
         if (idToken.claims[CLAIM_KVK] != null) return weiger(Reden.KVK_IDENTITEIT)
 
         val acr = idToken.claims[CLAIM_ACR]
@@ -104,6 +104,12 @@ class Inlogbeslisser {
                 vertegenwoordigde = Vertegenwoordigde.Burger(bsn),
             ),
         )
+    }
+
+    /** Een aanwezige `legal_subject_id` die niet leeg of blanco is; een niet-tekstwaarde telt als vertegenwoordiging (fail-closed). */
+    private fun isVertegenwoordiging(userInfo: Map<String, Any>): Boolean {
+        val claim = userInfo[CLAIM_VERTEGENWOORDIGDE] ?: return false
+        return (claim as? String)?.isBlank() != true
     }
 
     private fun bsn(
