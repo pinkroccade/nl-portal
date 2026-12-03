@@ -16,6 +16,7 @@
 package nl.nlportal.commonground.authentication.bff
 
 import nl.nlportal.core.security.config.HttpSecurityConfigurer
+import nl.nlportal.core.tenancy.Omgevingstype
 import nl.nlportal.core.tenancy.TenancyAutoConfiguration
 import nl.nlportal.core.tenancy.SLEUTELMAP
 import nl.nlportal.core.tenancy.TenantDirectory
@@ -74,13 +75,26 @@ class BffAutoConfiguration {
     @Bean
     fun preAutorisatieRepository(opslag: EenmaligeOpslag) = PreAutorisatieRepository(opslag, FLOW_LEVENSDUUR)
 
+    /**
+     * De sleutel waarmee de identiteit in de sessie wordt versleuteld (#796): `nl-portal.authentication.bff.sessie-sleutel`, 32 byte als
+     * base64 (uit de secret store, per cel). Zonder sleutel start de runtime alleen als elke tenant een ontwikkelomgeving is; dan geldt een
+     * willekeurige sleutel per proces (sessies overleven geen herstart en zijn niet te delen tussen replica's).
+     */
+    @Bean
+    @ConditionalOnMissingBean(SessieVersleuteling::class)
+    fun sessieVersleuteling(
+        tenants: TenantDirectory,
+        environment: Environment,
+    ): SessieVersleuteling = SessieVersleuteling.uitConfiguratie(environment.getProperty(SESSIE_SLEUTEL), tenants.tenants.all { it.omgevingstype == Omgevingstype.ONTWIKKELING })
+
     @Bean
     fun sessieSecurityContextRepository(
         clock: Clock,
         tenants: TenantDirectory,
         register: OidcSessieRegister,
         gebeurtenissen: Beveiligingsgebeurtenissen,
-    ) = SessieSecurityContextRepository(clock, tenants, register, gebeurtenissen)
+        versleuteling: SessieVersleuteling,
+    ) = SessieSecurityContextRepository(clock, tenants, register, gebeurtenissen, versleuteling)
 
     @Bean
     @ConditionalOnMissingBean(LogoutTokenDecoders::class)
@@ -132,7 +146,8 @@ class BffAutoConfiguration {
         tenants: TenantDirectory,
         gebeurtenissen: Beveiligingsgebeurtenissen,
         register: OidcSessieRegister,
-    ) = SessieBewakingFilter(clock, tenants, gebeurtenissen, register)
+        versleuteling: SessieVersleuteling,
+    ) = SessieBewakingFilter(clock, tenants, gebeurtenissen, register, versleuteling)
 
     /**
      * Het herkomst-IP voor de limieten: achter een vertrouwde proxy (`nl-portal.tenancy.trusted-proxies`, dezelfde lijst als voor de
@@ -187,8 +202,9 @@ class BffAutoConfiguration {
         tenants: TenantDirectory,
         clock: Clock,
         gebeurtenissen: Beveiligingsgebeurtenissen,
+        versleuteling: SessieVersleuteling,
     ): HttpSecurityConfigurer {
-        val uitlog = UitlogHandler(registraties, tenants, gebeurtenissen)
+        val uitlog = UitlogHandler(registraties, tenants, gebeurtenissen, versleuteling)
         return BffSecurityConfigurer(
             registraties = registraties,
             preAuth = preAuth,
@@ -221,5 +237,6 @@ class BffAutoConfiguration {
 
     private companion object {
         val FLOW_LEVENSDUUR: Duration = Duration.ofMinutes(5)
+        const val SESSIE_SLEUTEL = "nl-portal.authentication.bff.sessie-sleutel"
     }
 }
