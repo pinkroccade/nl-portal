@@ -30,6 +30,29 @@ test("directAccessGrantsEnabled aan op een client wordt gemeld, ook op een tweed
   assert.equal(b.filter((m) => m.includes("directAccessGrantsEnabled")).length, 2);
 });
 
+test("de ingebouwde admin-cli met directe grants wordt gemeld (geen uitzondering meer), ook als de client uitgeschakeld is", () => {
+  const realm = kopie(maak(PRD));
+  const cli = realm.clients.find((c) => c.clientId === "admin-cli");
+  assert.equal(cli.directAccessGrantsEnabled, false, "het template zet admin-cli expliciet uit");
+  cli.directAccessGrantsEnabled = true;
+  assert.match(toetsRealm(realm, PRD).join("\n"), /client admin-cli: directAccessGrantsEnabled/);
+  cli.enabled = false;
+  assert.match(toetsRealm(realm, PRD).join("\n"), /client admin-cli: directAccessGrantsEnabled/);
+});
+
+test("de directGrantFlow moet een eigen flow zijn die alleen weigert (#488): ontbrekend, ingebouwd of met een andere authenticator wordt gemeld", () => {
+  const zonder = kopie(maak(PRD));
+  delete zonder.directGrantFlow;
+  assert.match(toetsRealm(zonder, PRD).join("\n"), /directGrantFlow.*standaard/);
+  const ingebouwd = kopie(maak(PRD));
+  ingebouwd.directGrantFlow = "direct grant";
+  assert.match(toetsRealm(ingebouwd, PRD).join("\n"), /directGrantFlow.*"direct grant".*niet in het realm/);
+  const anders = kopie(maak(PRD));
+  anders.authenticationFlows.push({ alias: "toch-wachtwoord", authenticationExecutions: [{ authenticator: "direct-grant-validate-password", requirement: "REQUIRED" }] });
+  anders.directGrantFlow = "toch-wachtwoord";
+  assert.match(toetsRealm(anders, PRD).join("\n"), /directGrantFlow.*deny-access-authenticator.*direct-grant-validate-password/);
+});
+
 test("een lokale gebruiker met credentials wordt gemeld; een gebruiker zonder credentials niet", () => {
   const realm = kopie(maak(PRD));
   realm.users = [{ username: "zonder" }, { username: "met", credentials: [{ type: "password" }] }];
@@ -125,8 +148,8 @@ test("realmUitAdminApi bouwt uit de admin-API dezelfde vorm als een export en vi
   const schoon = maak(PRD);
   const flows = schoon.authenticationFlows;
   const antwoorden = {
-    "/admin/realms/r": { realm: "r", registrationAllowed: true, ssoSessionIdleTimeout: 900, browserFlow: "alleen-koppelingen" },
-    "/admin/realms/r/clients": [{ clientId: "nl-portal-backend", enabled: true, directAccessGrantsEnabled: true }],
+    "/admin/realms/r": { realm: "r", registrationAllowed: true, ssoSessionIdleTimeout: 900, browserFlow: "alleen-koppelingen", directGrantFlow: "direct grant" },
+    "/admin/realms/r/clients": [{ clientId: "nl-portal-backend", enabled: true, directAccessGrantsEnabled: true }, { clientId: "admin-cli", enabled: true, directAccessGrantsEnabled: true }],
     "/admin/realms/r/identity-provider/instances": schoon.identityProviders,
     "/admin/realms/r/authentication/flows": flows.map(({ authenticationExecutions, ...f }) => f),
     "/admin/realms/r/users": [{ id: "1", username: "u" }],
@@ -142,7 +165,9 @@ test("realmUitAdminApi bouwt uit de admin-API dezelfde vorm als een export en vi
   const realm = await realmUitAdminApi({ basisUrl: "https://kc.example", realm: "r", token: "t", haal });
   const b = toetsRealm(realm, PRD).join("\n");
   assert.match(b, /registrationAllowed/);
-  assert.match(b, /directAccessGrantsEnabled/);
+  assert.match(b, /client nl-portal-backend: directAccessGrantsEnabled/);
+  assert.match(b, /client admin-cli: directAccessGrantsEnabled/);
+  assert.match(b, /directGrantFlow/);
   assert.match(b, /credentials/);
 });
 

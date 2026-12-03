@@ -6,8 +6,8 @@ import { genereerRealm } from "./realm.mjs";
 
 /** Inlogmiddelen die als identity provider in het realm staan; `gebruikersnaam` is een lokale login zonder koppeling. */
 const MET_KOPPELING = ["digid", "yivi"];
-/** De clients die Keycloak zelf in elk realm aanmaakt (admin-cli heeft standaard directe grants); alleen de eigen clients vallen onder de toets. */
-const INGEBOUWDE_CLIENTS = new Set(["account", "account-console", "admin-cli", "broker", "realm-management", "security-admin-console"]);
+/** De enige authenticator in de directGrantFlow: weigert elke direct grant (ROPC) in het realm (#488). */
+const DIRECT_GRANT_WEIGERAAR = "deny-access-authenticator";
 const WACHTWOORD_AUTHENTICATORS = new Set(["auth-username-password-form", "auth-password-form", "idp-username-password-form", "reset-credentials-choose-user"]);
 const MAX_SSO_IDLE_DIGID = 15 * 60;
 
@@ -45,6 +45,19 @@ function toetsFlow(rol, alias, flows, bevindingen) {
   }
 }
 
+/** De directGrantFlow moet een eigen flow zijn die alles weigert; de ingebouwde `direct grant` laat gebruikersnaam en wachtwoord toe. */
+function toetsDirectGrantFlow(realm, flows, bevindingen) {
+  const alias = realm.directGrantFlow;
+  if (!alias || !flows.has(alias)) {
+    bevindingen.push(`directGrantFlow: flow ${JSON.stringify(alias ?? "(standaard)")} staat niet in het realm; de ingebouwde direct grant flow laat ROPC met een wachtwoord toe`);
+    return;
+  }
+  const authenticators = authenticatorsIn(alias, flows);
+  if (authenticators.length !== 1 || authenticators[0] !== DIRECT_GRANT_WEIGERAAR) {
+    bevindingen.push(`directGrantFlow: flow ${alias} moet alleen ${DIRECT_GRANT_WEIGERAAR} bevatten, nu [${authenticators.join(", ")}]`);
+  }
+}
+
 /**
  * Toetst een realm aan de baseline. `realm` mag `null` zijn (dan alleen de tenantconfig).
  * Ontwikkeling krijgt alleen de universele invarianten: demo-gebruikers en de wachtwoordflow horen daar bij het testinlogmiddel.
@@ -65,10 +78,13 @@ export function toetsRealm(realm, tenant) {
 
   for (const client of realm.clients ?? []) {
     if (/perf/i.test(client.clientId ?? "")) bevindingen.push(`client ${client.clientId}: een perf-client hoort niet in dit realm`);
-    if (INGEBOUWDE_CLIENTS.has(client.clientId) || client.enabled === false) continue;
+    // Ook de ingebouwde clients (admin-cli heeft standaard directe grants aan) en uitgeschakelde clients: een ROPC-pad mag nergens openstaan.
     if (client.directAccessGrantsEnabled !== false) bevindingen.push(`client ${client.clientId}: directAccessGrantsEnabled moet false zijn`);
+    if (client.enabled === false) continue;
     if (client.clientId === "open-formulieren") toetsOpenFormulieren(client, bevindingen);
   }
+
+  toetsDirectGrantFlow(realm, flowIndex(realm), bevindingen);
 
   const aliassen = (realm.identityProviders ?? []).map((i) => i.alias).sort();
   const verwacht = middelen.filter((m) => MET_KOPPELING.includes(m)).sort();

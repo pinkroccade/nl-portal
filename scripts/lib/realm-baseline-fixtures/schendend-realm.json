@@ -3,9 +3,11 @@
   "registrationAllowed": true,
   "ssoSessionIdleTimeout": 3600,
   "browserFlow": "browser",
+  "directGrantFlow": "direct grant",
   "clients": [
     { "clientId": "nl-portal-backend", "enabled": true, "directAccessGrantsEnabled": true },
-    { "clientId": "nl-portal-perf", "enabled": true, "directAccessGrantsEnabled": false }
+    { "clientId": "nl-portal-perf", "enabled": true, "directAccessGrantsEnabled": false },
+    { "clientId": "admin-cli", "enabled": true, "directAccessGrantsEnabled": true }
   ],
   "identityProviders": [
     { "alias": "digid", "firstBrokerLoginFlowAlias": "first broker login" },

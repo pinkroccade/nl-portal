@@ -23,7 +23,7 @@ test("een realm die elke invariant schendt faalt met exitcode 1 en noemt de sche
   const code = await draai(["--realm-bestand", FIXTURE, "--omgevingstype", "productie", "--inlogmiddelen", "digid,gebruikersnaam"], v);
   assert.equal(code, 1);
   const tekst = v.regels.fout.join("\n");
-  for (const m of [/registrationAllowed/, /directAccessGrantsEnabled/, /perf/, /ssoSessionIdleTimeout/, /wachtwoordauthenticator|niet in het realm/, /onbekend/, /beheerder/, /gebruikersnaam staat/]) assert.match(tekst, m);
+  for (const m of [/registrationAllowed/, /client nl-portal-backend: directAccessGrantsEnabled/, /client admin-cli: directAccessGrantsEnabled/, /directGrantFlow/, /perf/, /ssoSessionIdleTimeout/, /wachtwoordauthenticator|niet in het realm/, /onbekend/, /beheerder/, /gebruikersnaam staat/]) assert.match(tekst, m);
 });
 
 test("een live-controle zonder token of met onbekende argumenten is een gebruiksfout (exitcode 2)", async () => {
