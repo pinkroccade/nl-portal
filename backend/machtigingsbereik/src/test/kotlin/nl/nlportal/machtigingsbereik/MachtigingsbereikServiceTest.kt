@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package nl.nlportal.commonground.authentication
+package nl.nlportal.machtigingsbereik
 
 import nl.nlportal.portal.authentication.test.JwtBuilder
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -24,8 +24,8 @@ import org.junit.jupiter.api.Test
 import org.springframework.core.io.DefaultResourceLoader
 import java.util.UUID
 
-/** Wat een machtigingsdienst in het token een bedrijf toestaat; een burger heeft geen beperkingen. */
-internal class AuthenticationMachtigingsDienstServiceTest {
+/** Wat een machtigingsbereik in het token een bedrijf toestaat; een burger heeft geen beperkingen. */
+internal class MachtigingsbereikServiceTest {
     private val dienst = UUID.fromString("5d0e0a4e-3f4e-4b5b-9d1e-3b7a3f1d8a11")
     private val alleMachtigingen = UUID.fromString("6e1f1b5f-4a5f-4c6c-8e2f-4c8b4a2e9b22")
     private val zaaktype = UUID.fromString("7f202c60-5b60-4d7d-9f30-5d9c5b3fac33")
@@ -34,12 +34,12 @@ internal class AuthenticationMachtigingsDienstServiceTest {
     private val anderProducttype = UUID.fromString("a2535f93-8e93-40a0-8263-80cf8e62df66")
 
     private val service =
-        AuthenticationMachtigingsDienstService(
-            AuthenticationMachtigingsDienstConfig(
+        MachtigingsbereikService(
+            MachtigingsbereikConfig(
                 allMachtigingUuid = alleMachtigingen,
                 configurations =
                     listOf(
-                        AuthenticationMachtigingsDienst(
+                        Machtigingsbereik(
                             uuid = dienst,
                             naam = "dienst",
                             zaakTypes = listOf(zaaktype),
@@ -54,50 +54,50 @@ internal class AuthenticationMachtigingsDienstServiceTest {
     private fun bedrijf(vararg diensten: UUID) =
         JwtBuilder()
             .vertegenwoordigdeKvk("12345678")
-            .apply { diensten.forEach { machtingDienstKvk(it.toString()) } }
+            .apply { diensten.forEach { machtigingsbereikKvk(it.toString()) } }
             .buildAuthentication()
 
     private val bedrijfMetDienst get() = bedrijf(dienst)
     private val bedrijfZonderDienst get() = bedrijf()
     private val burgerMetDienst =
-        JwtBuilder().vertegenwoordigdeBsn("123456782").machtingDienstKvk(dienst.toString()).buildAuthentication()
+        JwtBuilder().vertegenwoordigdeBsn("123456782").machtigingsbereikKvk(dienst.toString()).buildAuthentication()
 
     @Test
-    fun `a bedrijf with a machtigingsdienst gets the types of that dienst`() {
-        assertTrue(service.hasMachtingsDienst(bedrijfMetDienst))
+    fun `a bedrijf with a machtigingsbereik gets the types of that dienst`() {
+        assertTrue(service.hasMachtigingsbereik(bedrijfMetDienst))
         assertEquals(listOf(zaaktype), service.zaakTypes(bedrijfMetDienst))
         assertEquals(listOf("toegestaan"), service.taakTypes(bedrijfMetDienst))
         assertEquals(listOf(producttype), service.productTypes(bedrijfMetDienst))
     }
 
     @Test
-    fun `a bedrijf without a machtigingsdienst has no restrictions`() {
-        assertFalse(service.hasMachtingsDienst(bedrijfZonderDienst))
+    fun `a bedrijf without a machtigingsbereik has no restrictions`() {
+        assertFalse(service.hasMachtigingsbereik(bedrijfZonderDienst))
         assertNull(service.zaakTypes(bedrijfZonderDienst))
         assertNull(service.taakTypes(bedrijfZonderDienst))
         assertNull(service.productTypes(bedrijfZonderDienst))
     }
 
     @Test
-    fun `the dienst that grants all machtigingen counts as no machtigingsdienst`() {
+    fun `the dienst that grants all machtigingen counts as no machtigingsbereik`() {
         val authentication = bedrijf(alleMachtigingen)
 
-        assertFalse(service.hasMachtingsDienst(authentication))
+        assertFalse(service.hasMachtigingsbereik(authentication))
         assertNull(service.zaakTypes(authentication))
     }
 
     @Test
-    fun `an unknown machtigingsdienst yields no types`() {
+    fun `an unknown machtigingsbereik yields no types`() {
         val authentication = bedrijf(UUID.randomUUID())
 
         assertNull(service.zaakTypes(authentication))
         assertNull(service.taakTypes(authentication))
         assertNull(service.productTypes(authentication))
-        assertNull(service.getAuthenticationMachtingsDienst(null))
+        assertNull(service.getMachtigingsbereik(null))
     }
 
     @Test
-    fun `a burger is never restricted by a machtigingsdienst`() {
+    fun `a burger is never restricted by a machtigingsbereik`() {
         assertNull(service.zaakTypes(burgerMetDienst))
         assertNull(service.taakTypes(burgerMetDienst))
         assertNull(service.productTypes(burgerMetDienst))

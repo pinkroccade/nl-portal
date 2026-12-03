@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package nl.nlportal.commonground.authentication
+package nl.nlportal.machtigingsbereik
 
 import io.github.oshai.kotlinlogging.KLogger
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -24,42 +24,42 @@ import nl.nlportal.core.util.Mapper
 import org.springframework.core.io.ResourceLoader
 import tools.jackson.core.type.TypeReference
 
-class AuthenticationMachtigingsDienstService(
-    val authenticationMachtingsDienstConfig: AuthenticationMachtigingsDienstConfig,
+class MachtigingsbereikService(
+    val machtigingsbereikConfig: MachtigingsbereikConfig,
     resourceLoader: ResourceLoader,
 ) {
-    var authenticationMachtingsDiensten: MutableList<AuthenticationMachtigingsDienst> = mutableListOf()
+    var machtigingsbereiken: MutableList<Machtigingsbereik> = mutableListOf()
 
     init {
         try {
-            // first load the new machtigingsdienst configurations from the configurations properties
-            authenticationMachtingsDiensten.addAll(authenticationMachtingsDienstConfig.getMachtigingsDienstListFromConfiguration())
+            // first load the new machtigingsbereik configurations from the configurations properties
+            machtigingsbereiken.addAll(machtigingsbereikConfig.machtigingsbereikenUitConfiguratie())
 
-            // second load the machtigingsdienst from a resource url, to make it backwards compatible
-            if (authenticationMachtingsDienstConfig.resourceUrl != null) {
-                val json = resourceLoader.getResource(authenticationMachtingsDienstConfig.resourceUrl!!).getContentAsString(Charsets.UTF_8)
-                logger.debug { "Machtigingsdiensten is loaded: $json" }
-                this.authenticationMachtingsDiensten.addAll(Mapper.get().readValue(json, object : TypeReference<List<AuthenticationMachtigingsDienst>>() {}))
+            // second load the machtigingsbereik from a resource url, to make it backwards compatible
+            if (machtigingsbereikConfig.resourceUrl != null) {
+                val json = resourceLoader.getResource(machtigingsbereikConfig.resourceUrl!!).getContentAsString(Charsets.UTF_8)
+                logger.debug { "Machtigingsbereiken is loaded: $json" }
+                this.machtigingsbereiken.addAll(Mapper.get().readValue(json, object : TypeReference<List<Machtigingsbereik>>() {}))
             }
         } catch (ex: Exception) {
-            logger.warn { "Could not load json from ${authenticationMachtingsDienstConfig.resourceUrl} with reason ${ex.message}" }
+            logger.warn { "Could not load json from ${machtigingsbereikConfig.resourceUrl} with reason ${ex.message}" }
         }
     }
 
-    fun getAuthenticationMachtingsDienst(uuid: UUID?): AuthenticationMachtigingsDienst? {
+    fun getMachtigingsbereik(uuid: UUID?): Machtigingsbereik? {
         if (uuid == null) return null
-        return authenticationMachtingsDiensten.find { it.uuid == uuid }
+        return machtigingsbereiken.find { it.uuid == uuid }
     }
 
-    fun hasMachtingsDienst(authentication: PortalAuthentication): Boolean = machtigingsDienstUuids(authentication) != null
+    fun hasMachtigingsbereik(authentication: PortalAuthentication): Boolean = machtigingsbereikUuids(authentication) != null
 
     fun zaakTypes(authentication: PortalAuthentication): List<UUID>? {
         if (!authentication.isBedrijf()) {
             return null
         }
         val zaakTypeList = mutableListOf<UUID>()
-        machtigingsDienstUuids(authentication)?.forEach {
-            getAuthenticationMachtingsDienst(it)?.let {
+        machtigingsbereikUuids(authentication)?.forEach {
+            getMachtigingsbereik(it)?.let {
                 zaakTypeList.addAll(it.zaakTypes)
             }
         }
@@ -80,8 +80,8 @@ class AuthenticationMachtigingsDienstService(
             return null
         }
         val taakTypeList = mutableListOf<String>()
-        machtigingsDienstUuids(authentication)?.forEach {
-            getAuthenticationMachtingsDienst(it)?.let {
+        machtigingsbereikUuids(authentication)?.forEach {
+            getMachtigingsbereik(it)?.let {
                 taakTypeList.addAll(it.taakTypes)
             }
         }
@@ -101,8 +101,8 @@ class AuthenticationMachtigingsDienstService(
             return null
         }
         val productTypeList = mutableListOf<UUID>()
-        machtigingsDienstUuids(authentication)?.forEach {
-            getAuthenticationMachtingsDienst(it)?.let {
+        machtigingsbereikUuids(authentication)?.forEach {
+            getMachtigingsbereik(it)?.let {
                 productTypeList.addAll(it.productTypes)
             }
         }
@@ -201,10 +201,10 @@ class AuthenticationMachtigingsDienstService(
         return productTypeUUIDs.filter { it in productTypes }
     }
 
-    /** De machtigingsdienst-UUID's van de gebruiker; `null` zonder claim of bij de UUID die alle machtigingen geeft. */
-    private fun machtigingsDienstUuids(authentication: PortalAuthentication): List<UUID>? =
-        authentication.identiteit.machtigingsdienstUuids
-            ?.takeUnless { authenticationMachtingsDienstConfig.allMachtigingUuid in it }
+    /** De machtigingsbereik-UUID's van de gebruiker; `null` zonder claim of bij de UUID die alle machtigingen geeft. */
+    private fun machtigingsbereikUuids(authentication: PortalAuthentication): List<UUID>? =
+        authentication.identiteit.machtigingsbereikUuids
+            ?.takeUnless { machtigingsbereikConfig.allMachtigingUuid in it }
 
     private fun PortalAuthentication.isBedrijf() = identiteit.vertegenwoordigde is Vertegenwoordigde.Bedrijf
 

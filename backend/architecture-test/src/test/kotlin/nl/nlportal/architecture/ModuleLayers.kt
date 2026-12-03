@@ -64,6 +64,12 @@ object ModuleLayers {
                 "de GraphQL-koppeling waarmee de frontend gegevens van het portaal opvraagt",
             ),
             ModuleMapping(
+                ":machtigingsbereik",
+                "nl.nlportal.machtigingsbereik",
+                Layer.SHARED_INFRA,
+                "het afbakenen van de zaak-, product- en taaktypes die een gemachtigde namens een bedrijf mag zien",
+            ),
+            ModuleMapping(
                 // portal-authentication-test deelt het pakketvoorvoegsel: testhulpen (JwtBuilder, WithBurgerUser) staan in src/main.
                 listOf(":portal-authentication", ":portal-authentication-test"),
                 "nl.nlportal.portal.authentication",

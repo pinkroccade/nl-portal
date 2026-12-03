@@ -125,9 +125,9 @@ internal class TaakQueryV2IT(
     @Test
     @WithBedrijfUser(
         kvkNummer = "14127293",
-        machtigingsDienst = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
+        machtigingsbereik = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
     )
-    fun `should get list of tasks for bedrijf with machtigingsdienst`() {
+    fun `should get list of tasks for bedrijf with machtigingsbereik`() {
         val responseBody =
             httpGraphQlTester
                 .document(getTakenPayloadV2)
@@ -191,9 +191,9 @@ internal class TaakQueryV2IT(
     @Test
     @WithBedrijfUser(
         kvkNummer = "14127293",
-        machtigingsDienst = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
+        machtigingsbereik = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
     )
-    fun `should get task by id for bedrijf and machtigingsdienst`() {
+    fun `should get task by id for bedrijf and machtigingsbereik`() {
         val responseBody =
             httpGraphQlTester
                 .document(getTaakByIdPayloadV2Bedrijf)

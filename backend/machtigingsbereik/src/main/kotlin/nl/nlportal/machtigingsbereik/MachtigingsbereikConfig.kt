@@ -13,21 +13,21 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package nl.nlportal.commonground.authentication
+package nl.nlportal.machtigingsbereik
 
 import org.springframework.boot.context.properties.ConfigurationProperties
 import java.util.UUID
 
-@ConfigurationProperties(prefix = "nl-portal.authentication.machtingsdienst")
-class AuthenticationMachtigingsDienstConfig(
+@ConfigurationProperties(prefix = "nl-portal.machtigingsbereik")
+class MachtigingsbereikConfig(
     var resourceUrl: String? = null,
     var allMachtigingUuid: UUID? = null,
-    var configurations: List<AuthenticationMachtigingsDienst> = emptyList(),
+    var configurations: List<Machtigingsbereik> = emptyList(),
 ) {
-    fun getMachtigingsDienstListFromConfiguration(): List<AuthenticationMachtigingsDienst> = configurations
+    fun machtigingsbereikenUitConfiguratie(): List<Machtigingsbereik> = configurations
 }
 
-class AuthenticationMachtigingsDienst(
+class Machtigingsbereik(
     var uuid: UUID,
     var naam: String,
     var zaakTypes: List<UUID> = listOf(),

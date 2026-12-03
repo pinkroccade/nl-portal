@@ -31,7 +31,7 @@ class JwtBuilder {
     private var issuer: String = ISSUER
     private var subject: String = SUBJECT
     private var vertegenwoordigde: Vertegenwoordigde? = null
-    private var machtigingsdienstUuids: List<UUID>? = null
+    private var machtigingsbereikUuids: List<UUID>? = null
 
     fun issuer(issuer: String): JwtBuilder {
         this.issuer = issuer
@@ -68,8 +68,8 @@ class JwtBuilder {
         return this
     }
 
-    fun machtingDienstKvk(machtingDienst: String): JwtBuilder {
-        machtigingsdienstUuids = listOf(UUID.fromString(machtingDienst))
+    fun machtigingsbereikKvk(machtigingsbereik: String): JwtBuilder {
+        machtigingsbereikUuids = listOf(UUID.fromString(machtigingsbereik))
 
         return this
     }
@@ -81,7 +81,7 @@ class JwtBuilder {
             Identiteit(
                 gebruiker = Gebruiker(issuer, subject, Inlogmiddel.GEBRUIKERSNAAM, Betrouwbaarheidsniveau.BASIS),
                 vertegenwoordigde = vertegenwoordigde,
-                machtigingsdienstUuids = machtigingsdienstUuids,
+                machtigingsbereikUuids = machtigingsbereikUuids,
             ),
             emptyList(),
         )

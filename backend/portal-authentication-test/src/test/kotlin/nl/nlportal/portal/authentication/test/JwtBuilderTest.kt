@@ -77,11 +77,11 @@ internal class JwtBuilderTest {
     }
 
     @Test
-    fun `a machtigingsdienst is carried along as uuid`() {
+    fun `a machtigingsbereik is carried along as uuid`() {
         val uuid = UUID.randomUUID()
 
-        val authentication = JwtBuilder().vertegenwoordigdeKvk("1234").machtingDienstKvk(uuid.toString()).buildAuthentication()
+        val authentication = JwtBuilder().vertegenwoordigdeKvk("1234").machtigingsbereikKvk(uuid.toString()).buildAuthentication()
 
-        assertEquals(listOf(uuid), authentication.identiteit.machtigingsdienstUuids)
+        assertEquals(listOf(uuid), authentication.identiteit.machtigingsbereikUuids)
     }
 }

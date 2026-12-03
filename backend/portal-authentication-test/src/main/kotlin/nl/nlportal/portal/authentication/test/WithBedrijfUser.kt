@@ -25,5 +25,5 @@ import java.lang.annotation.Inherited
 annotation class WithBedrijfUser(
     val kvkNummer: String,
     val vestigingsNummer: String = "",
-    val machtigingsDienst: String = "",
+    val machtigingsbereik: String = "",
 )

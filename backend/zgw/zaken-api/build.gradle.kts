@@ -23,6 +23,7 @@ dependencies {
 
     api(project(":core"))
     api(project(":zgw:catalogi-api"))
+    api(project(":machtigingsbereik"))
     api(project(":zgw:common-ground-authentication"))
     api(project(":zgw:documenten-api"))
     api(project(":zgw:objectenapi"))

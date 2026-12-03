@@ -21,6 +21,7 @@ plugins {
 dependencies {
     api(project(":graphql"))
     api(project(":portal-authentication"))
+    api(project(":machtigingsbereik"))
     api(project(":zgw:common-ground-authentication"))
     api(project(":zgw:zaken-api"))
     api(project(":zgw:taak"))

@@ -90,9 +90,9 @@ class OpenProductThemaQueryIT(
     @Test
     @WithBedrijfUser(
         kvkNummer = "56931286",
-        machtigingsDienst = "0781d1a1-0644-44fd-802e-96f6b588b472",
+        machtigingsbereik = "0781d1a1-0644-44fd-802e-96f6b588b472",
     )
-    fun `get themas voor bedrijf met machtingsdienst`() =
+    fun `get themas voor bedrijf met machtigingsbereik`() =
         runTest {
             val responseBody =
                 httpGraphQlTester

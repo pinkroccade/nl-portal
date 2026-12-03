@@ -17,7 +17,7 @@ package nl.nlportal.openproduct.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.UUID
-import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
+import nl.nlportal.machtigingsbereik.MachtigingsbereikService
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.domain.Vertegenwoordigde
 import nl.nlportal.core.util.ZgwUrls
@@ -83,7 +83,7 @@ class OpenProductService(
     private val openProductClient: OpenProductClient,
     private val openProductTypeClient: OpenProductTypeClient,
     private val zakenApiService: ZakenApiService,
-    private val authenticationMachtigingsDienstService: AuthenticationMachtigingsDienstService,
+    private val machtigingsbereikService: MachtigingsbereikService,
     private val documentenApiService: DocumentenApiService,
     private val taakService: TaakService,
 ) {
@@ -111,7 +111,7 @@ class OpenProductService(
             searchVariables.addAll(extraSearchVariables)
         }
 
-        authenticationMachtigingsDienstService.productTypes(authentication)?.let {
+        machtigingsbereikService.productTypes(authentication)?.let {
             searchVariables.add(OpenProductThemasFilters.PRODUCTTYPEN_UUID_IN to it.joinToString(","))
         }
 
@@ -221,7 +221,7 @@ class OpenProductService(
                 openProductTypeClient.path<Themas>().get(id = id)
             } ?: return null
 
-        if (!authenticationMachtigingsDienstService.isAllowedProductTypes(
+        if (!machtigingsbereikService.isAllowedProductTypes(
                 authentication = authentication,
                 productTypeUUIDs = thema.producttypen.map { it.uuid },
             )
@@ -651,7 +651,7 @@ class OpenProductService(
         }
 
         val allowedProductTypes =
-            authenticationMachtigingsDienstService.filterAllowedProductTypes(
+            machtigingsbereikService.filterAllowedProductTypes(
                 authentication = authentication,
                 productTypeUUIDs = productTypeIds,
             )
@@ -684,7 +684,7 @@ class OpenProductService(
             throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not authorized")
         }
 
-        if (!authenticationMachtigingsDienstService.isAllowedProductType(
+        if (!machtigingsbereikService.isAllowedProductType(
                 authentication = authentication,
                 productTypeUUID = product.producttype.uuid,
             )
@@ -839,7 +839,7 @@ class OpenProductService(
         }
 
         // 3. get Zaken with filters
-        if (!authenticationMachtigingsDienstService.isAllowedZaakTypes(authentication, zaakTypes.toList())) {
+        if (!machtigingsbereikService.isAllowedZaakTypes(authentication, zaakTypes.toList())) {
             return emptyList()
         }
 

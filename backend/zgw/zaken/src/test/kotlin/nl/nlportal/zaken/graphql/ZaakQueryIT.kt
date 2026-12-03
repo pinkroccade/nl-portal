@@ -421,9 +421,9 @@ internal class ZaakQueryIT(
     @Test
     @WithBedrijfUser(
         kvkNummer = "123",
-        machtigingsDienst = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
+        machtigingsbereik = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
     )
-    fun getZakenBedrijfMetMachtigingsDienst() {
+    fun getZakenBedrijfMetMachtigingsbereik() {
         val query =
             """
             query {
@@ -730,9 +730,9 @@ internal class ZaakQueryIT(
     @Test
     @WithBedrijfUser(
         kvkNummer = "123",
-        machtigingsDienst = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
+        machtigingsbereik = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
     )
-    fun getZaakWithMachtingsdienst() {
+    fun getZaakWithMachtigingsbereik() {
         val query =
             """
             query {

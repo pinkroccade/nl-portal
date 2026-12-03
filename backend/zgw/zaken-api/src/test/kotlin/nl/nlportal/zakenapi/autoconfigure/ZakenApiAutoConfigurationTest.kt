@@ -16,7 +16,7 @@
 package nl.nlportal.zakenapi.autoconfigure
 
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
-import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
+import nl.nlportal.machtigingsbereik.MachtigingsbereikService
 import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
 import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.tenancy.GeheimenBron
@@ -54,7 +54,7 @@ class ZakenApiAutoConfigurationTest {
         .withBean(CatalogiApiClient::class.java, { mock() })
         .withBean(DocumentenApiService::class.java, { mock() })
         .withBean(ObjectenApiService::class.java, { mock() })
-        .withBean(AuthenticationMachtigingsDienstService::class.java, { mock() })
+        .withBean(MachtigingsbereikService::class.java, { mock() })
         .withInitializer { it.environment.propertySources.addFirst(SystemEnvironmentPropertySource(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, omgevingsvariabelen)) }
         .withPropertyValues("nl-portal.config.objectenapi.enabled=true", "nl-portal.config.catalogiapi.enabled=true", "nl-portal.config.zakenapi.enabled=true")
 
