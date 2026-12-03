@@ -22,13 +22,13 @@ Het realm bevat precies één client:
 | Back-channel logout | `https://<eerste domein van de tenant>/api/public/backchannel-logout`, met `sid` in het logout-token (`backchannel.logout.session.required`). Keycloak moet dat adres vanuit zijn netwerk kunnen bereiken (de host bepaalt de tenant); een logout die niet aankomt laat de portaalsessie staan tot de eigen timeouts. |
 | Access-token | `at+jwt` (RFC 9068) aan |
 
-De mappers zetten de gegevens van het inlogmiddel in het **ID-token** (nooit in het access-token):
+De mappers zetten de gegevens van het inlogmiddel in het **ID-token** of, voor de BSN-claims, in de **userinfo** (nooit in het access-token):
 
 | Claim | Betekenis |
 | --- | --- |
 | `acr` | het betrouwbaarheidsniveau van de login; de backend zet het om met de tabel in [arc42 8.1](../architectuur/arc42/08-dwarsdoorsnede-concepten.md) |
 | `inlogmiddel` | `digid`, `digid-machtigen`, `yivi`, `eherkenning` of (niet in productie) `gebruikersnaam` |
-| `acting_subject_id` | het BSN van de ingelogde persoon; negen cijfers met geldige elfproef |
+| `acting_subject_id` | alleen in userinfo; het BSN van de ingelogde persoon; negen cijfers met geldige elfproef |
 | `legal_subject_id` | het identificerende nummer van de vertegenwoordigde; alleen in userinfo (nooit in het ID-token, dat is `id_token_hint`); geweigerd zolang machtigen voor de tenant uit staat |
 
 Een onbekende of lege `acr` wordt door de backend geweigerd, ook als Keycloak de login toestond: Keycloak laat een lager niveau door,
