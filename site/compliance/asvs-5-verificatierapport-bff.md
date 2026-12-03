@@ -230,7 +230,7 @@ vermeld.
 | 10.5.2 (L2) gebruiker uit `sub` | Voldoet | `Gebruiker(issuer, subject, ...)` (`Inlogbeslisser.kt:98-102`); actor in events | De gegevenssleutel is (tenant, BSN), bewust (ADR 0022 besluit 11) |
 | 10.5.3 (L2) issuer van de metadata | Voldoet | Geen discovery: de endpoints volgen uit de vaste issuer (`TenantClientRegistraties.kt:138-149`); issuer onder de broker-basis (`TenantClientRegistraties.kt:84-118`) | - |
 | 10.5.4 (L2) `aud` is de client | Voldoet | `Inlogbeslisser.kt:71-75` | - |
-| 10.5.5 (L2) logout-token getypeerd als `logout+jwt`, `events`, geen `nonce`, korte geldigheid | Voldoet gedeeltelijk | `events`, `nonce`, `jti`-replay, `sid`, `iss`, `aud` (`BackchannelLogout.kt:142-169`); echt token van Keycloak in `keycloak/integratietest/backchannel.test.mjs` | Ook `typ: JWT` en een ontbrekend `typ` worden aanvaard, maximale leeftijd 5 minuten: [#798](https://github.com/pinkroccade/nl-portal/issues/798) |
+| 10.5.5 (L2) logout-token getypeerd als `logout+jwt`, `events`, geen `nonce`, korte geldigheid | Voldoet gedeeltelijk | `events`, `nonce`, `jti`-replay, `sid`, `iss`, `aud` (`BackchannelLogout.kt:142-169`); echt token van Keycloak in `keycloak/integratietest/backchannel.test.mjs` | Verholpen in [#798](https://github.com/pinkroccade/nl-portal/issues/798): alleen `typ: logout+jwt`, maximale leeftijd 2 minuten |
 | 10.6.1 (L2) alleen `code` | Voldoet | Implicit uit (`realm.json:49`) | - |
 | 10.6.2 (L2) geforceerde logout bij de OP | Voldoet | RP-initiated logout met `id_token_hint` (`BffAuthenticatie.kt:262-285`); de uitlog-POST zelf is CSRF-beschermd | Eis aan Keycloak; het `id_token_hint` wordt meegestuurd |
 | 10.7.x (L2) toestemming | Niet van toepassing | First-party client van de gemeente; geen delegatie aan derden | - |

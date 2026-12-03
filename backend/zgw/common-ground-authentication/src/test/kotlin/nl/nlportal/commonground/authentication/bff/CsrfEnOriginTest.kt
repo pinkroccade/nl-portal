@@ -176,7 +176,7 @@ class CsrfEnOriginTest : BffTestBasis() {
     }
 
     @Test
-    fun `back-channel-logout bestaat bewust niet (T24), het pad dat de realm noemt geeft geen sessie-effect`() {
+    fun `het standaardpad van Spring voor back-channel-logout is niet in gebruik en geeft geen sessie-effect (het endpoint staat op een eigen pad)`() {
         val pad = "/logout/connect/back-channel/${bosrand.oin}"
 
         val zonderToken = verstuur(Browser(bosrand), "POST", pad, body = "logout_token=x", inhoudstype = "application/x-www-form-urlencoded")

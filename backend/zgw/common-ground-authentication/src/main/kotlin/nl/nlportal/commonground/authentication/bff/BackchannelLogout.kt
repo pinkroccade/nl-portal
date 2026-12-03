@@ -65,13 +65,13 @@ fun interface LogoutTokenDecoders {
 
 /**
  * De standaardvalidatie van Spring accepteert alleen `typ: JWT`, maar Keycloak ondertekent een logout-token met `typ: logout+jwt` (expliciete
- * typering, OIDC Back-Channel Logout). We toetsen de tijdsclaims en laten `JWT`, `logout+jwt` en een ontbrekend `typ` toe; elk ander type (zoals
- * `at+jwt`) is geen logout-token. De overige claims toetst [LogoutTokenValidator.controleerClaims].
+ * typering, OIDC Back-Channel Logout). We toetsen de tijdsclaims en laten uitsluitend `logout+jwt` toe, zoals ASVS 5.0 10.5.5 eist; `JWT`,
+ * een ontbrekend `typ` en elk ander type (zoals `at+jwt`) is geen logout-token. De overige claims toetst [LogoutTokenValidator.controleerClaims].
  */
-private fun logoutTokenValidatie(clock: Clock): OAuth2TokenValidator<Jwt> =
+internal fun logoutTokenValidatie(clock: Clock): OAuth2TokenValidator<Jwt> =
     DelegatingOAuth2TokenValidator(
         JwtTimestampValidator(Duration.ofSeconds(60)).apply { setClock(clock) },
-        JwtTypeValidator("JWT", "logout+jwt").apply { setAllowEmpty(true) },
+        JwtTypeValidator("logout+jwt"),
     )
 
 /**
@@ -170,7 +170,7 @@ class LogoutTokenValidator(
 
     companion object {
         /** Een logout-token is een gebeurtenis van nu: wie ouder is dan dit, is geen verse logout. */
-        val MAX_LEEFTIJD: Duration = Duration.ofMinutes(5)
+        val MAX_LEEFTIJD: Duration = Duration.ofMinutes(2)
 
         val SCHEEFLOOP: Duration = Duration.ofSeconds(60)
         const val MAX_ID_LENGTE = 200
