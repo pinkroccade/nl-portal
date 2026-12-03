@@ -15,7 +15,7 @@
  */
 package nl.nlportal.openklant.service
 
-import nl.nlportal.commonground.authentication.JwtBuilder
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.openklant.TestHelper.emptyPage
 import nl.nlportal.openklant.TestHelper.mockJsonResponse
 import nl.nlportal.openklant.TestHelper.singlePartij

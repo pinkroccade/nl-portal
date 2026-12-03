@@ -18,7 +18,7 @@ package nl.nlportal.payment.direct.graphql
 import tools.jackson.databind.JsonNode
 import io.github.oshai.kotlinlogging.KLogger
 import io.github.oshai.kotlinlogging.KotlinLogging
-import nl.nlportal.commonground.authentication.WithBurgerUser
+import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.payment.direct.TestHelper
 import nl.nlportal.payment.direct.MetPaymentVlaggen
 import nl.nlportal.payment.direct.PaymentProviderServer

@@ -17,7 +17,7 @@ package nl.nlportal.openproduct.client
 
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
-import nl.nlportal.commonground.authentication.JwtBuilder
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.tenancy.TenantDefinition
 import nl.nlportal.core.testing.TestTenants.BOSRAND

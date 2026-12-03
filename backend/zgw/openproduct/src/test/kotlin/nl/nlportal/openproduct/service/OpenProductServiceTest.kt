@@ -17,7 +17,7 @@ package nl.nlportal.openproduct.service
 
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
-import nl.nlportal.commonground.authentication.JwtBuilder
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import kotlinx.coroutines.reactor.ReactorContext
 import nl.nlportal.core.koppeling.KoppelingException

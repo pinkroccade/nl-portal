@@ -68,6 +68,7 @@ include(
     "portal-authentication",
     "zgw:common-ground-authentication",
     "zgw:common-ground-authentication-test",
+    "portal-authentication-test",
     "zgw:objectenapi",
     "zgw:catalogi-api",
     "zgw:openklant",

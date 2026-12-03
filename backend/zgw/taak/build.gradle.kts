@@ -38,6 +38,7 @@ dependencies {
     testImplementation(TestDependencies.springBootTestWebClient)
     testImplementation(TestDependencies.springGraphQLTest)
     testImplementation(testFixtures(project(":core")))
+    testImplementation(project(":portal-authentication-test"))
     testImplementation(project(":zgw:common-ground-authentication-test"))
     testImplementation(TestDependencies.okHttpMockWebserver)
     testImplementation(TestDependencies.mockitoKotlin)

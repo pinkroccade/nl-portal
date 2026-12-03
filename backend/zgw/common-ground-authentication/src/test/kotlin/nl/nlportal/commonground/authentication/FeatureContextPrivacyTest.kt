@@ -15,6 +15,7 @@
  */
 package nl.nlportal.commonground.authentication
 
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import dev.openfeature.sdk.EvaluationContext
 import nl.nlportal.core.featureflag.FeatureContextFactory
 import nl.nlportal.core.featureflag.FeatureFlagProperties

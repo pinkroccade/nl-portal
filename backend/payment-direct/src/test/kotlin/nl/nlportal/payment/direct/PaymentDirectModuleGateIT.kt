@@ -15,7 +15,7 @@
  */
 package nl.nlportal.payment.direct
 
-import nl.nlportal.commonground.authentication.WithBurgerUser
+import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.testing.TestTenants
 import org.junit.jupiter.api.AfterEach

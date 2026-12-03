@@ -37,6 +37,7 @@ dependencies {
     implementation(Dependencies.kotlinCoroutinesReactor)
     implementation("org.springframework.data:spring-data-commons")
 
+    testImplementation(project(":portal-authentication-test"))
     testImplementation(project(":zgw:common-ground-authentication-test"))
     testImplementation(testFixtures(project(":core")))
     testImplementation(TestDependencies.springBootTest)

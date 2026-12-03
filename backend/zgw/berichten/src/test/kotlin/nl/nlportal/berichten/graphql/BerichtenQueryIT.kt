@@ -22,7 +22,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import nl.nlportal.berichten.BerichtenFlagFile
 import nl.nlportal.berichten.ObjectenTestServer
 import nl.nlportal.berichten.TestHelper
-import nl.nlportal.commonground.authentication.WithBurgerUser
+import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.util.Mapper
 import okhttp3.mockwebserver.Dispatcher

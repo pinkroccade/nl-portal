@@ -18,7 +18,7 @@ package nl.nlportal.zgw.taak.service
 import kotlinx.coroutines.reactor.ReactorContext
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
-import nl.nlportal.commonground.authentication.JwtBuilder
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.core.util.ModuleNotConfiguredException
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.testing.TestTenants

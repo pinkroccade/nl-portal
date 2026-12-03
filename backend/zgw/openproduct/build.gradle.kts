@@ -33,6 +33,7 @@ dependencies {
     implementation("org.springframework.data:spring-data-commons")
 
     testImplementation(testFixtures(project(":core")))
+    testImplementation(project(":portal-authentication-test"))
     testImplementation(project(":zgw:common-ground-authentication-test"))
     testImplementation(TestDependencies.springBootTest)
     testImplementation(TestDependencies.springBootWebClientTest)

@@ -18,7 +18,7 @@ package nl.nlportal.openproduct.service
 import kotlinx.coroutines.reactor.ReactorContext
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.core.testing.TestTenants
-import nl.nlportal.commonground.authentication.JwtBuilder
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.openproduct.tenant.OpenProductConfiguratie
 import nl.nlportal.openproduct.client.domain.OpenProductActie
 import nl.nlportal.openproduct.client.domain.OpenProductProduct

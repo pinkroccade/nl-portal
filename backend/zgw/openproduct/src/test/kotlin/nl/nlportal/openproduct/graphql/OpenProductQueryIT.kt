@@ -18,8 +18,8 @@ package nl.nlportal.openproduct.graphql
 import nl.nlportal.openproduct.MetOpenProductVlaggen
 import nl.nlportal.openproduct.OpenProductMockServer
 import kotlinx.coroutines.test.runTest
-import nl.nlportal.commonground.authentication.WithBedrijfUser
-import nl.nlportal.commonground.authentication.WithBurgerUser
+import nl.nlportal.portal.authentication.test.WithBedrijfUser
+import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.openproduct.TestHelper
 import nl.nlportal.openproduct.TestHelper.readFileAsString
 import okhttp3.mockwebserver.Dispatcher

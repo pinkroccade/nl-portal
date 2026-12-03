@@ -15,6 +15,7 @@
  */
 package nl.nlportal.commonground.authentication
 
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
