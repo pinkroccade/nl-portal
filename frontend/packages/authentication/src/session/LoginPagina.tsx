@@ -40,11 +40,15 @@ type Props = {
 
 const DIGID = "digid";
 const DIGID_MACHTIGEN = "digid-machtigen";
+const GEBRUIKERSNAAM = "gebruikersnaam";
 const DIGID_AANVRAGEN = "https://digid.nl";
 
-/** Eén kaart per inlogmiddel. DigiD als gemachtigde is geen kaart maar een link boven de kaarten (Den Haag-sjabloon, Logius). */
+/**
+ * Eén kaart per inlogmiddel. DigiD als gemachtigde is geen kaart maar een link boven de kaarten (Den Haag-sjabloon, Logius);
+ * gebruikersnaam en wachtwoord is een platte link onder de kaarten.
+ */
 const kaartMiddelen = (middelen: string[]): string[] =>
-  middelen.filter((m) => m !== DIGID_MACHTIGEN);
+  middelen.filter((m) => m !== DIGID_MACHTIGEN && m !== GEBRUIKERSNAAM);
 
 /**
  * De publieke inlogpagina (`/inloggen`), opgebouwd volgens het Den Haag-loginsjabloon: kop, link voor gemachtigden en een rij
@@ -67,6 +71,8 @@ export const LoginPagina = ({
   const middelen = sessie?.inlogmiddelen ?? [];
   const start = (middel: string) =>
     loginPad && navigeer(loginUrl(loginPad, middel, terugkeer));
+  const gebruikersnaamActief =
+    Boolean(loginPad) && middelen.includes(GEBRUIKERSNAAM);
   const gemachtigdeUrl =
     loginPad && middelen.includes(DIGID_MACHTIGEN)
       ? loginUrl(loginPad, DIGID_MACHTIGEN, terugkeer)
@@ -161,6 +167,20 @@ export const LoginPagina = ({
             );
           })}
       </div>
+      {loginPad && gebruikersnaamActief && (
+        <Paragraph>
+          <Link
+            href={loginUrl(loginPad, GEBRUIKERSNAAM, terugkeer)}
+            className={stijl["platte-link"]}
+            onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+              e.preventDefault();
+              start(GEBRUIKERSNAAM);
+            }}
+          >
+            <FormattedMessage id="auth.login.gebruikersnaam" />
+          </Link>
+        </Paragraph>
+      )}
     </main>
   );
 };

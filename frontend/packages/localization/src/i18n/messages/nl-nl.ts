@@ -332,6 +332,7 @@ export const NL_NL_MESSAGES: Messages = {
     "auth.inactive.logout": "Uitloggen",
     "auth.inactive.stayLoggedIn": "Ingelogd blijven",
     "auth.login.title": "Inloggen",
+    "auth.login.gebruikersnaam": "Inloggen met gebruikersnaam en wachtwoord",
     "auth.login.knop": "Inloggen",
     "auth.login.gemachtigd.vraag": "Bent u gemachtigd?",
     "auth.login.digid.geen": "Geen DigiD?",
@@ -347,13 +348,9 @@ export const NL_NL_MESSAGES: Messages = {
       "We kunnen nu niet nagaan of u bent ingelogd. Probeer het later opnieuw.",
     "auth.login.ondertitel.yivi": "Log in met de Yivi-app op uw telefoon.",
     "auth.login.ondertitel.eherkenning": "Log in namens uw bedrijf.",
-    "auth.login.ondertitel.gebruikersnaam":
-      "Log in met het account dat u bij deze organisatie heeft.",
     "auth.login.kaart.digid": "Inloggen met DigiD",
     "auth.login.kaart.yivi": "Inloggen met Yivi",
     "auth.login.kaart.eherkenning": "Inloggen met eHerkenning",
-    "auth.login.kaart.gebruikersnaam":
-      "Inloggen met gebruikersnaam en wachtwoord",
     "form.submit": "Verstuur",
     "form.cancel": "Annuleren",
     "form.success.title": "Gelukt",

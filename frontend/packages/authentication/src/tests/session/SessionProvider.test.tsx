@@ -47,7 +47,7 @@ const MELDINGEN: Record<string, string> = {
   "auth.login.fout": "Sessie niet op te halen.",
   "auth.login.kaart.digid": "Inloggen met DigiD",
   "auth.login.kaart.yivi": "Inloggen met Yivi",
-  "auth.login.kaart.gebruikersnaam": "Inloggen met gebruikersnaam",
+  "auth.login.gebruikersnaam": "Inloggen met gebruikersnaam",
   "auth.login.ondertitel.digid": "Laat zien wie u bent",
   "auth.login.ondertitel.yivi": "Met de Yivi-app",
   "auth.login.knop": "Inloggen",
@@ -89,6 +89,11 @@ describe("SessionProvider", () => {
     Array.from(container.querySelectorAll("section"))
       .find((k) => k.querySelector("h2")?.textContent === kop)
       ?.querySelector("button");
+
+  const linkNaam = (naam: string) =>
+    Array.from(container.querySelectorAll("main a")).find(
+      (l) => l.textContent === naam,
+    ) as HTMLAnchorElement | undefined;
 
   const render = async (
     status: Promise<SessieStatus>,
@@ -181,7 +186,7 @@ describe("SessionProvider", () => {
       Promise.resolve(anoniem(["digid", "gebruikersnaam"])),
     );
 
-    act(() => kaartKnop("Inloggen met gebruikersnaam")!.click());
+    act(() => linkNaam("Inloggen met gebruikersnaam")!.click());
 
     expect(navigeer).toHaveBeenCalledWith(
       `${LOGIN}?inlogmiddel=gebruikersnaam&returnTo=%2Fzaken`,
@@ -314,8 +319,8 @@ describe("SessionProvider", () => {
     await render(Promise.resolve(anoniem(["gebruikersnaam"])));
 
     expect(container.textContent).not.toContain("DigiD");
-    expect(container.querySelector("a")).toBeNull();
-    expect(container.querySelectorAll("section")).toHaveLength(1);
+    expect(container.querySelectorAll("main a")).toHaveLength(1);
+    expect(container.querySelectorAll("section")).toHaveLength(0);
   });
 
   it("opent niets in een pop-up of nieuw tabblad", async () => {
@@ -358,16 +363,40 @@ describe("SessionProvider", () => {
         k.querySelector("h2")?.textContent,
         k.querySelectorAll("button").length,
       ]),
-    ).toEqual([
-      ["Inloggen met Yivi", 1],
-      ["Inloggen met gebruikersnaam", 1],
-    ]);
+    ).toEqual([["Inloggen met Yivi", 1]]);
     for (const kaart of kaarten) {
       const kopId = kaart.getAttribute("aria-labelledby");
       expect(container.querySelector(`#${CSS.escape(kopId!)}`)?.tagName).toBe(
         "H2",
       );
     }
+  });
+
+  it("toont gebruikersnaam als platte link onder de kaarten, niet als kaart, en alleen met het middel", async () => {
+    await render(Promise.resolve(anoniem(["digid", "gebruikersnaam"])));
+
+    expect(container.querySelectorAll("section")).toHaveLength(1);
+    const link = linkNaam("Inloggen met gebruikersnaam")!;
+    expect(link.getAttribute("aria-label")).toBeNull();
+    expect(link.getAttribute("target")).toBeNull();
+    expect(
+      container.querySelector("section")!.compareDocumentPosition(link) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    act(() => root.unmount());
+    root = createRoot(container);
+    await render(Promise.resolve(anoniem(["digid"])));
+
+    expect(container.textContent).not.toContain("gebruikersnaam");
+  });
+
+  it("start gebruikersnaam niet via een query-parameter van de inlogpagina", async () => {
+    window.history.replaceState({}, "", "/inloggen?inlogmiddel=gebruikersnaam");
+    const navigeer = await render(Promise.resolve(anoniem(["digid"])));
+
+    expect(navigeer).not.toHaveBeenCalled();
+    expect(container.textContent).not.toContain("gebruikersnaam");
   });
 
   it("stuurt een keuze voor yivi met het inlogmiddel yivi naar de backend", async () => {

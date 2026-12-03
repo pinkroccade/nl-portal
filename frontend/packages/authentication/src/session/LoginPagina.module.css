@@ -115,7 +115,8 @@
   margin: 0;
 }
 
-.kaart-link {
+.kaart-link,
+.platte-link {
   display: inline-flex;
   align-items: center;
   justify-content: center;
