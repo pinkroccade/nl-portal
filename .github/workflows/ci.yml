@@ -34,6 +34,10 @@ jobs:
                     filters: |
                         backend:
                             - 'backend/**'
+                            # De backendjobs zelf en hun aanroep: een wijziging in die workflows moet ze ook draaien (#758).
+                            - '.github/workflows/_validate-build.yml'
+                            - '.github/workflows/_stage-be.yml'
+                            - '.github/workflows/ci.yml'
                         frontend:
                             - 'frontend/**'
                         scripts:
