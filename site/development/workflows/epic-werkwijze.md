@@ -25,7 +25,13 @@ Bij `to-tickets` legt de grill-sessie drie dingen vast:
 
 ## 2. Branches en de CI-poort
 
-- Eén integratiebranch `feat/<kort>-<epic>` vanaf `main`, met een draft-PR naar `main` die de epic en tickets sluit.
+- Eén integratiebranch `<type>/<kort>-<epic>` vanaf `main` (`feat` voor een functie-epic, `fix` voor een epic die
+  bevindingen oplost).
+- **Open de draft-PR naar `main` meteen na het pushen van de integratiebranch**, vóór de eerste ticket-PR. Die PR maakt
+  zichtbaar aan welke epics wordt gewerkt: de titel noemt de epic, de body heeft een tabel met de stand per ticket
+  die je bijwerkt na elke merge. GitHub sluit issues pas bij een merge in `main`, dus de PR sluit de tickets met
+  `Closes #<ticket>`: voeg die regel toe zodra het ticket in de integratiebranch is gemerged, en `Closes #<epic>`
+  pas bij het laatste ticket. De draft blijft draft tot §7 klaar is.
 - Per ticket een branch en worktree vanaf de integratiebranch.
 - **Per ticket een draft-PR naar de integratiebranch**, vanaf de eerste push. De volledige CI (tests, integratietests,
   pitest, Sonar-dekking) draait daar, niet op de laptop. Zet de integratiebranch bij het aanmaken in
