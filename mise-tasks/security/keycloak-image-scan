@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+#MISE description="Scan het gepushte Keycloak-image op digest met grype na een verse kwetsbaarhedendatabase (faalt op high/critical met beschikbare fix; uitzonderingen in keycloak/.grype.yaml, met reden en vervaldatum). Gebruik: mise run security:keycloak-image-scan -- <image@sha256:...>"
+#MISE tools={ grype = "{{vars.grype}}" }
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+[ "$#" -eq 1 ] || { echo "Gebruik: mise run security:keycloak-image-scan -- <image@sha256:...>" >&2; exit 2; }
+
+# Zelfde afspraak als bij de andere images: geen uitzondering zonder reden of met een verstreken vervaldatum.
+node scripts/grype-allowlist-check.mjs keycloak/.grype.yaml
+
+# Altijd een verse database: een poort op een verouderde database mist juist de nieuwste kwetsbaarheden.
+grype db update
+# Zelfde instellingen als security:keycloak-vuln-scan, maar op het gepushte image in plaats van op de SBOM van het lokale image.
+grype "registry:$1" --config keycloak/.grype.yaml --fail-on high --only-fixed

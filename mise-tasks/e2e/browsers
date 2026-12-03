@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+#MISE description="Installeer de browsers van de Playwright-suite (Chromium, Firefox, WebKit); in CI (CI=true) ook de systeempakketten"
+#MISE depends=["frontend:install"]
+set -euo pipefail
+
+# --with-deps installeert de systeembibliotheken via apt en vraagt sudo: dat doen we alleen op een CI-runner, niet op een
+# ontwikkelmachine.
+cd "$(dirname "$0")/../../frontend/packages/e2e"
+if [ -n "${CI:-}" ]; then
+  pnpm exec playwright install --with-deps chromium firefox webkit
+else
+  pnpm exec playwright install chromium firefox webkit
+fi

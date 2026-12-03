@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { pbkdf2Sync } from "node:crypto";
+import { createHash, pbkdf2Sync } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -98,6 +98,13 @@ test("devSetup rendert dezelfde waarden in realm, compose en :app", () => {
     assert.equal(realm.displayName, "Gemeente De Bosrand");
     assert.match(read(COMPOSE_ENV), new RegExp("^REDIS_PASSWORD=" + secrets.REDIS_PASSWORD + "$", "m"));
     assert.ok(!JSON.stringify(realm).includes(secrets.REDIS_PASSWORD));
+    // Redis-ACL: allowlist, en het wachtwoord alleen als SHA-256 in het ACL-bestand (#551)
+    const acl = read("docker-compose/.generated/redis/users.acl");
+    assert.ok(!acl.includes(secrets.REDIS_PASSWORD), "het wachtwoord staat niet leesbaar in het ACL-bestand");
+    assert.match(acl, new RegExp("^user nlportal on #" + createHash("sha256").update(secrets.REDIS_PASSWORD).digest("hex") + " ", "m"));
+    assert.match(acl, /^user default off$/m);
+    assert.match(acl, / -@all /, "alleen de commando's die Spring Session nodig heeft");
+    assert.ok(!acl.includes("+@all"));
 
     // Het sleutelpaar van nl-portal-backend: de private JWK in de gitignored map voor de backend, de publieke in het realm.
     const prive = JSON.parse(read(CLIENTSLEUTEL_UITVOER(OIN)));

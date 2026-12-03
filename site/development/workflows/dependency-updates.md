@@ -27,6 +27,11 @@ zondagavond):
 - **Lockfile-maintenance** draait wekelijks mee, zodat transitieve dependencies ook zonder
   directe versiewijziging actueel blijven.
 
+Een uitzondering is Keycloak (`quay.io/keycloak/keycloak`): twee regex-managers lezen versie en digest uit `keycloak/Dockerfile` en
+`keycloakVersion` uit `keycloak/provider/gradle.properties`, en minor-, patch- en digestupdates komen in een eigen groep `keycloak` buiten
+de bundel (één PR voor alle drie de plekken). Die PR draait de verplichte CI-job `keycloak` (provider-tests, integratietest, versiecontrole,
+kwetsbaarhedenscan); zie [keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md).
+
 Je hoeft hier niets voor te doen — een Renovate-PR volgt de normale reviewflow uit
 `CONTRIBUTING.md` (dependency-bumps zijn expliciet uitgezonderd van de issue-first-eis).
 

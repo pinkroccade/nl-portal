@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#MISE description="Draai de Playwright-suite (login in Chromium, Firefox en WebKit, cross-tenant-scenario's) tegen een al draaiende quickstart-stack; het rapport komt in frontend/packages/e2e/rapport (stack starten: e2e:test)"
+#MISE depends=["frontend:install"]
+set -euo pipefail
+
+# Argumenten gaan door naar Playwright, bijvoorbeeld `mise run e2e:run -- --project=tenants` of `-- --headed`. De stack is die van
+# `mise run smoke:stack` (met SMOKE_KEEP=1 blijft hij staan): hostnamen debosrand.localhost en hetwijdeveld.localhost op poort 3000,
+# Keycloak op 8082. E2E_FRONTEND_POORT en E2E_KEYCLOAK_URL overschrijven dat.
+cd "$(dirname "$0")/../../frontend/packages/e2e"
+pnpm exec playwright test "$@"

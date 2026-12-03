@@ -81,6 +81,8 @@ const TESTBESTANDEN = [
   "packages/**/mock/**",
   "packages/**/*.test.{ts,tsx,js,jsx}",
   "packages/**/setupTests.{ts,tsx}",
+  // De e2e-suite is Node-code die de stack van buiten aanroept (admin-API van Keycloak); het is geen browsercode van het portaal.
+  "packages/e2e/**",
 ];
 
 export const browserPlatformConfig = [

@@ -19,6 +19,7 @@ env:
 jobs:
     periodic-maintenance:
         runs-on: ubuntu-latest
+        timeout-minutes: 30
         steps:
             -   name: Checkout
                 uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,5 +37,8 @@ jobs:
                 uses: ./.github/actions/cache-pnpm-store
             -   name: Install frontend dependencies
                 run: mise run frontend:install
+            -   name: Warn about grype exceptions that expire soon
+                # Maandelijks, dus 45 dagen vooruit: een uitzondering verloopt dan nooit onopgemerkt. De scan zelf faalt pas ná de vervaldatum.
+                run: node scripts/grype-allowlist-check.mjs --waarschuw=45 .grype-image.yaml keycloak/.grype.yaml
             -   name: Run the monthly maintenance checklist
                 run: node scripts/periodic-maintenance.mjs

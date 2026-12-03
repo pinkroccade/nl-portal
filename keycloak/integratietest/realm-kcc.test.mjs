@@ -11,7 +11,7 @@
 import { before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,7 +59,9 @@ function kcc(realms) {
   const map = mkdtempSync(join(tmpdir(), "kcc-realm-"));
   try {
     mkdirSync(map, { recursive: true });
-    for (const [naam, inhoud] of Object.entries(realms)) writeFileSync(join(map, `${naam}.json`), JSON.stringify(inhoud, null, 2));
+    // mkdtemp maakt 0700; de container draait als een andere gebruiker (nobody) en moet de map kunnen lezen.
+    chmodSync(map, 0o755);
+    for (const [naam, inhoud] of Object.entries(realms)) writeFileSync(join(map, `${naam}.json`), JSON.stringify(inhoud, null, 2), { mode: 0o644 });
     const r = spawnSync(
       DOCKER,
       [
@@ -143,6 +145,7 @@ describe("keycloak-config-cli laadt het realm-template", () => {
     assert.equal(c.publicClient, false);
     assert.equal(c.serviceAccountsEnabled, false);
     assert.equal(c.directAccessGrantsEnabled, false);
+    assert.equal(c.attributes["id.token.signed.response.alg"], "RS256", "de client verwacht RS256 voor het ID-token (BffNamen.ID_TOKEN_ALGORITME)");
     assert.equal(c.attributes["token.endpoint.auth.signing.alg"], "PS256");
     assert.equal(c.attributes["pkce.code.challenge.method"], "S256");
     assert.equal(c.attributes["access.token.header.type.rfc9068"], "true");
@@ -151,10 +154,11 @@ describe("keycloak-config-cli laadt het realm-template", () => {
     assert.deepEqual(c.protocolMappers.map((m) => m.name).sort(), ["acr", "acting-subject-id", "audience", "inlogmiddel", "legal-subject-id", "test-acr", "test-bsn", "test-inlogmiddel"]);
   });
 
-  it("B-M1: het acceptatierealm heeft de test-mappers niet en een alleen-lezen gebruikersprofiel; B-L3: geen back-channel-logout-URL", async () => {
+  it("B-M1: het acceptatierealm heeft de test-mappers niet en een alleen-lezen gebruikersprofiel; T24: wel de back-channel-logout-URL van de host (#523)", async () => {
     const [c] = await rep("acceptatie", `/clients?clientId=${CLIENT}`);
     assert.deepEqual(c.protocolMappers.map((m) => m.name).sort(), ["acr", "acting-subject-id", "audience", "inlogmiddel", "legal-subject-id"]);
-    assert.ok(!c.attributes["backchannel.logout.url"], "geen back-channel-logout-URL geregistreerd");
+    assert.equal(c.attributes["backchannel.logout.url"], "https://mijn.hetwijdeveld.example/api/public/backchannel-logout");
+    assert.equal(c.attributes["backchannel.logout.session.required"], "true");
     const profiel = await (await admin("/acceptatie/users/profile")).json();
     assert.equal(profiel.unmanagedAttributePolicy, "ADMIN_VIEW");
     const dev = await (await admin("/nlportal/users/profile")).json();

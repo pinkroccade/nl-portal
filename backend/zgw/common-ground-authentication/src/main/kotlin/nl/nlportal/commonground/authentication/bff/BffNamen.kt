@@ -15,6 +15,8 @@
  */
 package nl.nlportal.commonground.authentication.bff
 
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm
+
 /** Namen en paden van de BFF op één plek (de prototype-filters herhaalden ze). */
 object BffNamen {
     /** Verwijst naar de lopende login in Redis; `__Host-`, HttpOnly, Secure, `SameSite=Lax` (de callback is cross-site). */
@@ -32,14 +34,23 @@ object BffNamen {
     const val SESSIEPAD = "/api/public/sessie"
     const val GRAPHQLPAD = "/graphql"
 
-    /** De enige benoemde CSRF/Origin-uitzondering (exact pad, alleen POST): de postsale-webhook met eigen handtekeningcontrole in de betaalmodule. Back-channel logout bestaat bewust niet (T24). */
+    /** Benoemde CSRF/Origin-uitzondering (exact pad, alleen POST): de postsale-webhook met eigen handtekeningcontrole in de betaalmodule. */
     const val POSTSALE_WEBHOOK = "/api/public/payment/direct/postsale"
+
+    /** Benoemde CSRF/Origin-uitzondering (exact pad, alleen POST): back-channel logout van de IdP (T24, #523); het logout-token is zelf de authenticatie. De host bepaalt de tenant. */
+    const val BACKCHANNEL_LOGOUT = "/api/public/backchannel-logout"
+
+    /** De gebeurtenis in het logout-token (OIDC Back-Channel Logout 1.0, par. 2.4). */
+    const val LOGOUT_EVENT = "http://schemas.openid.net/event/backchannel-logout" // NOSONAR: event-identifier (URI-naam) uit de OIDC-spec, geen netwerkverbinding
 
     /** Het veilige return-pad na het inloggen, door de pre-auth-sessie meegedragen. */
     const val RETURN_TO = "return_to"
 
     /** Begin van de login (voor de `auth_time`-controle van `prompt=login`). */
     const val LOGIN_START = "login_start"
+
+    /** Het algoritme van de ondertekening van het ID-token; gelijk aan `defaultSignatureAlgorithm` van het realm-template (realmtest). */
+    val ID_TOKEN_ALGORITME: SignatureAlgorithm = SignatureAlgorithm.RS256
 
     const val EXCHANGE_RETURN_TO = "nl.nlportal.bff.returnTo"
     const val EXCHANGE_UITLOG_URL = "nl.nlportal.bff.uitlogUrl"

@@ -137,11 +137,12 @@ class TweeDemoTenantsAppTest {
 
         // De bestandsprovider heeft een deadline van 1 s voor zijn eerste lezing; bij een koude JVM haalt hij die soms niet.
         private fun initialiseer(provider: FeatureProvider) {
-            repeat(2) {
+            repeat(4) {
                 try {
                     return provider.initialize(MutableContext())
                 } catch (_: GeneralError) {
-                    // de tweede poging heeft de klassen al geladen
+                    // de volgende poging heeft de klassen al geladen; op een volgelopen CI-runner kan de eerste lezing herhaaldelijk de deadline missen
+                    Thread.sleep(500)
                 }
             }
             provider.initialize(MutableContext())

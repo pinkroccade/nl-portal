@@ -1,2 +1,2 @@
 user default off
-user nlportal on >{{REDIS_PASSWORD}} ~nlp:* ~spring:session:* +@all -@admin -@dangerous -@scripting
+user nlportal on #{{REDIS_PASSWORD_SHA256}} ~nlp:* ~spring:session:* -@all +hello +auth +ping +info +client|setinfo +client|setname +set +get +getdel +del +incr +expire +pexpire +exists +rename +sadd +spop +hset +hmset +hgetall +hdel

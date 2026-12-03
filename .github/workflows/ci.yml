@@ -29,8 +29,10 @@ jobs:
             mise: ${{ steps.filter.outputs.mise }}
             helm: ${{ steps.filter.outputs.helm }}
             workflows: ${{ steps.filter.outputs.workflows }}
+            keycloak: ${{ steps.filter.outputs.keycloak }}
+            stack: ${{ steps.filter.outputs.stack }}
             docs: ${{ steps.filter.outputs.docs }}
-            docsOnly: ${{ steps.filter.outputs.backend == 'false' && steps.filter.outputs.frontend == 'false' && steps.filter.outputs.scripts == 'false' && steps.filter.outputs.helm == 'false' && steps.filter.outputs.workflows == 'false' && steps.filter.outputs.docs == 'true' }}
+            docsOnly: ${{ steps.filter.outputs.backend == 'false' && steps.filter.outputs.frontend == 'false' && steps.filter.outputs.scripts == 'false' && steps.filter.outputs.helm == 'false' && steps.filter.outputs.workflows == 'false' && steps.filter.outputs.stack == 'false' && steps.filter.outputs.docs == 'true' }}
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
                 with:
@@ -47,6 +49,14 @@ jobs:
                     filters: |
                         backend:
                             - 'backend/**'
+                            # De backendjobs zelf en hun aanroep: een wijziging in die workflows moet ze ook draaien (#758).
+                            - '.github/workflows/_validate-build.yml'
+                            - '.github/workflows/_stage-be.yml'
+                            - '.github/workflows/ci.yml'
+                            # RedisSessieIT (een integratietest in backend:check) start de Redis uit de compose met het ACL-sjabloon en leest die
+                            # bestanden zelf: een wijziging daarvan moet hem dus ook draaien (#524).
+                            - 'docker-compose/compose.yaml'
+                            - 'docker-compose/templates/redis/**'
                         frontend:
                             - 'frontend/**'
                         scripts:
@@ -70,6 +80,42 @@ jobs:
                             - 'docker-compose/imports/frontend.env'
                         workflows:
                             - '.github/workflows/**'
+                        # Verplicht bij elke wijziging onder keycloak/, dus ook in elke Keycloak-bump-PR (#524): provider-tests, versiecontrole,
+                        # integratietest, image, SBOM en kwetsbaarhedenscan.
+                        keycloak:
+                            - 'keycloak/**'
+                            - 'mise-tasks/keycloak/**'
+                            - 'scripts/check-keycloak-version*'
+                            - 'scripts/grype-allowlist-check*'
+                            # De integratie- en BFF-logintests (keycloak/integratietest) genereren hun realm met dezelfde scripts als dev:setup.
+                            - 'scripts/dev-setup.mjs'
+                            - 'scripts/lib/realm.mjs'
+                            - 'scripts/lib/clientsleutel.mjs'
+                            - 'scripts/lib/tenantbestand.mjs'
+                            - 'scripts/lib/brp-demo.mjs'
+                            - '.github/workflows/ci.yml'
+                            - '.github/workflows/_smoke-stack.yml'
+                            - '.github/workflows/_stage-kc.yml'
+                            - '.github/workflows/_image-build.yml'
+                        # De smoke-stack (quickstart-compose met de images van deze PR, BFF-login en GraphQL; #524 deel 1 en 2).
+                        stack:
+                            - 'keycloak/**'
+                            - 'docker-compose/**'
+                            - 'mise-tasks/smoke/**'
+                            - 'mise-tasks/keycloak/**'
+                            # De Playwright-suite draait op dezelfde stack (e2e-tenants); een wijziging eraan heeft ook de images nodig.
+                            - 'mise-tasks/e2e/**'
+                            - 'frontend/packages/e2e/**'
+                            # smoke:stack en de e2e-taken draaien scripts/dev-setup.mjs, dat realm, clientsleutel, tenantbestanden en demo-BRP-data genereert.
+                            - 'scripts/dev-setup.mjs'
+                            - 'scripts/lib/realm.mjs'
+                            - 'scripts/lib/clientsleutel.mjs'
+                            - 'scripts/lib/tenantbestand.mjs'
+                            - 'scripts/lib/brp-demo.mjs'
+                            - '.github/workflows/ci.yml'
+                            - '.github/workflows/_smoke-stack.yml'
+                            - '.github/workflows/_stage-kc.yml'
+                            - '.github/workflows/_image-build.yml'
                         docs:
                             - 'docs/**'
                             - 'site/**'
@@ -196,9 +242,10 @@ jobs:
     #   - een stack die de PR niet raakt (een chart-only PR heeft geen nieuw image) gebruikt het image van de laatste groene build-once-run
     #     op main (de tag <versie>-<sha> uit het artefact build-digests): dat is het image waar de chart bij een merge mee samenkomt.
     # Zie site/development/workflows/ci-toolchain.md.
+    # De images van de PR dienen ook de smoke-stack (keycloak-stack hieronder): wijzigt de PR de stack, dan worden ze ook zonder chartwijziging gebouwd.
     helm-image-be:
         needs: changes
-        if: ${{ needs.changes.outputs.helm == 'true' && needs.changes.outputs.backend == 'true' }}
+        if: ${{ (needs.changes.outputs.helm == 'true' && needs.changes.outputs.backend == 'true') || needs.changes.outputs.stack == 'true' }}
         uses: ./.github/workflows/_stage-be.yml
         with:
             version: 0.0.0-ci
@@ -217,7 +264,7 @@ jobs:
 
     helm-image-fe:
         needs: changes
-        if: ${{ needs.changes.outputs.helm == 'true' && needs.changes.outputs.frontend == 'true' }}
+        if: ${{ (needs.changes.outputs.helm == 'true' && needs.changes.outputs.frontend == 'true') || needs.changes.outputs.stack == 'true' }}
         uses: ./.github/workflows/_stage-fe.yml
         with:
             version: 0.0.0-ci
@@ -323,6 +370,73 @@ jobs:
                     KIND_BACKEND_IMAGE: ${{ steps.images.outputs.backend }}
                     KIND_FRONTEND_IMAGE: ${{ steps.images.outputs.frontend }}
                 run: mise run helm:kind-install
+
+    # Keycloak-keten (#524, verplicht bij elke wijziging onder keycloak/): unit-tests van de provider (mislukken ook als de Keycloak-API
+    # verandert), versie- en digestcontrole, de integratietest tegen het gebouwde image (de verplichte mappertest van elke
+    # Keycloak-bump, zie keycloak/README.md), en de SBOM en kwetsbaarhedenscan van dat image. De scan toetst ook de vervaldatum van
+    # de uitzonderingen in keycloak/.grype.yaml (guava 33.6.0-jre, uiterlijk 2027-01-31 herzien): een verlopen uitzondering laat de
+    # job falen. Ondertekenen en provenance gebeuren pas bij publicatie op main (build-once.yml: stage-kc, build-kc, image-kc), niet op een PR.
+    keycloak:
+        needs: changes
+        if: ${{ needs.changes.outputs.keycloak == 'true' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+            -   name: Set up Node.js
+                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                with:
+                    node-version: "24"
+            -   name: Set up mise (java uit mise.toml, voor de Keycloak-provider)
+                uses: ./.github/actions/setup-mise
+                with:
+                    install_args: "java"
+            -   name: Set up Gradle
+                uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+            -   name: Unit tests of the provider
+                run: mise run keycloak:test
+            -   name: Check that the Dockerfile and the provider build use the same Keycloak version, base image on digest
+                run: mise run keycloak:check-version
+            -   name: Integration test (own image against a real Keycloak with simulated DigiD and wallet)
+                run: mise run keycloak:integration-test
+            -   name: Scan the image for known vulnerabilities (SBOM, grype, expiry of the exceptions)
+                run: mise run security:keycloak-vuln-scan
+            -   name: Upload the image SBOM
+                uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+                with:
+                    name: keycloak-image-sbom
+                    path: keycloak/sbom.cyclonedx.json
+                    retention-days: 14
+
+    # De smoke-stack met de images van deze PR (backend en frontend uit helm-image-*-build, Keycloak in de job gebouwd): de BFF-login
+    # als burger met GraphQL 200 en de volledige login-test van keycloak:bff-login-test (#524 deel 1 en 2). Dezelfde job als de
+    # smoke-poort van build-once.yml (_smoke-stack.yml): geen tweede stackstart en geen tweede image-build.
+    keycloak-stack:
+        needs: [changes, helm-image-be-build, helm-image-fe-build]
+        if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && needs.changes.outputs.stack == 'true' }}
+        permissions:
+            contents: read
+            packages: read # _smoke-stack.yml vraagt packages: read voor images op digest; hier komen de images uit artefacten
+        uses: ./.github/workflows/_smoke-stack.yml
+        with:
+            prebuilt: true
+
+    # De Playwright-suite (#524 deel 2) op dezelfde stackstart-workflow, met dezelfde images: login in Chromium, Firefox en WebKit en de
+    # cross-tenant-scenario's tegen De Bosrand en Het Wijde Veld. Levert het cross-tenant-rapport (scenario, verwachting, uitkomst) als
+    # artefact e2e-cross-tenant-rapport en in de samenvatting van de job. Een eigen job naast keycloak-stack, zodat de smoke-poort snel
+    # blijft en een falende browsertest apart zichtbaar is; beide hergebruiken _smoke-stack.yml, dus er is geen tweede stackstart-mechanisme.
+    e2e-tenants:
+        needs: [changes, helm-image-be-build, helm-image-fe-build]
+        if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && needs.changes.outputs.stack == 'true' }}
+        permissions:
+            contents: read
+            packages: read # _smoke-stack.yml vraagt packages: read voor images op digest; hier komen de images uit artefacten
+        uses: ./.github/workflows/_smoke-stack.yml
+        with:
+            prebuilt: true
+            e2e: true
 
     java-version-consistent:
         needs: changes
@@ -523,7 +637,7 @@ jobs:
                     mise run helm:docs-touched
 
     ci-required:
-        needs: [changes, validate, test-scripts, java-version-consistent, mise-shell-consistent, copyright-headers, capabilities-docs-fresh, compliance-register-consistent, docs-site, workflows-lint, helm-chart, helm-chart-version, helm-image-be-build, helm-image-fe-build, helm-chart-install, chart-docs-touched]
+        needs: [changes, validate, test-scripts, java-version-consistent, mise-shell-consistent, copyright-headers, capabilities-docs-fresh, compliance-register-consistent, docs-site, workflows-lint, helm-chart, helm-chart-version, helm-image-be-build, helm-image-fe-build, helm-chart-install, chart-docs-touched, keycloak, keycloak-stack, e2e-tenants]
         if: always()
         runs-on: ubuntu-latest
         steps:
@@ -544,6 +658,9 @@ jobs:
                     HELM_IMAGE_BE_RESULT: ${{ needs.helm-image-be-build.result }}
                     HELM_IMAGE_FE_RESULT: ${{ needs.helm-image-fe-build.result }}
                     CHART_DOCS_RESULT: ${{ needs.chart-docs-touched.result }}
+                    KEYCLOAK_RESULT: ${{ needs.keycloak.result }}
+                    KEYCLOAK_STACK_RESULT: ${{ needs.keycloak-stack.result }}
+                    E2E_TENANTS_RESULT: ${{ needs.e2e-tenants.result }}
                 run: |
                     echo "::notice::validate result = ${VALIDATE_RESULT}"
                     echo "::notice::test-scripts result = ${SCRIPTS_RESULT}"
@@ -558,6 +675,9 @@ jobs:
                     echo "::notice::helm-chart-version result = ${HELM_VERSION_RESULT}"
                     echo "::notice::helm-chart-install result = ${HELM_INSTALL_RESULT}"
                     echo "::notice::chart-docs-touched result = ${CHART_DOCS_RESULT}"
+                    echo "::notice::keycloak result = ${KEYCLOAK_RESULT}"
+                    echo "::notice::keycloak-stack result = ${KEYCLOAK_STACK_RESULT}"
+                    echo "::notice::e2e-tenants result = ${E2E_TENANTS_RESULT}"
                     if [ "${VALIDATE_RESULT}" = "failure" ] || [ "${VALIDATE_RESULT}" = "cancelled" ]; then
                       exit 1
                     fi
@@ -601,6 +721,15 @@ jobs:
                       exit 1
                     fi
                     if [ "${CHART_DOCS_RESULT}" = "failure" ] || [ "${CHART_DOCS_RESULT}" = "cancelled" ]; then
+                      exit 1
+                    fi
+                    if [ "${KEYCLOAK_RESULT}" = "failure" ] || [ "${KEYCLOAK_RESULT}" = "cancelled" ]; then
+                      exit 1
+                    fi
+                    if [ "${KEYCLOAK_STACK_RESULT}" = "failure" ] || [ "${KEYCLOAK_STACK_RESULT}" = "cancelled" ]; then
+                      exit 1
+                    fi
+                    if [ "${E2E_TENANTS_RESULT}" = "failure" ] || [ "${E2E_TENANTS_RESULT}" = "cancelled" ]; then
                       exit 1
                     fi
 

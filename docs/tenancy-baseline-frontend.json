@@ -1,7 +1,11 @@
 {
   "_toelichting": "Tenancy-baseline frontend (#386). VOORLOPIG: overgenomen uit onderzoek #200 (multitenancy-frontend-impact), nog niet door de maintainer beoordeeld. Alleen het oordeel staat hier; de imports worden uit de code afgeleid. omvang: S = één bestand of config, M = meerdere bestanden of een runtime-mechanisme, L = nieuw mechanisme of beveiligingskritisch. risico: laag | middel | hoog. De test faalt bij een package zonder regel of een regel voor een onbekende package. Na een wijziging: mise run arch:diagram en het resultaat committen.",
   "version": 1,
-  "beoordeeld": { "datum": "2026-11-06", "bron": "onderzoek #200", "status": "voorlopig" },
+  "beoordeeld": {
+    "datum": "2026-11-06",
+    "bron": "onderzoek #200",
+    "status": "voorlopig"
+  },
   "packages": {
     "@nl-portal/nl-portal-api": {
       "omvang": "S",
@@ -32,6 +36,11 @@
       "omvang": "S",
       "risico": "laag",
       "toelichting": "Alleen lokale ontwikkeling; volgt de app."
+    },
+    "nl-portal-e2e": {
+      "omvang": "S",
+      "risico": "laag",
+      "toelichting": "Testpackage (Playwright, #524): draait in CI en lokaal tegen de quickstart, wordt niet meegeleverd en kent geen runtime-afhankelijkheid van de tenants."
     }
   }
 }
