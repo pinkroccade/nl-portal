@@ -38,6 +38,8 @@ enum class GebeurtenisType(
     ORIGIN_GEWEIGERD("origin_geweigerd"),
     ISSUER_GEWEIGERD("issuer_geweigerd"),
     LOGIN_START_GEWEIGERD("login_start_geweigerd"),
+    BACKCHANNEL_LOGOUT("backchannel_logout"),
+    LOGOUT_TOKEN_GEWEIGERD("logout_token_geweigerd"),
 }
 
 /** Waarom iets is geweigerd: een vaste code, geen vrije tekst (die kan een persoonsgegeven bevatten). */
@@ -65,6 +67,12 @@ enum class Reden(
     ORIGIN("origin"),
     CSRF("csrf"),
     INLOGMIDDEL_PARAMETER("inlogmiddel_parameter"),
+    LIMIET("limiet"),
+    LIMIET_TENANT("limiet_tenant"),
+    LOGOUT_TOKEN_HANDTEKENING("logout_token_handtekening"),
+    LOGOUT_TOKEN_CLAIMS("logout_token_claims"),
+    LOGOUT_TOKEN_REPLAY("logout_token_replay"),
+    BACKCHANNEL("backchannel_logout"),
     GEEN("geen"),
 }
 

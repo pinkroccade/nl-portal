@@ -1,12 +1,13 @@
 // Statische realmtest (#505, seam 3 van epic #499): toetst de realms die het ene template per tenant oplevert.
 // De test kijkt naar het gegenereerde realm, niet naar het template of de generator.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEV_BROKER_URL, TENANTS_MAP } from "../dev-setup.mjs";
 import { maakClientSleutel } from "./clientsleutel.mjs";
-import { BSN_NAME_QUALIFIER, genereerRealm } from "./realm.mjs";
+import { BACKCHANNEL_LOGOUT_PAD, BSN_NAME_QUALIFIER, duurInSeconden, genereerRealm } from "./realm.mjs";
 import { leesTenantbestanden } from "./tenantbestand.mjs";
 
 const sleutel = maakClientSleutel();
@@ -69,6 +70,9 @@ for (const [naam, tenant] of Object.entries(ALLE)) {
     assert.equal(c.standardFlowEnabled, true);
     for (const vlag of ["implicitFlowEnabled", "directAccessGrantsEnabled", "serviceAccountsEnabled"]) assert.equal(c[vlag], false, vlag);
     assert.equal(c.attributes["token.endpoint.auth.signing.alg"], "PS256");
+    // Het ID-token is RS256 en de client (BffNamen.ID_TOKEN_ALGORITME) verwacht dat expliciet (#551); gelijk aan het standaardalgoritme van het realm.
+    assert.equal(c.attributes["id.token.signed.response.alg"], "RS256");
+    assert.equal(c.attributes["id.token.signed.response.alg"], realm(tenant).defaultSignatureAlgorithm);
     assert.equal(c.attributes["pkce.code.challenge.method"], "S256");
     assert.equal(c.attributes["access.token.header.type.rfc9068"], "true");
     assert.equal(c.attributes["use.jwks.string"], "true");
@@ -79,8 +83,7 @@ for (const [naam, tenant] of Object.entries(ALLE)) {
     const origins = tenant.domeinen.map((domein) => (tenant.omgevingstype === "ontwikkeling" ? `http://${domein}:3000` : `https://${domein}`));
     assert.deepEqual(c.redirectUris, origins.map((origin) => `${origin}/login/oauth2/code/${tenant.oin}`));
     assert.equal(c.attributes["post.logout.redirect.uris"], origins.map((origin) => `${origin}/`).join("##"));
-    // B-L3: het back-channel-endpoint bestaat nog niet (T24); een URL laat Keycloak elk sessie-einde stil mislukt aanroepen.
-    assert.ok(!Object.keys(c.attributes).some((k) => k.startsWith("backchannel.logout")), "geen back-channel-logout registreren zonder endpoint");
+    // Een wildcard in een redirect-URI laat een andere host of een ander pad de code ontvangen; de back-channel-URL staat verderop in deze test.
     for (const uri of [...c.redirectUris, ...c.attributes["post.logout.redirect.uris"].split("##")]) assert.doesNotMatch(uri, /[*+]/, uri);
     assert.deepEqual(c.webOrigins, []);
   });
@@ -498,4 +501,56 @@ test("Yivi via Ver.iD zet geen sessienotitie legal_subject_id: een lege notitie 
   const mappers = idpMappers(realm(DEV_VERID), "yivi");
   assert.equal(mappers.some((m) => m.config.note === "legal_subject_id" || m.config["claim.name"]?.includes("legal_subject_id")), false);
   assert.ok(mappers.some((m) => m.config.note === "acting_subject_id"), "het BSN-pad blijft staan");
+});
+
+// --- T24 (#523): back-channel logout en SSO-tijden ---
+
+const kotlin = (pad) => readFileSync(join(REPO, pad), "utf8");
+
+for (const [naam, tenant] of [["dev", DEV], ["acceptatie", ACC], ["productie", PRD]]) {
+  test(`${naam}: nl-portal-backend heeft een back-channel-logout-URL via de host van de tenant, met sid`, () => {
+    const c = client(realm(tenant), "nl-portal-backend");
+    const origin = tenant.omgevingstype === "ontwikkeling" ? `http://${tenant.domeinen[0]}:3000` : `https://${tenant.domeinen[0]}`;
+    assert.equal(c.attributes["backchannel.logout.url"], `${origin}${BACKCHANNEL_LOGOUT_PAD}`);
+    assert.equal(c.attributes["backchannel.logout.session.required"], "true", "het logout-token draagt de sid, waarop het sessieregister van de backend is gebouwd");
+    assert.equal(c.attributes["backchannel.logout.revoke.offline.tokens"], "false");
+    assert.equal(c.frontchannelLogout, false);
+  });
+}
+
+test("het back-channel-logoutpad van het realm is dat van de backend (BffNamen.BACKCHANNEL_LOGOUT)", () => {
+  const pad = /const val BACKCHANNEL_LOGOUT = "([^"]+)"/.exec(kotlin("backend/zgw/common-ground-authentication/src/main/kotlin/nl/nlportal/commonground/authentication/bff/BffNamen.kt"))?.[1];
+  assert.equal(pad, BACKCHANNEL_LOGOUT_PAD);
+});
+
+test("het ID-tokenalgoritme van het realm en de client is dat van de backend (BffNamen.ID_TOKEN_ALGORITME)", () => {
+  // De backend accepteert alleen dit algoritme (idTokenDecoderFactory en het logout-token); wijkt het realm of de client af, dan faalt elke login.
+  const algoritme = /val ID_TOKEN_ALGORITME: SignatureAlgorithm = SignatureAlgorithm[.]([A-Z0-9]+)/.exec(kotlin("backend/zgw/common-ground-authentication/src/main/kotlin/nl/nlportal/commonground/authentication/bff/BffNamen.kt"))?.[1];
+  assert.ok(algoritme, "BffNamen.ID_TOKEN_ALGORITME is niet gevonden");
+  for (const tenant of Object.values(ALLE)) {
+    const r = realm(tenant);
+    assert.equal(r.defaultSignatureAlgorithm, algoritme, "het realm ondertekent met een ander algoritme dan de backend verwacht");
+    assert.equal(client(r, "nl-portal-backend").attributes["id.token.signed.response.alg"], algoritme, "de client vraagt een ander ID-tokenalgoritme dan de backend verwacht");
+  }
+});
+
+test("de SSO-tijden van het realm zijn nooit langer dan de portaaltijden van de tenant", () => {
+  // De portaaltijden en hun grenzen staan in de backend (Sessie in TenantModel.kt); het realm mag niet langer leven dan het portaal,
+  // anders zou een verlopen portaalsessie stil worden hersteld door de nog levende SSO-sessie van Keycloak.
+  const model = kotlin("backend/core/src/main/kotlin/nl/nlportal/core/tenancy/TenantModel.kt");
+  const maxInactiviteit = Number(/MAX_INACTIVITEIT: Duration = Duration\.ofMinutes\((\d+)\)/.exec(model)?.[1]) * 60;
+  const maxAbsoluut = Number(/MAX_ABSOLUUT: Duration = Duration\.ofHours\((\d+)\)/.exec(model)?.[1]) * 3600;
+  assert.ok(maxInactiviteit > 0 && maxAbsoluut > 0, "de grenzen van de backend zijn niet te lezen");
+  const tenants = [...DEMO_TENANTS, ACC, { ...ACC, sessie: { inactiviteit: "PT10M", absoluut: "PT2H" } }, { ...ACC, sessie: { inactiviteit: "PT1M", absoluut: "PT30M" } }];
+  for (const tenant of tenants) {
+    const r = realm(tenant);
+    const sessie = tenant.sessie ?? {};
+    const portaalInactiviteit = sessie.inactiviteit ? duurInSeconden(sessie.inactiviteit) : maxInactiviteit;
+    const portaalAbsoluut = sessie.absoluut ? duurInSeconden(sessie.absoluut) : maxAbsoluut;
+    assert.ok(r.ssoSessionIdleTimeout <= portaalInactiviteit, `SSO Session Idle ${r.ssoSessionIdleTimeout} > portaal ${portaalInactiviteit}`);
+    assert.ok(r.ssoSessionMaxLifespan <= portaalAbsoluut, `SSO Session Max ${r.ssoSessionMaxLifespan} > portaal ${portaalAbsoluut}`);
+    assert.ok(r.ssoSessionIdleTimeout <= maxInactiviteit && r.ssoSessionMaxLifespan <= maxAbsoluut);
+    assert.equal(r.rememberMe, false, "geen remember-me: dat verlengt de SSO-sessie voorbij het portaal");
+    assert.equal(r.offlineSessionMaxLifespan <= maxAbsoluut, true, "ook een offline sessie leeft niet langer dan het portaal");
+  }
 });

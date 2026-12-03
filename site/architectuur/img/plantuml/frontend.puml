@@ -5,6 +5,7 @@ left to right direction
 [app\nomvang M, risico middel] as app #FBE3A6
 [app-dev\nomvang S, risico laag] as app_dev #CFE8CF
 [authentication\nomvang M, risico middel] as authentication #FBE3A6
+[e2e\nomvang S, risico laag] as e2e #CFE8CF
 [localization\nomvang S, risico laag] as localization #CFE8CF
 [user-interface\nomvang M, risico middel] as user_interface #FBE3A6
 note as frontend_rules

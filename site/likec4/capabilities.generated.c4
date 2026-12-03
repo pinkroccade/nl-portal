@@ -25,7 +25,7 @@ model {
     metadata {
       status 'actief'
       modules 'backend/zgw/common-ground-authentication'
-      ingangen '1'
+      ingangen '2'
     }
   }
   capability zakenInzien 'Zaken inzien' {

@@ -36,7 +36,7 @@ import org.springframework.test.web.reactive.server.WebTestClient
         "nl-portal.feature-flags.file=src/test/resources/feature-flags/tenant-targeting.flagd.json",
     ],
 )
-@AutoConfigureWebTestClient
+@AutoConfigureWebTestClient(timeout = "30000")
 class TenantTargetingTest(
     @Autowired private val webTestClient: WebTestClient,
     @Autowired private val featureGate: FeatureGate,

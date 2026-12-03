@@ -16,13 +16,19 @@
 package nl.nlportal.commonground.authentication.bff
 
 import org.springframework.http.HttpMethod
+import org.springframework.security.web.server.util.matcher.OrServerWebExchangeMatcher
 import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatcher
 import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers
 
 /**
- * De enige uitzondering op CSRF en de Origin-regel: de postsale-webhook, alleen `POST` en exact dat pad (de betaalmodule
- * controleert de handtekening zelf). Beide regels gebruiken deze ene matcher, zodat ze nooit uit elkaar lopen.
+ * De uitzonderingen op CSRF en de Origin-regel, elk alleen `POST` en exact dat pad: de postsale-webhook (de betaalmodule controleert de
+ * handtekening zelf) en back-channel logout van de IdP (het logout-token is de authenticatie; geen browser, dus geen cookie of Origin).
+ * Beide regels gebruiken [VRIJGESTELD], zodat ze nooit uit elkaar lopen.
  */
 object BffUitzonderingen {
     val WEBHOOK: ServerWebExchangeMatcher = ServerWebExchangeMatchers.pathMatchers(HttpMethod.POST, BffNamen.POSTSALE_WEBHOOK)
+
+    val BACKCHANNEL_LOGOUT: ServerWebExchangeMatcher = ServerWebExchangeMatchers.pathMatchers(HttpMethod.POST, BffNamen.BACKCHANNEL_LOGOUT)
+
+    val VRIJGESTELD: ServerWebExchangeMatcher = OrServerWebExchangeMatcher(WEBHOOK, BACKCHANNEL_LOGOUT)
 }

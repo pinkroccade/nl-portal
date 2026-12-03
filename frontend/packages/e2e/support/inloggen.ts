@@ -1,0 +1,115 @@
+/*
+ * Copyright 2026 PinkRoccade Local Government B.V.
+ *
+ * Licensed under EUPL, Version 1.2 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import {
+  expect,
+  type BrowserContext,
+  type Page,
+  type PlaywrightWorkerArgs,
+} from "@playwright/test";
+import { FRONTEND_ADRES, GEBRUIKER, WACHTWOORD, type Tenant } from "./omgeving";
+
+/**
+ * Inloggen zoals een burger: de SPA van de tenant opent, stuurt (met één inlogmiddel) meteen naar het formulier van Keycloak, en na
+ * het wachtwoord brengt de callback van de BFF de browser via de tussenpagina (`meta refresh`) terug in de SPA.
+ */
+export async function logInViaUi(page: Page, tenant: Tenant): Promise<void> {
+  await page.goto(`${tenant.origin}/`);
+  await page.locator("#username").fill(GEBRUIKER);
+  await page.locator("#password").fill(WACHTWOORD);
+  await page.locator("#kc-login").click();
+  await expect
+    .poll(() => sessieIngelogd(page.context(), tenant), {
+      message: `na de login heeft ${tenant.naam} een sessie`,
+      timeout: 20_000,
+    })
+    .toBe(true);
+}
+
+type Verzoek = {
+  methode?: "GET" | "POST";
+  cookie?: string;
+  headers?: Record<string, string>;
+  data?: unknown;
+};
+export type Antwoord = {
+  status: number;
+  headers: Record<string, string>;
+  tekst: string;
+};
+
+/**
+ * Een verzoek aan de frontend-nginx met de `Host` van een tenant (of van een willekeurige host), zoals een browser het zou sturen.
+ * De verbinding gaat naar het IP-adres: de *.localhost-namen hoeven dus niet te resolven in Node. Het cookie geef je zelf mee; zo
+ * is precies te sturen welke sessie bij welke tenant terechtkomt. Redirects worden niet gevolgd.
+ */
+export async function verzoek(
+  playwright: PlaywrightWorkerArgs["playwright"],
+  host: string,
+  pad: string,
+  opties: Verzoek = {},
+): Promise<Antwoord> {
+  const context = await playwright.request.newContext({
+    baseURL: `http://${FRONTEND_ADRES}`,
+    maxRedirects: 0,
+  });
+  try {
+    const headers = {
+      host,
+      ...(opties.cookie ? { cookie: opties.cookie } : {}),
+      ...opties.headers,
+    };
+    const antwoord = await context.fetch(pad, {
+      method: opties.methode ?? "GET",
+      headers,
+      data: opties.data,
+      failOnStatusCode: false,
+    });
+    return {
+      status: antwoord.status(),
+      headers: antwoord.headers(),
+      tekst: await antwoord.text(),
+    };
+  } finally {
+    await context.dispose();
+  }
+}
+
+/** Het `Cookie`-headerveld met de cookies die de browser voor de tenant heeft. */
+export async function cookieHeader(
+  context: BrowserContext,
+  tenant: Tenant,
+): Promise<string> {
+  return (await context.cookies(tenant.origin))
+    .map((c) => `${c.name}=${c.value}`)
+    .join("; ");
+}
+
+/** Wat het sessie-endpoint van de tenant zegt bij de cookies van de browsercontext. */
+export async function sessieIngelogd(
+  context: BrowserContext,
+  tenant: Tenant,
+): Promise<boolean> {
+  const antwoord = await context.request.get(
+    `http://${FRONTEND_ADRES}/api/public/sessie`,
+    {
+      headers: {
+        host: tenant.host,
+        cookie: await cookieHeader(context, tenant),
+      },
+    },
+  );
+  return ((await antwoord.json()) as { ingelogd: boolean }).ingelogd;
+}

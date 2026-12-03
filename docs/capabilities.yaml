@@ -33,6 +33,7 @@ capabilities:
     signalen: {in_assembly: true, tests: true, laatste_commit: 2026-11-21, commits_12m: 12, deprecated_markers: false}
     ingangen:
       - {type: rest, naam: "GET /api/public/sessie", frontend_gebruikt: true}
+      - {type: rest, naam: "POST /api/public/backchannel-logout", frontend_gebruikt: false}
 
   - id: zaken-inzien
     naam: Zaken inzien

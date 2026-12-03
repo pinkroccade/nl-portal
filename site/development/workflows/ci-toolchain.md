@@ -119,6 +119,24 @@ uitgebrachte release. Per stack (backend en frontend apart) geldt:
 | De PR raakt die stack niet, zoals een chart-only PR | Er is geen nieuw image. De installatie gebruikt de tag `<versie>-<sha>` van de laatste groene `build-once`-run op `main` (uit het artefact `build-digests`), na controle dat de tag nog naar de gebouwde digest wijst. Dat is het image waar de chart bij een merge mee samenkomt. |
 | Er is nog geen groene `build-once`-run op `main` (alleen rond de invoering) | De job waarschuwt (`::warning::`) en laat de chart de `appVersion` nemen. |
 
+Dezelfde `helm-image-*-build`-jobs leveren ook de images voor de job `keycloak-stack` (de smoke-stack met BFF-login en GraphQL, `_smoke-stack.yml` met
+`prebuilt: true`; #524). Die draait bij een wijziging onder `keycloak/` of `docker-compose/` en dwingt daarvoor de bouw af van beide images, ook zonder
+chartwijziging. De job `e2e-tenants` (de Playwright-suite, zie [E2E-suite](./e2e-tenants.md)) hergebruikt dezelfde images en dezelfde workflow met `e2e: true`.
+Keycloak wordt in die jobs in de job zelf uit de bron gebouwd (`smoke:images`): op een PR wordt het niet gepubliceerd, dus er is geen digest om te toetsen.
+De job `keycloak` (provider-tests, integratietest, scan) draait bij elke wijziging onder `keycloak/`. De filters `keycloak` en `stack` in `ci.yml`
+bevatten ook wat die jobs draaien buiten `keycloak/`: `scripts/dev-setup.mjs` en `scripts/lib/{realm,clientsleutel,tenantbestand,brp-demo}.mjs` (realm en
+tenants die de integratie-, login- en e2e-tests genereren) en de workflowbestanden zelf (`ci.yml`, `_smoke-stack.yml`, `_stage-kc.yml`, `_image-build.yml`).
+Voeg je een script toe dat deze taken importeren, zet het dan ook in die filters.
+
+**Keycloak in `build-once.yml` (#524).** Keycloak heeft een eigen keten naast backend en frontend, zodat een upstream-bevinding of een falende
+provider-build de publicatie van backend en frontend niet blokkeert (ADR 0019): `stage-kc` en `build-kc` (alleen bij publiceren) -> `smoke-kc` (de stack met
+de gepubliceerde digests van alle drie de images, via de input `keycloakRef` van `_smoke-stack.yml`) en `scan-kc` -> `image-kc`. De gewone `smoke` en `scan`
+dekken alleen backend en frontend en bouwen Keycloak zelf uit de bron; `image-be` en `image-fe` hangen niet van de Keycloak-jobs af. `summary` draait
+zodra backend en frontend gepubliceerd zijn en meldt een ontbrekend Keycloak-image als waarschuwing en met `keycloak: null` in `build-digests.json`.
+Een handmatige run van een gewijzigde workflow is `build-once.yml` met `workflow_dispatch` (`publish` standaard uit: alleen de poorten); het
+Keycloak-pad draait daarin alleen met `publish=true`, de CI-job `keycloak` dekt het op de PR. `smoke.yml` bestaat niet meer: `_smoke-stack.yml` is een
+herbruikbare workflow en wordt via `ci.yml` (PR) en `build-once.yml` (dispatch en main) gedraaid.
+
 Op `main` draait `helm-chart-install` niet: `build-once` test het image daar met de smoke-poort op de
 digest die daarna wordt gepubliceerd, en een chartwijziging is al op de PR getest tegen de laatste
 `main`-build. De chart zet het image uitsluitend via `backend.image.tag|digest` en `frontend.image.tag|digest`;

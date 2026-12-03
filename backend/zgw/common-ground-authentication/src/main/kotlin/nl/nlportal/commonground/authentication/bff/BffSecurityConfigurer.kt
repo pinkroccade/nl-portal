@@ -106,7 +106,7 @@ class BffSecurityConfigurer(
                 csrf
                     .csrfTokenRepository(csrfRepository)
                     .csrfTokenRequestHandler(ServerCsrfTokenRequestAttributeHandler())
-                    .requireCsrfProtectionMatcher(AndServerWebExchangeMatcher(CsrfWebFilter.DEFAULT_CSRF_MATCHER, NegatedServerWebExchangeMatcher(BffUitzonderingen.WEBHOOK)))
+                    .requireCsrfProtectionMatcher(AndServerWebExchangeMatcher(CsrfWebFilter.DEFAULT_CSRF_MATCHER, NegatedServerWebExchangeMatcher(BffUitzonderingen.VRIJGESTELD)))
                     .accessDeniedHandler { exchange, _ ->
                         TenantContext
                             .currentMono()

@@ -29,6 +29,7 @@ import org.testcontainers.utility.DockerImageName
 import tools.jackson.module.kotlin.jacksonObjectMapper
 import java.nio.file.Files
 import java.nio.file.Path
+import java.security.MessageDigest
 
 /**
  * De Redis uit de compose-stack (`nl-portal-sessies`) onder Testcontainers: hetzelfde image op digest, dezelfde opstartopdracht
@@ -77,7 +78,14 @@ class RedisTestInstantie : AutoCloseable {
 
     override fun close() = container.stop()
 
-    private fun acl(): String = Files.readString(wortel().resolve("docker-compose/templates/redis/users.acl")).replace("{{REDIS_PASSWORD}}", wachtwoord)
+    /**
+     * Het ACL-sjabloon met het wachtwoord als SHA-256 (zoals dev:setup het rendert), plus een gebruiker `toets` met alle rechten voor de
+     * controles die de allowlist van `nlportal` niet toelaat (sleutels opsommen); die staat alleen in deze test.
+     */
+    private fun acl(): String {
+        val hash = MessageDigest.getInstance("SHA-256").digest(wachtwoord.toByteArray()).joinToString("") { "%02x".format(it) }
+        return Files.readString(wortel().resolve("docker-compose/templates/redis/users.acl")).replace("{{REDIS_PASSWORD_SHA256}}", hash).trimEnd() + "\nuser toets on nopass ~* +@all\n"
+    }
 
     private fun wortel(): Path {
         var map: Path? = Path.of("").toAbsolutePath()

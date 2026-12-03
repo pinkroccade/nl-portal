@@ -29,6 +29,9 @@ const DOMEIN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*
 const MAX_INACTIVITEIT = 15 * 60;
 const MAX_ABSOLUUT = 8 * 60 * 60;
 
+// Het back-channel-logout-endpoint van de backend (BffNamen.BACKCHANNEL_LOGOUT); een test houdt beide gelijk.
+export const BACKCHANNEL_LOGOUT_PAD = "/api/public/backchannel-logout";
+
 /** Inlogmiddelen met een koppeling naar een externe IdP; `gebruikersnaam` heeft een fragment zonder koppeling (de demo-gebruikers komen alleen in ontwikkeling, zie `genereerRealm`). */
 const KOPPELINGEN = { digid: ["singleSignOnServiceUrl", "idpEntityId", "signingCertificate"], yivi: ["authorizationUrl", "tokenUrl", "jwksUrl", "issuer", "clientId"] };
 const URL_VELDEN = { digid: ["singleSignOnServiceUrl", "idpEntityId"], yivi: ["authorizationUrl", "tokenUrl", "jwksUrl", "issuer"] };
@@ -166,6 +169,8 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
     jwks: JSON.stringify({ keys: clientSleutels }),
     redirectUris: origins.map((o) => `${o}/login/oauth2/code/${oin}`),
     postLogoutRedirectUris: origins.map((o) => `${o}/`).join("##"),
+    // Back-channel logout (T24, #523): de logout-URI loopt via de host van de tenant (de host bepaalt de tenant in de backend); met meerdere domeinen het eerste.
+    backchannelLogoutUrl: `${origins[0]}${BACKCHANNEL_LOGOUT_PAD}`,
     // Gebruikersattributen die een claim kunnen worden (test-mappers) schrijft alleen ontwikkeling; elders is het profiel alleen-lezen.
     unmanagedAttributePolicy: ontwikkeling ? "ADMIN_EDIT" : "ADMIN_VIEW",
     digidAuthnContextClassRefs: JSON.stringify([DIGID_NIVEAU[niveau]]),

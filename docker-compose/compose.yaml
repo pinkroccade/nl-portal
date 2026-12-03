@@ -78,7 +78,9 @@ services:
     # noeviction, zodat een volle Redis sessies niet ongemerkt weggooit voor hun TTL. Elke sleutel heeft een TTL (Spring Session en
     # de pre-auth-sessie). Eén instantie per cel; lokaal alleen op 127.0.0.1 gepubliceerd voor `bootRun`. De ACL staat in
     # templates/redis/users.acl (een ACL-bestand kent geen commentaar): de default-gebruiker uit, `nlportal` alleen op de
-    # sleutels `nlp:*` en `spring:session:*` en zonder admin-, gevaarlijke en scriptcommando's.
+    # sleutels `nlp:*` en `spring:session:*` en met een allowlist van commando's (alleen wat Spring Session en de eenmalige opslag
+    # gebruiken), het wachtwoord als SHA-256 en niet leesbaar in het bestand (#551). De healthcheck leest het wachtwoord uit
+    # REDISCLI_AUTH, niet van de commandoregel.
     nl-portal-sessies:
         container_name: nl-portal-sessies
         image: redis:8.12-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
@@ -86,11 +88,11 @@ services:
         ports:
             - "127.0.0.1:6379:6379"
         environment:
-            REDIS_PASSWORD: ${REDIS_PASSWORD:?draai eerst mise run dev:setup}
+            REDISCLI_AUTH: ${REDIS_PASSWORD:?draai eerst mise run dev:setup}
         volumes:
             - ./.generated/redis/users.acl:/etc/redis/users.acl:ro
         healthcheck:
-            test: ["CMD-SHELL", "redis-cli --user nlportal --pass \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+            test: ["CMD-SHELL", "redis-cli --user nlportal --no-auth-warning ping | grep -q PONG"]
             interval: 5s
             timeout: 3s
             retries: 10
