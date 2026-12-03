@@ -11,7 +11,7 @@
 import { before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -59,7 +59,9 @@ function kcc(realms) {
   const map = mkdtempSync(join(tmpdir(), "kcc-realm-"));
   try {
     mkdirSync(map, { recursive: true });
-    for (const [naam, inhoud] of Object.entries(realms)) writeFileSync(join(map, `${naam}.json`), JSON.stringify(inhoud, null, 2));
+    // mkdtemp maakt 0700; de container draait als een andere gebruiker (nobody) en moet de map kunnen lezen.
+    chmodSync(map, 0o755);
+    for (const [naam, inhoud] of Object.entries(realms)) writeFileSync(join(map, `${naam}.json`), JSON.stringify(inhoud, null, 2), { mode: 0o644 });
     const r = spawnSync(
       DOCKER,
       [
