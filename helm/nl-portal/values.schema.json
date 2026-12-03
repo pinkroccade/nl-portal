@@ -155,6 +155,8 @@
               "x-secret": { "nodig": "optioneel", "betekenis": "ACL-gebruiker; overschrijft `backend.redis.username`" } },
             "redisSsl": { "type": "string", "minLength": 1,
               "x-secret": { "nodig": "optioneel", "betekenis": "`true` of `false`; overschrijft `backend.redis.ssl`" } },
+            "sessieSleutel": { "type": "string", "minLength": 1,
+              "x-secret": { "nodig": "buiten ontwikkeling (of de sleutelring)", "betekenis": "Sessiesleutel van de cel, base64 van 32 byte (AES-256); versleutelt de identiteit in de Redis-sessie. Voor rotatie een sleutelring in hetzelfde Secret: `NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTELS_<n>_VERSIE`, `..._SLEUTEL`, `..._ACTIEF`; niet samen met de enkele sleutel" } },
             "beheerPasswordHash": { "type": "string", "minLength": 1,
               "x-secret": { "nodig": "`backend.beheer.enabled`", "betekenis": "Wachtwoordhash van de beheergebruiker, met prefix (`{bcrypt}$2a$...`)" } }
           },
