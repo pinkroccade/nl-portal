@@ -29,6 +29,8 @@ import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureH
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.graphql.test.tester.HttpGraphQlTester
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+import nl.nlportal.openklant.service.OpenKlant2Service
 
 /** De gate beslist vóór de resolver draait: geen Open Klant-server nodig voor de uit-gevallen. */
 @MetOpenKlantVlaggen
@@ -40,6 +42,10 @@ class OpenKlantGateIT(
     @Autowired private val httpGraphQlTester: HttpGraphQlTester,
     @Autowired private val moduleGate: ModuleGate,
 ) {
+    // Niet gebruikt: de andere ITs van de module hebben deze spy, en een gelijke set bean-overrides laat de klassen één testcontext delen.
+    @MockitoSpyBean
+    lateinit var openKlant2Service: OpenKlant2Service
+
     private val query = "query { getUserKlantContacten { kanaal } }"
 
     @AfterEach

@@ -19,6 +19,7 @@ import nl.nlportal.app.TestApplication
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.http.HttpHeaders
@@ -30,6 +31,8 @@ import org.springframework.test.web.reactive.server.WebTestClient
  * expliciet per omgeving ingesteld via nl-portal.security.cors (zie site/hosting-en-configuratie).
  */
 @SpringBootTest(classes = [TestApplication::class])
+// Dezelfde Spring Boot-annotaties als GraphQLEndpointAuthorizationIT, zodat deze klassen één testcontext delen.
+@AutoConfigureHttpGraphQlTester
 @AutoConfigureWebTestClient(timeout = "30000")
 @Tag("integration")
 class CorsDefaultIT {

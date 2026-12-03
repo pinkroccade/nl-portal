@@ -15,6 +15,7 @@
  */
 package nl.nlportal.berichten.graphql
 
+import nl.nlportal.berichten.MetBerichtenVlaggen
 import tools.jackson.databind.JsonNode
 import io.github.oshai.kotlinlogging.KLogger
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -38,9 +39,8 @@ import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureH
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.graphql.test.tester.HttpGraphQlTester
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
 
+@MetBerichtenVlaggen
 @SpringBootTest
 @AutoConfigureHttpGraphQlTester
 @AutoConfigureWebTestClient(timeout = "36000")
@@ -220,11 +220,5 @@ class BerichtenQueryIT(
                 }
             }
         mockObjectenApi.dispatcher = dispatcher
-    }
-
-    companion object {
-        @JvmStatic
-        @DynamicPropertySource
-        fun featureFlags(registry: DynamicPropertyRegistry) = BerichtenFlagFile.register(registry)
     }
 }

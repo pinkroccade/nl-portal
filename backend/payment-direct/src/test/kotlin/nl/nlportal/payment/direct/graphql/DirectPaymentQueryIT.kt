@@ -20,12 +20,11 @@ import io.github.oshai.kotlinlogging.KLogger
 import io.github.oshai.kotlinlogging.KotlinLogging
 import nl.nlportal.commonground.authentication.WithBurgerUser
 import nl.nlportal.payment.direct.TestHelper
-import nl.nlportal.payment.direct.PaymentFlagFile
-import nl.nlportal.payment.direct.PaymentTestConfiguration
+import nl.nlportal.payment.direct.MetPaymentVlaggen
+import nl.nlportal.payment.direct.PaymentProviderServer
 import nl.nlportal.payment.direct.PaymentTestTenants
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -33,17 +32,12 @@ import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.context.annotation.Import
-import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.BeforeAll
 import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
 import org.springframework.graphql.test.tester.HttpGraphQlTester
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
 
 @SpringBootTest
-@Import(PaymentTestConfiguration::class)
+@MetPaymentVlaggen
 @AutoConfigureHttpGraphQlTester
 @AutoConfigureWebTestClient(timeout = "36000")
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
@@ -52,39 +46,11 @@ internal class DirectPaymentQueryIT(
 ) {
     companion object {
         private val logger: KLogger = KotlinLogging.logger {}
-
-        @JvmStatic
-        var server: MockWebServer? = null
-
-        @JvmStatic
-        var url: String = ""
-
-        @JvmStatic
-        @DynamicPropertySource
-        fun properties(propsRegistry: DynamicPropertyRegistry) {
-            propsRegistry.add("test.payment.url") { url }
-            PaymentFlagFile.registreer(propsRegistry)
-        }
-
-        @JvmStatic
-        @BeforeAll
-        fun beforeAll() {
-            server = MockWebServer()
-            server?.start()
-            url = server?.url("/").toString()
-        }
-
-        @JvmStatic
-        @AfterAll
-        fun afterAll() {
-            server?.shutdown()
-        }
     }
 
     @BeforeEach
     internal fun setUp() {
         setupMockServer()
-        url = server?.url("/").toString()
     }
 
     @Test
@@ -134,6 +100,6 @@ internal class DirectPaymentQueryIT(
                     return response
                 }
             }
-        server?.dispatcher = dispatcher
+        PaymentProviderServer.server.dispatcher = dispatcher
     }
 }

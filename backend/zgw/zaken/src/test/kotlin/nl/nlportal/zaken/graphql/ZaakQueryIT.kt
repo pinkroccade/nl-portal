@@ -22,13 +22,12 @@ import nl.nlportal.commonground.authentication.WithBurgerUser
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.zaken.ZakenFlagFile
-import nl.nlportal.zaken.ZakenTestTenantConfiguratie
-import org.springframework.boot.test.context.TestConfiguration
+import nl.nlportal.zaken.MetZakenVlaggen
+import nl.nlportal.zaken.ZakenMockServer
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
-import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeAll
@@ -41,9 +40,8 @@ import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureH
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.graphql.test.tester.HttpGraphQlTester
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
 
+@MetZakenVlaggen
 @SpringBootTest
 @AutoConfigureHttpGraphQlTester
 @AutoConfigureWebTestClient(timeout = "36000")
@@ -60,28 +58,12 @@ internal class ZaakQueryIT(
         var url: String = ""
 
         @JvmStatic
-        @DynamicPropertySource
-        fun properties(propsRegistry: DynamicPropertyRegistry) {
-            ZakenFlagFile.vlaggen.registreer(propsRegistry)
-        }
-
-        @JvmStatic
         @BeforeAll
         fun beforeAll() {
-            server = MockWebServer()
-            server?.start()
-            url = server?.url("/").toString()
-        }
-
-        @JvmStatic
-        @AfterAll
-        fun afterAll() {
-            server?.shutdown()
+            server = ZakenMockServer.server
+            url = ZakenMockServer.url
         }
     }
-
-    @TestConfiguration
-    class Tenants : ZakenTestTenantConfiguratie({ url })
 
     @BeforeEach
     internal fun setUp() {

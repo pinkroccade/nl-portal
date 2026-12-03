@@ -15,6 +15,7 @@
  */
 package nl.nlportal.zgw.taak.graphql
 
+import nl.nlportal.zgw.taak.MetTaakVlaggen
 import nl.nlportal.commonground.authentication.WithBurgerUser
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.tenancy.Oin
@@ -28,11 +29,10 @@ import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureH
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.graphql.test.tester.HttpGraphQlTester
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.reactive.server.WebTestClient
 
 /** De centrale gate op de taakmodule: elke query en de uploadresource weigeren als de flag van de tenant uit staat. */
+@MetTaakVlaggen
 @SpringBootTest
 @AutoConfigureHttpGraphQlTester
 @AutoConfigureWebTestClient(timeout = "36000")
@@ -88,11 +88,5 @@ internal class TaakModuleGateIT(
             .exchange()
             .expectStatus()
             .isEqualTo(503)
-    }
-
-    companion object {
-        @JvmStatic
-        @DynamicPropertySource
-        fun featureFlags(registry: DynamicPropertyRegistry) = TaakFlagFile.vlaggen.registreer(registry)
     }
 }

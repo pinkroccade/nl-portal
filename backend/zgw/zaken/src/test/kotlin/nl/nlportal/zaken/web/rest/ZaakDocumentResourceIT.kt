@@ -18,35 +18,31 @@ package nl.nlportal.zaken.web.rest
 import nl.nlportal.commonground.authentication.WithBurgerUser
 import nl.nlportal.core.util.Mapper
 import nl.nlportal.zaken.TestHelper
-import nl.nlportal.zaken.ZakenFlagFile
-import nl.nlportal.zaken.ZakenTestTenantConfiguratie
-import org.springframework.boot.test.context.TestConfiguration
+import nl.nlportal.zaken.MetZakenVlaggen
+import nl.nlportal.zaken.ZakenMockServer
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
-import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.reactive.server.WebTestClient
 import kotlin.test.assertEquals
 
+@MetZakenVlaggen
 @SpringBootTest
-@AutoConfigureWebTestClient
+// Dezelfde annotaties als ZaakQueryIT, zodat beide klassen één testcontext delen.
+@AutoConfigureHttpGraphQlTester
+@AutoConfigureWebTestClient(timeout = "36000")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class ZaakDocumentResourceIT(
     @Autowired private val webTestClient: WebTestClient,
 ) {
-    @TestConfiguration
-    class Tenants : ZakenTestTenantConfiguratie({ mockZakenApi.url("/").toString().trimEnd('/') })
-
-    @AfterAll
-    internal fun tearDown() {
-        mockZakenApi.shutdown()
-    }
+    @BeforeEach
+    internal fun setUp() = ZakenMockServer.herstel()
 
     @Test
     @WithBurgerUser("111111110")
@@ -106,11 +102,6 @@ class ZaakDocumentResourceIT(
             ?.decodeToString()
 
     companion object {
-        // Dynamische poort, al gestart voordat de testcontext zijn tenant leest; een vaste poort botst met een lokale Open Zaak (#562).
-        private val mockZakenApi: MockWebServer = MockWebServer().also { it.start() }
-
-        @JvmStatic
-        @DynamicPropertySource
-        fun featureFlags(registry: DynamicPropertyRegistry) = ZakenFlagFile.vlaggen.registreer(registry)
+        private val mockZakenApi: MockWebServer get() = ZakenMockServer.server
     }
 }

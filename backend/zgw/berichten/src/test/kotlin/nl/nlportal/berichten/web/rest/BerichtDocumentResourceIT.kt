@@ -15,6 +15,7 @@
  */
 package nl.nlportal.berichten.web.rest
 
+import nl.nlportal.berichten.MetBerichtenVlaggen
 import nl.nlportal.berichten.BerichtenFlagFile
 import nl.nlportal.berichten.ObjectenTestServer
 import nl.nlportal.berichten.TestHelper
@@ -30,12 +31,14 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.reactive.server.WebTestClient
 
+@MetBerichtenVlaggen
 @SpringBootTest
+// Dezelfde annotaties als BerichtenQueryIT, zodat beide klassen één testcontext delen.
+@AutoConfigureHttpGraphQlTester
 @AutoConfigureWebTestClient(timeout = "36000")
 @TestInstance(TestInstance.Lifecycle.PER_METHOD)
 class BerichtDocumentResourceIT(
@@ -179,10 +182,6 @@ class BerichtDocumentResourceIT(
     }
 
     companion object {
-        @JvmStatic
-        @DynamicPropertySource
-        fun featureFlags(registry: DynamicPropertyRegistry) = BerichtenFlagFile.register(registry)
-
         private const val OPENED_BERICHT_ID = "a4961c4a-29a7-4cc7-9d5d-bceed1dfccba"
         private const val UNOPENED_BERICHT_ID = "9e021130-8cbd-4c6f-846a-677448e21ce8"
         private const val UNKNOWN_BERICHT_ID = "00000000-0000-0000-0000-000000000001"
