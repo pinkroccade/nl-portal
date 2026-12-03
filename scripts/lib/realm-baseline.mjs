@@ -11,6 +11,20 @@ const INGEBOUWDE_CLIENTS = new Set(["account", "account-console", "admin-cli", "
 const WACHTWOORD_AUTHENTICATORS = new Set(["auth-username-password-form", "auth-password-form", "idp-username-password-form", "reset-credentials-choose-user"]);
 const MAX_SSO_IDLE_DIGID = 15 * 60;
 
+/** Single logout met Open Formulieren (#495, DigiD Eenmalig inloggen): de client moet vertrouwelijk zijn, PKCE eisen en de sessie via back-channel logout kunnen beëindigen. */
+function toetsOpenFormulieren(client, bevindingen) {
+  const naam = `client ${client.clientId}`;
+  const a = client.attributes ?? {};
+  if (client.publicClient !== false) bevindingen.push(`${naam}: moet een vertrouwelijke client zijn (publicClient false)`);
+  if (client.standardFlowEnabled !== true) bevindingen.push(`${naam}: de authorization code flow moet aan staan`);
+  if (client.implicitFlowEnabled !== false) bevindingen.push(`${naam}: implicitFlowEnabled moet false zijn`);
+  if (a["pkce.code.challenge.method"] !== "S256") bevindingen.push(`${naam}: PKCE S256 is verplicht`);
+  if (!/^https?:\/\/[^*]+$/.test(a["backchannel.logout.url"] ?? "")) bevindingen.push(`${naam}: backchannel.logout.url ontbreekt of is ongeldig; zonder single logout blijft de sessie in Open Formulieren staan`);
+  if (a["backchannel.logout.session.required"] !== "true") bevindingen.push(`${naam}: backchannel.logout.session.required moet true zijn`);
+  const uris = client.redirectUris ?? [];
+  if (uris.length === 0 || uris.some((u) => u.includes("*"))) bevindingen.push(`${naam}: redirectUris moeten exact zijn (geen wildcard) en mogen niet leeg zijn`);
+}
+
 const flowIndex = (realm) => new Map((realm.authenticationFlows ?? []).map((f) => [f.alias, f]));
 
 /** Alle authenticators in een flow, subflows meegerekend; een onbekende subflow wordt overgeslagen (een admin-API-lijst is al plat). */
@@ -53,6 +67,7 @@ export function toetsRealm(realm, tenant) {
     if (/perf/i.test(client.clientId ?? "")) bevindingen.push(`client ${client.clientId}: een perf-client hoort niet in dit realm`);
     if (INGEBOUWDE_CLIENTS.has(client.clientId) || client.enabled === false) continue;
     if (client.directAccessGrantsEnabled !== false) bevindingen.push(`client ${client.clientId}: directAccessGrantsEnabled moet false zijn`);
+    if (client.clientId === "open-formulieren") toetsOpenFormulieren(client, bevindingen);
   }
 
   const aliassen = (realm.identityProviders ?? []).map((i) => i.alias).sort();
@@ -129,13 +144,14 @@ const PROFIEL_IDP = {
 export function templateProfielen() {
   const sleutel = maakClientSleutel().publiek;
   const tenants = [
+    { naam: "template-productie-met-open-formulieren", tenant: { ...PROFIEL_BASIS, omgevingstype: "productie", inlogmiddelen: ["digid"], minimumNiveau: "substantieel" }, openFormulieren: { domeinen: ["formulieren.profiel.example"] } },
     { naam: "template-productie", tenant: { ...PROFIEL_BASIS, omgevingstype: "productie", inlogmiddelen: ["digid"], minimumNiveau: "substantieel" } },
     { naam: "template-productie-met-wallet", tenant: { ...PROFIEL_BASIS, omgevingstype: "productie", inlogmiddelen: ["digid", "yivi"], minimumNiveau: "substantieel" } },
     { naam: "template-acceptatie", tenant: { ...PROFIEL_BASIS, omgevingstype: "acceptatie", inlogmiddelen: ["digid", "yivi"], minimumNiveau: "midden" } },
   ];
-  return tenants.map(({ naam, tenant }) => ({
+  return tenants.map(({ naam, tenant, openFormulieren }) => ({
     naam,
     tenant,
-    realm: genereerRealm({ tenant, realm: "profiel", brokerUrl: "https://login.example", clientSleutels: [sleutel], idp: PROFIEL_IDP }),
+    realm: genereerRealm({ tenant, realm: "profiel", brokerUrl: "https://login.example", clientSleutels: [sleutel], idp: PROFIEL_IDP, openFormulieren }),
   }));
 }

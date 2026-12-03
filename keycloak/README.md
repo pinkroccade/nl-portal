@@ -238,3 +238,15 @@ substantieel in productie, en sessietijden van nul of met een inactiviteit boven
 `integratietest/handmatig.test.mjs` bewijst tegen het echte image dat een oude, geldige SAML-response in een nieuwe authenticatiesessie wordt geweigerd (ASVS 6.8.3).
 `integratietest/realm-kcc.test.mjs` laadt dezelfde realms met keycloak-config-cli in een echte Keycloak en doorloopt een code-flow
 met een `private_key_jwt`-assertion.
+
+### Open Formulieren: SSO en single logout (#495)
+
+Het template-fragment `realm-template/applicatie/open-formulieren.json` voegt de client `open-formulieren` toe als `genereerRealm` de (sub)domeinen van Open Formulieren krijgt
+(`openFormulieren: { domeinen }`; Open Formulieren zit niet in de lokale compose en het tenantbestand kent het veld nog niet, dus `dev:setup` genereert de client niet): vertrouwelijk (`client-secret`, het geheim via kcc-substitutie
+`$(env:KEYCLOAK_OPEN_FORMULIEREN_CLIENT_SECRET)`), authorization code met PKCE S256, geen directe grants, exacte redirect-URI's `/auth/oidc/callback` (met en zonder slotstreep) per domein,
+back-channel-logout-URL met `backchannel.logout.session.required`, alleen de scope `basic`; het BSN staat als claim `bsn` in userinfo. Dezelfde vaste IdP-aliassen als het portaal (`kc_idp_hint`), geen beperking per client.
+De baseline-controle (`scripts/lib/realm-baseline.mjs`) toetst deze invarianten en houdt de SSO-idle bij DigiD op ten hoogste 15 minuten (DigiD T10); `templateProfielen` bevat een productieprofiel met Open Formulieren.
+`integratietest/sso-open-formulieren.test.mjs` bewijst met twee clients in één realm: een login in het portaal geeft stil een sessie in Open Formulieren (`prompt=none`), en uitloggen in de één beëindigt de realm-sessie,
+roept de back-channel-URL van beide clients aan en maakt de ander niet meer stil ingelogd. Niet geverifieerd: het back-channel-logoutpad van Open Formulieren zelf. De acties voor de gemeente (melding bij Logius 4.4,
+toestemming bij hosting door een leverancier 3.7, domeinen van de gemeente T6) staan in de
+[deployment-guide](../site/hosting-en-configuratie/deployment-guide.md#open-formulieren-sso-en-single-logout-digid-eenmalig-inloggen).

@@ -105,6 +105,44 @@ De simulator mag nooit buiten ontwikkeling draaien: de realm-generator (`scripts
 eisen buiten ontwikkeling de `NameQualifier` van het BSN. De werkelijke waarden van DigiD-preproductie (`singleSignOnServiceUrl`, `idpEntityId`, certificaat, `Format` van de `NameID`)
 zijn niet tegen echt verkeer geverifieerd (zie [keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md), ticket #550). DigiD Machtigen weigert de BFF nog.
 
+### Open Formulieren: SSO en single logout (DigiD Eenmalig inloggen)
+
+Open Formulieren van de gemeente logt in bij dezelfde Keycloak-realm als het portaal, zodat een burger die in het portaal is ingelogd stil is ingelogd in Open Formulieren
+en andersom, en uitloggen in de één de realm-sessie en daarmee de ander beëindigt (back-channel logout). Dit zijn de [aansluitvoorwaarden DigiD Eenmalig inloggen](https://www.logius.nl/onze-dienstverlening/toegang/digid/documentatie/aansluitvoorwaarden-digid-eenmalig-inloggen);
+de nummers hieronder zijn die van het document van Logius en niet door ons tegen de actuele versie gecontroleerd.
+
+**Wat het realm doet.** Het template-fragment `keycloak/realm-template/applicatie/open-formulieren.json` voegt de client `open-formulieren` toe als de realm-generator (sub)domeinen voor Open Formulieren krijgt
+(`genereerRealm({ openFormulieren: { domeinen: [...] } })`): vertrouwelijk, authorization code met PKCE S256, geen directe grants, exacte redirect-URI's per domein
+(`https://<domein>/auth/oidc/callback`, met en zonder slotstreep), back-channel-logout-URL met `backchannel.logout.session.required` en geen wildcards. De client gebruikt dezelfde vaste IdP-aliassen als het portaal
+(`digid`, `yivi`, ...): Open Formulieren houdt eigen keuzeknoppen en stuurt de gekozen alias als `kc_idp_hint`. De baseline-controle (`mise run keycloak:realm-baseline`, ook periodiek op de draaiende omgeving) faalt als de client
+publiek is, PKCE mist, de back-channel-logout of de sessieplicht ontbreekt of een redirect-URI een wildcard heeft. Het tenantbestand-schema kent nog geen veld voor de domeinen van Open Formulieren: de
+realm-generator krijgt ze als parameter en `dev:setup` geeft ze niet mee (Open Formulieren zit niet in de lokale compose).
+
+**Instelling in Open Formulieren (door de beheerder van Open Formulieren).** Per tenant onder *OpenID Connect*, voor het inlogtype DigiD:
+
+| Instelling | Waarde |
+|---|---|
+| Client-id | `open-formulieren` |
+| Client-secret | Uit het secret-beheer; in Keycloak via kcc-substitutie `KEYCLOAK_OPEN_FORMULIEREN_CLIENT_SECRET`. Nooit in een bestand in Git of in een chat. |
+| Issuer / OIDC-discovery | `<brokerUrl>/realms/<realm van de gemeente>` (dezelfde Keycloak en realm als het portaal) |
+| Redirect-URI | `https://<domein van Open Formulieren>/auth/oidc/callback` (Open Forms 4.x; oudere versies hadden per plugin een eigen pad, zie de [documentatie van Open Forms](https://open-forms.readthedocs.io/en/stable/configuration/authentication/oidc_digid.html)) |
+| PKCE | Aan, methode S256 |
+| Scopes | `openid`; het BSN staat als claim `bsn` in userinfo (zet de claim-instelling van Open Formulieren daarop) |
+| `kc_idp_hint` | De vaste alias van het inlogmiddel dat de knop vertegenwoordigt: `digid`, `digid-machtigen`, `yivi`, `eherkenning`, `gebruikersnaam` (alleen buiten productie) |
+| Back-channel logout | Het endpoint van Open Formulieren dat het logout-token van Keycloak aanneemt (`sid` en `iss` controleren); registreer het in Keycloak als `backchannel.logout.url` |
+
+**Niet geverifieerd:** het back-channel-logoutpad van Open Formulieren (de generator gebruikt `/auth/oidc/backchannel-logout/` als afspraak) en of Open Formulieren back-channel logout van Keycloak in het
+standaardpakket ondersteunt; stem dat af met de beheerder van Open Formulieren en pas `OPEN_FORMULIEREN_BACKCHANNEL_LOGOUT_PAD` in `scripts/lib/realm.mjs` aan. Zonder werkend endpoint blijft de sessie in Open Formulieren staan en voldoet de koppeling niet aan single logout.
+
+**Acties voor de gemeente of de hostingpartij.** Dit zijn geen codewijzigingen; zonder deze stappen mag de koppeling niet live.
+
+| Nummer | Voorwaarde van Logius | Actie |
+|---|---|---|
+| T6 | Beide applicaties staan op (sub)domeinen van de gemeente | De gemeente zet het portaal en Open Formulieren op domeinen of subdomeinen van de gemeente (bijvoorbeeld `mijn.<gemeente>.nl` en `formulieren.<gemeente>.nl`) en levert die aan voor het tenantbestand en de client in Keycloak. Een domein van de leverancier is niet toegestaan. |
+| T10 | SSO-idle ten hoogste 15 minuten | Al afgedwongen: de realm-generator en de baseline-controle weigeren een `ssoSessionIdleTimeout` boven 900 seconden zodra DigiD aan staat. Wijzig dit niet in de beheerconsole. |
+| 4.4 | Melding van de webdiensten bij Logius | De gemeente meldt de webdiensten (het portaal en Open Formulieren, met hun domeinen) bij Logius voordat ze live gaan, en meldt wijzigingen. |
+| 3.7 | Schriftelijke toestemming bij hosting door een leverancier | Laat de gemeente DigiD-gekoppelde diensten hosten door een leverancier (de hostingpartij), dan legt de gemeente de schriftelijke toestemming van Logius vast en bewaart die. |
+
 ### Sessiesleutel van de cel
 
 De backend versleutelt de identiteit (met het BSN) in de Redis-sessie met AES-256-GCM (ADR 0022, #796). Er is één sleutel per cel: alle replica's en tenants van de cel delen hem; het sessie-ID en de OIN van de tenant

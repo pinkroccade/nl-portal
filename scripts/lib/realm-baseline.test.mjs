@@ -150,3 +150,36 @@ test("realmUitAdminApi faalt luid als de admin-API niet antwoordt", async () => 
   const haal = async () => ({ ok: false, status: 403, json: async () => ({}) });
   await assert.rejects(realmUitAdminApi({ basisUrl: "https://kc.example", realm: "r", token: "t", haal }), /403/);
 });
+
+// Open Formulieren (#495): SSO en single logout binnen de realm, onder de voorwaarden van DigiD Eenmalig inloggen.
+const metOpenFormulieren = (tenant) => genereerRealm({ tenant, realm: "r", brokerUrl: "https://login.example", clientSleutels: [sleutel], idp: IDP, openFormulieren: { domeinen: ["formulieren.test.example"] } });
+const ofClient = (realm) => realm.clients.find((c) => c.clientId === "open-formulieren");
+
+test("een realm met de client open-formulieren uit het template voldoet aan alle invarianten", () => {
+  assert.deepEqual(toetsRealm(metOpenFormulieren(PRD), PRD), []);
+  assert.deepEqual(toetsRealm(metOpenFormulieren(ACC), ACC), []);
+});
+
+test("open-formulieren zonder back-channel-logout, zonder sessie, publiek, zonder PKCE of met een wildcard-redirect wordt gemeld", () => {
+  const schendingen = [
+    [(c) => delete c.attributes["backchannel.logout.url"], /backchannel\.logout\.url/],
+    [(c) => (c.attributes["backchannel.logout.session.required"] = "false"), /session\.required/],
+    [(c) => (c.publicClient = true), /vertrouwelijk/],
+    [(c) => (c.attributes["pkce.code.challenge.method"] = ""), /PKCE/],
+    [(c) => (c.redirectUris = ["https://formulieren.test.example/*"]), /wildcard/],
+    [(c) => (c.implicitFlowEnabled = true), /implicit/],
+    [(c) => (c.directAccessGrantsEnabled = true), /directAccessGrantsEnabled/],
+  ];
+  for (const [maakKapot, verwacht] of schendingen) {
+    const realm = kopie(metOpenFormulieren(PRD));
+    maakKapot(ofClient(realm));
+    assert.match(toetsRealm(realm, PRD).join("\n"), verwacht);
+  }
+});
+
+test("de SSO-idle van 15 minuten geldt ook met Open Formulieren: een langere idle bij DigiD wordt gemeld", () => {
+  const realm = kopie(metOpenFormulieren(PRD));
+  assert.equal(realm.ssoSessionIdleTimeout, 900);
+  realm.ssoSessionIdleTimeout = 1800;
+  assert.match(toetsRealm(realm, PRD).join("\n"), /ssoSessionIdleTimeout/);
+});
