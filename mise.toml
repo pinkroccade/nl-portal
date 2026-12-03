@@ -327,7 +327,7 @@ description = "Genereer de lokale dev-omgeving: willekeurige secrets (docker-com
 run = "node scripts/dev-setup.mjs"
 
 [tasks."keycloak:workflows"]
-description = "Zet de BSN-opruimworkflow (#797) in het realm van elke tenant van een draaiende Keycloak; draai na de realm-import (keycloak-config-cli kent geen workflows)"
+description = "Zet de BSN-opruimworkflow (#797) in het realm van elke tenant van een draaiende Keycloak; draai na de realm-import (keycloak-config-cli kent naar verwachting geen workflows)"
 run = "node scripts/keycloak-workflows.mjs"
 
 [tasks."dev:diensten"]

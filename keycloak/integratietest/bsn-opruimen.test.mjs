@@ -23,6 +23,15 @@ const psql = (sql) => {
   assert.equal(r.status, 0, r.stderr);
   return r.stdout.trim();
 };
+const yamlMet = (termijn) => genereerWorkflow({ termijn, tenant: { sessie: { absoluut: "PT10S" } } });
+const adminToken = async () => {
+  const r = await fetch(`${KC}/realms/master/protocol/openid-connect/token`, {
+    method: "POST",
+    body: new URLSearchParams({ grant_type: "password", client_id: "admin-cli", username: "admin", password: "admin" }),
+  });
+  return (await r.json()).access_token;
+};
+const workflows = async () => (await admin("/portal/workflows", { headers: { accept: "application/json" } })).json();
 const koppelingen = () => Number(psql(`select count(*) from federated_identity where federated_user_id = '${BSN}'`));
 const wachtOp = async (voorwaarde, ms) => {
   const start = Date.now();
@@ -61,21 +70,51 @@ before(async () => {
 });
 after(() => server?.close());
 
+const pas = async (termijn) =>
+  pasWorkflowToe({ keycloakUrl: KC, realm: "portal", yaml: yamlMet(termijn), token: await adminToken() });
+const inloggen = async () => exchange(await login({ idp: "digid-handmatig", username: "x", password: "x" }));
+
 describe("BSN-opruimworkflow (#797)", () => {
   it("verwijdert de gebruiker en de federated_identity na de bewaartermijn", async () => {
-    const tokenR = await fetch(`${KC}/realms/master/protocol/openid-connect/token`, {
-      method: "POST",
-      body: new URLSearchParams({ grant_type: "password", client_id: "admin-cli", username: "admin", password: "admin" }),
-    });
-    const yaml = genereerWorkflow({ tenant: { accountBewaartermijn: "PT12S", sessie: { absoluut: "PT10S" } } });
-    await pasWorkflowToe({ keycloakUrl: KC, realm: "portal", yaml, token: (await tokenR.json()).access_token });
+    await pas("PT12S");
 
-    await exchange(await login({ idp: "digid-handmatig", username: "x", password: "x" }));
+    await inloggen();
     assert.equal(koppelingen(), 1, "na de login staat het BSN in federated_identity");
     assert.ok((await portalUsers()).length >= 1, "na de login bestaat de gebruiker");
 
     assert.ok(await wachtOp(() => koppelingen() === 0, 90_000), "de federated_identity is niet binnen 90 seconden verwijderd");
     assert.equal((await portalUsers()).length, 0, "de gebruiker is verwijderd");
     assert.equal(psql(`select count(*) from user_entity where username like 'digid-handmatig.%'`), "0");
+  });
+
+  it("laat een ingeplande verwijdering intact als de workflow opnieuw wordt toegepast met dezelfde definitie", async () => {
+    await pas("PT12S");
+    const [voor] = await workflows();
+    await inloggen();
+    assert.equal(koppelingen(), 1);
+
+    await pas("PT12S");
+    await pas("PT12S");
+    const na = await workflows();
+    assert.equal(na.length, 1);
+    assert.equal(na[0].id, voor.id, "de workflow is niet verwijderd en opnieuw aangemaakt");
+
+    assert.ok(await wachtOp(() => koppelingen() === 0, 90_000), "de verwijdering ging verloren door het opnieuw toepassen");
+    assert.equal((await portalUsers()).length, 0);
+  });
+
+  it("past een gewijzigde termijn toe met een update (PUT) en behoudt de ingeplande verwijdering", async () => {
+    await pas("PT12S");
+    const [voor] = await workflows();
+    await inloggen();
+    assert.equal(koppelingen(), 1);
+
+    await pas("PT20S");
+    const na = await workflows();
+    assert.equal(na.length, 1);
+    assert.equal(na[0].id, voor.id, "de workflow is bijgewerkt, niet vervangen");
+    assert.equal(na[0].steps[0].after, "PT20S", "de nieuwe termijn is toegepast");
+
+    assert.ok(await wachtOp(() => koppelingen() === 0, 90_000), "de ingeplande verwijdering is bij de update verloren gegaan");
   });
 });

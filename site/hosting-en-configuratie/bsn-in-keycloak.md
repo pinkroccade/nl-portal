@@ -29,7 +29,7 @@ in het ID-token (het staat alleen in userinfo).
 ## Wat NL Portal hiertegen doet
 
 Per realm staat de workflow `bsn-opruimen` (Keycloak-functie *workflows*, standaard aan in 26.8): na een login verwijdert de workflow het
-burgeraccount, en daarmee de koppeling, na de bewaartermijn `accountBewaartermijn` (ISO-8601-duur, standaard `PT24H`, minimaal de absolute sessieduur). De
+burgeraccount, en daarmee de koppeling, na de bewaartermijn (ISO-8601-duur, standaard `PT24H`, minimaal de absolute sessieduur; per realm in te stellen via `KEYCLOAK_BEWAARTERMIJN` bij `mise run keycloak:workflows`, niet in het tenantbestand). De
 workflow wordt per realm gezet met `mise run keycloak:workflows` (zie [Keycloak configuratie](./keycloak.md#bsn-in-de-keycloak-database)).
 Persistente gebruikerssessies blijven aan; het sessie-BSN verdwijnt bij uitloggen of verlopen.
 
@@ -42,10 +42,10 @@ Veldnamen volgens de AP-uitleg. Overnemen mag; pas aan waar uw situatie afwijkt.
 | Categorieën persoonsgegevens | Het BSN in de `NameID`, plus het door Keycloak aangemaakte account (willekeurige gebruikersnaam en id, geen naam of adres). Daarnaast sessiegegevens: inlogmiddel, betrouwbaarheidsniveau, tijdstippen. **Niet vastgesteld:** of de `NameID` van een echte DigiD-aansluiting het BSN bevat of een sectornummer of pseudoniem. De repository dwingt bij DigiD de `NameQualifier` `urn:nl-eid-gdi:1.0:id:legacy-BSN` af en laat de login anders falen, maar dat is niet getoetst tegen echt DigiD-verkeer ([#550](https://github.com/pinkroccade/nl-portal/issues/550)). Bij de OIDC-koppeling via Signicat is niet onderzocht of de `sub` het BSN is. |
 | Categorieën betrokkenen | Burgers die met DigiD inloggen bij het portaal van de gemeente. Gemachtigden en vertegenwoordigden: het onderzoek betrof alleen een login met één BSN; `legal_subject_id` komt alleen in de sessie als het attribuut er is. |
 | Doeleinden | Het identificeren van de burger bij het inloggen. Keycloak heeft het BSN daarvoor niet blijvend nodig; het bewaart het als bijwerking van het koppelen van een externe identiteit. De grondslag vult de gemeente in. |
-| Bewaartermijn | Koppeling en account: `accountBewaartermijn` (standaard 24 uur) plus het interval van de achtergrondtaak (standaard 12 uur), dus effectief tot ongeveer 36 uur na de login. Sessie: tot uitloggen of verlopen (maximaal 8 uur absoluut) plus enkele minuten. Back-ups en replica's: **niet vastgesteld**, die volgen het beleid van de beheerder. |
+| Bewaartermijn | Koppeling en account: de bewaartermijn (standaard 24 uur, gerekend vanaf de eerste login binnen een termijn) plus het interval van de achtergrondtaak (standaard 12 uur), dus effectief tot ongeveer 36 uur na de login. Sessie: tot uitloggen of verlopen (maximaal 8 uur absoluut) plus enkele minuten. Back-ups en replica's: **niet vastgesteld**, die volgen het beleid van de beheerder. |
 | Categorieën ontvangers | Binnen NL Portal: de backend (haalt het BSN uit userinfo voor de sessie) en beheerders met toegang tot de beheerconsole of de database. Het BSN gaat vanuit de sessie door naar de zaaksystemen (zie [authenticatie](../architectuur/authentication-en-authorization.md)); dat valt buiten deze pagina. |
 | Doorgifte buiten de EER | NL Portal zelf stuurt het BSN niet buiten de EER. Waar Keycloak en de database draaien, bepaalt de beheerder; dat is niet vastgesteld voor uw hosting. Bij de OIDC-koppeling via Signicat is de locatie van die dienst niet onderzocht. |
-| Beveiligingsmaatregelen | Opruiming van het account (hierboven); geen gebruikersevents (`eventsEnabled: false`, ze bevatten de NameID); BSN niet in het ID-token; toegang tot beheerconsole en database beperkt (de gemeente of hoster regelt dit; niet getoetst in deze repository); versleuteling van de database en het transport: niet vastgesteld. |
+| Beveiligingsmaatregelen | Opruiming van het account (hierboven); geen gebruikersevents (`eventsEnabled: false`; ze bevatten naar verwachting de NameID, niet getoetst); BSN niet in het ID-token; toegang tot beheerconsole en database beperkt (de gemeente of hoster regelt dit; niet getoetst in deze repository); versleuteling van de database en het transport: niet vastgesteld. |
 
 ## Invoer voor de DPIA
 
@@ -65,7 +65,7 @@ bestand met elke nieuwe burger en blijft het bestaan; de blootstelling is dan ni
 * Het sessie-BSN staat in de database zolang de sessie bestaat.
 * Na de termijn is het account weg en geeft een nieuwe login een nieuwe Keycloak-`sub`: gebeurtenissen in het logboek zijn over de termijn heen niet aan
   een burger te koppelen. Dat is privacy-vriendelijk maar beperkt het onderzoek van een incident.
-* **Niet vastgesteld:** wat er gebeurt als iemand binnen de termijn opnieuw inlogt (zie de onderbouwing).
+* Een tweede login binnen de termijn schuift de verwijdering niet op: de termijn telt vanaf de eerste login (afgeleid uit de Keycloak-bron van 26.8.2, zonder `concurrency` in de workflow; niet zelf getoetst). De BFF houdt een eigen sessie en bewaart geen refreshtoken, dus de burger wordt hierdoor naar verwachting niet midden in een handeling uitgelogd.
 
 **Open invulvelden voor de gemeente.** NL Portal vult deze niet in.
 
@@ -74,7 +74,7 @@ bestand met elke nieuwe burger en blijft het bestaan; de blootstelling is dan ni
 | Eigenaar van het restrisico (voor de periode tot de opruiming en voor back-ups); de verwerkingsverantwoordelijke is de logische kandidaat | gemeente: ____ |
 | Grondslag van de verwerking | gemeente: ____ |
 | Oordeel van de functionaris gegevensbescherming (FG) | FG: ____ |
-| Gekozen `accountBewaartermijn` (standaard `PT24H`) en reden bij afwijking | gemeente/beheerder: ____ |
+| Gekozen bewaartermijn (standaard `PT24H`) en reden bij afwijking | gemeente/beheerder: ____ |
 | Bewaartermijn van back-ups en replica's van de Keycloak-database | beheerder: ____ |
 | Locatie van Keycloak, database en back-ups (binnen de EER ja/nee) | beheerder: ____ |
 | Rolverdeling (verwerkingsverantwoordelijke, verwerker, subverwerker) | gemeente: ____ |

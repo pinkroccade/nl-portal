@@ -1,25 +1,25 @@
 # Bewaartermijn van burgeraccounts in Keycloak: onderbouwing
 
-Deze pagina onderbouwt de standaardwaarde van 24 uur voor `accountBewaartermijn` (ticket
+Deze pagina onderbouwt de standaardwaarde van 24 uur voor de bewaartermijn (ticket
 [#797](https://github.com/pinkroccade/nl-portal/issues/797)), zodat een functionaris gegevensbescherming (FG) of een CISO de keuze kan beoordelen. Wat
 er in de database staat, beschrijft [BSN in Keycloak: input voor verwerkingsregister en DPIA](./bsn-in-keycloak.md).
 
 ## De keuze
 
-Per realm verwijdert de workflow `bsn-opruimen` het burgeraccount (en daarmee `federated_identity` met het BSN) `accountBewaartermijn` na de login.
+Per realm verwijdert de workflow `bsn-opruimen` het burgeraccount (en daarmee `federated_identity` met het BSN) de bewaartermijn na de eerste login binnen een termijn.
 Standaard `PT24H`. De achtergrondtaak van Keycloak voert verlopen stappen standaard één keer per 12 uur uit.
 
 ## Waarom langer dan de sessieduur
 
 * De absolute sessieduur is in de realm-template begrensd op 8 uur (tenantregel; het onderzoek mat 10 uur in de testrealm). Verdwijnt het account tijdens een
-  sessie, dan vervalt die sessie mee en wordt de burger midden in een handeling uitgelogd.
+  sessie, dan vervalt de Keycloak-sessie mee. De BFF houdt een eigen sessie en bewaart geen refreshtoken, dus de burger merkt dat naar verwachting niet midden in een handeling; of Keycloak bij het verwijderen een back-channel-logout stuurt, is niet vastgesteld.
 * De generator van de workflow weigert daarom een termijn die korter is dan de absolute sessieduur van de tenant.
 
 ## Waarom niet korter
 
 * Onder de sessieduur kan niet. Daarboven levert korter weinig op: het interval van de achtergrondtaak (12 uur) bepaalt hoe snel er daadwerkelijk wordt
   verwijderd, niet de termijn. Een termijn van 9 uur is in de praktijk niet veel anders dan 24 uur.
-* Binnen de termijn blijft de Keycloak-`sub` stabiel: een burger die dezelfde dag opnieuw inlogt, krijgt hetzelfde account, en de audit-actor in het
+* Binnen de termijn blijft de Keycloak-`sub` volgens het ontwerp stabiel (niet getest): een burger die dezelfde dag opnieuw inlogt, krijgt hetzelfde account, en de audit-actor in het
   logboek van de backend blijft binnen die termijn aan één burger te koppelen. Dat helpt bij het onderzoek van een incident op dezelfde dag.
 * Het is een keuze en geen afgeleide waarde: de AVG vraagt om niet langer te bewaren dan nodig, en de gemeente beoordeelt zelf wat nodig is. De standaard is
   een redelijk uitgangspunt; pas hem aan met de FG.
@@ -29,9 +29,7 @@ Standaard `PT24H`. De achtergrondtaak van Keycloak voert verlopen stappen standa
 Termijn plus het interval van de achtergrondtaak: standaard 24 + 12 uur, dus **tot ongeveer 36 uur** na de login. Het interval is instelbaar met
 `spi-events-listener--workflow-event-listener--step-runner-task-interval` op de Keycloak-server; de integratietest zet het op 3 seconden, productie laat het op 12 uur.
 
-**Niet vastgesteld:** vanaf welk moment de termijn telt als iemand binnen de termijn opnieuw inlogt, en of een tweede login de verwijdering opschuift. Een
-account dat 24 uur na de eerste login wordt verwijderd, kan dan midden in een tweede sessie vallen. Beoordeel dit voordat u de termijn dicht bij de
-sessieduur zet; met 24 uur tegen een sessie van maximaal 8 uur is de kans klein, maar niet uitgesloten.
+**Tweede login.** De termijn telt vanaf de eerste login: zonder `concurrency` schuift een tweede login de verwijdering niet op (afgeleid uit de Keycloak-bron van 26.8.2, niet zelf getoetst). Wie tussen ongeveer 16 en 36 uur na de eerste login opnieuw inlogt, kan zijn Keycloak-account tijdens die Keycloak-sessie kwijtraken. Voor de burger is het effect klein: de BFF houdt een eigen sessie en bewaart geen refreshtoken. Wil de gemeente dat een tweede login de termijn verlengt, dan is dat een aanpassing van de workflow (`concurrency`), met als nadeel dat een dagelijkse gebruiker zijn BSN nooit kwijtraakt.
 
 ## Wat dit niet afdekt
 
@@ -58,5 +56,4 @@ Back-channel logout werkt op `sid` en niet op `sub`.
 
 ## De termijn aanpassen
 
-Zet `accountBewaartermijn` (ISO-8601, bijvoorbeeld `PT48H`) in het tenantbestand en draai `mise run keycloak:workflows` opnieuw; de taak
-vervangt de bestaande workflow en is herhaalbaar. De generator weigert een termijn korter dan de absolute sessieduur.
+Zet `KEYCLOAK_BEWAARTERMIJN` (ISO-8601, bijvoorbeeld `PT48H`; voor één realm `KEYCLOAK_BEWAARTERMIJN_<REALM>`, realmnaam in hoofdletters) in de omgeving en draai `mise run keycloak:workflows` opnieuw. De termijn staat niet in het tenantbestand: het tenantschema kent die eigenschap niet en de backend weigert het bestand dan. De taak werkt een bestaande workflow bij met een update (PUT, aangetoond op 26.8.2) en laat de al ingeplande verwijderingen staan; een nieuwe termijn geldt voor logins vanaf dat moment. Is de definitie gelijk, dan doet de taak niets. De generator weigert een termijn korter dan de absolute sessieduur.

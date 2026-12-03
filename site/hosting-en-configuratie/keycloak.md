@@ -70,7 +70,7 @@ Aandachtspunten:
   `LOCAL_UID`/`LOCAL_GID`, die `mise run dev:setup` in `docker-compose/.env` zet) of laat de secret store (ESO) het bestand met de juiste
   eigenaar mounten. Verruim de rechten niet naar 0644: bij het opstarten toetst de runtime de rechten, numeriek op uid en gid (niet op naam, want een willekeurige uid heeft geen naam). Toegestaan zijn 0600 en 0400 voor het proces als eigenaar, en 0440 met root als eigenaar en een groep waar het proces lid van is: dat geeft een Kubernetes-secretmount met `fsGroup` (Helm-chart: `tenancy.keysDefaultMode` 288 = 0440, `fsGroup` 1001). Een root-eigen 0400-bestand is onleesbaar voor een proces dat geen root is; gebruik daar dus 0440. Wereld-rechten, groep-schrijf en een vreemde groep weigert de runtime altijd. Is het bestand te ruim, dan weigert de runtime het opstarten voor een tenant buiten de omgevingstype `ontwikkeling`; in ontwikkeling is het een waarschuwing. Op Windows (geen POSIX-rechten) slaat de controle over en zegt dat in de log.
 * **Rotatie.** Zie [Clientsleutel roteren](#clientsleutel-roteren).
-* **Gebruikersevents blijven uit** (`eventsEnabled: false`): de events bevatten de NameID (BSN) en het IP-adres. De backend logt zelf elke
+* **Gebruikersevents blijven uit** (`eventsEnabled: false`): de events bevatten naar verwachting de NameID (BSN) en het IP-adres (niet getoetst). De backend logt zelf elke
   inlogpoging als securityevent met OIN en actor, zonder BSN.
 
 ## Clientsleutel roteren
@@ -135,15 +135,14 @@ Bij een OIDC-koppeling (DigiD via Signicat) stelt u op `nlportal-oidc-claim-note
 Keycloak bewaart bij een gekoppelde (federated) identiteit de NameID, met daarin het BSN, in zijn database (`federated_identity`), en zolang de sessie bestaat
 ook in de sessierij. Dat was een bekend restrisico ([#797](https://github.com/pinkroccade/nl-portal/issues/797), uit het
 [ASVS-verificatierapport](../compliance/asvs-5-verificatierapport-bff.md)). De maatregel is een workflow `bsn-opruimen` per realm die het burgeraccount, en daarmee
-de koppeling, na de bewaartermijn verwijdert. De termijn is `accountBewaartermijn` in het tenantbestand (ISO-8601-duur, standaard `PT24H`, minimaal de
-absolute sessieduur); de effectieve maximale bewaartijd is de termijn plus het interval van de achtergrondtaak (standaard 12 uur), dus standaard tot ongeveer 36 uur.
+de koppeling, na de bewaartermijn verwijdert. De termijn (ISO-8601-duur, standaard `PT24H`, minimaal de
+absolute sessieduur) stel je per omgeving in met `KEYCLOAK_BEWAARTERMIJN` (of per realm `KEYCLOAK_BEWAARTERMIJN_<REALM>`) bij `mise run keycloak:workflows`, niet in het tenantbestand; de effectieve maximale bewaartijd is de termijn plus het interval van de achtergrondtaak (standaard 12 uur), dus standaard tot ongeveer 36 uur.
 Persistente gebruikerssessies blijven aan. Onderbouwing: [Bewaartermijn van burgeraccounts in Keycloak](./bsn-bewaartermijn-onderbouwing.md); invoer voor het
 verwerkingsregister en de DPIA van de gemeente: [BSN in Keycloak](./bsn-in-keycloak.md).
 
-**Uitrolstap voor de beheerder.** keycloak-config-cli 6.5.1 importeert geen workflows en de Helm-chart provisioneert geen realms, dus de workflow komt niet mee met
-de realm-import. Draai na elke realm-import (en na elke wijziging van `accountBewaartermijn`) `mise run keycloak:workflows` tegen de draaiende Keycloak
-(`KEYCLOAK_URL`, beheerder `admin`, wachtwoord uit `KEYCLOAK_ADMIN_PASSWORD`). Dat zet de workflow in het realm van elke tenant; herhalen is veilig, de bestaande
-workflow wordt vervangen. Zonder deze stap staat het BSN onbeperkt in de database. Zonder de mise-taak kan hetzelfde via de admin-API:
+**Uitrolstap voor de beheerder.** keycloak-config-cli 6.5.1 importeert naar verwachting geen workflows (afgeleid uit de versie, niet geprobeerd) en de Helm-chart provisioneert geen realms, dus de workflow komt niet mee met
+de realm-import. Draai na elke realm-import (en na elke wijziging van de bewaartermijn) `mise run keycloak:workflows` tegen de draaiende Keycloak
+(`KEYCLOAK_URL`, beheerder `admin`, wachtwoord uit `KEYCLOAK_ADMIN_PASSWORD`). Dat zet de workflow in het realm van elke tenant; herhalen is veilig: bestaat de workflow met dezelfde definitie, dan gebeurt er niets; verschilt hij, dan wordt hij bijgewerkt (PUT) zonder de ingeplande verwijderingen te wissen. Een tweede login binnen de termijn schuift de verwijdering niet op. Zonder deze stap staat het BSN onbeperkt in de database. Zonder de mise-taak kan hetzelfde via de admin-API:
 `POST /admin/realms/<realm>/workflows` met `application/yaml` (de YAML komt uit `scripts/lib/workflow.mjs`). De dev-omgeving (`mise run dev:setup`) doet deze stap niet zelf.
 Beperk daarnaast de toegang tot de beheerconsole en de database. Back-ups van de database vallen niet onder de opruiming.
 
