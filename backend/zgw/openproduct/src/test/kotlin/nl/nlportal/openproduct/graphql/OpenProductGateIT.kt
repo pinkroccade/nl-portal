@@ -15,7 +15,7 @@
  */
 package nl.nlportal.openproduct.graphql
 
-import nl.nlportal.commonground.authentication.WithBurgerUser
+import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.documentenapi.DOCUMENTENAPIS_MODULE

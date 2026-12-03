@@ -21,7 +21,7 @@ plugins {
 dependencies {
     api(project(":graphql"))
     api(project(":portal-authentication"))
-    api(project(":zgw:common-ground-authentication"))
+    api(project(":machtigingsbereik"))
     api(project(":zgw:zaken-api"))
     api(project(":zgw:taak"))
     api(project(":zgw:documenten-api"))
@@ -33,7 +33,8 @@ dependencies {
     implementation("org.springframework.data:spring-data-commons")
 
     testImplementation(testFixtures(project(":core")))
-    testImplementation(project(":zgw:common-ground-authentication-test"))
+    testImplementation(project(":portal-authentication-test"))
+    testImplementation(project(":bff-authentication-test"))
     testImplementation(TestDependencies.springBootTest)
     testImplementation(TestDependencies.springBootWebClientTest)
     testImplementation(TestDependencies.springBootTestWebClient)

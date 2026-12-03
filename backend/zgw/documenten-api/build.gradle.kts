@@ -24,7 +24,6 @@ dependencies {
     api(project(":core"))
     api(project(":graphql"))
     api(project(":portal-authentication"))
-    api(project(":zgw:common-ground-authentication"))
 
     implementation(Dependencies.springBootStarter)
     implementation(Dependencies.clamAv)
@@ -44,7 +43,7 @@ dependencies {
     testImplementation(TestDependencies.springGraphQLTest)
     testImplementation(TestDependencies.springSecurityTest)
 
-    testImplementation(project(":zgw:common-ground-authentication-test"))
+    testImplementation(project(":portal-authentication-test"))
     testImplementation(TestDependencies.kotlinCoroutines)
     testImplementation(TestDependencies.mockitoKotlin)
     testImplementation(TestDependencies.okHttpMockWebserver)

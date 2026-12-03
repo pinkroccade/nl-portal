@@ -19,7 +19,7 @@ import nl.nlportal.berichten.MetBerichtenVlaggen
 import nl.nlportal.berichten.BerichtenFlagFile
 import nl.nlportal.berichten.ObjectenTestServer
 import nl.nlportal.berichten.TestHelper
-import nl.nlportal.commonground.authentication.WithBurgerUser
+import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.core.modulegate.ModuleGate
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse

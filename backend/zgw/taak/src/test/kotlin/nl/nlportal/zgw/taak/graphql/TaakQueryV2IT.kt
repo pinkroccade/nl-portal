@@ -17,8 +17,8 @@ package nl.nlportal.zgw.taak.graphql
 
 import nl.nlportal.zgw.taak.MetTaakVlaggen
 import tools.jackson.databind.JsonNode
-import nl.nlportal.commonground.authentication.WithBedrijfUser
-import nl.nlportal.commonground.authentication.WithBurgerUser
+import nl.nlportal.portal.authentication.test.WithBedrijfUser
+import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.zgw.taak.TaakFlagFile
 import nl.nlportal.zgw.taak.TestHelper
 import nl.nlportal.zgw.taak.domain.TaakSoort
@@ -125,9 +125,9 @@ internal class TaakQueryV2IT(
     @Test
     @WithBedrijfUser(
         kvkNummer = "14127293",
-        machtigingsDienst = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
+        machtigingsbereik = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
     )
-    fun `should get list of tasks for bedrijf with machtigingsdienst`() {
+    fun `should get list of tasks for bedrijf with machtigingsbereik`() {
         val responseBody =
             httpGraphQlTester
                 .document(getTakenPayloadV2)
@@ -191,9 +191,9 @@ internal class TaakQueryV2IT(
     @Test
     @WithBedrijfUser(
         kvkNummer = "14127293",
-        machtigingsDienst = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
+        machtigingsbereik = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
     )
-    fun `should get task by id for bedrijf and machtigingsdienst`() {
+    fun `should get task by id for bedrijf and machtigingsbereik`() {
         val responseBody =
             httpGraphQlTester
                 .document(getTaakByIdPayloadV2Bedrijf)

@@ -16,7 +16,7 @@
 package nl.nlportal.haalcentraalbrp.graphql
 
 import tools.jackson.databind.JsonNode
-import nl.nlportal.commonground.authentication.WithBurgerUser
+import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.Oin

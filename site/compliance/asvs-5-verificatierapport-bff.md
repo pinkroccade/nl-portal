@@ -123,7 +123,7 @@ eisen. **Status: bewust niet toegepast**, met besluit.
 
 Kolommen: eis (ASVS-nummer en niveau, of de andere bron), status, bewijs (code `pad:regel`, tests), afwijking of
 bevinding. Paden in de BFF zijn relatief aan
-`backend/zgw/common-ground-authentication/src/main/kotlin/nl/nlportal/commonground/authentication/bff/`, tenzij anders
+`backend/bff-authentication/src/main/kotlin/nl/nlportal/bff/`, tenzij anders
 vermeld.
 
 ### V2 Validatie en bedrijfslogica

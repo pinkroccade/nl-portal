@@ -15,7 +15,7 @@
  */
 package nl.nlportal.kvk.graphql
 
-import nl.nlportal.commonground.authentication.WithBedrijfUser
+import nl.nlportal.portal.authentication.test.WithBedrijfUser
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.testing.TestTenants

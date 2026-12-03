@@ -520,13 +520,13 @@ for (const [naam, tenant] of [["dev", DEV], ["acceptatie", ACC], ["productie", P
 }
 
 test("het back-channel-logoutpad van het realm is dat van de backend (BffNamen.BACKCHANNEL_LOGOUT)", () => {
-  const pad = /const val BACKCHANNEL_LOGOUT = "([^"]+)"/.exec(kotlin("backend/zgw/common-ground-authentication/src/main/kotlin/nl/nlportal/commonground/authentication/bff/BffNamen.kt"))?.[1];
+  const pad = /const val BACKCHANNEL_LOGOUT = "([^"]+)"/.exec(kotlin("backend/bff-authentication/src/main/kotlin/nl/nlportal/bff/BffNamen.kt"))?.[1];
   assert.equal(pad, BACKCHANNEL_LOGOUT_PAD);
 });
 
 test("het ID-tokenalgoritme van het realm en de client is dat van de backend (BffNamen.ID_TOKEN_ALGORITME)", () => {
   // De backend accepteert alleen dit algoritme (idTokenDecoderFactory en het logout-token); wijkt het realm of de client af, dan faalt elke login.
-  const algoritme = /val ID_TOKEN_ALGORITME: SignatureAlgorithm = SignatureAlgorithm[.]([A-Z0-9]+)/.exec(kotlin("backend/zgw/common-ground-authentication/src/main/kotlin/nl/nlportal/commonground/authentication/bff/BffNamen.kt"))?.[1];
+  const algoritme = /val ID_TOKEN_ALGORITME: SignatureAlgorithm = SignatureAlgorithm[.]([A-Z0-9]+)/.exec(kotlin("backend/bff-authentication/src/main/kotlin/nl/nlportal/bff/BffNamen.kt"))?.[1];
   assert.ok(algoritme, "BffNamen.ID_TOKEN_ALGORITME is niet gevonden");
   for (const tenant of Object.values(ALLE)) {
     const r = realm(tenant);

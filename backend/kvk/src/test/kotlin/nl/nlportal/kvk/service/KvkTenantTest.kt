@@ -20,7 +20,7 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import kotlinx.coroutines.runBlocking
-import nl.nlportal.commonground.authentication.JwtBuilder
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.tenancy.TenantKoppelingAuth

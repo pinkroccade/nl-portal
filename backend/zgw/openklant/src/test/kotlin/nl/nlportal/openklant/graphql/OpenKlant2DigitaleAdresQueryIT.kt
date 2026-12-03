@@ -18,8 +18,8 @@ package nl.nlportal.openklant.graphql
 import nl.nlportal.openklant.MetOpenKlantVlaggen
 import tools.jackson.databind.JsonNode
 import kotlinx.coroutines.test.runTest
-import nl.nlportal.commonground.authentication.WithBedrijfUser
-import nl.nlportal.commonground.authentication.WithBurgerUser
+import nl.nlportal.portal.authentication.test.WithBedrijfUser
+import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.openklant.service.OpenKlant2Service
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull

@@ -15,7 +15,7 @@
  */
 package nl.nlportal.kvk.graphql
 
-import nl.nlportal.commonground.authentication.WithBedrijfUser
+import nl.nlportal.portal.authentication.test.WithBedrijfUser
 import nl.nlportal.kvk.KVK_MODULE
 import nl.nlportal.kvk.TestHelper
 import nl.nlportal.core.modulegate.ModuleGate

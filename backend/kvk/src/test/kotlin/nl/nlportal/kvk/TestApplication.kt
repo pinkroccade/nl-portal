@@ -15,7 +15,7 @@
  */
 package nl.nlportal.kvk
 
-import nl.nlportal.commonground.authentication.ModuleTestApplicatie
+import nl.nlportal.bff.test.ModuleTestApplicatie
 import org.mockito.Mockito
 import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Bean

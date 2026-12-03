@@ -15,7 +15,7 @@
  */
 package nl.nlportal.zgw.taak.autoconfigure
 
-import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
+import nl.nlportal.machtigingsbereik.MachtigingsbereikService
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.core.security.config.HttpSecurityConfigurer
 import nl.nlportal.core.tenancy.TenantDirectory
@@ -57,7 +57,7 @@ class TaakAutoConfiguration {
     fun taskService(
         objectsApiClient: ObjectsApiClient,
         tenantDirectory: TenantDirectory,
-        authenticationMachtigingsService: AuthenticationMachtigingsDienstService,
+        authenticationMachtigingsService: MachtigingsbereikService,
     ): TaakService = TaakService(objectsApiClient, tenantDirectory, authenticationMachtigingsService)
 
     @Bean

@@ -15,7 +15,7 @@
  */
 package nl.nlportal.haalcentraalbrp
 
-import nl.nlportal.commonground.authentication.ModuleTestApplicatie
+import nl.nlportal.bff.test.ModuleTestApplicatie
 import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Bean
 import org.springframework.security.config.web.server.ServerHttpSecurity

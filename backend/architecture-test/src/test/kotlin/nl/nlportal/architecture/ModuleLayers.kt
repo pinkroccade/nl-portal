@@ -64,7 +64,14 @@ object ModuleLayers {
                 "de GraphQL-koppeling waarmee de frontend gegevens van het portaal opvraagt",
             ),
             ModuleMapping(
-                ":portal-authentication",
+                ":machtigingsbereik",
+                "nl.nlportal.machtigingsbereik",
+                Layer.SHARED_INFRA,
+                "het afbakenen van de zaak-, product- en taaktypes die een gemachtigde namens een bedrijf mag zien",
+            ),
+            ModuleMapping(
+                // portal-authentication-test deelt het pakketvoorvoegsel: testhulpen (JwtBuilder, WithBurgerUser) staan in src/main.
+                listOf(":portal-authentication", ":portal-authentication-test"),
                 "nl.nlportal.portal.authentication",
                 Layer.SHARED_INFRA,
                 "inloggen en herkennen van burgers en bedrijven in het portaal",
@@ -124,12 +131,12 @@ object ModuleLayers {
                 "het verifiëren van contactgegevens van burgers, zoals een e-mailadres of telefoonnummer",
             ),
             ModuleMapping(
-                // common-ground-authentication-test shares the package prefix: it is test support
-                // for authentication and ships production classes below nl.nlportal.commonground.
-                listOf(":zgw:common-ground-authentication", ":zgw:common-ground-authentication-test"),
-                "nl.nlportal.commonground",
+                // bff-authentication-test shares the package prefix: it is test support
+                // (ModuleTestApplicatie) and ships production classes below nl.nlportal.bff.
+                listOf(":bff-authentication", ":bff-authentication-test"),
+                "nl.nlportal.bff",
                 Layer.FEATURE,
-                "de beveiliging van API-aanroepen naar Common Ground-registraties",
+                "het inloggen van gebruikers via OIDC en het beheren van hun sessie (backend-for-frontend)",
             ),
             ModuleMapping(
                 ":zgw:objectenapi",

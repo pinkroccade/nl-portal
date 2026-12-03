@@ -21,6 +21,7 @@ dependencies {
     implementation(kotlin("stdlib-jdk8"))
     api(project(":core"))
     api(project(":graphql"))
+    api(project(":portal-authentication"))
     api(project(":zgw:taak"))
     api("com.worldline-solutions:onlinepayments-sdk-java:6.4.0")
 
@@ -30,7 +31,8 @@ dependencies {
 
     api(Dependencies.commonsCodec)
     testImplementation(testFixtures(project(":core")))
-    testImplementation(project(":zgw:common-ground-authentication-test"))
+    testImplementation(project(":portal-authentication-test"))
+    testImplementation(project(":bff-authentication-test"))
     testImplementation(TestDependencies.springBootTest)
     testImplementation(TestDependencies.springBootWebClientTest)
     testImplementation(TestDependencies.springBootTestWebClient)

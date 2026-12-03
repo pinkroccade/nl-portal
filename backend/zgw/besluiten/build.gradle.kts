@@ -21,6 +21,7 @@ val isLib = true
 
 dependencies {
     api(project(":graphql"))
+    api(project(":portal-authentication"))
     api(project(":zgw:catalogi-api"))
     api(project(":zgw:documenten-api"))
 
@@ -40,7 +41,8 @@ dependencies {
     testImplementation(TestDependencies.mockitoKotlin)
     testImplementation(TestDependencies.okHttpMockWebserver)
     testImplementation(TestDependencies.okHttp)
-    testImplementation(project(":zgw:common-ground-authentication-test"))
+    testImplementation(project(":portal-authentication-test"))
+    testImplementation(project(":bff-authentication-test"))
     testImplementation(testFixtures(project(":core")))
 }
 

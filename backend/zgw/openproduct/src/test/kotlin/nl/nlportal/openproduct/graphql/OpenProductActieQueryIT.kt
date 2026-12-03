@@ -19,7 +19,7 @@ import nl.nlportal.openproduct.MetOpenProductVlaggen
 import nl.nlportal.openproduct.OpenProductMockServer
 import tools.jackson.databind.JsonNode
 import kotlinx.coroutines.test.runTest
-import nl.nlportal.commonground.authentication.WithBurgerUser
+import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.openproduct.TestHelper
 import nl.nlportal.openproduct.TestHelper.readFileAsString
 import okhttp3.mockwebserver.Dispatcher

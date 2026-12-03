@@ -16,7 +16,7 @@
 package nl.nlportal.zgw.taak.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
+import nl.nlportal.machtigingsbereik.MachtigingsbereikService
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.util.Mapper
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
@@ -40,7 +40,7 @@ import tools.jackson.core.type.TypeReference
 open class TaakService(
     private val objectsApiClient: ObjectsApiClient,
     private val tenantDirectory: TenantDirectory,
-    val authenticationMachtigingsDienstService: AuthenticationMachtigingsDienstService,
+    val machtigingsbereikService: MachtigingsbereikService,
 ) {
     suspend fun getTaken(
         pageNumber: Int,
@@ -211,7 +211,7 @@ open class TaakService(
             )
         }
 
-        authenticationMachtigingsDienstService.taakTypes(authentication)?.let {
+        machtigingsbereikService.taakTypes(authentication)?.let {
             objectSearchParameters.add(ObjectSearchParameter("eigenaar", Comparator.IN_LIST, it.joinToString("|")))
         }
 
@@ -241,7 +241,7 @@ open class TaakService(
     ) {
         // do validation if the user is authenticated for this task
         val isAuthorized = isAuthorizedForTaak(authentication, taak.identificatie)
-        if (!isAuthorized || !authenticationMachtigingsDienstService.isAllowedTaakType(authentication, taak.eigenaar)) {
+        if (!isAuthorized || !machtigingsbereikService.isAllowedTaakType(authentication, taak.eigenaar)) {
             throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied to this taak")
         }
     }
@@ -252,7 +252,7 @@ open class TaakService(
     ) {
         // do validation if the user is authenticated for this task
         val isAuthorized = isAuthorizedForTaak(authentication, taakObject.record.data.identificatie)
-        if (!isAuthorized || !authenticationMachtigingsDienstService.isAllowedTaakType(authentication, taakObject.record.data.eigenaar)) {
+        if (!isAuthorized || !machtigingsbereikService.isAllowedTaakType(authentication, taakObject.record.data.eigenaar)) {
             throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied to this taak")
         }
     }

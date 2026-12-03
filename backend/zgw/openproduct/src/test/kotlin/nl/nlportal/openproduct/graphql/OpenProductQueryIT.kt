@@ -18,8 +18,8 @@ package nl.nlportal.openproduct.graphql
 import nl.nlportal.openproduct.MetOpenProductVlaggen
 import nl.nlportal.openproduct.OpenProductMockServer
 import kotlinx.coroutines.test.runTest
-import nl.nlportal.commonground.authentication.WithBedrijfUser
-import nl.nlportal.commonground.authentication.WithBurgerUser
+import nl.nlportal.portal.authentication.test.WithBedrijfUser
+import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.openproduct.TestHelper
 import nl.nlportal.openproduct.TestHelper.readFileAsString
 import okhttp3.mockwebserver.Dispatcher
@@ -93,9 +93,9 @@ class OpenProductQueryIT(
     @Test
     @WithBedrijfUser(
         kvkNummer = "56931286",
-        machtigingsDienst = "0781d1a1-0644-44fd-802e-96f6b588b471",
+        machtigingsbereik = "0781d1a1-0644-44fd-802e-96f6b588b471",
     )
-    fun `get producten for bedrijf met machtigingsdienst`() =
+    fun `get producten for bedrijf met machtigingsbereik`() =
         runTest {
             val responseBody =
                 httpGraphQlTester
@@ -162,9 +162,9 @@ class OpenProductQueryIT(
     @Test
     @WithBedrijfUser(
         kvkNummer = "56931286",
-        machtigingsDienst = "0781d1a1-0644-44fd-802e-96f6b588b472",
+        machtigingsbereik = "0781d1a1-0644-44fd-802e-96f6b588b472",
     )
-    fun `get product voor bedrijf met machtigingsdienst`() =
+    fun `get product voor bedrijf met machtigingsbereik`() =
         runTest {
             val responseBody =
                 httpGraphQlTester

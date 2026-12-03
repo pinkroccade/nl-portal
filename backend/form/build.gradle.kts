@@ -22,7 +22,6 @@ dependencies {
     api(project(":core"))
     api(project(":graphql"))
     api(project(":zgw:objectenapi"))
-    api(project(":zgw:common-ground-authentication"))
 
     implementation(Dependencies.kotlinCoroutines)
     implementation(Dependencies.kotlinCoroutinesReactor)

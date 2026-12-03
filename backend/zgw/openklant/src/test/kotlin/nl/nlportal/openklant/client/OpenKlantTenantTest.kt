@@ -15,7 +15,7 @@
  */
 package nl.nlportal.openklant.client
 
-import nl.nlportal.commonground.authentication.JwtBuilder
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.core.testing.TestTenants.BOSRAND
 import nl.nlportal.core.testing.TestTenants.WIJDE_VELD
 import nl.nlportal.core.testing.TestTenants.alsTenant

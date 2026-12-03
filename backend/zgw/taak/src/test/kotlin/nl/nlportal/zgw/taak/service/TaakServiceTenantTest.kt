@@ -17,8 +17,8 @@ package nl.nlportal.zgw.taak.service
 
 import kotlinx.coroutines.reactor.ReactorContext
 import kotlinx.coroutines.test.runTest
-import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
-import nl.nlportal.commonground.authentication.JwtBuilder
+import nl.nlportal.machtigingsbereik.MachtigingsbereikService
+import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.core.util.ModuleNotConfiguredException
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.testing.TestTenants
@@ -62,7 +62,7 @@ class TaakServiceTenantTest {
                 koppelingen = mapOf("objectenapi" to TestTenants.koppeling(basis(wijdeVeld), oin = TestTenants.WIJDE_VELD)),
                 modules = mapOf("taak" to TaakConfiguratie(TYPE_WIJDE_VELD)),
             )
-        val machtigingen = mock<AuthenticationMachtigingsDienstService>()
+        val machtigingen = mock<MachtigingsbereikService>()
         whenever(machtigingen.isAllowedTaakType(any(), any())).thenReturn(true)
         service =
             TaakService(
@@ -121,7 +121,7 @@ class TaakServiceTenantTest {
     @Test
     fun `een tenant zonder modules taak faalt gesloten in plaats van een lege pagina`() {
         val zonder = TestTenants.tenant(TestTenants.BOSRAND, koppelingen = mapOf("objectenapi" to TestTenants.koppeling(basis(bosrand))))
-        val machtigingen = mock<AuthenticationMachtigingsDienstService>()
+        val machtigingen = mock<MachtigingsbereikService>()
         val zonderService = TaakService(ObjectsApiClient(TestTenants.register(zonder)), TestTenants.directory(zonder), machtigingen)
 
         runTest(ReactorContext(TestTenants.tenantContext(TestTenants.BOSRAND))) {
@@ -133,7 +133,7 @@ class TaakServiceTenantTest {
     @Test
     fun `detail en afronden zonder modules taak falen gesloten zonder verzoek`() {
         val zonder = TestTenants.tenant(TestTenants.BOSRAND, koppelingen = mapOf("objectenapi" to TestTenants.koppeling(basis(bosrand))))
-        val machtigingen = mock<AuthenticationMachtigingsDienstService>()
+        val machtigingen = mock<MachtigingsbereikService>()
         val zonderService = TaakService(ObjectsApiClient(TestTenants.register(zonder)), TestTenants.directory(zonder), machtigingen)
 
         runTest(ReactorContext(TestTenants.tenantContext(TestTenants.BOSRAND))) {

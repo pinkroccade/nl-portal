@@ -17,8 +17,8 @@ package nl.nlportal.zaken.graphql
 
 import tools.jackson.databind.JsonNode
 import nl.nlportal.besluiten.BESLUITEN_MODULE
-import nl.nlportal.commonground.authentication.WithBedrijfUser
-import nl.nlportal.commonground.authentication.WithBurgerUser
+import nl.nlportal.portal.authentication.test.WithBedrijfUser
+import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.zaken.ZakenFlagFile
@@ -421,9 +421,9 @@ internal class ZaakQueryIT(
     @Test
     @WithBedrijfUser(
         kvkNummer = "123",
-        machtigingsDienst = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
+        machtigingsbereik = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
     )
-    fun getZakenBedrijfMetMachtigingsDienst() {
+    fun getZakenBedrijfMetMachtigingsbereik() {
         val query =
             """
             query {
@@ -730,9 +730,9 @@ internal class ZaakQueryIT(
     @Test
     @WithBedrijfUser(
         kvkNummer = "123",
-        machtigingsDienst = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
+        machtigingsbereik = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
     )
-    fun getZaakWithMachtingsdienst() {
+    fun getZaakWithMachtigingsbereik() {
         val query =
             """
             query {

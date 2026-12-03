@@ -36,6 +36,12 @@ modules:
     risico: laag
     toelichting: Optioneel tenant als veld op PortalAuthentication.
     signalen: {}
+  ":machtigingsbereik":
+    omvang: S
+    risico: laag
+    toelichting: Afbakening van zaak-, product- en taaktypes per machtigingsbereik; de configuratie is nog een singleton.
+    signalen:
+      config: MachtigingsbereikConfig is een singleton.
   ":zgw:zaken-api":
     omvang: M
     risico: middel
@@ -82,12 +88,11 @@ modules:
     risico: laag
     toelichting: Gemigreerd (T20 #519); de bron is de koppeling verificatie van de tenant, API-sleutel, templates en typen met verificatie zijn tenantconfiguratie (modules.verificatie).
     signalen: {}
-  ":zgw:common-ground-authentication":
+  ":bff-authentication":
     omvang: L
     risico: hoog
-    toelichting: De BFF (ADR 0022) leest client-registratie, issuer en sleutel per tenant uit het tenantbestand; de machtigingsdienst-configuratie is nog een singleton.
+    toelichting: De BFF (ADR 0022) leest client-registratie, issuer en sleutel per tenant uit het tenantbestand.
     signalen:
-      config: AuthenticationMachtigingsDienstConfig is een singleton.
       anoniem: Het sessie-endpoint /api/public/sessie is bewust anoniem; het geeft alleen de status van de eigen sessie, met de tenant uit het host-domein.
   ":zgw:objectenapi":
     omvang: M

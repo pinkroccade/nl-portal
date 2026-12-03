@@ -32,6 +32,7 @@ dependencies {
     implementation(project(":zgw:zaken"))
     implementation(project(":zgw:openproduct"))
     implementation(project(":zgw:verificatie"))
+    implementation(project(":bff-authentication"))
 
     implementation("org.springframework.boot:spring-boot-starter-actuator")
 
@@ -42,7 +43,7 @@ dependencies {
     }
 
     testImplementation(testFixtures(project(":core")))
-    testImplementation(project(":zgw:common-ground-authentication-test"))
+    testImplementation(project(":bff-authentication-test"))
     testImplementation(TestDependencies.springBootTest)
     // testImplementation(TestDependencies.springSecurityTest)
     testImplementation(TestDependencies.springBootWebClientTest)
