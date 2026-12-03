@@ -32,7 +32,7 @@ independently.
    [Conventional Commit](https://www.conventionalcommits.org/) because it becomes the
    squash-merge commit. Link the issue in the `Closes #` line.
 5. A maintainer reviews. Once approved and green, it is squash-merged. Auto-merge is off;
-   `mise run pr:merge <number>` waits for green checks and squash-merges.
+   `mise run pr:merge <number>` waits for green checks, adds the PR to the merge queue (or squash-merges directly while the queue is off) and waits until it is `MERGED`.
 
 ## Branch model
 
