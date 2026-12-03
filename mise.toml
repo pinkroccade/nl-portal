@@ -109,7 +109,7 @@ run = ["./gradlew build --profile --console=plain", "node ../scripts/gradle-meti
 description = "Genereer het HTML-dependencyrapport van de backend (release-artefact)"
 dir = "backend"
 shell = "bash -c"
-run = "./gradlew htmlDependencyReport"
+run = "./gradlew htmlDependencyReport --no-parallel"
 
 [tasks."backend:arch-check"]
 description = "Draai de ArchUnit-architectuurtests van de backend"
