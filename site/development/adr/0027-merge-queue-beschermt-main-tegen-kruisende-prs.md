@@ -2,7 +2,8 @@
 
 ## Status
 
-Voorgesteld (2026-12-03), wacht op de beheerders: de repo-instelling is aan hen. Epic #754, ticket #764. De
+Geaccepteerd (2026-12-03). De beheerder heeft de merge queue op `main` aangezet en de proef is op `main` zelf gedraaid (zie
+[Proefresultaten](#proefresultaten)). Epic #754, ticket #764. De
 onderbouwing met bronnen en metingen staat in [het onderzoek](../research/main-beschermen-kruisende-prs.md).
 
 ## Context
@@ -41,8 +42,9 @@ indicatie). PR's zonder backend zijn in mediaan 1 tot 2 minuten groen (gemeten v
 4. **Alleen `main`.** `release/*.x` blijft buiten de queue; dat staat in een ruleset met een wildcard, en of een queue daar kan
    is uit de documentatie niet vast te stellen. Bijkomend bestaand punt: `ci.yml` draait alleen op `main`, terwijl die ruleset
    `ci-required` op `release/*.x` eist.
-5. **Eerst een proef, dan aanzetten.** Een wegwerp-PR die #744/#745 nabootst toetst `merge_group`, `concurrency`, het filter en
-   `gh pr merge` op een queue-branch. Pas daarna zetten de beheerders de instelling aan.
+5. **Proef op `main`, geen aparte testbranch.** `main` is nog niet in productie en de queue is in seconden uit te zetten, dus een testrepo bewijst weinig: het gaat om het gedrag van onze eigen `ci.yml`. De beheerders zetten
+   de queue aan en twee bewust kruisende PR's (#825, #826) toetsten `merge_group`, `concurrency`, het filter en het indienen.
+   #793 (de aparte proef) is daarmee vervallen.
 6. **Startwaarden voor de instelling (voorstel, definitief na de proef):** merge method squash, "Only merge non-failing pull
    requests" aan, build concurrency 3, status check timeout 40 minuten (ruim vier keer de gemeten 7 tot 10 minuten; de proef
    bepaalt of dat korter kan), minimum 1 en maximum 5 PR's per groep.
@@ -65,5 +67,26 @@ indicatie). PR's zonder backend zijn in mediaan 1 tot 2 minuten groen (gemeten v
     `chart-docs-touched` en de SonarCloud-stap.
 - **Open voor de beheerders:** het limiet aan gelijktijdige jobs van de organisatie op het gratis plan (bepaalt of build
   concurrency 3 haalbaar is), de bypass-lijst van de ruleset, en of `release/*.x` ooit een queue krijgt.
-- **Niet geverifieerd:** het gedrag van `concurrency` en het paths-filter op `merge_group`, en of `gh pr merge --squash` op een
-  queue-branch werkt. Er is nog geen queue-run; de proef moet dat laten zien.
+- **Niet geverifieerd:** zie het slot van de [proefresultaten](#proefresultaten).
+
+## Proefresultaten
+
+Gemeten op 2026-12-03 met #825 (voegt `a.txt` toe) en #826 (voegt `b.txt` toe): elk groen op zichzelf; samen faalt
+een tijdelijke test (`scripts/queue-proef.test.mjs`, hooguit één markering). #825 ging als eerste de queue in, #826 erachter.
+
+| Vraag | Uitkomst |
+|---|---|
+| Valt de tweede kruisende PR eruit? | **Ja.** De groep van #826 faalde in `test-scripts`, `ci-required` meldde falen en #826 werd uit de queue gehaald; `main` bleef groen. #825 ging wel door. |
+| Bouwt de queue de PR's erachter opnieuw? | **Ja.** #827 stond na #826 en werd opnieuw gebouwd op #825, zonder #826. |
+| `concurrency` en `cancel-in-progress` | **Geen annulering gezien.** Groepen van #824, #825 en #826 liepen gelijktijdig (build concurrency 3) zonder dat er een werd geannuleerd. |
+| `ci-required` op `merge_group` | **Werkt.** De check verscheen op elke groep (success of failure). |
+| Stackjobs op `merge_group` | **Draaien en slagen:** `keycloak`, `keycloak-stack` en `e2e-tenants` in de groep van #826. |
+| Paths-filter in een groep | **Meet de combinatie.** De groep van #826 draaide de volledige CI, hoewel #826 alleen scripts raakte: de groep bevatte #824 (wijzigt `.github/workflows/ci.yml`, dat in de filters van backend en stacks staat) en die stond nog niet op `main`. De groep van #827, toen `main` bijgewerkt was, draaide alleen de scriptjobs. De terugvaloptie (alle filters aan) is niet nodig. |
+| Naam van de queue-branch | `gh-readonly-queue/main/pr-<nr>-<sha van de voorgaande entry>`, niet `main/pr-N`. |
+| Doorlooptijd | Groep met backend: 9 min 18 s (#824), 10 min 8 s (#825), 10 min 15 s (#826); een groep met alleen scripts: 49 s (#827). De 40 minuten uit de startwaarden is ruim vier keer de gemeten waarde; bijstellen kan na meer groepen. |
+| Falende groep stopt niet vroeg | `test-scripts` faalde na 16 s, maar `ci-required` meldde pas na 10 minuten (alle jobs moeten eerst klaar zijn), dus een falende PR houdt de queue tot dan bezig. |
+| `gh pr merge --squash` op een queue-branch | **Strategie wordt genegeerd** ("The merge strategy for main is set by the merge queue"), maar `gh` voegt aan de queue toe via auto-merge en faalt met `Auto merge is not allowed for this repository` zolang "Allow auto-merge" uit staat. De documentatie zegt dat dat niet uitmaakt; dat klopt niet. `mise run pr:merge` dient de PR daarom zelf in met de GraphQL-mutatie `enqueuePullRequest` (#827). "Allow auto-merge" blijft uit. |
+
+**Nog niet geverifieerd:** een docs-PR achter een backend-PR (de groep van #826 hield het filter al over de volledige stack,
+maar een docs-only combinatie is niet apart gemeten), `release/*.x`, en gedrag bij meer dan drie gelijktijdige groepen
+(het limiet aan gelijktijdige jobs van de organisatie is niet gemeten).
