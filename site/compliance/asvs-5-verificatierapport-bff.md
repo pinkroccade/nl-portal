@@ -9,6 +9,9 @@ Ticket: T26 ([#525](https://github.com/pinkroccade/nl-portal/issues/525)).
 - **Stand:** `main` op commit `d1b4bac26` (na PR #781 en #787), 2026-12-03.
 - **Toetser:** een security-agent die de runtime niet zelf heeft gebouwd. Het rapport toetst de code, de configuratie
   en de tests; er is geen pentest en geen DAST gedaan.
+- **Review:** op 2026-12-03 onafhankelijk nagelopen (steekproef van de rijen tegen code en tests, eisnummers tegen de
+  ASVS-brontekst, RFC 10017 tegen de RFC-tekst). Gecorrigeerd: 3.4.3, 10.3.3, 10.3.4, RFC 10017 §6.1.3.5 en §6.3.4.3,
+  het niveau van 6.3.3 en de toelichting bij V11 en V12; de tellingen zijn daarop bijgewerkt.
 - **Plaats:** onder `site/compliance/`, omdat dit een vastgelegde toetsing met status per eis is, naast het
   [register van normatieve bronnen](normatieve-bronnen.md). Onderzoek vóór een besluit hoort onder
   `site/development/research/`; dit is het omgekeerde: toetsing ná de bouw.
@@ -17,10 +20,10 @@ Ticket: T26 ([#525](https://github.com/pinkroccade/nl-portal/issues/525)).
 
 | Status | Aantal getoetste rijen |
 |---|---|
-| Voldoet | 68 |
-| Voldoet gedeeltelijk | 12 |
-| Voldoet niet | 5 |
-| Niet van toepassing (waarvan 1 vastgelegde afwijking) | 8 |
+| Voldoet | 66 |
+| Voldoet gedeeltelijk | 13 |
+| Voldoet niet | 4 |
+| Niet van toepassing (waarvan 1 vastgelegde afwijking) | 10 |
 | Niet geverifieerd | 15 |
 | **Totaal** | **108** |
 
@@ -48,6 +51,7 @@ lag. Onbekend is niet nul.
 | [#801](https://github.com/pinkroccade/nl-portal/issues/801) | Laag | Correlatie-ID van beveiligingsevents niet gekoppeld; Keycloak-loginevents staan uit |
 | [#802](https://github.com/pinkroccade/nl-portal/issues/802) | Laag | Navigatiegeschiedenis in `localStorage` blijft na uitloggen staan |
 | [#803](https://github.com/pinkroccade/nl-portal/issues/803) | Laag (latent) | `legal_subject_id` staat in het ID-token en daarmee straks in `id_token_hint` |
+| [#807](https://github.com/pinkroccade/nl-portal/issues/807) | Laag | CSP heeft `base-uri 'self'`; ASVS 3.4.3 eist `'none'` (uit de review) |
 
 **Bestaande open punten die deze toets bevestigt:** [#214](https://github.com/pinkroccade/nl-portal/issues/214)
 (GraphQL zonder dieptelimiet, ASVS 4.3.1), [#785](https://github.com/pinkroccade/nl-portal/issues/785) (geen
@@ -66,10 +70,10 @@ unittests als bewijs heeft voor iets wat Keycloak of DigiD levert, staat dat erb
 
 | Bron | Versie | Hoe gelezen |
 |---|---|---|
-| `N-ASVS-5.0` | 5.0.0 (2025-05-30) | De eisentabellen van V2, V3, V4, V7, V8, V10, V14 en V16 op 2026-12-03 via een fetch-tool die de tekst samenvat; 10.5.5 en 10.6.2 letterlijk. V6, V9 en V11 niet opnieuw gelezen: nummers uit het eerdere [onderzoek](../development/research/asvs-5-l3-token-exchange.md). V12 en V13 niet opnieuw gelezen. |
-| RFC 10017 (BCP 212, augustus 2026), OAuth 2.0 for Browser-Based Applications | RFC 10017 | Op 2026-12-03 de inhoudsopgave en §6.1 (BFF) via een samenvattende fetch-tool. §6.3.4.3, waar ADR 0022 naar verwijst, kwam in de gelezen tekst niet voor: **niet geverifieerd**. |
+| `N-ASVS-5.0` | 5.0.0 (2025-05-30) | De eisentabellen van V2, V3, V4, V7, V8, V10, V14 en V16 op 2026-12-03 via een fetch-tool die de tekst samenvat; 10.5.5 en 10.6.2 letterlijk. V6, V9 en V11 niet opnieuw gelezen: nummers uit het eerdere [onderzoek](../development/research/asvs-5-l3-token-exchange.md). V12 en V13 niet opnieuw gelezen. Bij de review op 2026-12-03 zijn de nummers, niveaus en eisteksten van de rijen in V2, V3, V4, V6, V7, V8, V9, V10, V11, V13, V14 en V16 letterlijk gecontroleerd tegen de Markdown-bronbestanden van de tag `v5.0.0_release`. |
+| RFC 10017 (BCP 212, augustus 2026), OAuth 2.0 for Browser-Based Applications | RFC 10017 | Op 2026-12-03 de inhoudsopgave en §6.1 (BFF) via een samenvattende fetch-tool. Bij de review dezelfde dag de tekstversie van de RFC letterlijk gelezen: §6.1.2.2, §6.1.3.1 tot en met §6.1.3.6, §6.1.4.3 en §6.3.4.3. §6.3.4.3 bestaat ("Summary" van de dreigingsanalyse van de browser-based client) en zegt wat ADR 0022 eraan ontleent. |
 | `N-NLGOV-OAUTH-1.1.0` | 1.1.0 | Niet opnieuw gelezen; volgt het register (hoofdstuk 1 t/m 5 letterlijk gelezen op 2026-11-21). |
-| OpenID.NLGov 1.0.1 | 1.0.1 | Niet zelf gelezen; de verwijzing naar §7.2.1 (PS256 aanbevolen, RS256 verplicht) komt uit ADR 0022. |
+| OpenID.NLGov 1.0.1 | 1.0.1 | Niet zelf gelezen; de verwijzing naar §7.2.1 (PS256 aanbevolen, RS256 verplicht) komt uit ADR 0022. Bij de review gecontroleerd in de huidige Logius-werkversie (20 november 2026), niet in versie 1.0.1 zelf: §7.2.1 "Algorithms" zegt "MUST support RS256" en "usage of PS256 is RECOMMENDED over RS256". |
 | DigiD: Koppelvlakspecificatie DigiD SAML Authenticatie 3.7 en de DigiD-checklist (T14, T15) | Zoals ADR 0022 ze noemt | **Niet zelf gelezen.** De eisen komen uit ADR 0022; de toets is of de code doet wat de ADR zegt. |
 | `N-RFC-9700` | RFC 9700 | Niet opnieuw gelezen. |
 
@@ -104,9 +108,10 @@ de host-tenant gebonden is. Voorwaarde blijft dat de ingress `X-Forwarded-Host` 
 `trustedProxies` alleen de ingress noemt; dat is een eis aan de uitrol en niet in een echte ingress getoetst (zie
 #795 voor hetzelfde gat bij het herkomst-IP).
 
-## Vastgelegde afwijking: ASVS 6.3.3 (L3)
+## Vastgelegde afwijking: ASVS 6.3.3 (L3-deel)
 
-ASVS 6.3.3 vraagt op L3 een hardwaregebonden, phishingbestendige authenticatie. DigiD Substantieel (het standaard
+ASVS 6.3.3 (L2) vraagt meerfactorauthenticatie, en op L3 dat één factor hardwaregebonden is en phishingbestendig. Het
+L2-deel haalt DigiD Substantieel wel; de afwijking betreft alleen het L3-deel. DigiD Substantieel (het standaard
 minimum per tenant) voldoet daar niet aan, en NL Portal kan dat niet oplossen: de burger logt in bij DigiD.
 ADR 0022 (besluit 12) legt de afwijking vast. Compenserend: het minimumniveau wordt bij de callback afgedwongen
 (`Inlogbeslisser.kt:88-91`), Keycloak vraagt het minimum op bij DigiD (`authnContextComparisonType: minimum`,
@@ -137,7 +142,7 @@ vermeld.
 | 3.3.3 (L2) `__Host-`-prefix | Voldoet | Zie 3.3.1 | - |
 | 3.3.4 (L2) `HttpOnly` | Voldoet | Sessie- en flowcookie `HttpOnly`; het CSRF-cookie bewust niet (double submit, `BffSecurityConfigurer.kt:63-67,96`) | - |
 | 3.4.1 (L1) HSTS minstens een jaar | Voldoet gedeeltelijk | Backend `max-age` 365 dagen (`backend/core/src/main/kotlin/nl/nlportal/core/security/OauthSecurityAutoConfiguration.kt:69-74`); nginx alleen bij `X-Forwarded-Proto: https` (`frontend/packages/app/conf/nginx.conf:1-4`) | Hangt af van de ingress die `https` meldt; niet in een echte uitrol gezien |
-| 3.4.3 (L2) CSP met `object-src` en `base-uri` | Voldoet | `default-src 'self'`, script en style met nonce, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`, `connect-src 'self'` (`nginx.conf:23`); tussenpagina `default-src 'none'` (`BffAuthenticatie.kt:188`) | ASVS noemt `base-uri 'none'`; `'self'` is ruimer maar zonder externe bron. `form-action` ontbreekt bewust (uitlog-redirect, toelichting in `nginx.conf:20-22`) |
+| 3.4.3 (L2) CSP met `object-src` en `base-uri` | Voldoet gedeeltelijk | `default-src 'self'`, script en style met nonce, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`, `connect-src 'self'` (`nginx.conf:23`); tussenpagina `default-src 'none'` (`BffAuthenticatie.kt:188`) | ASVS eist als minimum letterlijk `base-uri 'none'`; `'self'` is ruimer (zonder externe bron) en staat zo vast in `scripts/nginx-conf.test.mjs`: [#807](https://github.com/pinkroccade/nl-portal/issues/807). `form-action` ontbreekt bewust (uitlog-redirect, toelichting in `nginx.conf:20-22`) |
 | 3.4.4 (L2) `nosniff` | Voldoet | `nginx.conf:16,81,88`; backend `contentTypeOptions` (`OauthSecurityAutoConfiguration.kt:75`) | - |
 | 3.4.5 (L2) Referrer-Policy | Voldoet | `same-origin` (nginx en backend); `no-referrer` op de tussenpagina | - |
 | 3.4.6 (L2) `frame-ancestors` | Voldoet | `nginx.conf:23` | De backend zet daarnaast `X-Frame-Options: SAMEORIGIN`; geen conflict |
@@ -157,7 +162,7 @@ vermeld.
 
 | Eis | Status | Bewijs | Afwijking of bevinding |
 |---|---|---|---|
-| 6.3.3 (L3) hardwaregebonden, phishingbestendig | Niet van toepassing (vastgelegde afwijking) | ADR 0022 besluit 12; zie de paragraaf hierboven | Bewust niet toegepast; compenserende maatregelen beschreven |
+| 6.3.3 (L2, L3-deel) hardwaregebonden, phishingbestendig | Niet van toepassing (vastgelegde afwijking) | ADR 0022 besluit 12; zie de paragraaf hierboven | Bewust niet toegepast; compenserende maatregelen beschreven |
 | 6.8.x (L2) authenticatie via een IdP | Niet geverifieerd | Inlogmiddel en niveau komen uit IdP-mappers, niet uit de hint (`realm.json:89-116`, `Inlogbeslisser.kt:78-81`) | De V6-tekst is niet opnieuw tegen de bron gelezen; de nummers van 6.8 zijn daarom niet per eis gescoord |
 
 ### V7 Sessiebeheer
@@ -207,8 +212,8 @@ vermeld.
 | 10.2.2 (L2) mix-up | Voldoet | `iss`-parameter precies één keer en exact (`BffFilters.kt:191-197`); `CallbackTest` | - |
 | 10.2.3 (L3) alleen nodige scopes | Voldoet | `scope=openid` (`TenantClientRegistraties.kt:180`), `fullScopeAllowed: false` (`realm.json:53`) | - |
 | 10.3.1 (L2) alleen access tokens voor deze service | Niet van toepassing | De backend ontvangt geen access tokens (register, rij 10.3.1; `AuthenticatiePadRulesTest`) | - |
-| 10.3.3 (L2) gebruiker als `iss` + `sub` | Voldoet | `Gebruiker(issuer, subject, ...)` (`Inlogbeslisser.kt:98-102`); actor in events | De gegevenssleutel is (tenant, BSN), bewust (ADR 0022 besluit 11) |
-| 10.3.4 (L2) sterkte en recentheid | Voldoet | `acr` tegen het minimum, `auth_time` tegen het begin van de login (`Inlogbeslisser.kt:88-96`) | Wallet-niveau vast op laag tot [#529](https://github.com/pinkroccade/nl-portal/issues/529) |
+| 10.3.3 (L2) gebruiker als `iss` + `sub` | Niet van toepassing | De eis gaat over een resource server die de gebruiker uit een access token haalt; de backend ontvangt geen access tokens (zie 10.3.1) | De ID-token-variant staat onder 10.5.2 |
+| 10.3.4 (L2) sterkte en recentheid | Niet van toepassing | De eis gaat over een resource server die een access token toetst; de backend ontvangt geen access tokens (zie 10.3.1) | Het ID-token wordt wel getoetst: `acr` tegen het minimum, `auth_time` tegen het begin van de login (`Inlogbeslisser.kt:88-96`; `BffBouwstenenTest`). Wallet-niveau vast op laag tot [#529](https://github.com/pinkroccade/nl-portal/issues/529) |
 | 10.3.5 (L3) sender-constrained tokens | Niet van toepassing | Geen access tokens bij backend of browser | ADR 0022 besluit 10 |
 | 10.4.1 (L1) exacte redirect-URI's | Voldoet | `realm.json:54`; realmtest | Eis aan Keycloak; via het template getoetst |
 | 10.4.2 (L1) code eenmalig | Niet geverifieerd | Gedrag van Keycloak; niet zelf getoetst | - |
@@ -222,7 +227,7 @@ vermeld.
 | 10.4.14 (L3) alleen sender-constrained tokens | Niet van toepassing | ADR 0022 besluit 10; eis aan Keycloak | - |
 | 10.4.16 (L3) sterke clientauthenticatie | Voldoet | `private_key_jwt` met PS256, RSA ≥ 3072 bit, eigen sleutel per tenant, dubbele `kid` of sleutel weigert het opstarten, `aud` is de issuer, `jti` 256 bit, `typ` `client-authentication+jwt` (`TenantClientRegistraties.kt:40-78`, `BffAuthenticatie.kt:72-101`; `BffBouwstenenTest`, `InloggenTest`) | Door ADR 0022 als L3 gevraagd |
 | 10.5.1 (L2) `nonce` | Voldoet | Spring (`OidcAuthorizationCodeReactiveAuthenticationManager`) | Standaardgedrag, geen eigen test op een fout `nonce` gevonden |
-| 10.5.2 (L2) gebruiker uit `sub` | Voldoet | Zie 10.3.3 | - |
+| 10.5.2 (L2) gebruiker uit `sub` | Voldoet | `Gebruiker(issuer, subject, ...)` (`Inlogbeslisser.kt:98-102`); actor in events | De gegevenssleutel is (tenant, BSN), bewust (ADR 0022 besluit 11) |
 | 10.5.3 (L2) issuer van de metadata | Voldoet | Geen discovery: de endpoints volgen uit de vaste issuer (`TenantClientRegistraties.kt:138-149`); issuer onder de broker-basis (`TenantClientRegistraties.kt:84-118`) | - |
 | 10.5.4 (L2) `aud` is de client | Voldoet | `Inlogbeslisser.kt:71-75` | - |
 | 10.5.5 (L2) logout-token getypeerd als `logout+jwt`, `events`, geen `nonce`, korte geldigheid | Voldoet gedeeltelijk | `events`, `nonce`, `jti`-replay, `sid`, `iss`, `aud` (`BackchannelLogout.kt:142-169`); echt token van Keycloak in `keycloak/integratietest/backchannel.test.mjs` | Ook `typ: JWT` en een ontbrekend `typ` worden aanvaard, maximale leeftijd 5 minuten: [#798](https://github.com/pinkroccade/nl-portal/issues/798) |
@@ -234,7 +239,7 @@ vermeld.
 
 | Eis | Status | Bewijs | Afwijking of bevinding |
 |---|---|---|---|
-| Sleutels niet gedeeld tussen tenants (11.1.1 volgens ADR 0021) | Voldoet | Eigen clientsleutel per tenant, dubbel weigert het opstarten (`TenantClientRegistraties.kt:50-64`) | Nummer niet opnieuw tegen de V11-tekst gecontroleerd |
+| Sleutels niet gedeeld tussen tenants (11.1.1 volgens ADR 0021) | Voldoet | Eigen clientsleutel per tenant, dubbel weigert het opstarten (`TenantClientRegistraties.kt:50-64`) | Nummer bij de review gecontroleerd: 11.1.1 (L2) vraagt vooral een vastgelegd sleutelbeleid met levenscyclus (NIST SP 800-57); deze rij dekt alleen het deel "sleutels niet overdelen". Het sleutelbeleid zelf is niet getoetst |
 | Versleuteling van het BSN in Redis (eis uit ADR 0022) | Voldoet niet | Geen cipher in `Sessie.kt` of `SessieSerializer.kt` | [#796](https://github.com/pinkroccade/nl-portal/issues/796); ADR 0022 noemt het een criterium van T26 en een voorwaarde voor productie |
 | HSM-backed secret store (13.3.1/13.3.3 L3 volgens ADR 0021) | Niet geverifieerd | Bestandsmount van de secret store | Open punt in ADR 0021; hosting moet het bevestigen |
 
@@ -242,7 +247,7 @@ vermeld.
 
 | Eis | Status | Bewijs | Afwijking of bevinding |
 |---|---|---|---|
-| TLS naar IdP en koppelingen buiten ontwikkeling | Voldoet | Issuer, interne basis-URL en koppelingen https buiten ontwikkeling (`backend/core/src/main/kotlin/nl/nlportal/core/tenancy/TenantFileLoader.kt:370-397`, `TenantRegels.kt:76-93`); realm `sslRequired: all` buiten ontwikkeling (`scripts/lib/realm.mjs:166`) | V12-nummers niet tegen de bron gecontroleerd |
+| TLS naar IdP en koppelingen in productie en acceptatie | Voldoet | Issuer en interne basis-URL https buiten ontwikkeling (`backend/core/src/main/kotlin/nl/nlportal/core/tenancy/TenantFileLoader.kt:370-397`); koppelingen https in productie en acceptatie, in test en ontwikkeling mag http (`TenantRegels.kt:76-93`); realm `sslRequired: all` buiten ontwikkeling (`scripts/lib/realm.mjs:166`) | V12-nummers niet tegen de bron gecontroleerd |
 | TLS naar Redis | Voldoet gedeeltelijk | Standaard aan (`application.yml:38-39`) | Niet afgedwongen: [#799](https://github.com/pinkroccade/nl-portal/issues/799) |
 | TLS tot de browser | Niet geverifieerd | Eis aan de ingress; de CI-stack is http ([#788](https://github.com/pinkroccade/nl-portal/issues/788)) | - |
 
@@ -262,7 +267,7 @@ vermeld.
 | 14.2.4 (L2) maatregelen per niveau uitgevoerd | Voldoet niet | Zie V11, versleuteling | [#796](https://github.com/pinkroccade/nl-portal/issues/796) |
 | 14.3.1 (L1) clientopslag wissen na de sessie | Voldoet gedeeltelijk | Geen tokens in de browser | Paden in `localStorage` blijven staan: [#802](https://github.com/pinkroccade/nl-portal/issues/802) |
 | 14.3.2 (L2) anti-caching | Voldoet | `Cache-Control: no-store` op sessie-endpoint, tussenpagina, uitloggen en back-channel; Spring `cache` (`OauthSecurityAutoConfiguration.kt:63`) | - |
-| 14.3.3 (L2) geen gevoelige gegevens in browseropslag | Voldoet | Alleen paden, taal en de REST-URI (`AppContext.tsx:71-85`, `ApiContext.tsx:114`) | - |
+| 14.3.3 (L2) geen gevoelige gegevens in browseropslag | Voldoet | Alleen paden, taal en de REST-URI (`AppContext.tsx:71-85`, `frontend/packages/api/src/contexts/ApiContext.tsx:114`) | - |
 
 ### V16 Logging en foutafhandeling
 
@@ -286,10 +291,10 @@ vermeld.
 | §6.1.3.1 vertrouwelijke client met authorization code | Voldoet | Zie 10.4.10 en 10.4.16 | - |
 | §6.1.3.2 cookies `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`, geen `Domain`, `__Host-Http-` | Voldoet | Zie V3 | WebKit niet bewezen ([#788](https://github.com/pinkroccade/nl-portal/issues/788)) |
 | §6.1.3.3 CSRF-verdediging | Voldoet | Zie 3.5.1; same-origin uitrol, double submit plus Origin-regel | - |
-| §6.1.3.5 rate limiting en gedeelde IP's | Voldoet niet | Zie 2.4.1 | [#795](https://github.com/pinkroccade/nl-portal/issues/795) |
+| §6.1.3.5 operationeel: resource servers houden in hun rate limiting rekening met de BFF (alle burgers komen van het IP van de BFF) | Niet geverifieerd | Het rate limiting van de koppelingen (en de cloud gateway ervoor) is niet nagelopen | De paragraaf gaat over uitgaand verkeer naar resource servers, niet over de limiet van de BFF zelf; die staat onder 2.4.1 ([#795](https://github.com/pinkroccade/nl-portal/issues/795)) |
 | §6.1.3.6 uitgaande allowlist van de BFF | Voldoet | `KoppelingClient` met host-binding per koppeling (ADR 0021; spec #499) | Niet opnieuw in detail nagelopen voor deze toets |
 | §6.1.2.2 refresh tokens | Niet van toepassing | Geen refresh tokens | - |
-| §6.3.4.3 (zoals ADR 0022 citeert) | Niet geverifieerd | De paragraaf kwam in de gelezen tekst niet voor | Bronverwijzing in ADR 0022 nakijken |
+| §6.3.4.3 browser-based client afgeraden voor toepassingen met persoonsgegevens (zoals ADR 0022 citeert) | Voldoet | Geen tokens in de browser en geen OIDC-bibliotheek in de frontend (zie 10.1.1) | Bronverwijzing in ADR 0022 klopt: §6.3.4.3 is de "Summary" van de dreigingsanalyse van de browser-based client |
 
 ### NL GOV-profielen
 
