@@ -81,7 +81,7 @@ importers:
         version: 17.16.0(supports-color@10.2.2)(typescript@6.0.3)
       stylelint-config-standard-scss:
         specifier: 17.0.0
-        version: 17.0.0(postcss@8.5.33)(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))
+        version: 17.0.0(postcss@8.5.34)(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))
       typescript:
         specifier: 6.0.3
         version: 6.0.3
@@ -93,7 +93,7 @@ importers:
     dependencies:
       '@apollo/client':
         specifier: 4.3.8
-        version: 4.3.8(graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.0))(graphql@17.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)
+        version: 4.3.8(graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.1))(graphql@17.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)
       graphql:
         specifier: ^17.1.0
         version: 17.1.0
@@ -124,7 +124,7 @@ importers:
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-react':
         specifier: ^6.2.1
-        version: 6.3.0(vite@8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
+        version: 6.3.1(vite@8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
       '@vitest/coverage-v8':
         specifier: ^4.1.12
         version: 4.1.12(vitest@4.1.12)
@@ -157,7 +157,7 @@ importers:
     dependencies:
       '@apollo/client':
         specifier: 4.3.8
-        version: 4.3.8(graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.0))(graphql@17.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)
+        version: 4.3.8(graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.1))(graphql@17.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)
       '@gemeente-denhaag/design-tokens':
         specifier: 1.6.2
         version: 1.6.2
@@ -203,7 +203,7 @@ importers:
         version: 8.74.0(eslint@9.39.5(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       '@vitejs/plugin-react':
         specifier: ^6.2.1
-        version: 6.3.0(vite@8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
+        version: 6.3.1(vite@8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
       eslint:
         specifier: 9.39.5
         version: 9.39.5(jiti@2.7.0)(supports-color@10.2.2)
@@ -251,7 +251,7 @@ importers:
     dependencies:
       '@apollo/client':
         specifier: 4.3.8
-        version: 4.3.8(graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.0))(graphql@17.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)
+        version: 4.3.8(graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.1))(graphql@17.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)
       '@gemeente-denhaag/design-tokens':
         specifier: 1.6.2
         version: 1.6.2
@@ -275,7 +275,7 @@ importers:
         version: link:../user-interface
       '@utrecht/component-library-react':
         specifier: 15.0.4
-        version: 15.0.4(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 15.0.4(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -306,7 +306,7 @@ importers:
         version: 8.74.0(eslint@9.39.5(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       '@vitejs/plugin-react':
         specifier: ^6.2.1
-        version: 6.3.0(vite@8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
+        version: 6.3.1(vite@8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
       eslint:
         specifier: ^9.39.5
         version: 9.39.5(jiti@2.7.0)(supports-color@10.2.2)
@@ -354,10 +354,10 @@ importers:
     dependencies:
       '@gemeente-denhaag/modal':
         specifier: ^3.2.0
-        version: 3.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 3.2.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/component-library-react':
         specifier: 15.0.4
-        version: 15.0.4(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 15.0.4(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@types/react':
         specifier: ^19.3.0
@@ -367,7 +367,7 @@ importers:
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-react':
         specifier: ^6.2.1
-        version: 6.3.0(vite@8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
+        version: 6.3.1(vite@8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
       '@vitest/coverage-v8':
         specifier: ^4.1.12
         version: 4.1.12(vitest@4.1.12)
@@ -431,7 +431,7 @@ importers:
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-react':
         specifier: ^6.2.1
-        version: 6.3.0(vite@8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
+        version: 6.3.1(vite@8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
       '@vitest/coverage-v8':
         specifier: ^4.1.12
         version: 4.1.12(vitest@4.1.12)
@@ -482,16 +482,16 @@ importers:
         version: 2.1.2
       '@gemeente-denhaag/button-link':
         specifier: 3.2.3
-        version: 3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/card':
         specifier: 5.2.1
         version: 5.2.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/checkbox':
         specifier: ^3.2.2
-        version: 3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/contact-timeline':
         specifier: 4.1.5
-        version: 4.1.5(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 4.1.5(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/data-badge':
         specifier: 2.2.3
         version: 2.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -500,31 +500,31 @@ importers:
         version: 4.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/file':
         specifier: 2.7.0
-        version: 2.7.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 2.7.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/file-upload':
         specifier: ^1.1.4
-        version: 1.1.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 1.1.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/footer':
         specifier: ^4.3.7
-        version: 4.3.8(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 4.3.8(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/form-field':
         specifier: 3.2.3
-        version: 3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/form-field-description':
         specifier: ^3.2.2
-        version: 3.2.2(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 3.2.2(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/form-field-error-message':
         specifier: 3.2.2
         version: 3.2.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/form-fieldset':
         specifier: 3.2.2
-        version: 3.2.2(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 3.2.2(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/form-label':
         specifier: 3.3.2
-        version: 3.3.2(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 3.3.2(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/header':
         specifier: ^5.1.1
-        version: 5.1.2(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 5.1.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/heading':
         specifier: 2.2.3
         version: 2.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -536,7 +536,7 @@ importers:
         version: 4.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/link-list':
         specifier: ^6.3.3
-        version: 6.3.4(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 6.3.4(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/number-badge':
         specifier: 2.2.3
         version: 2.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -545,7 +545,7 @@ importers:
         version: 2.1.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/page-index':
         specifier: ^4.1.2
-        version: 4.1.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 4.1.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/pagination':
         specifier: 3.1.2
         version: 3.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -560,13 +560,13 @@ importers:
         version: 1.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/radio-button':
         specifier: ^3.2.2
-        version: 3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/responsive-content':
         specifier: 2.1.2
         version: 2.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/select':
         specifier: ^3.2.2
-        version: 3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/side-navigation':
         specifier: 4.3.2
         version: 4.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -584,16 +584,16 @@ importers:
         version: 4.1.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/text-input':
         specifier: 3.2.3
-        version: 3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/textarea':
         specifier: ^3.2.2
-        version: 3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/component-library-css':
         specifier: 9.0.17
-        version: 9.0.17(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 9.0.17(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/component-library-react':
         specifier: 15.0.4
-        version: 15.0.4(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 15.0.4(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/document-css':
         specifier: 3.0.1
         version: 3.0.1
@@ -618,7 +618,7 @@ importers:
     devDependencies:
       '@apollo/client':
         specifier: 4.3.8
-        version: 4.3.8(graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.0))(graphql@17.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)
+        version: 4.3.8(graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.1))(graphql@17.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)
       '@nl-portal/nl-portal-api':
         specifier: workspace:*
         version: link:../api
@@ -648,7 +648,7 @@ importers:
         version: 19.3.0(@types/react@19.3.3)
       '@vitejs/plugin-react':
         specifier: ^6.2.1
-        version: 6.3.0(vite@8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
+        version: 6.3.1(vite@8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))
       '@vitest/coverage-v8':
         specifier: ^4.1.12
         version: 4.1.12(vitest@4.1.12)
@@ -725,8 +725,8 @@ packages:
     resolution: {integrity: sha512-+JNLVlzePs1XiBT5s9aVkEjOePRoB//tk3bc69BGdzQCz7EICVSQuVPZu6tjc7vAJxBx5fama67LbOltwnXzPQ==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
-  '@asamuzakjp/dom-selector@10.0.7':
-    resolution: {integrity: sha512-fWUO6pa4z2WBAWbcHsfWIT7SVqjzxi/kqd0M92naZNEcgKO7RQ57IuMTesH5+3bnhO+b41nT6qGYTB8Di4JRUw==}
+  '@asamuzakjp/dom-selector@10.0.8':
+    resolution: {integrity: sha512-5WIvJ1ZMsrJxoMzn2yw+5KS+5MlD3tSF5cCAfoM9950GGZaIBOXo8dPNKC8vD6CFlKrJ8OuBE1yQK5FWyRTOXg==}
     engines: {node: ^22.22.2 || ^24.15.0 || >=26.0.0}
 
   '@babel/code-frame@7.29.7':
@@ -737,12 +737,12 @@ packages:
     resolution: {integrity: sha512-locTkQyKvwIEgBzVrn8693ebc97F2U8ZHjbXwDXJ5Fn2TCpNwTlKcaKLkdHop5c/icOFE7qt7Q9JC5hnKNa6Gg==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/core@7.29.13':
-    resolution: {integrity: sha512-j1nvOQCZYSgp7HLmisnCXFTpVvFODiijQ9QHkORfGKWH6YDtskTEeCJS7eV545GZ9UBzrq0e2xsOd5QQ5PjIqw==}
+  '@babel/core@7.29.16':
+    resolution: {integrity: sha512-qK40pOeReBJY7B0JX6CCIfauMLAa0IlvuVYJ+aZBYLVJwmNUTvsQcEu0En9hVMmNjeSUSQYwvpi1JgXn5imIQw==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/generator@7.29.15':
-    resolution: {integrity: sha512-gNWJUX0FlevflramOkaInywOMhU1lkln38gAC7TFZv2tsWbLYbN/2WZFGcq8zbX0Z55e4vGa27IB/NaeZoauWQ==}
+  '@babel/generator@7.29.16':
+    resolution: {integrity: sha512-yRtddtrcYdLJt0l70aP7usb2YpMHNXAdAvJW2hXdka5boR4vKMS/F5BTR5sULkbht9xPk/EKzbY2mCczMutZqQ==}
     engines: {node: '>=6.9.0'}
 
   '@babel/helper-compilation-targets@7.29.13':
@@ -757,8 +757,8 @@ packages:
     resolution: {integrity: sha512-ejHwrQQYcm9xnTivShn2IDOlIzInN34AXskvq9QicvCtEzq1Vzclu/tKF8Jq1Cg8JG2GL6/EmjgsCT7lXepE3g==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/helper-module-transforms@7.29.14':
-    resolution: {integrity: sha512-2XDvQVd9JESaOgGc4jT2/jquTAO7ppA5noTZQqH+MmZ89yjCzScLwtCPbWtkPZylL+TLWR49IwWmk+QkRR4GsA==}
+  '@babel/helper-module-transforms@7.29.16':
+    resolution: {integrity: sha512-jzdW9nRNJXbNAfcbtfZA75vcQK8c/PRniwNL1KIQukiptryb5JlCl+nwi3idOSj611tMgiZxb9PuKg1FI0BvVQ==}
     engines: {node: '>=6.9.0'}
     peerDependencies:
       '@babel/core': ^7.0.0
@@ -779,8 +779,8 @@ packages:
     resolution: {integrity: sha512-N9ZErrD+yW5geCDtBqnOoxmR8+tNKiGuxKlDpuJxfsqpa2dFcexaziGAE/qoHLiDDreVNMupxGmSoNlyvsA3gw==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/helpers@7.29.15':
-    resolution: {integrity: sha512-l+ezV2czw3t2d2ELq+3CwPL4WLKK5O8IywBXb9/gpmbCOVZFmRYJPmHVqSCv2k+8iKbE30Zf54siOoIZ52XOxA==}
+  '@babel/helpers@7.29.16':
+    resolution: {integrity: sha512-JGNbyEyvOAvceLDQoO6b/w/HbW6KX3sdWgrPCFcAyHfhfsqRoRN14vfaG3GZ90g2dVK7UEe65giopuldeimBjg==}
     engines: {node: '>=6.9.0'}
 
   '@babel/parser@7.29.15':
@@ -788,19 +788,19 @@ packages:
     engines: {node: '>=6.0.0'}
     hasBin: true
 
-  '@babel/runtime@7.29.15':
-    resolution: {integrity: sha512-304gsbbGVmQc+cNGHzwHBlqepYdWLKj3VXCQBGt/EGcV7PUPfKI7kAUNW1FZEOCwlQiLvQjg1JEaAlRQ616h+Q==}
+  '@babel/runtime@7.29.16':
+    resolution: {integrity: sha512-LKBjGopxrQE0aFucNL69OyyyF143MOWUULEOftU3oCgyD35Sy84UUpVnt/sNvTb7ZmCyALSt7om+fojlW35zYQ==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/runtime@8.1.3':
-    resolution: {integrity: sha512-tno/enifiFAE77kbJadRE5wKfmzxlYvdB5Dj8yqmWoT49mDJE+wvLgvJY/EKt/jQllv369GMxyyJ9tKfTL33Nw==}
+  '@babel/runtime@8.1.4':
+    resolution: {integrity: sha512-bJicjBos1Jtm3LT39yhIHiG9aI2MSwnUnRdZi/yms/QfJ4Jl53MzwmvZsdn04RwBhi9Re6Ot8vt5QZTThC5vQA==}
 
   '@babel/template@7.29.7':
     resolution: {integrity: sha512-puq+Gf35oI24FeN11LkoUQFqv9uwNeWpxXZi/Ji3rRIoKAzKnxRaZ+Gkj0vKS9ZCiTESfng1N9LyOyXvo+m+Gg==}
     engines: {node: '>=6.9.0'}
 
-  '@babel/traverse@7.29.15':
-    resolution: {integrity: sha512-ZfawBo2i8vvt+BTt37dWDKBPjUfm/H+bw+ltwsCRhW7gPtyNVwUXuNo54eO2Xo+P4VXpalPFfFISbBTRKC8SOQ==}
+  '@babel/traverse@7.29.16':
+    resolution: {integrity: sha512-a16ah9dTLOLUq5BL7NElJ7keefg/276vgfTfExDf1PizddYboqRnQXDTooVPb0VArIqrKe8KLlghnTxlZFEZtQ==}
     engines: {node: '>=6.9.0'}
 
   '@babel/types@7.29.15':
@@ -811,8 +811,8 @@ packages:
     resolution: {integrity: sha512-6zABk/ECA/QYSCQ1NGiVwwbQerUCZ+TQbp64Q3AgmfNvurHH0j8TtXa1qbShXA6qqkpAj4V5W8pP6mLe1mcMqA==}
     engines: {node: '>=18'}
 
-  '@bramus/specificity@2.4.4':
-    resolution: {integrity: sha512-TRvTbeibL1ORTXe5NbH+9XUZdbjns55AmFfg8BroI1Ge13CqNF58Txg3Zd/+gjUCSh0ROHqJ1qJfnoX2MAxUZg==}
+  '@bramus/specificity@2.4.5':
+    resolution: {integrity: sha512-TWjoxMCb5z1j19ZAVlGIkRkoq22F9F1+s+sTcJcw3GN+sEj/ZhWD+PPyol0feaRGZyajOA22FTCv95Ow26i6iA==}
     hasBin: true
 
   '@cacheable/memory@2.2.0':
@@ -982,8 +982,8 @@ packages:
     peerDependencies:
       eslint: ^6.0.0 || ^7.0.0 || >=8.0.0
 
-  '@eslint-community/regexpp@4.12.3':
-    resolution: {integrity: sha512-R76UKbvsqI68DJJVTVyqFKqU98CN4+B+acxNfEA2IFarSzP0SjtKf/3+fFiXzTyv5Fj3PxLkGHe2wnVWWMxobQ==}
+  '@eslint-community/regexpp@4.12.4':
+    resolution: {integrity: sha512-1qH3WeISXHFS8P3QI0lntHlMrlfTh1OarxlRbPNDEkSCqoyXC3apBE7MDyRKOL8HpuW48aQtff30wvEFww/4ww==}
     engines: {node: ^12.0.0 || ^14.0.0 || >=16.0.0}
 
   '@eslint/config-array@0.21.2':
@@ -1100,6 +1100,12 @@ packages:
       react: 18 || 19
       react-dom: 18 || 19
 
+  '@gemeente-denhaag/button@4.0.0':
+    resolution: {integrity: sha512-9tOdzupEPQf86iNNbHQeHTPpt1+D14zNsJsMqazdEtahPhF/h45jLVvwUu3IGFsvWZ7qeLi3h4bwLvkGEpcEoQ==}
+    peerDependencies:
+      react: 18 || 19
+      react-dom: 18 || 19
+
   '@gemeente-denhaag/card@5.2.1':
     resolution: {integrity: sha512-JOuwrxLDkvz31i7EOCBVo1kwYkCmy4iK53F1Pgad7ZITQcGYOCN223JgBLYZoMqtH37IuomRbDPzvla8NuDDsQ==}
     peerDependencies:
@@ -1133,8 +1139,8 @@ packages:
   '@gemeente-denhaag/design-tokens@1.6.2':
     resolution: {integrity: sha512-t96rTuwwrq3s87BsPp7VY9bOTpm5B3ILMsmLSIHdSnZf+zw1ydb5uBZ9h4FayYeMROGVYGbYRTVD+M6pHwK4CQ==}
 
-  '@gemeente-denhaag/file-upload@1.1.5':
-    resolution: {integrity: sha512-fqoGlGbEeTq7qGAQs9XiMH4J77TOGeJHO8WpyzgEeGxYbyBbc+Wjplek3Nozm5uXMs7f42BXt+TG7dZFpjseDA==}
+  '@gemeente-denhaag/file-upload@1.1.6':
+    resolution: {integrity: sha512-mArN7zdWJd5W2vDuEuk9WTt8PxXhuqXKZRA8hdOzrBjC0fEUZ2lwu3wEenRDcFtA59Ju24XyRy7Zp+avm8cVyw==}
     peerDependencies:
       react: 18 || 19
       react-dom: 18 || 19
@@ -1187,8 +1193,8 @@ packages:
       react: 18 || 19
       react-dom: 18 || 19
 
-  '@gemeente-denhaag/header@5.1.2':
-    resolution: {integrity: sha512-zSsRwN/Z5J40vd/j1A7I5CnloQy5tcQ/gwPQl4zjBXx95zd0Joc0V6KObjHHIkQleFzwKFGQPupgUcvq919cOQ==}
+  '@gemeente-denhaag/header@5.1.3':
+    resolution: {integrity: sha512-PLcUb/JHuoAoZBfJcYnc1HnjPXkQe0yeFxHak3RsBIQyWLEJV+GK0hFzhiS1/ZjaxW/zqcLXVQkVHOzvknpg8w==}
     peerDependencies:
       react: 18 || 19
       react-dom: 18 || 19
@@ -1241,14 +1247,14 @@ packages:
       react: 18 || 19
       react-dom: 18 || 19
 
-  '@gemeente-denhaag/menu@4.4.1':
-    resolution: {integrity: sha512-ariaQ1DkICA8roAFC8uD4z/gF8vllsDzTd1/feL7fHoQxW5Z7t9J4TiKdSx08fWgyDj5GOvLITOn8k07d2rHNw==}
+  '@gemeente-denhaag/menu@4.4.2':
+    resolution: {integrity: sha512-sxHkbJ3kPmHOQF4hRGlZjlFdvluTXtLwd6v0BCFzFGateAhq0YUv0PI1LEYgEUai6KHOJo6cT8Ccoxi1ns1BvA==}
     peerDependencies:
       react: 18 || 19
       react-dom: 18 || 19
 
-  '@gemeente-denhaag/modal@3.2.0':
-    resolution: {integrity: sha512-LYyt/D/9OjtF+xvdGnuDJjTbs148lCmkeZKnPpk1Y1RPq0ZQMewF4hDBN4Vxv6dDY8lK1oGaG6fvv/4j8PvrOg==}
+  '@gemeente-denhaag/modal@3.2.1':
+    resolution: {integrity: sha512-uYPJjXsfQgT7z5I2O3y/mL+9idJ6R3rBHSa65kMh4rA2p3NcK48Jkxf+TeZkuXzPxrufZUdBSA3arCPmF0QpCA==}
     peerDependencies:
       react: 18 || 19
       react-dom: 18 || 19
@@ -2115,8 +2121,8 @@ packages:
   '@types/lodash-es@4.17.12':
     resolution: {integrity: sha512-0NgftHUcV4v34VhXm8QBSftKVXtbkBG3ViCjs6+eJ5a6y6Mi/jiFGPc1sC7QK+9BFhWrURE3EOggmWaSxL9OzQ==}
 
-  '@types/lodash@4.17.27':
-    resolution: {integrity: sha512-VenMRv/eKNrspX9v3H4dbmjsrnCOYdYBG3kxXKk3dG6X+urBGcj2Prww3xw1U5K4FV/mE4h5GbWd0szEKf+9ew==}
+  '@types/lodash@4.17.28':
+    resolution: {integrity: sha512-2iP9dTMtHQOGZq086o7CyIVz5h3hCS7xqG1dZg3hfbxqcB5/ZaFD+vOp9ebR8YlbCQr84OQjBiv/qgITjHSrYA==}
 
   '@types/node@26.6.10':
     resolution: {integrity: sha512-WJuPHoGB8WNQuTksNF7SOQpnH02PXeDYz4iueWbBT6/hTWnShY5F3T/hoJA3fY9+uYReDZ7pyTKKx83jQa7aGg==}
@@ -2735,8 +2741,8 @@ packages:
   '@utrecht/youtube-video-css@3.0.1':
     resolution: {integrity: sha512-noez2cGuMWIAZ3T7eJK8DKLohs+qG+WXEh2tAprXnhMPpY3GBvey6Tk0HjW9sJz09oXbP5gP1fx5mJXTy4JTkw==}
 
-  '@vitejs/plugin-react@6.3.0':
-    resolution: {integrity: sha512-H9E955aVvD2F4zNHCw4eIZbIfF6xKldlh7MNu+hSU7xwQzh65lI/N+CJWqmfhi0PEjDXIt/H7T7J/4wU63KJiw==}
+  '@vitejs/plugin-react@6.3.1':
+    resolution: {integrity: sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
       '@rolldown/plugin-babel': ^0.1.7 || ^0.2.0 || ^0.3.0
@@ -3020,8 +3026,8 @@ packages:
     resolution: {integrity: sha512-BLrgEcRTwX2o6gGxGOCNyMvGSp35YofuYzw9h1IMTRmKqttAZZVU67bdb9Pr2vUHA8+j3i2tJfjO6C6+4myGTA==}
     engines: {node: 18 || 20 || >=22}
 
-  baseline-browser-mapping@2.11.39:
-    resolution: {integrity: sha512-Q9buOYhr2ggrEZpImICecZTJHCCd8yXkRUokFlUEQ8uiD6oP82F4W4jWnhOHZYV+wlvrC51V7Wy0ULyWjil5Wg==}
+  baseline-browser-mapping@2.11.41:
+    resolution: {integrity: sha512-yjL/sZCpbpL0ocwmrUe1YFUelyMcifcByF4UYCBDyubFXQRs3lUjo9VoPKdjoFFhmzLAAGNJb1GBBCQJ6B4eyg==}
     engines: {node: '>=6.0.0'}
     hasBin: true
 
@@ -3074,8 +3080,8 @@ packages:
     resolution: {integrity: sha512-P8BjAsXvZS+VIDUI11hHCQEv74YT67YUi5JJFNWIqL235sBmjX4+qx9Muvls5ivyNENctx46xQLQ3aTuE7ssaQ==}
     engines: {node: '>=6'}
 
-  caniuse-lite@1.0.30001828:
-    resolution: {integrity: sha512-7MWeT+3DlrpuDybTWHl4Zb1Z80Z1fLLnOXuBjDXebzDVcqnEWUlV8JcbASg8B8BhcW8QT2UiR1KAtzYFIZHZYA==}
+  caniuse-lite@1.0.30001829:
+    resolution: {integrity: sha512-FeVvlaVr3r+cdHIYXyZhtVkqroSYjYaoNxItxQNjusurUE+IqODawDsbzk02HJgi2RdKiaGGFm+EKbXku+yITg==}
 
   chai@6.3.0:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
@@ -3204,8 +3210,8 @@ packages:
   create-point-cb@1.2.0:
     resolution: {integrity: sha512-r4l6IO/YGI7hIZRMLggOzwM6XO80+Fdcv4hx1fXCEdU+hKd7zZki6i+cbYfK9OliMwMYx1wPfQLU/snvS+Dygw==}
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
   crossvent@1.5.5:
@@ -3364,8 +3370,8 @@ packages:
     resolution: {integrity: sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==}
     engines: {node: '>= 0.4'}
 
-  electron-to-chromium@1.5.494:
-    resolution: {integrity: sha512-Tph7ohL4Xc0ft3DXElYEIVTmPI3H0MtPCTdgtz5AwWGZG6q+vMiT3IzJ3RJX/HJQ8pYzeimQyvi6SsBTOS0nyQ==}
+  electron-to-chromium@1.5.497:
+    resolution: {integrity: sha512-6AOdatCqk0KqRbYrO2+ZfyE6I4ukT07lGc0uXBPapvIg4vZ00hg+8kdO19nL7PVfS2pQBTb9yzdt1efkz02vvw==}
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
@@ -3658,8 +3664,8 @@ packages:
   flat-cache@6.1.23:
     resolution: {integrity: sha512-f++BY9pTk+983xK1FLzlLpmM0i0z+jHmx3QESGkURMXujQZz1k5wzwX6hjnQ8goaD0B+sYnDK1yZ6MTyZfUaqA==}
 
-  flatted@3.4.4:
-    resolution: {integrity: sha512-5+ybhBZANEJxaH3X5evAFatUxLfEHSr7n6kYJ+1Qd0mUqr4eu9gIf6GDbWHf8RJijHrjjO8G+la14SlL2SeS1Q==}
+  flatted@3.5.1:
+    resolution: {integrity: sha512-qzp88St5qssOkS6hnWEvsFqE6SGoQtamMc6ghNo2s2idGn3rvHl/mdmLKQr5egZeVcqHfVCXtPoY+DP0flzPTg==}
 
   follow-redirects@1.16.3:
     resolution: {integrity: sha512-toOSoqN6d51Wjf1aOFJYcoVv1aND9rj/CwjLU0Vz40oDuSpWDayCeKe4JpL5NL0WdFvoOOCI3BRo69HahjbR1A==}
@@ -3740,8 +3746,8 @@ packages:
   glob-to-regexp@0.4.1:
     resolution: {integrity: sha512-lkX1HJXwyMcprw/5YUZc2s7DrpAiHB21/V+E1rHUrVNokkvB6bqMzT0VfV6/86ZNabt1k14YOIaT7nDvOX3Iiw==}
 
-  glob@14.0.6:
-    resolution: {integrity: sha512-OwXjVP2svY5EyLY75Vek96C8qK43gqrt4xsZ+qSILdnaEiJPXkd62mcfUSNx/TQErQRdu5uM5kF67sfONragKw==}
+  glob@14.0.7:
+    resolution: {integrity: sha512-ob8P0VbyEjcLG2ycNYmzYhZj65kkcN5b7tt5moGhTq3rkXtuU8MB+i0GIzPtLnSHVF2DkK4M+nQRojDvsOGVJw==}
     engines: {node: 18 || 20 || >=22}
 
   global-directory@5.0.0:
@@ -4145,8 +4151,8 @@ packages:
     resolution: {integrity: sha512-iUivApKYw5GpZmq2Sy6El99j7noo8QSUFZlyQtr3HCkosC/b5wKF6/Y3teiHIlaM8WI38sAT3P+51rB0lhAhJA==}
     engines: {node: '>= 20'}
 
-  js-tokens@10.0.1:
-    resolution: {integrity: sha512-XMt+uh+yEs6srFvEb/pEe4IMvbtoXVdNxF7lZFU+I9sdWI641L97L+gXQMTGm1x3RjPUVizNVjHueclXr0U7sw==}
+  js-tokens@10.0.2:
+    resolution: {integrity: sha512-DXL98F5NsFBwDz7kcb4UUlrg9ePDgBCPjK4inUYi5gahxsTrKNW8Oh6F3WAuh7hntbP41EL/DkUYccRsDfLQLQ==}
 
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
@@ -4362,8 +4368,8 @@ packages:
     resolution: {integrity: sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==}
     hasBin: true
 
-  lru-cache@11.5.3:
-    resolution: {integrity: sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg==}
+  lru-cache@11.5.4:
+    resolution: {integrity: sha512-B8nJCTi8JuSaDBg0tBdnImV6j5O2CXaqKfdj24ZTCFbyivN8KZ2Z+RL3aHjwJAfLutD9cNnObG4SIgW4gMufiw==}
     engines: {node: 20 || >=22}
 
   lru-cache@5.1.1:
@@ -4438,8 +4444,8 @@ packages:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
 
-  minimatch@11.0.9:
-    resolution: {integrity: sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==}
+  minimatch@11.0.10:
+    resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
     engines: {node: 20 || >=22}
 
   minimatch@3.1.5:
@@ -4511,8 +4517,8 @@ packages:
     resolution: {integrity: sha512-dRB78srN/l6gqWulah9SrxeYnxeddIG30+GOqK/9OlLVyLg3HPnr6SqOWTWOXKRwC2eGYCkZ59NNuSgvSrpgOA==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
-  node-releases@2.0.65:
-    resolution: {integrity: sha512-PfvofsGQ+MiOQIPkX9fU8ELUWmy5zL74CdQaph/ismKszfFkfwXaw0cGiwbwym2hT9k5+mdyl8O5WQ1MD8EHmA==}
+  node-releases@2.0.67:
+    resolution: {integrity: sha512-qgSZT38oj+YV4qyFmdPQEGRFQRP1l8a0wccOECrcrdGl9KldZlCXrEz7uOviThiOWR1KyqiQYeLrf7M9xRi1bg==}
     engines: {node: '>=18'}
 
   normalize-path@2.1.1:
@@ -4630,8 +4636,8 @@ packages:
     resolution: {integrity: sha512-QLcPegTHF11axjfojBIoDygmS2E3Lf+8+jI6wOVmNVenrKSo3mFdSGiIgdSHenczw3wPtlVMQaFVwGmM7BJdtg==}
     engines: {node: '>=0.10.0'}
 
-  path-scurry@3.0.0:
-    resolution: {integrity: sha512-1pTbQqH1wIwMi/eleQ5leFTTCkzFsPcgXNjwOA8YGGW/W4/kHT3dssE7Z6NH+zuqNLOzOB0uaD61yl7cAcVhgg==}
+  path-scurry@3.0.3:
+    resolution: {integrity: sha512-Ie3c3F+7WJOUCr0r8V8uEunY5Sj4PGFDoBZvFw7JmHJs/+H5GZK+GsIM8tHMcZy7c27Zj+U1NOcVzqlC7tBJpg==}
     engines: {node: 18 || 20 || >=22}
 
   path-type@4.0.0:
@@ -4697,8 +4703,8 @@ packages:
   postcss-value-parser@4.2.0:
     resolution: {integrity: sha512-1NNCs6uurfkVbeXG4S8JFT9t19m45ICnif8zWLd5oPSZ50QnwMfK+H3jv408d4jw/7Bttv5axS5IiHoLaVNHeQ==}
 
-  postcss@8.5.33:
-    resolution: {integrity: sha512-RVHEU9/Pp1Fnjr/MpAJsZoADukCKhfIi15OunEYiGktIkYLkPVvC1sioWolGDS7XByMTx9m/IGbro0Js13zhnQ==}
+  postcss@8.5.34:
+    resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
 
   prelude-ls@1.2.1:
@@ -5184,11 +5190,11 @@ packages:
   title-case@3.0.3:
     resolution: {integrity: sha512-e1zGYRvbffpcHIrnuqT0Dh+gEJtDaxDSoG4JAIpq4oDFyooziLBIiYQv0GBT4FUAnUop5uZ1hiIAj7oAF6sOCA==}
 
-  tldts-core@7.5.6:
-    resolution: {integrity: sha512-ZKR8J39MaMREBzOCN6nKWxr0V3sAOhNxRth96uAwWLrliTYBKb+JhaUwkZl3naRSyd9HuJr6KPzS66oTCmYafw==}
+  tldts-core@7.6.4:
+    resolution: {integrity: sha512-QywQ9lgQyZMuc3NVlqmuxHOhlwirSdvgD/vDLvX8dZYcYgy1cdri5rY/TXDHcF4J3VBSdJLcJNIJI6zGJ7jE+w==}
 
-  tldts@7.5.6:
-    resolution: {integrity: sha512-78a/2zOOpMAgcd+GhQMx8tQSGYojszqzAKhXzd5/t7lgyglt1INshF2tiVfWBw9NNYaMuMVCz1RAcggt383LTg==}
+  tldts@7.6.4:
+    resolution: {integrity: sha512-wp+ZdvQyov404xynNcjbXoJyeGM28W/aCwMmry/rJ+Y0SsObukJYkWwuxWGbNpIjeqMaEbNUtXPNtPPfI5cTFA==}
     hasBin: true
 
   to-regex-range@5.0.1:
@@ -5444,12 +5450,12 @@ packages:
   vm-browserify@1.1.2:
     resolution: {integrity: sha512-2ham8XPWTONajOR0ohOKOHXkm3+gaBmGut3SRuu75xLd/RRaY6vqgh8NBYYk7+RW3u5AtzPQZG8F10LHkl0lAQ==}
 
-  vscode-jsonrpc@10.0.1:
-    resolution: {integrity: sha512-fGdu32Sp4GeSQ2twML46WPMB6cFfIJ4Vdx1K5s/WPzUYdShVPCGKscYltn5hiNz748xKNJdBHgocAvuN48tLGw==}
+  vscode-jsonrpc@10.0.2:
+    resolution: {integrity: sha512-U6K7wa1t8jTZf7eoHJLKSNdHE0oi9r/+/4TSXWPSLQ2FSQVMYLR5TvzQHrYjwW/lLjq0eTm+pi8vWz4jSV7o4w==}
     engines: {node: '>=14.17.0'}
 
-  vscode-languageserver-protocol@3.18.6:
-    resolution: {integrity: sha512-Ocoa4g/vyB66ZFkIKApV8/FTjQ+EYeOVDkq/nzw9SmfX+L6Ikl5KtL5AjmSAQ7nhqfud1ojiVuy+drHdvAlgUg==}
+  vscode-languageserver-protocol@3.18.7:
+    resolution: {integrity: sha512-5oItSZDTTehe0zXzwJCFUMso6RfUb2FWVTFfQxAesV3nTbkY1hjW3O6q8872M9TACEXFcALaU5xU37sGudYI8g==}
 
   vscode-languageserver-textdocument@1.0.16:
     resolution: {integrity: sha512-qeNEuOi9a3qkqRf7Gfez2WL2VwlBTLCNekHBGO9kxPVUp9XuY15yfTJ9jwvOwKI0I2MhUUfZq95NSp+LK1CLQg==}
@@ -5540,8 +5546,8 @@ packages:
     resolution: {integrity: sha512-OTIk8iR8/aCRWBqvxrzxR0hgxWpnYBblY1S5hDWBQfk/VFmJwzmJgQFN3WsoUKHISv2eAwe+PpbUzyL1CKTLXg==}
     engines: {node: ^20.17.0 || >=22.9.0}
 
-  ws@8.23.0:
-    resolution: {integrity: sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -5600,7 +5606,7 @@ snapshots:
 
   '@adobe/css-tools@4.5.0': {}
 
-  '@apollo/client@4.3.8(graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.0))(graphql@17.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)':
+  '@apollo/client@4.3.8(graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.1))(graphql@17.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rxjs@7.8.2)':
     dependencies:
       '@graphql-typed-document-node/core': 3.2.0(graphql@17.1.0)
       '@wry/caches': 1.0.1
@@ -5612,13 +5618,13 @@ snapshots:
       rxjs: 7.8.2
       tslib: 2.9.1
     optionalDependencies:
-      graphql-ws: 6.4.3(graphql@17.1.0)(ws@8.23.0)
+      graphql-ws: 6.4.3(graphql@17.1.0)(ws@8.23.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
   '@ardatan/relay-compiler@13.0.4(graphql@17.1.0)':
     dependencies:
-      '@babel/runtime': 8.1.3
+      '@babel/runtime': 8.1.4
       graphql: 17.1.0
       immutable: 5.2.1
       invariant: 2.2.4
@@ -5629,14 +5635,14 @@ snapshots:
       '@csstools/css-color-parser': 4.2.8(@csstools/css-parser-algorithms@4.0.3(@csstools/css-tokenizer@4.0.3))(@csstools/css-tokenizer@4.0.3)
       '@csstools/css-parser-algorithms': 4.0.3(@csstools/css-tokenizer@4.0.3)
       '@csstools/css-tokenizer': 4.0.3
-      lru-cache: 11.5.3
+      lru-cache: 11.5.4
 
-  '@asamuzakjp/dom-selector@10.0.7':
+  '@asamuzakjp/dom-selector@10.0.8':
     dependencies:
       bidi-js: 1.1.0
       css-tree: 3.2.1
       is-potential-custom-element-name: 1.0.1
-      lru-cache: 11.5.3
+      lru-cache: 11.5.4
 
   '@babel/code-frame@7.29.7':
     dependencies:
@@ -5646,16 +5652,16 @@ snapshots:
 
   '@babel/compat-data@7.29.7': {}
 
-  '@babel/core@7.29.13(supports-color@10.2.2)':
+  '@babel/core@7.29.16(supports-color@10.2.2)':
     dependencies:
       '@babel/code-frame': 7.29.7
-      '@babel/generator': 7.29.15
+      '@babel/generator': 7.29.16
       '@babel/helper-compilation-targets': 7.29.13
-      '@babel/helper-module-transforms': 7.29.14(@babel/core@7.29.13(supports-color@10.2.2))(supports-color@10.2.2)
-      '@babel/helpers': 7.29.15
+      '@babel/helper-module-transforms': 7.29.16(@babel/core@7.29.16(supports-color@10.2.2))(supports-color@10.2.2)
+      '@babel/helpers': 7.29.16
       '@babel/parser': 7.29.15
       '@babel/template': 7.29.7
-      '@babel/traverse': 7.29.15(supports-color@10.2.2)
+      '@babel/traverse': 7.29.16(supports-color@10.2.2)
       '@babel/types': 7.29.15
       '@jridgewell/remapping': 2.3.5
       convert-source-map: 2.0.0
@@ -5666,7 +5672,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@babel/generator@7.29.15':
+  '@babel/generator@7.29.16':
     dependencies:
       '@babel/parser': 7.29.15
       '@babel/types': 7.29.15
@@ -5686,17 +5692,17 @@ snapshots:
 
   '@babel/helper-module-imports@7.29.7(supports-color@10.2.2)':
     dependencies:
-      '@babel/traverse': 7.29.15(supports-color@10.2.2)
+      '@babel/traverse': 7.29.16(supports-color@10.2.2)
       '@babel/types': 7.29.15
     transitivePeerDependencies:
       - supports-color
 
-  '@babel/helper-module-transforms@7.29.14(@babel/core@7.29.13(supports-color@10.2.2))(supports-color@10.2.2)':
+  '@babel/helper-module-transforms@7.29.16(@babel/core@7.29.16(supports-color@10.2.2))(supports-color@10.2.2)':
     dependencies:
-      '@babel/core': 7.29.13(supports-color@10.2.2)
+      '@babel/core': 7.29.16(supports-color@10.2.2)
       '@babel/helper-module-imports': 7.29.7(supports-color@10.2.2)
       '@babel/helper-validator-identifier': 7.29.7
-      '@babel/traverse': 7.29.15(supports-color@10.2.2)
+      '@babel/traverse': 7.29.16(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
@@ -5708,7 +5714,7 @@ snapshots:
 
   '@babel/helper-validator-option@7.29.7': {}
 
-  '@babel/helpers@7.29.15':
+  '@babel/helpers@7.29.16':
     dependencies:
       '@babel/template': 7.29.7
       '@babel/types': 7.29.15
@@ -5717,9 +5723,9 @@ snapshots:
     dependencies:
       '@babel/types': 7.29.15
 
-  '@babel/runtime@7.29.15': {}
+  '@babel/runtime@7.29.16': {}
 
-  '@babel/runtime@8.1.3': {}
+  '@babel/runtime@8.1.4': {}
 
   '@babel/template@7.29.7':
     dependencies:
@@ -5727,10 +5733,10 @@ snapshots:
       '@babel/parser': 7.29.15
       '@babel/types': 7.29.15
 
-  '@babel/traverse@7.29.15(supports-color@10.2.2)':
+  '@babel/traverse@7.29.16(supports-color@10.2.2)':
     dependencies:
       '@babel/code-frame': 7.29.7
-      '@babel/generator': 7.29.15
+      '@babel/generator': 7.29.16
       '@babel/helper-globals': 7.29.7
       '@babel/parser': 7.29.15
       '@babel/template': 7.29.7
@@ -5746,7 +5752,7 @@ snapshots:
 
   '@bcoe/v8-coverage@1.0.2': {}
 
-  '@bramus/specificity@2.4.4':
+  '@bramus/specificity@2.4.5':
     dependencies:
       css-tree: 3.2.1
 
@@ -5940,7 +5946,7 @@ snapshots:
       eslint: 9.39.5(jiti@2.7.0)(supports-color@10.2.2)
       eslint-visitor-keys: 3.4.3
 
-  '@eslint-community/regexpp@4.12.3': {}
+  '@eslint-community/regexpp@4.12.4': {}
 
   '@eslint/config-array@0.21.2(supports-color@10.2.2)':
     dependencies:
@@ -6115,10 +6121,10 @@ snapshots:
 
   '@gemeente-denhaag/button-group@2.1.2': {}
 
-  '@gemeente-denhaag/button-link@3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/button-link@3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@utrecht/button-link-css': 3.0.1
-      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
@@ -6128,6 +6134,11 @@ snapshots:
     dependencies:
       '@gemeente-denhaag/icons': 4.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       clsx: 2.1.1
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
+  '@gemeente-denhaag/button@4.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
@@ -6141,18 +6152,18 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@gemeente-denhaag/checkbox@3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/checkbox@3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@utrecht/checkbox-css': 3.1.0
-      '@utrecht/checkbox-react': 1.0.15(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/checkbox-react': 1.0.15(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
       - '@babel/runtime'
 
-  '@gemeente-denhaag/contact-timeline@4.1.5(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/contact-timeline@4.1.5(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@gemeente-denhaag/file': 2.7.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gemeente-denhaag/file': 2.7.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/icons': 4.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/paragraph': 2.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/process-steps': 4.3.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -6178,33 +6189,33 @@ snapshots:
 
   '@gemeente-denhaag/design-tokens@1.6.2': {}
 
-  '@gemeente-denhaag/file-upload@1.1.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/file-upload@1.1.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@gemeente-denhaag/button': 3.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gemeente-denhaag/button': 4.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/icons': 4.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/paragraph': 2.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@gemeente-denhaag/file@2.7.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/file@2.7.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@gemeente-denhaag/icons': 4.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
       - '@babel/runtime'
 
-  '@gemeente-denhaag/footer@4.3.8(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/footer@4.3.8(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@gemeente-denhaag/button-group': 2.1.2
-      '@gemeente-denhaag/button-link': 3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gemeente-denhaag/button-link': 3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/heading': 2.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/icons': 4.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/link': 4.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@gemeente-denhaag/link-list': 6.3.4(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gemeente-denhaag/link-list': 6.3.4(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/list': 3.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/paragraph': 2.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/responsive-content': 2.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -6216,10 +6227,10 @@ snapshots:
     transitivePeerDependencies:
       - '@babel/runtime'
 
-  '@gemeente-denhaag/form-field-description@3.2.2(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/form-field-description@3.2.2(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@utrecht/form-field-description-css': 3.0.1
-      '@utrecht/form-field-description-react': 1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-field-description-react': 1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
@@ -6230,29 +6241,29 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@gemeente-denhaag/form-field@3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/form-field@3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@utrecht/form-field-css': 3.0.1
-      '@utrecht/form-field-react': 2.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-field-react': 2.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
       - '@babel/runtime'
 
-  '@gemeente-denhaag/form-fieldset@3.2.2(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/form-fieldset@3.2.2(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@utrecht/fieldset-react': 1.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/fieldset-react': 1.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/form-fieldset-css': 3.0.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
       - '@babel/runtime'
 
-  '@gemeente-denhaag/form-label@3.3.2(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/form-label@3.3.2(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@utrecht/focus-ring-css': 4.0.1
       '@utrecht/form-label-css': 3.0.1
-      '@utrecht/form-label-react': 1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-label-react': 1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
@@ -6263,18 +6274,18 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@gemeente-denhaag/header@5.1.2(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/header@5.1.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@gemeente-denhaag/breadcrumb': 5.3.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@gemeente-denhaag/button': 3.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gemeente-denhaag/button': 4.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/header-logo': 3.1.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/heading': 2.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/iconbutton': 3.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/icons': 4.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@gemeente-denhaag/language-switcher': 3.2.4(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gemeente-denhaag/language-switcher': 3.2.4(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/link': 4.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@gemeente-denhaag/link-list': 6.3.4(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@gemeente-denhaag/menu': 4.4.1(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gemeente-denhaag/link-list': 6.3.4(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gemeente-denhaag/menu': 4.4.2(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/paragraph': 2.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/responsive-content': 2.1.2(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/sheet': 4.1.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -6302,31 +6313,31 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@gemeente-denhaag/language-switcher@3.2.4(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/language-switcher@3.2.4(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@gemeente-denhaag/icons': 4.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/link': 4.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@gemeente-denhaag/link-button': 3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gemeente-denhaag/link-button': 3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
       - '@babel/runtime'
 
-  '@gemeente-denhaag/link-button@3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/link-button@3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/link-button-css': 3.1.0
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
       - '@babel/runtime'
 
-  '@gemeente-denhaag/link-list@6.3.4(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/link-list@6.3.4(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@gemeente-denhaag/icons': 4.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/link': 4.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/link-list-css': 4.0.1
       clsx: 2.1.1
       react: 19.3.1
@@ -6347,11 +6358,11 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@gemeente-denhaag/menu@4.4.1(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/menu@4.4.2(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@gemeente-denhaag/button': 3.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gemeente-denhaag/button': 4.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/icons': 4.3.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@gemeente-denhaag/language-switcher': 3.2.4(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gemeente-denhaag/language-switcher': 3.2.4(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/number-badge': 2.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/sheet': 4.1.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       clsx: 2.1.1
@@ -6361,9 +6372,9 @@ snapshots:
     transitivePeerDependencies:
       - '@babel/runtime'
 
-  '@gemeente-denhaag/modal@3.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/modal@3.2.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@gemeente-denhaag/button': 3.2.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gemeente-denhaag/button': 4.0.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
@@ -6372,11 +6383,11 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@gemeente-denhaag/page-index@4.1.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/page-index@4.1.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@gemeente-denhaag/heading': 2.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@gemeente-denhaag/link': 4.2.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@gemeente-denhaag/unorderedlist': 3.3.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@gemeente-denhaag/unorderedlist': 3.3.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -6414,9 +6425,9 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@gemeente-denhaag/radio-button@3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/radio-button@3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/radio-button-css': 3.0.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -6429,9 +6440,9 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@gemeente-denhaag/select@3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/select@3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/select-css': 3.0.1
       clsx: 2.1.1
       react: 19.3.1
@@ -6492,27 +6503,27 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@gemeente-denhaag/text-input@3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/text-input@3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@utrecht/textbox-css': 4.1.0
-      '@utrecht/textbox-react': 1.1.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/textbox-react': 1.1.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
       - '@babel/runtime'
 
-  '@gemeente-denhaag/textarea@3.2.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/textarea@3.2.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/textarea-css': 4.1.0
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     transitivePeerDependencies:
       - '@babel/runtime'
 
-  '@gemeente-denhaag/unorderedlist@3.3.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@gemeente-denhaag/unorderedlist@3.3.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/component-library-react': 15.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/unordered-list-css': 3.1.1
       clsx: 2.1.1
       react: 19.3.1
@@ -6534,7 +6545,7 @@ snapshots:
 
   '@graphql-codegen/cli@7.4.6(@parcel/watcher@2.6.0)(@types/node@26.6.10)(graphql@17.1.0)(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
-      '@babel/generator': 7.29.15
+      '@babel/generator': 7.29.16
       '@babel/template': 7.29.7
       '@babel/types': 7.29.15
       '@graphql-codegen/client-preset': 6.2.3(graphql@17.1.0)
@@ -6732,10 +6743,10 @@ snapshots:
       '@graphql-tools/utils': 13.2.3(graphql@17.1.0)
       '@whatwg-node/disposablestack': 0.0.6
       graphql: 17.1.0
-      graphql-ws: 6.4.3(graphql@17.1.0)(ws@8.23.0)
-      isows: 1.0.8(ws@8.23.0)
+      graphql-ws: 6.4.3(graphql@17.1.0)(ws@8.23.1)
+      isows: 1.0.8(ws@8.23.1)
       tslib: 2.9.1
-      ws: 8.23.0
+      ws: 8.23.1
     transitivePeerDependencies:
       - '@fastify/websocket'
       - bufferutil
@@ -6762,9 +6773,9 @@ snapshots:
       '@graphql-tools/utils': 13.2.3(graphql@17.1.0)
       '@types/ws': 8.18.2
       graphql: 17.1.0
-      isomorphic-ws: 5.0.0(ws@8.23.0)
+      isomorphic-ws: 5.0.0(ws@8.23.1)
       tslib: 2.9.1
-      ws: 8.23.0
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -6816,9 +6827,9 @@ snapshots:
 
   '@graphql-tools/graphql-tag-pluck@8.3.41(graphql@17.1.0)(supports-color@10.2.2)':
     dependencies:
-      '@babel/core': 7.29.13(supports-color@10.2.2)
+      '@babel/core': 7.29.16(supports-color@10.2.2)
       '@babel/parser': 7.29.15
-      '@babel/traverse': 7.29.15(supports-color@10.2.2)
+      '@babel/traverse': 7.29.16(supports-color@10.2.2)
       '@babel/types': 7.29.15
       '@graphql-tools/utils': 13.2.3(graphql@17.1.0)
       graphql: 17.1.0
@@ -6885,10 +6896,10 @@ snapshots:
       '@whatwg-node/fetch': 0.12.1
       '@whatwg-node/promise-helpers': 2.0.2
       graphql: 17.1.0
-      isomorphic-ws: 5.0.0(ws@8.23.0)
+      isomorphic-ws: 5.0.0(ws@8.23.1)
       sync-fetch: 0.7.1
       tslib: 2.9.1
-      ws: 8.23.0
+      ws: 8.23.1
     transitivePeerDependencies:
       - '@fastify/websocket'
       - '@types/node'
@@ -7257,7 +7268,7 @@ snapshots:
   '@testing-library/dom@10.4.2':
     dependencies:
       '@babel/code-frame': 7.29.7
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@types/aria-query': 5.0.4
       aria-query: 5.3.0
       dom-accessibility-api: 0.5.16
@@ -7279,7 +7290,7 @@ snapshots:
 
   '@testing-library/react@16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@testing-library/dom': 10.4.2
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -7304,9 +7315,9 @@ snapshots:
 
   '@types/lodash-es@4.17.12':
     dependencies:
-      '@types/lodash': 4.17.27
+      '@types/lodash': 4.17.28
 
-  '@types/lodash@4.17.27': {}
+  '@types/lodash@4.17.28': {}
 
   '@types/node@26.6.10':
     dependencies:
@@ -7329,7 +7340,7 @@ snapshots:
 
   '@typescript-eslint/eslint-plugin@8.74.0(@typescript-eslint/parser@8.74.0(eslint@9.39.5(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@9.39.5(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
-      '@eslint-community/regexpp': 4.12.3
+      '@eslint-community/regexpp': 4.12.4
       '@typescript-eslint/parser': 8.74.0(eslint@9.39.5(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       '@typescript-eslint/scope-manager': 8.74.0
       '@typescript-eslint/type-utils': 8.74.0(eslint@9.39.5(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
@@ -7397,7 +7408,7 @@ snapshots:
       '@typescript-eslint/types': 8.74.0
       '@typescript-eslint/visitor-keys': 8.74.0
       debug: 4.4.3(supports-color@10.2.2)
-      minimatch: 11.0.9
+      minimatch: 11.0.10
       semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(typescript@6.0.3)
@@ -7428,9 +7439,9 @@ snapshots:
 
   '@utrecht/action-group-css@4.0.1': {}
 
-  '@utrecht/action-group-react@1.1.6(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/action-group-react@1.1.6(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/action-group-css': 4.0.1
       clsx: 2.1.1
       react: 19.3.1
@@ -7462,9 +7473,9 @@ snapshots:
 
   '@utrecht/button-group-css@3.0.1': {}
 
-  '@utrecht/button-group-react@1.1.5(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/button-group-react@1.1.5(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/button-group-css': 3.0.1
       clsx: 2.1.1
       react: 19.3.1
@@ -7474,17 +7485,17 @@ snapshots:
 
   '@utrecht/button-link-css@3.1.0': {}
 
-  '@utrecht/button-react@3.0.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/button-react@3.0.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/button-css': 4.0.1
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@utrecht/button-react@3.0.4(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/button-react@3.0.4(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/button-css': 4.1.0
       clsx: 2.1.1
       react: 19.3.1
@@ -7492,10 +7503,10 @@ snapshots:
 
   '@utrecht/calendar-css@3.0.1': {}
 
-  '@utrecht/calendar-react@1.1.5(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/calendar-react@1.1.5(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
-      '@utrecht/button-react': 3.0.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@babel/runtime': 7.29.16
+      '@utrecht/button-react': 3.0.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/calendar-css': 3.0.1
       clsx: 2.1.1
       date-fns: 4.1.0
@@ -7503,10 +7514,10 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@utrecht/calendar-react@1.1.6(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/calendar-react@1.1.6(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
-      '@utrecht/button-react': 3.0.4(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@babel/runtime': 7.29.16
+      '@utrecht/button-react': 3.0.4(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/calendar-css': 3.0.1
       clsx: 2.1.1
       date-fns: 4.1.0
@@ -7518,29 +7529,29 @@ snapshots:
     dependencies:
       '@utrecht/img-css': 3.0.1
 
-  '@utrecht/card-react@0.0.6(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/card-react@0.0.6(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/card-css': 2.0.1
-      '@utrecht/link-react': 1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/link-react': 1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@utrecht/card-react@0.0.7(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/card-react@0.0.7(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/card-css': 2.0.1
-      '@utrecht/link-react': 1.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/link-react': 1.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
   '@utrecht/checkbox-css@3.1.0': {}
 
-  '@utrecht/checkbox-react@1.0.15(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/checkbox-react@1.0.15(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/checkbox-css': 3.1.0
       '@utrecht/custom-checkbox-css': 3.1.0
       clsx: 2.1.1
@@ -7557,15 +7568,15 @@ snapshots:
 
   '@utrecht/combobox-css@3.0.1': {}
 
-  '@utrecht/combobox-react@0.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/combobox-react@0.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/combobox-css': 3.0.1
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@utrecht/component-library-css@9.0.17(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/component-library-css@9.0.17(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@utrecht/accordion-css': 4.1.0
       '@utrecht/action-group-css': 4.0.1
@@ -7636,7 +7647,7 @@ snapshots:
       '@utrecht/nav-list-css': 2.0.1
       '@utrecht/navigation-css': 2.0.1
       '@utrecht/note-css': 1.0.0
-      '@utrecht/note-react': 1.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/note-react': 1.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/number-badge-css': 4.0.1
       '@utrecht/number-data-css': 3.0.1
       '@utrecht/ordered-list-css': 4.0.1
@@ -7675,11 +7686,11 @@ snapshots:
       - react
       - react-dom
 
-  '@utrecht/component-library-react@15.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/component-library-react@15.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/accordion-css': 4.1.0
-      '@utrecht/action-group-react': 1.1.6(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/action-group-react': 1.1.6(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/alert-css': 4.0.2
       '@utrecht/alert-dialog-css': 3.0.1
       '@utrecht/alternate-lang-nav-css': 3.0.1
@@ -7689,36 +7700,36 @@ snapshots:
       '@utrecht/badge-list-css': 4.0.1
       '@utrecht/blockquote-css': 3.0.1
       '@utrecht/breadcrumb-nav-css': 3.0.1
-      '@utrecht/button-group-react': 1.1.5(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/button-group-react': 1.1.5(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/button-link-css': 3.0.1
-      '@utrecht/button-react': 3.0.3(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/calendar-react': 1.1.5(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/button-react': 3.0.3(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/calendar-react': 1.1.5(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/card-css': 2.0.1
-      '@utrecht/card-react': 0.0.6(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/checkbox-react': 1.0.15(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/card-react': 0.0.6(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/checkbox-react': 1.0.15(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/code-block-css': 3.0.1
       '@utrecht/code-css': 3.0.1
       '@utrecht/color-sample-css': 3.0.1
       '@utrecht/column-layout-css': 3.0.1
-      '@utrecht/combobox-react': 0.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/combobox-react': 0.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/currency-data-css': 3.0.1
       '@utrecht/custom-checkbox-css': 3.1.0
       '@utrecht/data-badge-css': 3.0.1
-      '@utrecht/data-badge-react': 1.0.9(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/data-badge-react': 1.0.9(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/data-list-css': 3.0.1
       '@utrecht/data-placeholder-css': 3.0.1
       '@utrecht/digid-button-css': 2.0.1
       '@utrecht/document-css': 3.0.1
       '@utrecht/drawer-css': 3.1.0
       '@utrecht/emphasis-css': 3.0.1
-      '@utrecht/fieldset-react': 1.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/fieldset-react': 1.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/figure-css': 3.0.1
       '@utrecht/focus-ring-css': 4.0.1
-      '@utrecht/form-field-checkbox-react': 1.1.7(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/form-field-description-react': 1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/form-field-error-message-react': 1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/form-field-react': 2.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/form-label-react': 1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-field-checkbox-react': 1.1.7(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-field-description-react': 1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-field-error-message-react': 1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-field-react': 2.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-label-react': 1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/form-toggle-css': 3.0.1
       '@utrecht/heading-1-css': 3.0.1
       '@utrecht/heading-2-css': 3.0.1
@@ -7734,10 +7745,10 @@ snapshots:
       '@utrecht/index-char-nav-css': 3.0.1
       '@utrecht/link-button-css': 3.1.0
       '@utrecht/link-list-css': 4.0.1
-      '@utrecht/link-react': 1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/link-react': 1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/link-social-css': 3.0.1
       '@utrecht/list-social-css': 3.0.1
-      '@utrecht/listbox-react': 1.0.17(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/listbox-react': 1.0.17(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/logo-button-css': 2.0.1
       '@utrecht/logo-css': 3.0.1
       '@utrecht/logo-image-css': 2.0.1
@@ -7750,7 +7761,7 @@ snapshots:
       '@utrecht/number-badge-css': 4.0.1
       '@utrecht/number-data-css': 3.0.1
       '@utrecht/open-forms-container-css': 3.0.2
-      '@utrecht/open-forms-container-react': 1.0.11(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/open-forms-container-react': 1.0.11(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/ordered-list-css': 4.0.1
       '@utrecht/page-content-css': 3.0.1
       '@utrecht/page-css': 3.0.1
@@ -7760,7 +7771,7 @@ snapshots:
       '@utrecht/paragraph-css': 4.0.1
       '@utrecht/pre-heading-css': 3.0.1
       '@utrecht/preserve-data-css': 3.0.1
-      '@utrecht/radio-button-react': 1.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/radio-button-react': 1.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/rich-text-css': 3.0.1
       '@utrecht/search-bar-css': 4.0.1
       '@utrecht/select-css': 3.0.1
@@ -7774,7 +7785,7 @@ snapshots:
       '@utrecht/table-css': 3.0.1
       '@utrecht/table-of-contents-css': 2.0.1
       '@utrecht/textarea-css': 4.1.0
-      '@utrecht/textbox-react': 1.1.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/textbox-react': 1.1.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/top-task-link-css': 3.1.0
       '@utrecht/top-task-nav-css': 2.0.1
       '@utrecht/unordered-list-css': 3.1.1
@@ -7784,11 +7795,11 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@utrecht/component-library-react@15.0.4(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/component-library-react@15.0.4(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/accordion-css': 4.1.0
-      '@utrecht/action-group-react': 1.1.6(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/action-group-react': 1.1.6(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/alert-css': 4.0.2
       '@utrecht/alert-dialog-css': 3.0.1
       '@utrecht/alternate-lang-nav-css': 3.0.1
@@ -7798,36 +7809,36 @@ snapshots:
       '@utrecht/badge-list-css': 4.0.1
       '@utrecht/blockquote-css': 3.0.1
       '@utrecht/breadcrumb-nav-css': 3.0.1
-      '@utrecht/button-group-react': 1.1.5(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/button-group-react': 1.1.5(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/button-link-css': 3.1.0
-      '@utrecht/button-react': 3.0.4(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/calendar-react': 1.1.6(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/button-react': 3.0.4(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/calendar-react': 1.1.6(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/card-css': 2.0.1
-      '@utrecht/card-react': 0.0.7(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/checkbox-react': 1.0.15(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/card-react': 0.0.7(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/checkbox-react': 1.0.15(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/code-block-css': 3.0.1
       '@utrecht/code-css': 3.0.1
       '@utrecht/color-sample-css': 3.0.1
       '@utrecht/column-layout-css': 3.0.1
-      '@utrecht/combobox-react': 0.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/combobox-react': 0.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/currency-data-css': 3.0.1
       '@utrecht/custom-checkbox-css': 3.1.0
       '@utrecht/data-badge-css': 3.0.1
-      '@utrecht/data-badge-react': 1.0.9(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/data-badge-react': 1.0.9(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/data-list-css': 3.0.1
       '@utrecht/data-placeholder-css': 3.0.1
       '@utrecht/digid-button-css': 2.0.1
       '@utrecht/document-css': 3.0.1
       '@utrecht/drawer-css': 3.1.0
       '@utrecht/emphasis-css': 3.0.1
-      '@utrecht/fieldset-react': 1.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/fieldset-react': 1.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/figure-css': 3.0.1
       '@utrecht/focus-ring-css': 4.0.1
-      '@utrecht/form-field-checkbox-react': 1.1.7(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/form-field-description-react': 1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/form-field-error-message-react': 1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/form-field-react': 2.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/form-label-react': 1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-field-checkbox-react': 1.1.7(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-field-description-react': 1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-field-error-message-react': 1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-field-react': 2.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-label-react': 1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/form-toggle-css': 3.0.1
       '@utrecht/heading-1-css': 3.0.1
       '@utrecht/heading-2-css': 3.0.1
@@ -7843,10 +7854,10 @@ snapshots:
       '@utrecht/index-char-nav-css': 3.0.1
       '@utrecht/link-button-css': 3.2.0
       '@utrecht/link-list-css': 4.0.1
-      '@utrecht/link-react': 1.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/link-react': 1.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/link-social-css': 3.0.1
       '@utrecht/list-social-css': 3.0.1
-      '@utrecht/listbox-react': 1.0.17(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/listbox-react': 1.0.17(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/logo-button-css': 2.0.1
       '@utrecht/logo-css': 3.0.1
       '@utrecht/logo-image-css': 2.0.1
@@ -7859,7 +7870,7 @@ snapshots:
       '@utrecht/number-badge-css': 4.0.1
       '@utrecht/number-data-css': 3.0.1
       '@utrecht/open-forms-container-css': 3.2.0
-      '@utrecht/open-forms-container-react': 1.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/open-forms-container-react': 1.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/ordered-list-css': 4.0.1
       '@utrecht/page-content-css': 3.0.1
       '@utrecht/page-css': 3.0.1
@@ -7869,7 +7880,7 @@ snapshots:
       '@utrecht/paragraph-css': 4.0.1
       '@utrecht/pre-heading-css': 3.0.1
       '@utrecht/preserve-data-css': 3.0.1
-      '@utrecht/radio-button-react': 1.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/radio-button-react': 1.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/rich-text-css': 3.0.1
       '@utrecht/search-bar-css': 4.0.1
       '@utrecht/select-css': 3.0.1
@@ -7883,7 +7894,7 @@ snapshots:
       '@utrecht/table-css': 3.0.1
       '@utrecht/table-of-contents-css': 2.0.1
       '@utrecht/textarea-css': 4.1.0
-      '@utrecht/textbox-react': 1.1.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/textbox-react': 1.1.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@utrecht/top-task-link-css': 3.1.0
       '@utrecht/top-task-nav-css': 2.0.1
       '@utrecht/unordered-list-css': 4.0.0
@@ -7901,9 +7912,9 @@ snapshots:
 
   '@utrecht/data-badge-css@3.0.1': {}
 
-  '@utrecht/data-badge-react@1.0.9(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/data-badge-react@1.0.9(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/data-badge-css': 3.0.1
       clsx: 2.1.1
       react: 19.3.1
@@ -7921,9 +7932,9 @@ snapshots:
 
   '@utrecht/emphasis-css@3.0.1': {}
 
-  '@utrecht/fieldset-react@1.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/fieldset-react@1.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/form-fieldset-css': 3.0.1
       clsx: 2.1.1
       react: 19.3.1
@@ -7935,14 +7946,14 @@ snapshots:
 
   '@utrecht/form-css@3.0.1': {}
 
-  '@utrecht/form-field-checkbox-react@1.1.7(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/form-field-checkbox-react@1.1.7(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
-      '@utrecht/checkbox-react': 1.0.15(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/form-field-description-react': 1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/form-field-error-message-react': 1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/form-field-react': 2.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@utrecht/form-label-react': 1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@babel/runtime': 7.29.16
+      '@utrecht/checkbox-react': 1.0.15(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-field-description-react': 1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-field-error-message-react': 1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-field-react': 2.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@utrecht/form-label-react': 1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
@@ -7951,9 +7962,9 @@ snapshots:
 
   '@utrecht/form-field-description-css@3.0.1': {}
 
-  '@utrecht/form-field-description-react@1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/form-field-description-react@1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/form-field-description-css': 3.0.1
       clsx: 2.1.1
       react: 19.3.1
@@ -7961,17 +7972,17 @@ snapshots:
 
   '@utrecht/form-field-error-message-css@3.0.1': {}
 
-  '@utrecht/form-field-error-message-react@1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/form-field-error-message-react@1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/form-field-error-message-css': 3.0.1
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@utrecht/form-field-react@2.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/form-field-react@2.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/form-field-css': 3.0.1
       clsx: 2.1.1
       react: 19.3.1
@@ -7981,9 +7992,9 @@ snapshots:
 
   '@utrecht/form-label-css@3.0.1': {}
 
-  '@utrecht/form-label-react@1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/form-label-react@1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/form-label-css': 3.0.1
       clsx: 2.1.1
       react: 19.3.1
@@ -8027,17 +8038,17 @@ snapshots:
 
   '@utrecht/link-list-css@4.0.1': {}
 
-  '@utrecht/link-react@1.0.12(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/link-react@1.0.12(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/link-css': 3.0.1
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@utrecht/link-react@1.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/link-react@1.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/link-css': 3.1.0
       clsx: 2.1.1
       react: 19.3.1
@@ -8049,9 +8060,9 @@ snapshots:
 
   '@utrecht/listbox-css@3.0.1': {}
 
-  '@utrecht/listbox-react@1.0.17(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/listbox-react@1.0.17(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/listbox-css': 3.0.1
       clsx: 2.1.1
       react: 19.3.1
@@ -8079,9 +8090,9 @@ snapshots:
 
   '@utrecht/note-css@1.0.0': {}
 
-  '@utrecht/note-react@1.0.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/note-react@1.0.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/note-css': 1.0.0
       clsx: 2.1.1
       react: 19.3.1
@@ -8105,17 +8116,17 @@ snapshots:
       '@utrecht/spotlight-section-css': 3.0.3
       '@utrecht/textbox-css': 4.1.0
 
-  '@utrecht/open-forms-container-react@1.0.11(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/open-forms-container-react@1.0.11(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/open-forms-container-css': 3.0.2
       clsx: 2.1.1
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@utrecht/open-forms-container-react@1.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/open-forms-container-react@1.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/open-forms-container-css': 3.2.0
       clsx: 2.1.1
       react: 19.3.1
@@ -8145,9 +8156,9 @@ snapshots:
 
   '@utrecht/radio-button-css@3.0.1': {}
 
-  '@utrecht/radio-button-react@1.0.13(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/radio-button-react@1.0.13(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/radio-button-css': 3.0.1
       clsx: 2.1.1
       react: 19.3.1
@@ -8183,9 +8194,9 @@ snapshots:
 
   '@utrecht/textbox-css@4.1.0': {}
 
-  '@utrecht/textbox-react@1.1.0(@babel/runtime@7.29.15)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@utrecht/textbox-react@1.1.0(@babel/runtime@7.29.16)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@babel/runtime': 7.29.15
+      '@babel/runtime': 7.29.16
       '@utrecht/textbox-css': 4.1.0
       clsx: 2.1.1
       react: 19.3.1
@@ -8205,7 +8216,7 @@ snapshots:
 
   '@utrecht/youtube-video-css@3.0.1': {}
 
-  '@vitejs/plugin-react@6.3.0(vite@8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))':
+  '@vitejs/plugin-react@6.3.1(vite@8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1))':
     dependencies:
       '@rolldown/pluginutils': 1.1.1
       vite: 8.4.0(@types/node@26.6.10)(jiti@2.7.0)(sass@1.108.2)(yaml@2.9.1)
@@ -8263,7 +8274,7 @@ snapshots:
     dependencies:
       '@vitest/utils': 4.1.12
       fflate: 0.8.3
-      flatted: 3.4.4
+      flatted: 3.5.1
       pathe: 2.0.3
       sirv: 3.0.2
       tinyglobby: 0.2.17
@@ -8283,7 +8294,7 @@ snapshots:
   '@volar/language-service@2.4.31(typescript@6.0.3)':
     dependencies:
       '@volar/language-core': 2.4.31
-      vscode-languageserver-protocol: 3.18.6
+      vscode-languageserver-protocol: 3.18.7
       vscode-languageserver-textdocument: 1.0.16
       vscode-uri: 3.2.0
     optionalDependencies:
@@ -8493,7 +8504,7 @@ snapshots:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       estree-walker: 3.0.3
-      js-tokens: 10.0.1
+      js-tokens: 10.0.2
 
   astral-regex@2.0.0: {}
 
@@ -8529,7 +8540,7 @@ snapshots:
 
   balanced-match@4.0.4: {}
 
-  baseline-browser-mapping@2.11.39: {}
+  baseline-browser-mapping@2.11.41: {}
 
   bidi-js@1.1.0:
     dependencies:
@@ -8560,10 +8571,10 @@ snapshots:
 
   browserslist@4.29.6:
     dependencies:
-      baseline-browser-mapping: 2.11.39
-      caniuse-lite: 1.0.30001828
-      electron-to-chromium: 1.5.494
-      node-releases: 2.0.65
+      baseline-browser-mapping: 2.11.41
+      caniuse-lite: 1.0.30001829
+      electron-to-chromium: 1.5.497
+      node-releases: 2.0.67
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
 
   cacheable@2.5.0:
@@ -8593,7 +8604,7 @@ snapshots:
 
   callsites@3.1.0: {}
 
-  caniuse-lite@1.0.30001828: {}
+  caniuse-lite@1.0.30001829: {}
 
   chai@6.3.0: {}
 
@@ -8712,7 +8723,7 @@ snapshots:
     dependencies:
       type-func: 1.0.3
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.2:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -8866,7 +8877,7 @@ snapshots:
       es-errors: 1.3.0
       gopd: 1.2.0
 
-  electron-to-chromium@1.5.494: {}
+  electron-to-chromium@1.5.497: {}
 
   emoji-regex@10.6.0: {}
 
@@ -9086,7 +9097,7 @@ snapshots:
 
   eslint-plugin-react-hooks@7.1.1(eslint@9.39.5(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2):
     dependencies:
-      '@babel/core': 7.29.13(supports-color@10.2.2)
+      '@babel/core': 7.29.16(supports-color@10.2.2)
       '@babel/parser': 7.29.15
       eslint: 9.39.5(jiti@2.7.0)(supports-color@10.2.2)
       hermes-parser: 0.25.1
@@ -9131,7 +9142,7 @@ snapshots:
   eslint@9.39.5(jiti@2.7.0)(supports-color@10.2.2):
     dependencies:
       '@eslint-community/eslint-utils': 4.10.1(eslint@9.39.5(jiti@2.7.0)(supports-color@10.2.2))
-      '@eslint-community/regexpp': 4.12.3
+      '@eslint-community/regexpp': 4.12.4
       '@eslint/config-array': 0.21.2(supports-color@10.2.2)
       '@eslint/config-helpers': 0.4.2
       '@eslint/core': 0.17.0
@@ -9144,7 +9155,7 @@ snapshots:
       '@types/estree': 1.0.11
       ajv: 6.15.0
       chalk: 4.1.2
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       debug: 4.4.3(supports-color@10.2.2)
       escape-string-regexp: 4.0.0
       eslint-scope: 8.4.0
@@ -9271,16 +9282,16 @@ snapshots:
 
   flat-cache@4.0.1:
     dependencies:
-      flatted: 3.4.4
+      flatted: 3.5.1
       keyv: 4.5.4
 
   flat-cache@6.1.23:
     dependencies:
       cacheable: 2.5.0
-      flatted: 3.4.4
+      flatted: 3.5.1
       hookified: 1.15.1
 
-  flatted@3.4.4: {}
+  flatted@3.5.1: {}
 
   follow-redirects@1.16.3(debug@4.4.3(supports-color@10.2.2)):
     optionalDependencies:
@@ -9365,11 +9376,11 @@ snapshots:
 
   glob-to-regexp@0.4.1: {}
 
-  glob@14.0.6:
+  glob@14.0.7:
     dependencies:
-      minimatch: 11.0.9
+      minimatch: 11.0.10
       minipass: 7.1.3
-      path-scurry: 3.0.0
+      path-scurry: 3.0.3
 
   global-directory@5.0.0:
     dependencies:
@@ -9444,11 +9455,11 @@ snapshots:
       graphql: 17.1.0
       tslib: 2.9.1
 
-  graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.0):
+  graphql-ws@6.4.3(graphql@17.1.0)(ws@8.23.1):
     dependencies:
       graphql: 17.1.0
     optionalDependencies:
-      ws: 8.23.0
+      ws: 8.23.1
 
   graphql@17.1.0: {}
 
@@ -9712,13 +9723,13 @@ snapshots:
 
   ismobilejs@1.1.1: {}
 
-  isomorphic-ws@5.0.0(ws@8.23.0):
+  isomorphic-ws@5.0.0(ws@8.23.1):
     dependencies:
-      ws: 8.23.0
+      ws: 8.23.1
 
-  isows@1.0.8(ws@8.23.0):
+  isows@1.0.8(ws@8.23.1):
     dependencies:
-      ws: 8.23.0
+      ws: 8.23.1
 
   istanbul-lib-coverage@3.2.2: {}
 
@@ -9754,7 +9765,7 @@ snapshots:
       '@hapi/topo': 6.0.2
       '@standard-schema/spec': 1.1.0
 
-  js-tokens@10.0.1: {}
+  js-tokens@10.0.2: {}
 
   js-tokens@4.0.0: {}
 
@@ -9765,8 +9776,8 @@ snapshots:
   jsdom@30.1.3:
     dependencies:
       '@asamuzakjp/css-color': 7.2.0
-      '@asamuzakjp/dom-selector': 10.0.7
-      '@bramus/specificity': 2.4.4
+      '@asamuzakjp/dom-selector': 10.0.8
+      '@bramus/specificity': 2.4.5
       '@csstools/css-syntax-patches-for-csstree': 1.1.17(css-tree@3.2.1)
       '@exodus/bytes': 1.16.0
       css-tree: 3.2.1
@@ -9774,7 +9785,7 @@ snapshots:
       decimal.js: 10.6.0
       html-encoding-sniffer: 7.0.0
       is-potential-custom-element-name: 1.0.1
-      lru-cache: 11.5.3
+      lru-cache: 11.5.4
       parse5: 8.1.1
       saxes: 6.0.0
       tough-cookie: 6.1.0
@@ -9954,7 +9965,7 @@ snapshots:
     dependencies:
       js-tokens: 4.0.0
 
-  lru-cache@11.5.3: {}
+  lru-cache@11.5.4: {}
 
   lru-cache@5.1.1:
     dependencies:
@@ -10011,7 +10022,7 @@ snapshots:
     dependencies:
       brace-expansion: 5.1.0
 
-  minimatch@11.0.9:
+  minimatch@11.0.10:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.1.0
@@ -10072,7 +10083,7 @@ snapshots:
       fetch-blob: 3.2.0
       formdata-polyfill: 4.0.10
 
-  node-releases@2.0.65: {}
+  node-releases@2.0.67: {}
 
   normalize-path@2.1.1:
     dependencies:
@@ -10200,9 +10211,9 @@ snapshots:
     dependencies:
       path-root-regex: 0.1.2
 
-  path-scurry@3.0.0:
+  path-scurry@3.0.3:
     dependencies:
-      lru-cache: 11.5.3
+      lru-cache: 11.5.4
       minipass: 7.1.3
 
   path-type@4.0.0: {}
@@ -10239,13 +10250,13 @@ snapshots:
 
   postcss-resolve-nested-selector@0.1.7: {}
 
-  postcss-safe-parser@7.1.0(postcss@8.5.33):
+  postcss-safe-parser@7.1.0(postcss@8.5.34):
     dependencies:
-      postcss: 8.5.33
+      postcss: 8.5.34
 
-  postcss-scss@4.0.9(postcss@8.5.33):
+  postcss-scss@4.0.9(postcss@8.5.34):
     dependencies:
-      postcss: 8.5.33
+      postcss: 8.5.34
 
   postcss-selector-parser@7.2.1:
     dependencies:
@@ -10253,7 +10264,7 @@ snapshots:
 
   postcss-value-parser@4.2.0: {}
 
-  postcss@8.5.33:
+  postcss@8.5.34:
     dependencies:
       nanoid: 3.3.20
       picocolors: 1.1.1
@@ -10411,7 +10422,7 @@ snapshots:
 
   rimraf@6.1.4:
     dependencies:
-      glob: 14.0.6
+      glob: 14.0.7
       package-json-from-dist: 1.0.1
 
   rolldown@1.3.4:
@@ -10680,26 +10691,26 @@ snapshots:
 
   strip-json-comments@3.1.1: {}
 
-  stylelint-config-recommended-scss@17.0.1(postcss@8.5.33)(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3)):
+  stylelint-config-recommended-scss@17.0.1(postcss@8.5.34)(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3)):
     dependencies:
-      postcss-scss: 4.0.9(postcss@8.5.33)
+      postcss-scss: 4.0.9(postcss@8.5.34)
       stylelint: 17.16.0(supports-color@10.2.2)(typescript@6.0.3)
       stylelint-config-recommended: 18.0.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))
       stylelint-scss: 7.5.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))
     optionalDependencies:
-      postcss: 8.5.33
+      postcss: 8.5.34
 
   stylelint-config-recommended@18.0.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3)):
     dependencies:
       stylelint: 17.16.0(supports-color@10.2.2)(typescript@6.0.3)
 
-  stylelint-config-standard-scss@17.0.0(postcss@8.5.33)(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3)):
+  stylelint-config-standard-scss@17.0.0(postcss@8.5.34)(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3)):
     dependencies:
       stylelint: 17.16.0(supports-color@10.2.2)(typescript@6.0.3)
-      stylelint-config-recommended-scss: 17.0.1(postcss@8.5.33)(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))
+      stylelint-config-recommended-scss: 17.0.1(postcss@8.5.34)(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))
       stylelint-config-standard: 40.0.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))
     optionalDependencies:
-      postcss: 8.5.33
+      postcss: 8.5.34
 
   stylelint-config-standard@40.0.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3)):
     dependencies:
@@ -10749,8 +10760,8 @@ snapshots:
       micromatch: 4.0.8
       normalize-path: 3.0.0
       picocolors: 1.1.1
-      postcss: 8.5.33
-      postcss-safe-parser: 7.1.0(postcss@8.5.33)
+      postcss: 8.5.34
+      postcss-safe-parser: 7.1.0(postcss@8.5.34)
       postcss-selector-parser: 7.2.1
       postcss-value-parser: 4.2.0
       string-width: 8.3.0
@@ -10820,11 +10831,11 @@ snapshots:
     dependencies:
       tslib: 2.9.1
 
-  tldts-core@7.5.6: {}
+  tldts-core@7.6.4: {}
 
-  tldts@7.5.6:
+  tldts@7.6.4:
     dependencies:
-      tldts-core: 7.5.6
+      tldts-core: 7.6.4
 
   to-regex-range@5.0.1:
     dependencies:
@@ -10834,7 +10845,7 @@ snapshots:
 
   tough-cookie@6.1.0:
     dependencies:
-      tldts: 7.5.6
+      tldts: 7.6.4
 
   tr46@0.0.3: {}
 
@@ -10985,7 +10996,7 @@ snapshots:
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
-      postcss: 8.5.33
+      postcss: 8.5.34
       rolldown: 1.3.4
       tinyglobby: 0.2.17
     optionalDependencies:
@@ -11039,11 +11050,11 @@ snapshots:
 
   vm-browserify@1.1.2: {}
 
-  vscode-jsonrpc@10.0.1: {}
+  vscode-jsonrpc@10.0.2: {}
 
-  vscode-languageserver-protocol@3.18.6:
+  vscode-languageserver-protocol@3.18.7:
     dependencies:
-      vscode-jsonrpc: 10.0.1
+      vscode-jsonrpc: 10.0.2
       vscode-languageserver-types: 3.18.6
 
   vscode-languageserver-textdocument@1.0.16: {}
@@ -11160,7 +11171,7 @@ snapshots:
     dependencies:
       signal-exit: 4.1.0
 
-  ws@8.23.0: {}
+  ws@8.23.1: {}
 
   xml-name-validator@5.0.0: {}
 
