@@ -73,3 +73,9 @@ borgt dat `image.tag` een build `<versie>-<sha>` kan zijn (#610). Geen wijziging
 Alleen documentatie en tests: `tenancy.keysDefaultMode` (standaard 0440, 288 decimaal) is bewust zo: de secretmount is van root met als groep de `fsGroup` van de pod,
 en de backend leest de sleutel via die groep. De backend toetst numeriek (uid en gid, niet op naam) en weigert wereld-leesbare, groep-schrijfbare en
 vreemd-groep-bestanden. Een test borgt standaardmodus en `fsGroup`; geen wijziging in de gerenderde manifests (#551).
+
+## 0.6.0
+
+**Breaking (values):** met `ingress.enabled: true` weigert de chart te renderen zolang `backend.trustedProxies` leeg is. Zonder die lijst telt de backend het adres van de
+ingresscontroller voor de login-limiet, zodat alle burgers van een tenant één teller delen. Vul `backend.trustedProxies` met het adres of de CIDR van de ingresscontroller;
+zonder ingress mag de lijst leeg blijven. Een eigen ingress buiten de chart wordt niet afgevangen: zet de lijst dan ook (#795).
