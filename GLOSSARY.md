@@ -61,6 +61,7 @@ staat; voeg een nieuwe term toe zodra een module ernaar vernoemd wordt (zie de
   bedrijf. Bewindvoering en curatele zijn vormen met een wettelijke basis in plaats van een
   vrijwillige machtiging. Relevant voor onder meer Haal Centraal Bewoning-gegevens. _Vermijd_:
   vertegenwoordiging als synoniem, volmacht.
+- **Machtigingsbereik** — de configureerbare koppeling tussen een door het inlogmiddel opgegeven machtiging en de zaak-, product- en taaktypes die een gemachtigde namens een bedrijf mag zien. NL Portal kent de machtiging zelf niet. _Vermijd_: machtigingsdienst.
 - **Ketenmachtiging** — een machtiging van een bedrijf aan een intermediair, die op zijn beurt een
   medewerker aanwijst die namens het bedrijf handelt.
 - **Intermediair** — een tussenpartij die bij ketenmachtiging namens een bedrijf optreedt, zoals een

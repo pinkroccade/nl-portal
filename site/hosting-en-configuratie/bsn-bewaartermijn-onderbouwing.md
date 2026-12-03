@@ -51,7 +51,7 @@ Termijn plus het interval van de achtergrondtaak: standaard 24 + 12 uur, dus **t
 
 De backend gebruikt de `sub` als `Gebruiker.subject` en als actor in beveiligingsgebeurtenissen en logregels. Na de termijn heeft dezelfde burger een
 andere `sub`: gebeurtenissen over meer dan een termijn heen zijn niet aan één burger te koppelen. Toegang tot zaken gaat op het BSN uit userinfo, niet
-op `sub`, dus functioneel breekt er niets (alleen gelezen in `backend/zgw/common-ground-authentication` en `portal-authentication`; de frontend is niet bekeken).
+op `sub`, dus functioneel breekt er niets (alleen gelezen in `backend/bff-authentication` en `portal-authentication`; de frontend is niet bekeken).
 Back-channel logout werkt op `sid` en niet op `sub`.
 
 ## De termijn aanpassen

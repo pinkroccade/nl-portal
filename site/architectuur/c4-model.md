@@ -84,7 +84,7 @@ Twee C3-componenten bundelen op hun beurt meerdere Gradle-modules achter één b
 afhankelijkheden daartussen (views `zgwIntegrationComponents`/`haalCentraalIntegrationComponents`) —
 nog steeds C3, maar met meer detail, niet een officieel vierde C4-niveau (LikeC4 kent geen
 code-niveau, en dat niveau wordt in de C4-methodologie sowieso meestal door een IDE gegenereerd in
-plaats van handmatig onderhouden). Test-only modules (zoals `zgw:common-ground-authentication-test`)
+plaats van handmatig onderhouden). Test-only modules (zoals `bff-authentication-test`)
 zijn buiten het diagram gelaten, consistent met de rest van het model dat runtime-structuur toont.
 
 Deze uitsplitsing beschrijft de huidige structuur van `zgw:*`. [ADR 0002](../development/adr/0002-zgw-client-consolidation.md)

@@ -54,7 +54,9 @@ Twee containers, één monorepo:
 - `core`: gedeelde bouwstenen, configuratie, beveiligingsbasis, feature flags. Elke module hangt hierop.
 - `graphql`: het externe contract naar de frontend.
 - `zgw/*`: één module per ZGW-bron (`zaken`, `zaken-api`, `catalogi-api`, `documenten-api`, `besluiten`,
-  `taak`, `berichten`, `openklant`, `openproduct`, ...) plus `common-ground-authentication` (de BFF-login).
+  `taak`, `berichten`, `openklant`, `openproduct`, ...).
+- `bff-authentication`: de BFF-login (ADR 0022); alleen `app` en `app-dev` nemen hem op.
+- `portal-authentication`: het identiteitsmodel dat alle modules lezen. `machtigingsbereik`: de afbakening van types per machtiging.
 - `haalcentraal-brp`, `kvk`, `payment-direct`, `product`, `form`: overige bronnen en functies.
 - `app` is het te leveren geheel; `app-dev` is een sandbox die nooit wordt gepubliceerd.
 - `architecture-test`: de regels die de structuur bewaken (zie "Principes").

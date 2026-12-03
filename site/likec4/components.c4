@@ -24,11 +24,8 @@ model {
       description 'Formulierinzendingen en -definities.'
     }
     component zgwIntegrations 'ZGW-integraties' {
-      description 'Eén module per ZGW-bron: openklant, taak, documenten-api, berichten, besluiten, zaken, zaken-api, verificatie, objectenapi, catalogi-api, openproduct, common-ground-authentication. Huidige structuur (backend/settings.gradle.kts, zgw:*); zie ADR 0002 voor het geplande vervolg dat objectenapi/catalogi-api/zaken-api/documenten-api consolideert in zgw-client.'
+      description 'Eén module per ZGW-bron: openklant, taak, documenten-api, berichten, besluiten, zaken, zaken-api, verificatie, objectenapi, catalogi-api, openproduct. Huidige structuur (backend/settings.gradle.kts, zgw:*); zie ADR 0002 voor het geplande vervolg dat objectenapi/catalogi-api/zaken-api/documenten-api consolideert in zgw-client.'
 
-      component commonGroundAuthentication 'common-ground-authentication' {
-        description 'De BFF-authenticatie (OIDC-login per tenant, portaalsessie in Redis, CSRF, back-channel logout) en de machtigingsdienst-configuratie; levert de identiteit aan alle integraties.'
-      }
       component objectenapi 'objectenapi' {
         description 'Integratie met Open Object (objecten-API), o.a. voor taken.'
       }
@@ -63,29 +60,21 @@ model {
         description 'Orkestratielaag boven zaken-API, besluiten, documenten en objecten voor zaakweergave; heeft zelf geen client.'
       }
 
-      openklant -> commonGroundAuthentication 'Gebruikt'
       openklant -> verificatie 'Gebruikt'
-      taak -> commonGroundAuthentication 'Gebruikt'
       taak -> objectenapi 'Gebruikt'
       taak -> documentenApi 'Gebruikt'
-      documentenApi -> commonGroundAuthentication 'Gebruikt'
-      berichten -> commonGroundAuthentication 'Gebruikt'
       berichten -> objectenapi 'Gebruikt'
       berichten -> documentenApi 'Gebruikt'
       besluiten -> catalogiApi 'Gebruikt'
       besluiten -> documentenApi 'Gebruikt'
       besluiten -> zakenApi 'Gebruikt'
       zakenApi -> catalogiApi 'Gebruikt'
-      zakenApi -> commonGroundAuthentication 'Gebruikt'
       zakenApi -> documentenApi 'Gebruikt'
       zakenApi -> objectenapi 'Gebruikt'
-      openproduct -> commonGroundAuthentication 'Gebruikt'
       openproduct -> zakenApi 'Gebruikt'
       openproduct -> taak 'Gebruikt'
       openproduct -> documentenApi 'Gebruikt'
-      verificatie -> commonGroundAuthentication 'Gebruikt'
       zaken -> zakenApi 'Gebruikt'
-      zaken -> commonGroundAuthentication 'Gebruikt'
       zaken -> documentenApi 'Gebruikt'
       zaken -> objectenapi 'Gebruikt'
       zaken -> besluiten 'Gebruikt'
@@ -107,7 +96,13 @@ model {
       description 'Productinformatie voor de klant, gevoed door OpenProduct.'
     }
     component portalAuthentication 'Portal authentication' {
-      description 'Het identiteitsmodel (Gebruiker, Vertegenwoordigde, PortalAuthentication) dat alle modules via de sessie lezen. De BFF zelf zit in common-ground-authentication.'
+      description 'Het identiteitsmodel (Gebruiker, Vertegenwoordigde, PortalAuthentication) dat alle modules via de sessie lezen. De login zelf zit in bffAuthentication; de afbakening van types per machtiging in machtigingsbereik.'
+    }
+    component bffAuthentication 'BFF-authenticatie' {
+      description 'Backend-for-frontend (ADR 0022): OIDC-login per tenant, portaalsessie in Redis, CSRF- en origin-filters en back-channel logout. De browser krijgt alleen een sessiecookie; geen module buiten app gebruikt de klassen.'
+    }
+    component machtigingsbereik 'Machtigingsbereik' {
+      description 'Configureerbare afbakening van de zaak-, product- en taaktypes die een gemachtigde namens een bedrijf mag zien. NL Portal kent de machtiging zelf niet.'
     }
 
     graphqlApi -> form 'Roept aan'
@@ -121,10 +116,24 @@ model {
     payment -> core 'Gebruikt'
     form -> core 'Gebruikt'
     portalAuthentication -> core 'Gebruikt'
-    zgwIntegrations.commonGroundAuthentication -> portalAuthentication 'Gebruikt'
+    bffAuthentication -> core 'Gebruikt'
+    bffAuthentication -> portalAuthentication 'Gebruikt'
+    machtigingsbereik -> core 'Gebruikt'
+    machtigingsbereik -> portalAuthentication 'Gebruikt'
 
-    haalCentraalIntegrations.haalcentraalBrp -> zgwIntegrations.commonGroundAuthentication 'Gebruikt'
-    haalCentraalIntegrations.kvk -> zgwIntegrations.commonGroundAuthentication 'Gebruikt'
+    zgwIntegrations.openklant -> portalAuthentication 'Gebruikt'
+    zgwIntegrations.taak -> portalAuthentication 'Gebruikt'
+    zgwIntegrations.documentenApi -> portalAuthentication 'Gebruikt'
+    zgwIntegrations.berichten -> portalAuthentication 'Gebruikt'
+    zgwIntegrations.zakenApi -> portalAuthentication 'Gebruikt'
+    zgwIntegrations.openproduct -> portalAuthentication 'Gebruikt'
+    zgwIntegrations.zaken -> portalAuthentication 'Gebruikt'
+    zgwIntegrations.taak -> machtigingsbereik 'Gebruikt'
+    zgwIntegrations.zakenApi -> machtigingsbereik 'Gebruikt'
+    zgwIntegrations.openproduct -> machtigingsbereik 'Gebruikt'
+
+    haalCentraalIntegrations.haalcentraalBrp -> portalAuthentication 'Gebruikt'
+    haalCentraalIntegrations.kvk -> portalAuthentication 'Gebruikt'
   }
 
   extend nlPortal.frontend {
