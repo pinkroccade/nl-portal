@@ -88,6 +88,13 @@ class TenancyAutoConfiguration {
         transformer: ObjectProvider<ForwardedHeaderTransformer>,
     ) = ForwardedHeadersGuard(environment) { transformer.getIfAvailable() != null }
 
+    /** Weigert het opstarten zonder TLS naar Redis als een tenant `productie` of `acceptatie` is (#799). */
+    @Bean
+    fun redisTlsGuard(
+        environment: Environment,
+        directory: TenantDirectory,
+    ) = RedisTlsGuard(environment) { directory.tenants.map { it.omgevingstype } }
+
     @Bean
     fun tenantObservationConvention() = TenantServerRequestObservationConvention()
 

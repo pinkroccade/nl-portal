@@ -32,8 +32,8 @@ class TenancyAutoConfigurationTest {
 
     private val runner = basis.withPropertyValues("management.server.port=8091", "server.port=8080")
 
-    private fun geldigeTenant() {
-        Files.writeString(dir.resolve("base.yaml"), "omgevingstype: test\ninlogmiddelen: [gebruikersnaam]\n")
+    private fun geldigeTenant(omgevingstype: String = "test") {
+        Files.writeString(dir.resolve("base.yaml"), "omgevingstype: $omgevingstype\ninlogmiddelen: [${if (omgevingstype == "productie") "digid" else "gebruikersnaam"}]\n")
         Files.writeString(
             dir.resolve("00000099000000000001.yaml"),
             "oin: \"00000099000000000001\"\nnaam: N\ndomeinen: [a.example]\nthema:\n  titel: T\nauthenticatie:\n  issuer: https://login.example/realms/k1\n  sleutelBestand: /run/secrets/00000099000000000001/k0.jwk\n",
@@ -112,6 +112,21 @@ class TenancyAutoConfigurationTest {
                 "management.server.port=8091",
                 "management.endpoints.web.exposure.include=health,refresh",
             ).run { assertThat(it).hasFailed() }
+    }
+
+    @Test
+    fun `met een productietenant weigert de context het opstarten zonder TLS naar Redis en bij ontwikkeling start hij wel`() {
+        val directory = "nl-portal.tenancy.directory=$dir"
+        geldigeTenant("productie")
+        runner.withPropertyValues(directory, "spring.data.redis.ssl.enabled=false").run {
+            assertThat(it).hasFailed()
+            assertThat(it.startupFailure).hasStackTraceContaining("TLS naar Redis")
+        }
+        runner.withPropertyValues(directory).run { assertThat(it).hasFailed() }
+        runner.withPropertyValues(directory, "spring.data.redis.ssl.enabled=true").run { assertThat(it).hasNotFailed() }
+
+        geldigeTenant("ontwikkeling")
+        runner.withPropertyValues(directory, "spring.data.redis.ssl.enabled=false").run { assertThat(it).hasNotFailed() }
     }
 
     @Test
