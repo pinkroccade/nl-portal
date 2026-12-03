@@ -168,7 +168,7 @@ De realmafdwinging van de BFF (geen lokale login, geen directe grants, alleen ko
 (`scripts/check-realm-baseline.mjs`, toets in `scripts/lib/realm-baseline.mjs`) toetst deze invarianten en faalt bij een schending:
 
 - geen lokale gebruikers met credentials (buiten ontwikkeling);
-- `directAccessGrantsEnabled=false` op elke eigen client (de ingebouwde clients van Keycloak, zoals `admin-cli`, vallen erbuiten);
+- `directAccessGrantsEnabled=false` op elke client, ook de ingebouwde clients van Keycloak (`admin-cli` staat standaard aan) en uitgeschakelde clients, en een eigen `directGrantFlow` die alleen `deny-access-authenticator` bevat (#488);
 - geen wachtwoordauthenticator in de browserflow en in de first-broker-flow van elke koppeling; een ingebouwde flow die niet in het realm staat telt als schending (buiten ontwikkeling; het testinlogmiddel `gebruikersnaam` houdt buiten productie zijn browserflow);
 - de identity providers zijn precies de inlogmiddelen met een koppeling (`digid`, `yivi`) uit de tenantconfig;
 - registratie uit, geen client met `perf` in de naam, SSO-idle ten hoogste 15 minuten bij DigiD;
