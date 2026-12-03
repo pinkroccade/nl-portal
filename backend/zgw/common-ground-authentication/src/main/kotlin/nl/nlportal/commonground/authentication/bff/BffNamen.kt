@@ -41,7 +41,7 @@ object BffNamen {
     const val BACKCHANNEL_LOGOUT = "/api/public/backchannel-logout"
 
     /** De gebeurtenis in het logout-token (OIDC Back-Channel Logout 1.0, par. 2.4). */
-    const val LOGOUT_EVENT = "http://schemas.openid.net/event/backchannel-logout"
+    const val LOGOUT_EVENT = "http://schemas.openid.net/event/backchannel-logout" // NOSONAR: event-identifier (URI-naam) uit de OIDC-spec, geen netwerkverbinding
 
     /** Het veilige return-pad na het inloggen, door de pre-auth-sessie meegedragen. */
     const val RETURN_TO = "return_to"
