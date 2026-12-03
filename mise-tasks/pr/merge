@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Voeg een PR toe aan de merge queue (ADR 0027), of merge hem direct zolang de queue uit staat, en wacht tot hij MERGED is. Stopt bij een falende check, een conflict, een PR die uit de queue is gehaald of na PR_WACHT_SECONDEN (standaard 3600). Gebruik: mise run pr:merge <PR-nummer>"
+#MISE description="Voeg een PR toe aan de merge queue van zijn basisbranch (ADR 0027), of squash-merge hem direct zolang er geen queue is, en wacht tot hij MERGED is. Stopt bij een falende check, een conflict, een PR die uit de queue is gehaald of na PR_WACHT_SECONDEN (standaard 3600). Gebruik: mise run pr:merge <PR-nummer>"
 set -euo pipefail
 
 nr="${1:?Gebruik: mise run pr:merge <PR-nummer>}"
@@ -10,11 +10,31 @@ ingediend=0
 zonder_queue=0
 eigenaar=$(gh repo view --json owner --jq .owner.login)
 repo=$(gh repo view --json name --jq .name)
+basis=$(gh pr view "$nr" --json baseRefName --jq .baseRefName)
 
-# Is de PR in de merge queue? Alleen via GraphQL: gh pr view kent het veld niet.
+graphql() { gh api graphql -f o="$eigenaar" -f r="$repo" "$@"; }
+
+# Heeft de basisbranch een merge queue? `gh pr merge` voegt dan via auto-merge toe en faalt als die instelling uit staat
+# (repo-instelling "Allow auto-merge"), dus de PR gaat rechtstreeks met de GraphQL-mutatie de queue in.
+queue_aan=$(graphql -f b="$basis" \
+  -f query='query($o:String!,$r:String!,$b:String!){repository(owner:$o,name:$r){mergeQueue(branch:$b){id}}}' \
+  --jq '.data.repository.mergeQueue != null')
+
+# Staat de PR in de merge queue? gh pr view kent het veld niet.
 in_queue() {
-  gh api graphql -F nr="$nr" -f o="$eigenaar" -f r="$repo" -f query='query($nr:Int!,$o:String!,$r:String!){repository(owner:$o,name:$r){pullRequest(number:$nr){mergeQueueEntry{state}}}}' \
+  graphql -F nr="$nr" \
+    -f query='query($nr:Int!,$o:String!,$r:String!){repository(owner:$o,name:$r){pullRequest(number:$nr){mergeQueueEntry{state}}}}' \
     --jq '.data.repository.pullRequest.mergeQueueEntry != null' 2>/dev/null || echo onbekend
+}
+
+dien_in() {
+  if [ "$queue_aan" = true ]; then
+    id=$(gh pr view "$nr" --json id --jq .id)
+    graphql -f id="$id" \
+      -f query='mutation($id:ID!){enqueuePullRequest(input:{pullRequestId:$id}){mergeQueueEntry{state}}}' > /dev/null
+  else
+    gh pr merge "$nr" --squash
+  fi
 }
 
 while true; do
@@ -42,23 +62,17 @@ while true; do
 
     aantal=$(gh pr view "$nr" --json statusCheckRollup --jq '.statusCheckRollup | length')
     status=$(gh pr view "$nr" --json mergeStateStatus --jq .mergeStateStatus)
+    # Met queue test GitHub de combinatie met main zelf: BEHIND is dan geen reden om te stoppen.
+    if [ "$queue_aan" = true ] && [ "$status" = BEHIND ]; then status=CLEAN; fi
     case "$status" in
       CLEAN)
         # Direct na het aanmaken zijn de checks nog niet geregistreerd: dan is er niets om op te vertrouwen.
         if [ "$aantal" -gt 0 ]; then
-          # Met queue voegt dit toe aan de queue, zonder queue merget het direct. Een branch die een
-          # queue eist weigert soms een expliciete strategie: probeer dan zonder.
-          if ! uitvoer=$(gh pr merge "$nr" --squash 2>&1); then
-            case "$uitvoer" in
-              *strategy*|*"--merge"*) gh pr merge "$nr" ;;
-              *) echo "$uitvoer" >&2; exit 1 ;;
-            esac
-          fi
+          dien_in
           echo "PR #$nr is ingediend; wacht tot hij gemerged is"
           ingediend=1
         fi ;;
       DIRTY|BEHIND)
-        # Zonder queue (strict aan) betekent BEHIND bijwerken; met queue komt het niet voor.
         echo "PR #$nr kan niet gemerged worden (status $status): los het conflict op of werk de branch bij" >&2
         exit 1 ;;
     esac
