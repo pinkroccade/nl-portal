@@ -326,6 +326,10 @@ run = 'node --test "scripts/**/*.test.mjs"'
 description = "Genereer de lokale dev-omgeving: willekeurige secrets (docker-compose/.env, backend/app/.env.properties, seed-gegevens) en per tenant het Keycloak-realm uit het realm-template met een sleutelpaar voor private_key_jwt; opnieuw draaien geeft een verse omgeving"
 run = "node scripts/dev-setup.mjs"
 
+[tasks."keycloak:workflows"]
+description = "Zet de BSN-opruimworkflow (#797) in het realm van elke tenant van een draaiende Keycloak; draai na de realm-import (keycloak-config-cli kent geen workflows)"
+run = "node scripts/keycloak-workflows.mjs"
+
 [tasks."dev:diensten"]
 description = "Start Keycloak, de BRP-mock en de ZGW-componenten met demo-fixtures in compose, zonder backend en frontend: die draai je zelf (./gradlew :app-dev:bootRun, pnpm dev)"
 dir = "docker-compose"
