@@ -52,9 +52,11 @@ indicatie). PR's zonder backend zijn in mediaan 1 tot 2 minuten groen (gemeten v
 - **Wachttijd:** elke PR draait de verplichte CI nog één keer op de queue-branch: voor een PR met backend ongeveer 7 tot 10
   minuten erbij (volledige run, vier runs gemeten), voor de rest 1 tot 2 minuten (gemeten vóór #758). Dat is ongeveer 30 tot
   35 extra runnerminuten per dag voor PR's met backend (schatting: 9 PR's × 35% backend × 10 minuten).
-- **Sub-tickets onder #754** (nog aan te maken): (1) `mise run pr:merge` laat de PR aan de queue toevoegen en blijft pollen tot
-  `MERGED`, en meldt als de PR uit de queue is gehaald; (2) de proef met een wegwerp-PR; (3) de beheerders zetten "Require
-  merge queue" aan met de startwaarden.
+- **Sub-tickets onder #754:** [#792](https://github.com/pinkroccade/nl-portal/issues/792) `mise run pr:merge` laat de PR aan de
+  queue toevoegen en blijft pollen tot `MERGED`, en meldt als de PR uit de queue is gehaald;
+  [#793](https://github.com/pinkroccade/nl-portal/issues/793) de proef met een wegwerp-PR;
+  [#794](https://github.com/pinkroccade/nl-portal/issues/794) de beheerders zetten "Require merge queue" aan met de
+  startwaarden (geblokkeerd door #792 en #793).
 - **Niet opgelost, bewust buiten dit besluit:**
   - de admin-bypass (`enforce_admins` staat uit): een beheerder omzeilt de queue, net als nu de checks;
   - alles buiten `ci-required` (`build-once`, SonarCloud, secret-scan): de queue beschermt alleen tegen wat `ci-required`
