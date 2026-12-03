@@ -21,6 +21,7 @@ tests:
     template: deployment-backend.yaml
     set:
       ingress.enabled: true
+      backend.trustedProxies: [10.0.0.0/8]
     asserts:
       - failedTemplate:
           errorPattern: "ingress.hosts"
@@ -30,6 +31,7 @@ tests:
       name: rel
     set:
       ingress.enabled: true
+      backend.trustedProxies: [10.0.0.0/8]
       ingress.hosts: [debosrand.example.nl]
     asserts:
       - equal:
@@ -71,6 +73,7 @@ tests:
     template: ingress.yaml
     set:
       ingress.enabled: true
+      backend.trustedProxies: [10.0.0.0/8]
       ingress.hosts: [a.example.nl, b.example.nl]
     asserts:
       - lengthEqual:
@@ -78,3 +81,20 @@ tests:
           count: 2
       - notExists:
           path: metadata.annotations
+  - it: faalt met ingress maar zonder backend.trustedProxies (de login-limiet deelt dan één teller voor alle burgers, #795)
+    template: deployment-backend.yaml
+    set:
+      ingress.enabled: true
+      ingress.hosts: [debosrand.example.nl]
+    asserts:
+      - failedTemplate:
+          errorPattern: "backend.trustedProxies"
+  - it: slaagt met ingress en backend.trustedProxies, en zonder ingress is een lege lijst toegestaan
+    template: deployment-backend.yaml
+    set:
+      ingress.enabled: true
+      ingress.hosts: [debosrand.example.nl]
+      backend.trustedProxies: [10.0.0.0/8]
+    asserts:
+      - hasDocuments:
+          count: 1

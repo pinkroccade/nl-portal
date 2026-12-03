@@ -200,7 +200,7 @@ The table is generated from the comments in `values.yaml` by helm-docs (`mise ru
 | backend.terminationGracePeriodSeconds | int | `30` |  |
 | backend.tolerations | list | `[]` |  |
 | backend.topologySpreadConstraints | list | `[]` |  |
-| backend.trustedProxies | list | `[]` | IP addresses or CIDR blocks of the ingress controller (NL_PORTAL_TRUSTED_PROXIES); only from these addresses are Forwarded and X-Forwarded-Host honoured. Leave empty when the Host header is enough. |
+| backend.trustedProxies | list | `[]` | IP addresses or CIDR blocks of the ingress controller (NL_PORTAL_TRUSTED_PROXIES); only from these addresses are Forwarded, X-Forwarded-For and X-Forwarded-Host honoured. Required when the chart ingress is enabled (the login rate limit then counts the citizen address instead of the controller); also set it when you route to the backend through your own ingress. |
 | frontend.affinity | object | `{}` |  |
 | frontend.autoIdleSessionLogout | bool | `true` | AUTO_IDLE_SESSION_LOGOUT. |
 | frontend.containerSecurityContext.allowPrivilegeEscalation | bool | `false` |  |
