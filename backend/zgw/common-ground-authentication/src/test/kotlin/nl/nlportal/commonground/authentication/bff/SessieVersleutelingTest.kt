@@ -117,4 +117,89 @@ class SessieVersleutelingTest {
         assertThatThrownBy { SessieVersleuteling.uitConfiguratie("geen base64!", ontwikkeling = false) }.isInstanceOf(IllegalStateException::class.java)
         assertThatThrownBy { SessieVersleuteling.uitConfiguratie(Base64.getEncoder().encodeToString(ByteArray(16)), ontwikkeling = true) }.isInstanceOf(IllegalStateException::class.java)
     }
+
+    private val sleutelTwee = ByteArray(32) { (it + 50).toByte() }
+
+    private fun ring(
+        actief: Int,
+        vararg sleutels: Pair<Int, ByteArray>,
+    ) = SessieVersleuteling(actief, sleutels.toMap())
+
+    @Test
+    fun `een waarde onder een oude sleutelversie ontsleutelt nog nadat een nieuwe actieve sleutel is toegevoegd`() {
+        val oud = ring(1, 1 to sleutel).versleutel(klaar, sessieId, oin)
+        val na = ring(2, 1 to sleutel, 2 to sleutelTwee)
+
+        assertThat(na.ontsleutel(oud, sessieId, oin)).isEqualTo(klaar)
+    }
+
+    @Test
+    fun `nieuwe waarden krijgen de actieve versie en ontsleutelen niet zonder die sleutel`() {
+        val na = ring(2, 1 to sleutel, 2 to sleutelTwee)
+        val nieuw = na.versleutel(klaar, sessieId, oin)
+
+        assertThat(Base64.getUrlDecoder().decode(nieuw)[0]).isEqualTo(2.toByte())
+        assertThat(na.ontsleutel(nieuw, sessieId, oin)).isEqualTo(klaar)
+        assertThat(ring(1, 1 to sleutel).ontsleutel(nieuw, sessieId, oin)).isNull()
+    }
+
+    @Test
+    fun `een versie die niet in de sleutelring zit geeft null`() {
+        val onder3 = ring(3, 3 to sleutelTwee).versleutel(klaar, sessieId, oin)
+
+        assertThat(ring(2, 1 to sleutel, 2 to sleutelTwee).ontsleutel(onder3, sessieId, oin)).isNull()
+    }
+
+    @Test
+    fun `een ongeldige sleutelring weigert bij opstarten`() {
+        assertThatThrownBy { ring(1, 2 to sleutel) }.isInstanceOf(IllegalArgumentException::class.java)
+        assertThatThrownBy { ring(0, 0 to sleutel) }.isInstanceOf(IllegalArgumentException::class.java)
+        assertThatThrownBy { ring(256, 256 to sleutel) }.isInstanceOf(IllegalArgumentException::class.java)
+        assertThatThrownBy { ring(1, 1 to sleutel, 2 to ByteArray(8)) }.isInstanceOf(IllegalArgumentException::class.java)
+    }
+
+    private fun instelling(
+        versie: Int,
+        sleutel: ByteArray,
+        actief: Boolean,
+    ) = SessieSleutelInstelling(versie, Base64.getEncoder().encodeToString(sleutel), actief)
+
+    @Test
+    fun `een geconfigureerde sleutellijst kiest de actieve en behoudt de oudere om te lezen`() {
+        val lijst = listOf(instelling(1, sleutel, false), instelling(2, sleutelTwee, true))
+        val ringCipher = SessieVersleuteling.uitConfiguratie(null, false, lijst)
+
+        assertThat(Base64.getUrlDecoder().decode(ringCipher.versleutel(klaar, sessieId, oin))[0]).isEqualTo(2.toByte())
+        assertThat(ringCipher.ontsleutel(cipher.versleutel(klaar, sessieId, oin), sessieId, oin)).isEqualTo(klaar)
+    }
+
+    @Test
+    fun `een ongeldige sleutellijst weigert met een melding zonder sleuteldelen`() {
+        val goed = instelling(1, sleutel, true)
+        val enkelvoudig = Base64.getEncoder().encodeToString(sleutel)
+        val gevallen =
+            listOf(
+                listOf(goed, instelling(1, sleutelTwee, false)) to null,
+                listOf(instelling(1, sleutel, false)) to null,
+                listOf(goed, instelling(2, sleutelTwee, true)) to null,
+                listOf(SessieSleutelInstelling(1, "geen base64!", true)) to null,
+                listOf(instelling(1, ByteArray(16), true)) to null,
+                listOf(instelling(300, sleutel, true)) to null,
+                listOf(goed) to enkelvoudig,
+            )
+        gevallen.forEach { (lijst, enkel) ->
+            assertThatThrownBy { SessieVersleuteling.uitConfiguratie(enkel, false, lijst) }
+                .isInstanceOf(IllegalStateException::class.java)
+                .message()
+                .doesNotContain(enkelvoudig)
+                .doesNotContain(Base64.getEncoder().encodeToString(sleutelTwee))
+        }
+    }
+
+    @Test
+    fun `een lege sleutellijst met de enkelvoudige property blijft versie 1`() {
+        val enkelvoudig = SessieVersleuteling.uitConfiguratie(Base64.getEncoder().encodeToString(sleutel), false, emptyList())
+
+        assertThat(Base64.getUrlDecoder().decode(enkelvoudig.versleutel(klaar, sessieId, oin))[0]).isEqualTo(1.toByte())
+    }
 }

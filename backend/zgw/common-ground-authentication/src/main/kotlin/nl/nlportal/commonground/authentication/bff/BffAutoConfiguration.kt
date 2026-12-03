@@ -85,7 +85,16 @@ class BffAutoConfiguration {
     fun sessieVersleuteling(
         tenants: TenantDirectory,
         environment: Environment,
-    ): SessieVersleuteling = SessieVersleuteling.uitConfiguratie(environment.getProperty(SESSIE_SLEUTEL), tenants.tenants.all { it.omgevingstype == Omgevingstype.ONTWIKKELING })
+    ): SessieVersleuteling =
+        SessieVersleuteling.uitConfiguratie(
+            environment.getProperty(SESSIE_SLEUTEL),
+            tenants.tenants.all { it.omgevingstype == Omgevingstype.ONTWIKKELING },
+            Binder
+                .get(environment)
+                .bind(SESSIE_SLEUTELS, Bindable.listOf(SessieSleutelInstelling::class.java))
+                .orElseGet { emptyList() }
+                .orEmpty(),
+        )
 
     @Bean
     fun sessieSecurityContextRepository(
@@ -238,5 +247,6 @@ class BffAutoConfiguration {
     private companion object {
         val FLOW_LEVENSDUUR: Duration = Duration.ofMinutes(5)
         const val SESSIE_SLEUTEL = "nl-portal.authentication.bff.sessie-sleutel"
+        const val SESSIE_SLEUTELS = "nl-portal.authentication.bff.sessie-sleutels"
     }
 }

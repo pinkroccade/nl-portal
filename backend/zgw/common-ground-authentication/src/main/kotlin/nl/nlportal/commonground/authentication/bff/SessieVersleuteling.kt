@@ -30,11 +30,25 @@ import javax.crypto.spec.SecretKeySpec
  *
  * [ontsleutel] geeft null bij elke fout (onbekende versie, afgekapt, andere sleutel, sessie of tenant, gemanipuleerd): de aanroeper
  * behandelt dat als "geen sessie". Er komt nooit een waarde of sleutel in een melding.
+ *
+ * De sleutelring (rotatie): [actieveVersie] schrijft en kiest de versiebyte; de overige sleutels lezen alleen. Een versie buiten de ring geeft null.
  */
 class SessieVersleuteling(
-    sleutel: ByteArray,
+    private val actieveVersie: Int,
+    sleutels: Map<Int, ByteArray>,
 ) {
-    private val sleutel = SecretKeySpec(sleutel.also { require(it.size == SLEUTEL_BYTES) { "De sessiesleutel moet 256 bit zijn" } }, "AES")
+    /** Eén sleutel als versie 1: de enkelvoudige vorm. */
+    constructor(sleutel: ByteArray) : this(1, mapOf(1 to sleutel))
+
+    /** De sleutelring: de versiebyte kiest de sleutel bij ontsleutelen; alleen [actieveVersie] schrijft. */
+    private val ring: Map<Int, SecretKeySpec> =
+        sleutels
+            .mapValues { (versie, bytes) ->
+                require(versie in 1..255) { "Een sleutelversie ligt tussen 1 en 255" }
+                require(bytes.size == SLEUTEL_BYTES) { "De sessiesleutel moet 256 bit zijn" }
+                SecretKeySpec(bytes, "AES")
+            }.also { require(actieveVersie in it) { "De actieve sleutelversie zit niet in de sleutelring" } }
+    private val sleutel = ring.getValue(actieveVersie)
     private val random = SecureRandom()
 
     fun versleutel(
@@ -45,7 +59,7 @@ class SessieVersleuteling(
         val nonce = ByteArray(NONCE_BYTES).also(random::nextBytes)
         val cipher = Cipher.getInstance(TRANSFORMATIE).apply { init(Cipher.ENCRYPT_MODE, sleutel, GCMParameterSpec(TAG_BITS, nonce)) }
         cipher.updateAAD(aad(sessieId, oin))
-        val uitvoer = byteArrayOf(VERSIE) + nonce + cipher.doFinal(klaartekst.toByteArray(Charsets.UTF_8))
+        val uitvoer = byteArrayOf(actieveVersie.toByte()) + nonce + cipher.doFinal(klaartekst.toByteArray(Charsets.UTF_8))
         return Base64.getUrlEncoder().withoutPadding().encodeToString(uitvoer)
     }
 
@@ -56,10 +70,11 @@ class SessieVersleuteling(
     ): String? =
         try {
             val ruw = Base64.getUrlDecoder().decode(waarde)
-            if (ruw.size < 1 + NONCE_BYTES + TAG_BITS / 8 || ruw[0] != VERSIE) {
+            val gekozen = ruw.firstOrNull()?.let { ring[it.toInt() and 0xFF] }
+            if (ruw.size < 1 + NONCE_BYTES + TAG_BITS / 8 || gekozen == null) {
                 null
             } else {
-                val cipher = Cipher.getInstance(TRANSFORMATIE).apply { init(Cipher.DECRYPT_MODE, sleutel, GCMParameterSpec(TAG_BITS, ruw.copyOfRange(1, 1 + NONCE_BYTES))) }
+                val cipher = Cipher.getInstance(TRANSFORMATIE).apply { init(Cipher.DECRYPT_MODE, gekozen, GCMParameterSpec(TAG_BITS, ruw.copyOfRange(1, 1 + NONCE_BYTES))) }
                 cipher.updateAAD(aad(sessieId, oin))
                 String(cipher.doFinal(ruw, 1 + NONCE_BYTES, ruw.size - 1 - NONCE_BYTES), Charsets.UTF_8)
             }
@@ -95,7 +110,9 @@ class SessieVersleuteling(
         fun uitConfiguratie(
             base64: String?,
             ontwikkeling: Boolean,
+            lijst: List<SessieSleutelInstelling> = emptyList(),
         ): SessieVersleuteling {
+            if (lijst.isNotEmpty()) return uitLijst(base64, lijst)
             if (base64.isNullOrBlank()) {
                 check(ontwikkeling) { "nl-portal.authentication.bff.sessie-sleutel ontbreekt: buiten ontwikkeling is een sessiesleutel verplicht" }
                 return SessieVersleuteling(ByteArray(SLEUTEL_BYTES).also(SecureRandom()::nextBytes))
@@ -105,9 +122,40 @@ class SessieVersleuteling(
             return SessieVersleuteling(sleutel)
         }
 
-        private const val VERSIE: Byte = 1
+        private fun uitLijst(
+            enkelvoudig: String?,
+            lijst: List<SessieSleutelInstelling>,
+        ): SessieVersleuteling {
+            check(enkelvoudig.isNullOrBlank()) { "nl-portal.authentication.bff.sessie-sleutel en sessie-sleutels sluiten elkaar uit" }
+            check(lijst.map { it.versie }.toSet().size == lijst.size) { "nl-portal.authentication.bff.sessie-sleutels bevat een dubbele versie" }
+            val actief = lijst.filter { it.actief }
+            check(actief.size == 1) { "nl-portal.authentication.bff.sessie-sleutels moet precies één actieve sleutel hebben" }
+            val sleutels =
+                lijst.associate { instelling ->
+                    val bytes = runCatching { Base64.getDecoder().decode(instelling.sleutel.trim()) }.getOrNull()
+                    check(bytes != null && bytes.size == SLEUTEL_BYTES) {
+                        "nl-portal.authentication.bff.sessie-sleutels: de sleutel van versie ${instelling.versie} is geen base64-waarde van 32 byte"
+                    }
+                    instelling.versie to bytes
+                }
+            return try {
+                SessieVersleuteling(actief.single().versie, sleutels)
+            } catch (e: IllegalArgumentException) {
+                throw IllegalStateException("nl-portal.authentication.bff.sessie-sleutels is ongeldig: ${e.message}")
+            }
+        }
+
         private const val NONCE_BYTES = 12
         private const val TAG_BITS = 128
         private const val TRANSFORMATIE = "AES/GCM/NoPadding"
     }
+}
+
+/** Eén regel van de sleutelring: [versie] (1-255), [sleutel] (base64, 32 byte) en of hij [actief] is (schrijft; de rest leest alleen). */
+data class SessieSleutelInstelling(
+    val versie: Int,
+    val sleutel: String,
+    val actief: Boolean = false,
+) {
+    override fun toString() = "SessieSleutelInstelling(versie=$versie, actief=$actief)"
 }
