@@ -50,8 +50,8 @@ backend-Service (`NL_PORTAL_BACKEND_UPSTREAM`, door de chart gezet).
 
 De Ingress staat standaard uit, zodat je base-chart de routing kan regelen. Zet je hem aan (`ingress.enabled`, met `ingress.hosts`), dan gaan per host `/graphql`, `/api`,
 `/oauth2`, `/login` en `/logout` naar de backend-Service en al het andere naar de frontend-Service. `Host` wordt ongewijzigd doorgegeven: de tenant volgt daaruit.
-Bouw je de routing zelf, doe dan hetzelfde. Als de Ingress het enige adres is dat doorstuurheaders mag zetten, zet je de CIDR in `backend.trustedProxies`; laat de
-lijst anders leeg.
+Bouw je de routing zelf, doe dan hetzelfde. Zet in beide gevallen het adres of de CIDR van de Ingress in `backend.trustedProxies`: de chart weigert te renderen als de Ingress aanstaat
+en de lijst leeg is. Zonder die lijst telt de backend voor de login-limiet het adres van de ingresscontroller en delen alle burgers van een tenant één teller (#795).
 
 ## Herstarten bij wijziging
 
