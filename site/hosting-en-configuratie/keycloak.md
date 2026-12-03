@@ -94,7 +94,7 @@ fail-closed: ook een handmatig gemaakte koppeling zonder instelling toetst. Alle
 Bij een OIDC-koppeling (DigiD via Signicat) stelt u op `nlportal-oidc-claim-note-mapper` `qualifier.claim` (`nin_type`) en `qualifier.value` (`BSN`) in; dan is de toets fail-closed en zet alleen `qualifier.toets=uit` hem uit.
 
 Keycloak bewaart bij een gekoppelde (federated) identiteit de NameID, met daarin het BSN, in zijn database. Dat is een bekend restrisico
-(T26, ASVS-verificatierapport): beperk de toegang tot de beheerconsole en de database.
+([#797](https://github.com/pinkroccade/nl-portal/issues/797), uit het [ASVS-verificatierapport](../compliance/asvs-5-verificatierapport-bff.md)): beperk de toegang tot de beheerconsole en de database.
 
 ## Referentieconfiguratie
 
