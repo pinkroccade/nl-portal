@@ -57,8 +57,10 @@ const NIET_DEV = { acceptatie: ACC, test: OTA, productie: PRD, "productie met wa
 for (const [naam, tenant] of Object.entries(ALLE)) {
   test(`${naam}: de enige client is nl-portal-backend (geen SPA-client, geen m2m-client); accountconsole staat uit`, () => {
     const r = realm(tenant);
-    const aan = r.clients.filter((c) => c.enabled !== false).map((c) => c.clientId);
+    // admin-cli is de ingebouwde client van Keycloak; het template zet hem alleen expliciet zonder directe grants (#488).
+    const aan = r.clients.filter((c) => c.enabled !== false && c.clientId !== "admin-cli").map((c) => c.clientId);
     assert.deepEqual(aan, ["nl-portal-backend"]);
+    assert.equal(client(r, "admin-cli").directAccessGrantsEnabled, false, "admin-cli");
     assert.ok(!(r.clientScopes ?? []).some((sc) => sc.name === "aanvrager"), "de scope aanvrager hoorde bij de token exchange");
     for (const id of ["account", "account-console"]) assert.equal(client(r, id).enabled, false, id);
   });
