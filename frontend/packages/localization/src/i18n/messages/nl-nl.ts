@@ -333,6 +333,11 @@ export const NL_NL_MESSAGES: Messages = {
     "auth.inactive.stayLoggedIn": "Ingelogd blijven",
     "auth.login.title": "Inloggen",
     "auth.login.mislukt": "Inloggen is niet gelukt. Probeer het opnieuw.",
+    "auth.login.geannuleerd":
+      "U heeft het inloggen geannuleerd. Wilt u inloggen, kies dan hieronder een inlogmiddel.",
+    "auth.login.digid.inloggen": "Inloggen",
+    "auth.login.digid.gemachtigde": "Inloggen als gemachtigde",
+    "auth.login.digid.meer": "Meer over DigiD",
     "auth.login.verlopen":
       "Uw sessie is verlopen. Log opnieuw in om verder te gaan.",
     "auth.login.fout":
@@ -343,12 +348,9 @@ export const NL_NL_MESSAGES: Messages = {
     "auth.login.omschrijving.gebruikersnaam":
       "Log in met het account dat u bij deze organisatie heeft.",
     "auth.login.kaart.digid": "DigiD",
-    "auth.login.kaart.digid-machtigen": "DigiD, als gemachtigde",
     "auth.login.kaart.yivi": "Yivi",
     "auth.login.kaart.eherkenning": "eHerkenning",
     "auth.login.kaart.gebruikersnaam": "Gebruikersnaam en wachtwoord",
-    "auth.login.button.digid": "Inloggen met DigiD",
-    "auth.login.button.digid-machtigen": "Inloggen als gemachtigde met DigiD",
     "auth.login.button.yivi": "Inloggen met Yivi",
     "auth.login.button.eherkenning": "Inloggen met eHerkenning",
     "auth.login.button.gebruikersnaam":

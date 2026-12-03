@@ -37,6 +37,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.1",
     "@vitest/coverage-v8": "^4.1.12",
+    "axe-core": "4.14.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-intl": "^10.2.2",

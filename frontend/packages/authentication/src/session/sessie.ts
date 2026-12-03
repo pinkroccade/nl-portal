@@ -130,3 +130,55 @@ export const logoutViaFormulier = (doc: Document = document): void => {
   doc.body.appendChild(formulier);
   formulier.submit();
 };
+
+/** De publieke route van de inlogpagina. */
+export const INLOG_ROUTE = "/inloggen";
+
+const isInlogRoute = (pad: string) =>
+  pad === INLOG_ROUTE ||
+  pad.startsWith(`${INLOG_ROUTE}/`) ||
+  pad.startsWith(`${INLOG_ROUTE}?`);
+
+export type Locatie = Pick<Location, "pathname" | "search">;
+
+/**
+ * Het pad waar na het inloggen naartoe wordt teruggekeerd: op de inlogpagina de parameter `returnTo`, elders de huidige pagina.
+ * Alleen een relatief pad binnen het portaal (dezelfde regel als de backend) en nooit de inlogpagina zelf.
+ */
+export const terugkeerPad = ({
+  pathname,
+  search,
+}: Locatie): string | undefined => {
+  const pad = isInlogRoute(pathname)
+    ? (new URLSearchParams(search).get("returnTo") ?? "")
+    : pathname + search;
+  const veilig = veiligReturnPad(pad);
+  return veilig && !isInlogRoute(veilig) ? veilig : undefined;
+};
+
+/**
+ * De URL van de inlogpagina voor een anonieme bezoeker van `locatie`: met de deeplink als `returnTo`. Een foutaanduiding van de
+ * backend op de beginpagina (`?inloggen=mislukt`, `?error=...`) gaat mee als vaste waarde, nooit als vrije tekst.
+ */
+export const inlogRouteUrl = (locatie: Locatie): string => {
+  const parameters = new URLSearchParams();
+  const doel = terugkeerPad(locatie);
+  if (doel && doel !== "/") parameters.set("returnTo", doel);
+  const melding = inlogMelding(locatie.search);
+  if (melding === "geannuleerd") parameters.set("error", "access_denied");
+  else if (melding === "mislukt") parameters.set("inloggen", "mislukt");
+  const query = parameters.toString();
+  return query ? `${INLOG_ROUTE}?${query}` : INLOG_ROUTE;
+};
+
+/** De melding die de querystring vraagt: `access_denied` is annuleren (T3), elke andere fout is een mislukte login. */
+export const inlogMelding = (
+  search: string,
+): "geannuleerd" | "mislukt" | undefined => {
+  const parameters = new URLSearchParams(search);
+  const fout = parameters.get("error");
+  if (fout === "access_denied") return "geannuleerd";
+  if (fout !== null || parameters.get("inloggen") === "mislukt")
+    return "mislukt";
+  return undefined;
+};

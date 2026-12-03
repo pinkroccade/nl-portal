@@ -325,6 +325,11 @@ export const EN_GB_MESSAGES: Messages = {
     "auth.inactive.stayLoggedIn": "Stay logged in",
     "auth.login.title": "Log in",
     "auth.login.mislukt": "Logging in failed. Please try again.",
+    "auth.login.geannuleerd":
+      "You cancelled logging in. To log in, choose a login method below.",
+    "auth.login.digid.inloggen": "Log in",
+    "auth.login.digid.gemachtigde": "Log in as authorised representative",
+    "auth.login.digid.meer": "More about DigiD",
     "auth.login.verlopen":
       "Your session has expired. Log in again to continue.",
     "auth.login.fout":
@@ -335,13 +340,9 @@ export const EN_GB_MESSAGES: Messages = {
     "auth.login.omschrijving.gebruikersnaam":
       "Log in with the account you have at this organisation.",
     "auth.login.kaart.digid": "DigiD",
-    "auth.login.kaart.digid-machtigen": "DigiD, as authorised representative",
     "auth.login.kaart.yivi": "Yivi",
     "auth.login.kaart.eherkenning": "eHerkenning",
     "auth.login.kaart.gebruikersnaam": "Username and password",
-    "auth.login.button.digid": "Log in with DigiD",
-    "auth.login.button.digid-machtigen":
-      "Log in as authorised representative with DigiD",
     "auth.login.button.yivi": "Log in with Yivi",
     "auth.login.button.eherkenning": "Log in with eHerkenning",
     "auth.login.button.gebruikersnaam": "Log in with username and password",

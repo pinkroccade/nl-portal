@@ -80,6 +80,9 @@
 }
 
 .kaart-voet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nlportal-space-block-lg, 1rem);
   padding: var(--nlportal-space-block-xl, 1.5rem);
   padding-block-start: 0;
 }
@@ -89,4 +92,23 @@
   inline-size: 100%;
   max-inline-size: none;
   min-block-size: 44px;
+}
+
+.kaart-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+
+.organisatie {
+  margin-block-end: var(--nlportal-space-block-md, 0.5rem);
+  font-weight: 700;
+}
+
+.logo {
+  display: block;
+  margin-block-end: var(--nlportal-space-block-md, 0.5rem);
+  margin-inline: auto;
 }

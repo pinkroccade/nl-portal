@@ -85,8 +85,15 @@ De backend is de enige OIDC-client; de frontend houdt zich alleen bezig met de s
 1. `SessionProvider` vraagt `GET /api/public/sessie`. Het antwoord zegt of je bent ingelogd, via welk
    inlogmiddel, hoe lang de sessie nog loopt en, als je niet bent ingelogd, het `loginPad` en de beschikbare
    inlogmiddelen. Er staan geen tokens of BSN in.
-2. Niet ingelogd: de inlogpagina toont een kaart per inlogmiddel. Een klik navigeert naar de backend
-   (`loginUrl`), die de OIDC-flow met Keycloak doet. Het return-pad wordt gecontroleerd (`veiligReturnPad`).
+2. Niet ingelogd: `SessionProvider` brengt de bezoeker naar de publieke route `/inloggen`, met de oorspronkelijke
+   deeplink als `returnTo` (alleen een relatief pad binnen het portaal; `veiligReturnPad`, dezelfde regel als de
+   backend). Ook met één inlogmiddel gebeurt dat niet automatisch, zodat uitloggen (de backend eindigt op `/`)
+   op `/inloggen` uitkomt. De pagina (`LoginPagina.tsx`) toont de organisatienaam (bericht `auth.login.organisatie`
+   in `CUSTOM_MESSAGES`), een melding en een kaart per `inlogmiddel` dat actief is; een inactief middel staat niet in de
+   DOM. DigiD en DigiD als gemachtigde delen één kaart (knoppen "Inloggen" en "Inloggen als gemachtigde", link naar
+   digid.nl). Een klik navigeert in hetzelfde venster naar de backend (`loginUrl`), die de OIDC-flow met Keycloak doet.
+   `?error=access_denied` geeft de annuleringsmelding, elke andere fout of `?inloggen=mislukt` de vaste foutmelding. Een
+   bezoeker met een sessie die op `/inloggen` komt, gaat meteen door naar het `returnTo`-doel.
 3. Ingelogd: `ProtectedApp` toont de app met een inactiviteitstimer.
 4. Elke GraphQL-aanroep gaat met `credentials: "same-origin"` en `X-XSRF-TOKEN` (uit het cookie
    `__Host-XSRF-TOKEN`, alleen naar dezelfde origin). Een `401` of `UNAUTHENTICATED` in het GraphQL-antwoord
