@@ -24,8 +24,7 @@ De backend is Gradle-modules per verantwoordelijkheid (`backend/settings.gradle.
 - **GraphQL** — het externe contract; roept de domeinmodules aan.
 - **Form** — formulierinzendingen en -definities.
 - **ZGW-integraties** — één module per ZGW-bron: `zaken`, `zaken-api`, `besluiten`, `documenten-api`,
-  `openklant`, `taak`, `berichten`, `verificatie`, `objectenapi`, `catalogi-api`,
-  `common-ground-authentication`. Dit zijn de modules met de hoogste wijzigingsfrequentie (zie
+  `openklant`, `taak`, `berichten`, `verificatie`, `objectenapi`, `catalogi-api`, `openproduct`. Dit zijn de modules met de hoogste wijzigingsfrequentie (zie
   hoofdstuk 11) en het onderwerp van de sterkste bevindingen uit de architectuurreview.
 - **Haal Centraal-integraties** — `haalcentraal-brp` (BRP), `kvk` (handelsregister).
 - **Payment** — `payment-direct`, betaalprovider-integratie.
@@ -33,12 +32,14 @@ De backend is Gradle-modules per verantwoordelijkheid (`backend/settings.gradle.
   `Vertegenwoordigde` (namens wie; burger of bedrijf) en `PortalAuthentication`, dat alle modules uit de sessie lezen
   ([ADR 0022](../../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md) besluit 11). Alleen de
   authenticatiemodule bouwt een identiteit (ArchUnit, `IdentityRules`).
+- **BFF-authenticatie** (`bff-authentication`) — de login zelf ([ADR 0022](../../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md), zie 5.2.1). Alleen `app` en `app-dev` nemen de module op; geen andere module gebruikt BFF-klassen.
+- **Machtigingsbereik** (`machtigingsbereik`) — configureerbare afbakening van de zaak-, product- en taaktypes die een gemachtigde namens een bedrijf mag zien; gebruikt door `zaken-api`, `taak` en `openproduct`. NL Portal kent de machtiging zelf niet.
 
 De `case`- en `product`-modules bestaan niet meer ([ADR 0010](../../development/adr/0010-verwijderen-case-module.md); productinformatie loopt via `openproduct`).
 
-### 5.2.1 De BFF in `common-ground-authentication`
+### 5.2.1 De BFF in `bff-authentication`
 
-De BFF zit in het pakket `nl.nlportal.commonground.authentication.bff` (Spring WebFlux, Spring Security `oauth2Login` per tenant). De belangrijkste bouwstenen:
+De BFF zit in het pakket `nl.nlportal.bff` (Spring WebFlux, Spring Security `oauth2Login` per tenant). De belangrijkste bouwstenen:
 
 | Bouwsteen | Verantwoordelijkheid |
 |---|---|
