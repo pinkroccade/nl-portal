@@ -17,7 +17,6 @@ package nl.nlportal.core.frontend
 
 import java.nio.charset.Charset
 import nl.nlportal.core.frontend.configuration.FrontendConfigurationProperties
-import nl.nlportal.core.frontend.configuration.FrontendModuleConfigurationProperties
 import nl.nlportal.core.util.Mapper
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -34,7 +33,6 @@ import org.springframework.test.web.reactive.server.WebTestClient
 class FrontendConfigurationResourceTest(
     @Autowired private val webTestClient: WebTestClient,
     @Autowired private val frontendConfigurationProperties: FrontendConfigurationProperties,
-    @Autowired private val frontendModuleConfigurationProperties: FrontendModuleConfigurationProperties,
 ) {
     @Test
     fun `get frontend configuration`() {
@@ -67,12 +65,9 @@ class FrontendConfigurationResourceTest(
             "message count comes from the bundled flag file when no flag file is configured",
         )
         assertEquals(
-            true,
-            responseJson.requiredAt("/modules/taak/enabled").booleanValue(),
-        )
-        assertEquals(
-            false,
-            responseJson.requiredAt("/modules/besluiten/enabled").booleanValue(),
+            0,
+            responseJson.requiredAt("/modules").size(),
+            "the modules list only holds modules on the gate; this context has none",
         )
     }
 }

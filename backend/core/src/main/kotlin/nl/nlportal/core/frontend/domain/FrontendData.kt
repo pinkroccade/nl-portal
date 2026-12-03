@@ -17,7 +17,6 @@ package nl.nlportal.core.frontend.domain
 
 import nl.nlportal.core.frontend.configuration.FrontendConfigurationProperties.FrontendProperties
 import nl.nlportal.core.frontend.configuration.FrontendConfigurationProperties.FrontendTheme
-import nl.nlportal.core.frontend.configuration.FrontendModuleConfigurationProperties.FrontendModuleProperties
 
 data class FrontendData(
     var theme: FrontendTheme = FrontendTheme(),
@@ -25,3 +24,8 @@ data class FrontendData(
     var toggles: FrontendToggles = FrontendToggles(),
     var modules: Map<String, FrontendModuleProperties>? = emptyMap(),
 )
+
+/** De status van een module in de modulelijst van de frontend: of de module voor de tenant bruikbaar is. */
+class FrontendModuleProperties {
+    var enabled: Boolean = false
+}

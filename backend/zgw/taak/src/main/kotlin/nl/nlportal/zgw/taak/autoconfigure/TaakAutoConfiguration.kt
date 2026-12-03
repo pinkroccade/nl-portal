@@ -34,11 +34,9 @@ import nl.nlportal.zgw.taak.tenant.TaakTenantConfiguratie
 import nl.nlportal.zgw.taak.web.rest.TaakDocumentResource
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 
 @AutoConfiguration
-@ConditionalOnProperty(prefix = "nl-portal.config", name = ["objectenapi.enabled", "taak.enabled"], havingValue = "true")
 class TaakAutoConfiguration {
     /** Laat de gate, de frontend-modulelijst en de modulematrix de permission-flag van de module kennen. */
     @Bean
@@ -77,7 +75,6 @@ class TaakAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(TaakDocumentResource::class)
-    @ConditionalOnProperty(prefix = "nl-portal.config.documentenapis", name = ["enabled"], havingValue = "true")
     fun taakDocumentUploadResource(
         taakService: TaakService,
         documentenApiService: DocumentenApiService,
@@ -86,6 +83,5 @@ class TaakAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(TaakDocumentResourceHttpSecurityConfigurer::class)
-    @ConditionalOnProperty(prefix = "nl-portal.config.documentenapis", name = ["enabled"], havingValue = "true")
     fun taakDocumentResourceHttpSecurityConfigurer(): HttpSecurityConfigurer = TaakDocumentResourceHttpSecurityConfigurer()
 }

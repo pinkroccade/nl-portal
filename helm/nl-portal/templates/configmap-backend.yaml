@@ -25,11 +25,8 @@
 {{- range $name, $value := $b.frontendProperties -}}
 {{- $_ = set $env (printf "NLPORTAL_FRONTEND_PROPERTIES_%s" (upper $name)) $value -}}
 {{- end -}}
-{{- /* Module switches: the NLPORTAL_CONFIG_<MODULE>_ENABLED variable of every module that is on. */ -}}
-{{- $switches := dict "zakenapi" "ZAKENAPI" "catalogiapi" "CATALOGIAPI" "documentenapis" "DOCUMENTENAPIS" "objectenapi" "OBJECTENAPI" "besluitenapi" "BESLUITENAPI" "openklant2" "OPENKLANT2" "openproduct" "OPENPRODUCT" "haalcentraalBrp" "HAALCENTRAALBRP" "kvk" "KVK" "verificatie" "VERIFICATIE" "clamav" "VIRUSSCAN_CLAMAV" "taak" "TAAK" "product" "PRODUCT" "prefill" "PREFILL" "dmn" "DMN" -}}
-{{- range $module, $suffix := $switches -}}
-{{- if (index $m $module).enabled }}{{ $_ = set $env (printf "NLPORTAL_CONFIG_%s_ENABLED" $suffix) true }}{{ end -}}
-{{- end -}}
+{{- /* Only the virus scan is startup wiring and keeps its NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_ENABLED switch. Every other module is on per tenant via permission.<module>.enabled in backend.featureFlags; the old NLPORTAL_CONFIG_<MODULE>_ENABLED switches are gone and the backend refuses to start when one is set. */ -}}
+{{- if $m.clamav.enabled }}{{ $_ = set $env "NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_ENABLED" true }}{{ end -}}
 {{- if $m.clamav.enabled -}}
 {{- $_ = set $env "NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_HOSTNAME" (required "backend.modules.clamav.hostname is required when the module is enabled" $m.clamav.hostname) -}}
 {{- $_ = set $env "NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_PORT" $m.clamav.port -}}

@@ -23,7 +23,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 class FrontendConfigurationProperties {
     var theme: FrontendTheme = FrontendTheme()
     var properties: FrontendProperties = FrontendProperties()
-    var modulesWhitelist: List<String> = emptyList()
 
     class FrontendTheme(
         var style: String? = null,

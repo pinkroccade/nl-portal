@@ -32,19 +32,11 @@ internal class HaalCentraalBrpGraphQLConfigurationTest {
             .withUserConfiguration(ServiceConfiguration::class.java)
 
     @Test
-    fun `brp query is beschikbaar als de module aan staat`() {
+    fun `brp query is altijd beschikbaar`() {
         contextRunner
-            .withPropertyValues("nl-portal.config.haalcentraal-brp.enabled=true")
             .run { context ->
                 assertThat(context).hasSingleBean(HaalCentraalBrpQuery::class.java)
             }
-    }
-
-    @Test
-    fun `brp query ontbreekt als de module uit staat`() {
-        contextRunner.run { context ->
-            assertThat(context).doesNotHaveBean(HaalCentraalBrpQuery::class.java)
-        }
     }
 
     @Configuration

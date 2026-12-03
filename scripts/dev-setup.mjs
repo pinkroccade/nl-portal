@@ -66,10 +66,6 @@ export const TEMPLATES = [
   { template: "backend/app/.env.properties.example", output: "backend/app/.env.properties" },
 ];
 
-// :app-dev leest zijn secrets uit een eigen, gitignored bestand: het Redis-wachtwoord van de BFF-sessies en de secrets en tokens
-// waarmee het de ZGW-componenten aanroept.
-export const APP_DEV_SECRETS = ["REDIS_PASSWORD", "OPENZAAK_NLPORTAL_SECRET", "OBJECTS_API_TOKEN", "OPENKLANT_API_TOKEN", "OPENPRODUCT_API_TOKEN"];
-export const APP_DEV_OUTPUT = "backend/app-dev/.env.properties";
 // Tenants: waar de tenantbestanden staan en waar het realm en de clientsleutel per tenant terechtkomen (gitignored).
 export const TENANTS_MAP = "docker-compose/imports/tenants";
 export const REALM_UITVOER = (oin) => `docker-compose/.generated/keycloak/${oin}.json`;
@@ -235,20 +231,6 @@ export function devSetup(root, secrets = generateSecrets()) {
   write(root, COMPOSE_ENV, withManagedBlock(bestaand, secrets, huidigeGebruiker()));
   written.push(COMPOSE_ENV);
 
-  write(
-    root,
-    APP_DEV_OUTPUT,
-    [
-      "# Gegenereerd door mise run dev:setup (gitignored).",
-      ...APP_DEV_SECRETS.map((name) => `${name}=${secrets[name]}`),
-      // bootRun op de host praat met de TLS-loze Redis van de compose; buiten lokaal staat REDIS_SSL standaard aan.
-      "REDIS_SSL=false",
-      // De ACL van nl-portal-sessies zet de default-gebruiker uit: zonder gebruikersnaam is de login WRONGPASS.
-      "REDIS_USERNAME=nlportal",
-      "",
-    ].join("\n"),
-  );
-  written.push(APP_DEV_OUTPUT);
   return written;
 }
 

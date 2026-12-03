@@ -7,18 +7,6 @@ logging:
         reactor.netty.http.client.HttpClient: TRACE
 
 nl-portal:
-    config:
-        catalogiapi:
-            enabled: true
-        besluitenapi:
-            enabled: true
-        documentenapis:
-            enabled: true
-        zakenapi:
-            enabled: true
-
-        objectenapi:
-            enabled: true
     machtigingsbereik:
         resource-url: classpath:machtigingsbereiken.json
         configurations:

@@ -12,49 +12,92 @@ templates:
 values:
   - ../ci/minimal-values.yaml
 tests:
-  - it: zet standaard geen module aan
+  - it: de oude opstartschakelaars NLPORTAL_CONFIG_<MODULE>_ENABLED worden niet meer gerenderd, ook niet bij een volledige waardenset
+    template: configmap-backend.yaml
+    documentIndex: 0
+    values:
+      - ../ci/full-values.yaml
+    asserts:
+      - notExists:
+          path: data.NLPORTAL_CONFIG_ZAKENAPI_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_CATALOGIAPI_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_DOCUMENTENAPIS_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_OBJECTENAPI_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_BESLUITENAPI_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_OPENKLANT2_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_OPENPRODUCT_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_HAALCENTRAALBRP_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_KVK_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_VERIFICATIE_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_TAAK_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_BERICHTEN_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_PRODUCT_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_PREFILL_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_DMN_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_FORM_ENABLED
+      - equal:
+          path: data.NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_ENABLED
+          value: "true"
+  - it: zonder waarden staat er geen opstartschakelaar in de ConfigMap
     template: configmap-backend.yaml
     documentIndex: 0
     asserts:
       - notExists:
           path: data.NLPORTAL_CONFIG_ZAKENAPI_ENABLED
       - notExists:
+          path: data.NLPORTAL_CONFIG_CATALOGIAPI_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_DOCUMENTENAPIS_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_OBJECTENAPI_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_BESLUITENAPI_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_OPENKLANT2_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_OPENPRODUCT_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_HAALCENTRAALBRP_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_KVK_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_VERIFICATIE_ENABLED
+      - notExists:
           path: data.NLPORTAL_CONFIG_TAAK_ENABLED
-  - it: taak zonder objectenapi faalt
-    template: deployment-backend.yaml
-    set:
-      backend.modules.taak.enabled: true
-    asserts:
-      - failedTemplate:
-          errorMessage: "backend.modules.taak.enabled needs backend.modules.objectenapi.enabled (see the module dependencies in the chart README)"
-  - it: berichten zonder documentenapis faalt
-    template: deployment-backend.yaml
-    set:
-      backend.modules.berichten.enabled: true
-      backend.modules.objectenapi.enabled: true
-    asserts:
-      - failedTemplate:
-          errorPattern: "needs backend.modules.documentenapis.enabled"
-  - it: zakenapi zonder catalogiapi faalt
+      - notExists:
+          path: data.NLPORTAL_CONFIG_BERICHTEN_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_PRODUCT_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_PREFILL_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_DMN_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_FORM_ENABLED
+      - notExists:
+          path: data.NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_ENABLED
+  - it: de schakelaar van een verwijderde module wordt door het schema geweigerd
     template: deployment-backend.yaml
     set:
       backend.modules.zakenapi.enabled: true
     asserts:
       - failedTemplate:
-          errorPattern: "needs backend.modules.catalogiapi.enabled"
-  - it: taak met objectenapi rendert beide schakelaars
-    template: configmap-backend.yaml
-    documentIndex: 0
-    set:
-      backend.modules.taak.enabled: true
-      backend.modules.objectenapi.enabled: true
-    asserts:
-      - equal:
-          path: data.NLPORTAL_CONFIG_TAAK_ENABLED
-          value: "true"
-      - equal:
-          path: data.NLPORTAL_CONFIG_OBJECTENAPI_ENABLED
-          value: "true"
+          errorPattern: "zakenapi"
   - it: een module met verplichte URL faalt zonder die URL
     template: deployment-backend.yaml
     set:

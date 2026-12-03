@@ -32,7 +32,7 @@ De backend is Gradle-modules per verantwoordelijkheid (`backend/settings.gradle.
   `Vertegenwoordigde` (namens wie; burger of bedrijf) en `PortalAuthentication`, dat alle modules uit de sessie lezen
   ([ADR 0022](../../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md) besluit 11). Alleen de
   authenticatiemodule bouwt een identiteit (ArchUnit, `IdentityRules`).
-- **BFF-authenticatie** (`bff-authentication`) — de login zelf ([ADR 0022](../../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md), zie 5.2.1). Alleen `app` en `app-dev` nemen de module op; geen andere module gebruikt BFF-klassen.
+- **BFF-authenticatie** (`bff-authentication`) — de login zelf ([ADR 0022](../../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md), zie 5.2.1). Alleen `app` neemt de module op; geen andere module gebruikt BFF-klassen.
 - **Machtigingsbereik** (`machtigingsbereik`) — configureerbare afbakening van de zaak-, product- en taaktypes die een gemachtigde namens een bedrijf mag zien; gebruikt door `zaken-api`, `taak` en `openproduct`. NL Portal kent de machtiging zelf niet.
 
 De `case`- en `product`-modules bestaan niet meer ([ADR 0010](../../development/adr/0010-verwijderen-case-module.md); productinformatie loopt via `openproduct`).
@@ -70,7 +70,7 @@ pnpm-workspacepakketten (`frontend/pnpm-workspace.yaml`):
 - **`@nl-portal/nl-portal-authentication`** — sessiebeheer aan SPA-zijde: `SessionProvider` (vraagt `GET /api/public/sessie`), de inlogpagina met een kaart per inlogmiddel, de inactiviteitstimer en uitloggen. Geen OIDC-bibliotheek en geen tokens in de browser.
 - **`@nl-portal/nl-portal-localization`** — vertalingen/locale-afhandeling.
 
-Beide apps (`app`, de shippable productievorm, en `app-dev`, de ontwikkel-sandbox) importeren deze
+Beide frontend-apps (`app`, de shippable productievorm, en `app-dev`, de ontwikkel-sandbox) importeren deze
 vier pakketten als `workspace:*`-dependency; zij bevatten zelf geen gedeelde logica.
 
 **Observatie uit de architectuurreview**: binnen `user-interface` ontbreekt een data-fetching-module
@@ -372,7 +372,6 @@ Opvragen van bestanden, contacten, links, locaties, organisaties en prijzen uit 
 | `backend/zgw/zaken-api` | library (client Zaken API) |
 | `backend/zgw/documenten-api` | library (client Documenten API + ClamAV; deprecated virusscan-API) |
 | `backend/app` | assembly (runnable) |
-| `backend/app-dev` | assembly (dev-runnable) |
 | `backend/architecture-test` | test (ArchUnit) |
 | `backend/gradle/license-report` | build-tooling |
 | `backend/product` | verwijderd 2026-10-22; alleen lokale build/-map over (mag weg) |

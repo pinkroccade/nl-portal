@@ -40,21 +40,16 @@ class DocumentenApiAutoConfigurationTest {
             .withBean(TenantDirectory::class.java, { TestTenants.directory() })
 
     @Test
-    fun `de beans bestaan als de module aanstaat en lezen de tenantgegevens uit register en directory`() {
-        runner.withPropertyValues("nl-portal.config.documentenapis.enabled=true").run { context ->
+    fun `de beans bestaan en lezen de tenantgegevens uit register en directory`() {
+        runner.run { context ->
             assertThat(context).hasSingleBean(DocumentenApiService::class.java).hasSingleBean(DocumentenApiClient::class.java)
         }
     }
 
     @Test
-    fun `zonder de schakelaar bestaat de module niet`() {
-        runner.run { context -> assertThat(context).doesNotHaveBean(DocumentenApiService::class.java).doesNotHaveBean(DocumentenApiClient::class.java) }
-    }
-
-    @Test
     fun `een eigen service vervangt de standaard`() {
         val eigen = DocumentenApiService(DocumentenApiClient(TestTenants.register()), TestTenants.directory())
-        runner.withPropertyValues("nl-portal.config.documentenapis.enabled=true").withBean(DocumentenApiService::class.java, { eigen }).run { context ->
+        runner.withBean(DocumentenApiService::class.java, { eigen }).run { context ->
             assertThat(context.getBean(DocumentenApiService::class.java)).isSameAs(eigen)
         }
     }
@@ -70,7 +65,7 @@ class DocumentenApiAutoConfigurationTest {
             .withBean(GeheimenBron::class.java, { TestTenants.ALLE_GEHEIMEN })
             .withInitializer {
                 it.environment.propertySources.addFirst(SystemEnvironmentPropertySource(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, omgevingsvariabelen))
-            }.withPropertyValues("nl-portal.config.documentenapis.enabled=true")
+            }
 
     private fun startupMelding(context: AssertableApplicationContext) = generateSequence(context.startupFailure) { it.cause }.map { it.message }.joinToString()
 
@@ -91,7 +86,7 @@ class DocumentenApiAutoConfigurationTest {
     }
 
     @Test
-    fun `alleen de schakelaar enabled start zonder fout`() {
+    fun `zonder oude properties start zonder fout`() {
         metKoppelingen().run { context -> assertThat(context).hasNotFailed() }
     }
 }

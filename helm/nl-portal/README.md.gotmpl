@@ -89,17 +89,15 @@ Both pods meet Pod Security "restricted" by default: `runAsNonRoot` with a numer
 
 ## Modules
 
-Every module is off by default. A module needs its tenant configuration (`koppelingen` and `modules` in the tenant file); the
-chart holds the switch and the non-secret settings that are still environment configuration. Render fails on a missing dependency:
+Whether a module is on is not a chart switch. Switch it on per tenant: the flag `permission.<module>.enabled` in `backend.featureFlags`
+(flagd format, default off) plus the `koppelingen` and `modules` of the module in the tenant file. The backend guards the dependencies
+between modules itself (`ModuleFlag.requires`), so the chart no longer checks them. The old `NLPORTAL_CONFIG_<MODULE>_ENABLED` switches
+(`zakenapi`, `catalogiapi`, `documentenapis`, `objectenapi`, `besluitenapi`, `openklant2`, `openproduct`, `haalcentraal-brp`, `kvk`,
+`verificatie`, `taak`, `berichten`) are gone: the chart no longer renders them and the backend refuses to start when one is set, also through
+`backend.extraEnv`.
 
-| Module | Needs |
-|---|---|
-| `taak`, `formulieren`, `product`, `prefill` | `objectenapi` |
-| `berichten` | `objectenapi`, `documentenapis` |
-| `zakenapi` | `catalogiapi` |
-
-`berichten` and `haalcentraal-brp` are switched on with the flags `permission.berichten.enabled` and `permission.haalcentraal-brp.enabled` (default off) in `backend.featureFlags` and `modules.berichten` / `modules.brp` in the tenant
-file; `backend.modules.berichten.enabled` only declares the intent so the dependency check runs.
+`backend.modules` holds only what is still environment configuration: the virus scan (`clamav`, startup wiring) and the object type URLs of
+`formulieren`, `product`, `prefill` and `dmn`.
 
 ## Values
 

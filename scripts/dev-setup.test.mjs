@@ -7,8 +7,6 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
-  APP_DEV_OUTPUT,
-  APP_DEV_SECRETS,
   CLIENTSLEUTEL_UITVOER,
   COMPOSE_ENV,
   COMPOSE_ENV_EXAMPLE,
@@ -118,14 +116,11 @@ test("devSetup rendert dezelfde waarden in realm, compose en :app", () => {
     if (process.platform !== "win32") assert.equal(statSync(join(root, CLIENTSLEUTEL_UITVOER(OIN))).mode & 0o777, 0o600);
     assert.match(read("backend/app/.env.properties"), new RegExp("^REDIS_PASSWORD=" + secrets.REDIS_PASSWORD + "$", "m"));
     assert.match(read("backend/app/.env.properties"), /^REDIS_SSL=false$/m, "bootRun op de host praat met de TLS-loze Redis van de compose");
-    assert.doesNotMatch(read(APP_DEV_OUTPUT), /KEYCLOAK_CLIENT_SECRET/);
-    assert.match(read(APP_DEV_OUTPUT), /^REDIS_SSL=false$/m, "app-dev bootRun op de host praat met de TLS-loze Redis");
-    assert.match(read(APP_DEV_OUTPUT), /^REDIS_USERNAME=nlportal$/m, "de default-gebruiker van de Redis-ACL staat uit");
+    assert.match(read("backend/app/.env.properties"), /^REDIS_USERNAME=nlportal$/m, "de default-gebruiker van de Redis-ACL staat uit");
     assert.match(
       read("backend/app/.env.properties"),
       new RegExp(`^NL_PORTAL_GEHEIMEN_00000099000000000001_ZAKEN_SECRET=${secrets.OPENZAAK_NLPORTAL_SECRET}$`, "m"),
     );
-    for (const name of APP_DEV_SECRETS) assert.match(read(APP_DEV_OUTPUT), new RegExp(`^${name}=${secrets[name]}$`, "m"));
 
     // Open Zaak, Objects, Open Notificaties, Open Klant en Open Product delen de JWT-secrets en tokens
     // met elkaar en met de backend.
@@ -203,7 +198,7 @@ test("djangoPasswordHash geeft het Django-formaat met een verse salt", () => {
 });
 
 test("rooktest: gegenereerde bestanden zijn gitignored", () => {
-  const outputs = [...TEMPLATES.map((t) => t.output), REALM_UITVOER(OIN), CLIENTSLEUTEL_UITVOER(OIN), REALM_UITVOER(WIJDE_VELD), CLIENTSLEUTEL_UITVOER(WIJDE_VELD), APP_DEV_OUTPUT, COMPOSE_ENV];
+  const outputs = [...TEMPLATES.map((t) => t.output), REALM_UITVOER(OIN), CLIENTSLEUTEL_UITVOER(OIN), REALM_UITVOER(WIJDE_VELD), CLIENTSLEUTEL_UITVOER(WIJDE_VELD), COMPOSE_ENV];
   const ignored = git("check-ignore", ...outputs).split(/\r?\n/).filter(Boolean);
   assert.deepEqual([...ignored].sort(), [...outputs].sort());
 });

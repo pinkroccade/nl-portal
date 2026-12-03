@@ -186,7 +186,7 @@ Fitness test: `scripts/nginx-conf.test.mjs` (frontend-nginx: methoden, versie, p
 
 ### P-08 De kern hangt niet af van een module
 
-**Statement:** De kern en de gedeelde infrastructuur kennen geen functionele module; alleen `app` en `app-dev`
+**Statement:** De kern en de gedeelde infrastructuur kennen geen functionele module; alleen `app`
 stellen de modules samen, en modules hangen niet cyclisch van elkaar af.
 
 **Rationale:** Een module die uit de build kan zonder de kern te breken, is een module die je kunt uitzetten,

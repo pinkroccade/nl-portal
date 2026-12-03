@@ -9,19 +9,6 @@ spring:
             resourceserver:
                 jwt:
                     issuer-uri: http://localhost:8082/auth/realms/nlportal
-nl-portal:
-    config:
-        catalogiapi:
-            enabled: true
-        objectenapi:
-            enabled: true
-        besluitenapi:
-            enabled: true
-        documentenapis:
-            enabled: true
-        zakenapi:
-            enabled: true
-
 logging:
     level:
         reactor.netty.http.client.HttpClient: TRACE

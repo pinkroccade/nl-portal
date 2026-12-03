@@ -21,7 +21,7 @@ import nl.nlportal.openklant.tenant.OpenKlantTenantConfiguratie
 import org.springframework.beans.factory.InitializingBean
 
 /**
- * Weigert het opstarten als de OpenKlant-module aan staat en geen enkele tenant `modules.openklant` heeft, of als een tenant
+ * Weigert het opstarten als een tenant
  * `modules.openklant` heeft zonder de koppeling `openklant` waarlangs de klantinteracties lopen: elke aanroep zou dan pas bij het
  * eerste verzoek falen. De melding noemt het OIN en de sleutels in het tenantbestand, nooit een waarde.
  */
@@ -30,10 +30,6 @@ class OpenKlantKoppelingControle(
 ) : InitializingBean {
     override fun afterPropertiesSet() {
         val metOpenKlant = directory.tenants.filter { it.module(OpenKlantConfiguratie::class) != null }
-        check(metOpenKlant.isNotEmpty()) {
-            "De OpenKlant-module staat aan (nl-portal.config.openklant2.enabled), maar geen enkele tenant heeft modules.${OpenKlantTenantConfiguratie.NAAM} " +
-                "in het tenantbestand. Voeg die toe of zet de module uit."
-        }
         metOpenKlant.firstOrNull { OpenKlantTenantConfiguratie.KOPPELING !in it.koppelingen }?.let {
             error(
                 "Tenant ${it.oin.value} heeft modules.${OpenKlantTenantConfiguratie.NAAM}, maar niet de koppeling koppelingen.${OpenKlantTenantConfiguratie.KOPPELING} " +

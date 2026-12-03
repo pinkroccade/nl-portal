@@ -2,11 +2,6 @@ graphql:
     packages:
         - "nl.nlportal"
 
-nl-portal:
-    config:
-        kvk:
-            enabled: true
-
 spring:
     security:
         oauth2:

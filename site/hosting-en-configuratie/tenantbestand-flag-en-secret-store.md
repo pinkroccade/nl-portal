@@ -106,13 +106,12 @@ modules:
         velden: [naam, geboortedatum]
 ```
 
-De KvK-module (`kvk`) heeft geen eigen moduleconfiguratie: de bron staat onder `koppelingen.kvk` (`url` en een `api-key` met `headerNaam: X-API-KEY` en het geheim `<oin>.kvk-sleutel`; een bron achter de cloud gateway zonder sleutel gebruikt `auth.type: geen`). Een tenant zonder `koppelingen.kvk` krijgt op elke KvK-aanroep een fout (`MODULE_NIET_GECONFIGUREERD`), nooit een leeg antwoord; alleen een fout van de bron geeft `null`. De module-schakelaar `nl-portal.config.kvk.enabled` blijft bestaan; staat hij aan en heeft geen enkele tenant `koppelingen.kvk`, dan weigert het opstarten met een melding (er is geen `modules.kvk` waaruit de koppeling kan volgen); de oude properties `...kvk.properties.*` (`url`, `apiKey`, `ssl`) zijn vervallen en weigeren het opstarten zolang ze nog gezet zijn (ook als omgevingsvariabele); de melding verwijst naar `koppelingen.kvk`. Een KvK- of vestigingsnummer dat niet 8 respectievelijk 12 cijfers is gaat niet naar de bron en geeft `null`; uitgaande clientcertificaten (`ssl`) vervallen omdat de cloud gateway ze beheert.
+De KvK-module (`kvk`) heeft geen eigen moduleconfiguratie: de bron staat onder `koppelingen.kvk` (`url` en een `api-key` met `headerNaam: X-API-KEY` en het geheim `<oin>.kvk-sleutel`; een bron achter de cloud gateway zonder sleutel gebruikt `auth.type: geen`). Een tenant zonder `koppelingen.kvk` krijgt op elke KvK-aanroep een fout (`MODULE_NIET_GECONFIGUREERD`), nooit een leeg antwoord; alleen een fout van de bron geeft `null`. De module staat aan met de flag `permission.kvk.enabled` en is bruikbaar voor een tenant met `koppelingen.kvk` (er is geen `modules.kvk`); de oude properties `...kvk.properties.*` (`url`, `apiKey`, `ssl`) zijn vervallen en weigeren het opstarten zolang ze nog gezet zijn (ook als omgevingsvariabele); de melding verwijst naar `koppelingen.kvk`. Een KvK- of vestigingsnummer dat niet 8 respectievelijk 12 cijfers is gaat niet naar de bron en geeft `null`; uitgaande clientcertificaten (`ssl`) vervallen omdat de cloud gateway ze beheert.
 
 De BRP-module (`haalcentraal-brp`) is zo gemigreerd: de bron staat onder `koppelingen.brp` (personen) en, voor het aantal bewoners, `koppelingen.brp-bewoning`
 (optioneel), met `auth.type: geen`: de bron zit achter de cloud gateway, die per gemeente zelf authenticeert, dus er is geen sleutel en geen geheim. Een leverancier die wel een sleutel vraagt, gebruikt `api-key`. `modules.brp` bevat de doelbinding van de gemeente: `velden` (de velden die bij de BRP
 worden opgevraagd; standaard 24 velden), `toegestaneWoonplaatsenBewoning` (leeg betekent alle woonplaatsen) en `aanvullendeHeaders` (vaste headers zoals `x-doelbinding`,
-geen geheimen; ze zijn niet erfbaar uit `base.yaml`, en een headernaam die op een geheim lijkt, of gelijk is aan de auth-header van de koppeling, weigert het opstarten). `modules.brp` zonder `koppelingen.brp` weigert het opstarten. De module-schakelaar `nl-portal.config.haalcentraal-brp.enabled` blijft bestaan;
-de oude properties `...haalcentraal-brp.properties.*` (URL's, `apiKey`, `ssl`, `brpFields`, `allowedCitiesForBewoning`) zijn vervallen en weigeren het opstarten zolang ze nog gezet zijn (ook als omgevingsvariabele). Een bearer-token van de
+geen geheimen; ze zijn niet erfbaar uit `base.yaml`, en een headernaam die op een geheim lijkt, of gelijk is aan de auth-header van de koppeling, weigert het opstarten). `modules.brp` zonder `koppelingen.brp` weigert het opstarten. De module staat aan met de flag `permission.haalcentraal-brp.enabled`; de oude properties `...haalcentraal-brp.properties.*` (URL's, `apiKey`, `ssl`, `brpFields`, `allowedCitiesForBewoning`) zijn vervallen en weigeren het opstarten zolang ze nog gezet zijn (ook als omgevingsvariabele). Een bearer-token van de
 inwoner gaat niet meer naar de BRP; uitgaande clientcertificaten (`ssl`) vervallen omdat de cloud gateway de PKIoverheid-certificaten per gemeente beheert.
 
 De runtime weigert te starten bij een koppeling zonder verplichte velden voor haar `auth.type` (de melding noemt de OIN), een geheim dat geen naam
@@ -129,7 +128,7 @@ klassenpad staan: `java -cp nl-portal-tenant-validator.jar:<module-jars> nl.nlpo
 
 ### Objecten API (`objectenapi`)
 
-De Objecten API (Open Object) is gemigreerd naar een tenantkoppeling `koppelingen.objectenapi`; er is geen `modules.objectenapi`, want er zijn geen per-gemeente-instellingen. Taken, berichten, producten en betalingen lezen en schrijven objecten via de koppeling van de eigen tenant. De module-schakelaar `nl-portal.config.objectenapi.enabled` blijft bestaan; staat die aan en heeft geen enkele tenant de koppeling, dan weigert het opstarten.
+De Objecten API (Open Object) is gemigreerd naar een tenantkoppeling `koppelingen.objectenapi`; er is geen `modules.objectenapi`, want er zijn geen per-gemeente-instellingen. Taken, berichten, producten en betalingen lezen en schrijven objecten via de koppeling van de eigen tenant.
 De Objecten API kent alleen `Authorization: Token <token>`, dus de koppeling gebruikt `api-key` met `headerNaam: Authorization`; de waarde van het geheim is `Token <token>`. Een URL die de bron teruggeeft (`getObjectByUrl`) wordt alleen gevolgd als hij onder de basis-URL van dezelfde koppeling valt (HostBinding), zodat het token nooit naar een andere host gaat.
 De oude properties `nl-portal.config.objectenapi.properties.*` (`url`, `token`) zijn vervallen en weigeren het opstarten zolang ze gezet zijn, ook als omgevingsvariabele (`NLPORTAL_CONFIG_OBJECTENAPI_PROPERTIES_URL` en `_TOKEN`).
 
@@ -149,7 +148,7 @@ koppelingen:
 
 ### Taken (`taak`)
 
-De taakmodule is gemigreerd naar `modules.taak` (T18 #517). Per gemeente staat daar alleen het objecttype waarin de taken staan; de taken lopen via de koppeling `objectenapi` van dezelfde tenant. Zonder die koppeling weigert het laden van het tenantbestand `modules.taak`. Staat de module aan (`nl-portal.config.taak.enabled`) en heeft geen enkele tenant `modules.taak`, dan weigert het opstarten ook.
+De taakmodule is gemigreerd naar `modules.taak` (T18 #517). Per gemeente staat daar alleen het objecttype waarin de taken staan; de taken lopen via de koppeling `objectenapi` van dezelfde tenant. Zonder die koppeling weigert het laden van het tenantbestand `modules.taak`.
 
 ```yaml
 modules:
@@ -157,7 +156,7 @@ modules:
         objectTypeUrl: https://objecten.bosrand.example/api/v2/objecttypes/b4a617af-6969-45e8-9afd-d51e170716d5
 ```
 
-De oude properties `nl-portal.config.taak.properties.*` (`object-type-url`) zijn vervallen en weigeren het opstarten zolang ze gezet zijn, ook als omgevingsvariabele (`NLPORTAL_CONFIG_TAAK_PROPERTIES_OBJECTTYPEURL`, en de oudere voorbeeldsleutels `..._TYPEURL` en `..._TYPEURLV2`). `nl-portal.config.taak.enabled` blijft.
+De oude properties `nl-portal.config.taak.properties.*` (`object-type-url`) zijn vervallen en weigeren het opstarten zolang ze gezet zijn, ook als omgevingsvariabele (`NLPORTAL_CONFIG_TAAK_PROPERTIES_OBJECTTYPEURL`, en de oudere voorbeeldsleutels `..._TYPEURL` en `..._TYPEURLV2`).
 
 Detail, afronden en het uploaden van een document bij een taak lezen `modules.taak` per aanroep: heeft de tenant die niet, dan falen ze gesloten (`MODULE_NIET_GECONFIGUREERD`, geen verzoek naar de bron). Ze toetsen ook het objecttype: een object met een ander type dan `modules.taak.objectTypeUrl` van de eigen tenant geeft hetzelfde antwoord als een onbekende UUID (404), vóór de eigenaarcontrole, en wordt niet afgerond of beschreven. Zo leest en schrijft een inwoner niet via tenant A een taak van tenant B als beide dezelfde Objecten API gebruiken.
 

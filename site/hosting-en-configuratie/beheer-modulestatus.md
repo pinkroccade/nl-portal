@@ -4,7 +4,7 @@ Het beheerendpoint `GET /actuator/modulestatus` toont per module en API of de ko
 
 ## Wat het toont
 
-De status is passief: hij komt uit de laatste echte request-uitkomst, er is geen eigen polling. Aan of uit komt uit `nl-portal.config.<module>.enabled`; alle modules uit die configuratie staan erin, ook als ze niet publiek zijn. Per module:
+De status is passief: hij komt uit de laatste echte request-uitkomst, er is geen eigen polling. Aan of uit komt uit de modulegate (flag en tenantconfiguratie); alle modules op de gate staan erin. Per module:
 
 | Veld | Betekenis |
 |---|---|

@@ -40,9 +40,9 @@ bouwen.
 Eén pnpm-workspace met herbruikbare `@nl-portal/*`-packages (`user-interface`, `api`,
 `authentication`, `localization`) die door twee apps gebruikt worden: de **shippable app**
 (`frontend/packages/app`, productie-vorm) en de **dev app** (`frontend/packages/app-dev`, alle
-modules aan plus demodata, nooit gepubliceerd). Dezelfde scheiding bestaat aan backend-zijde
-(`:app` vs. `:app-dev`). Dit maakt snelle feature-ontwikkeling mogelijk zonder de productieconfiguratie
-te vervuilen met demo-only functionaliteit.
+modules aan plus demodata, nooit gepubliceerd). Aan backend-zijde is er één `:app`: de dev-omgeving is dezelfde applicatie met een dev-flagbestand
+(`docker-compose/imports/flags/nl-portal.dev.flagd.json`) en `backend/app/.env.properties`. Dit maakt snelle feature-ontwikkeling
+mogelijk zonder de productieconfiguratie te vervuilen met demo-only functionaliteit.
 
 ## 4.6 Build- en kwaliteitskeuzes
 

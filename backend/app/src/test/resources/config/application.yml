@@ -47,46 +47,21 @@ nl-portal:
     authentication:
         broker-url: http://localhost:9999
     config:
-        besluitenapi:
-            enabled: true
-        catalogiapi:
-            enabled: true
-        documentenapis:
-            enabled: true
         virusscan:
             clamav:
                 enabled: false
-        zakenapi:
-            enabled: true
-        objectenapi:
-            enabled: true
-        openklant2:
-            enabled: true
-        haalcentraal-brp:
-            enabled: true
-        kvk:
-            enabled: true
-        taak:
-            enabled: true
-        openproduct:
-            enabled: true
         product:
-            enabled: true
             properties:
                 product-type-url: http://localhost:56789/api/v1/objecttypes/00000000-0000-0000-0000-000000000003
                 product-instantie-type-url: http://localhost:56789/api/v1/objecttypes/00000000-0000-0000-0000-000000000004
                 product-details-type-url: http://localhost:56789/api/v1/objecttypes/00000000-0000-0000-0000-000000000005
                 product-verbruiks-object-type-url: http://localhost:56789/api/v1/objecttypes/00000000-0000-0000-0000-000000000006
         dmn:
-            enabled: true
             properties:
                 url: http://localhost:56789
         prefill:
-            enabled: true
             properties:
                 type-url: http://localhost:56789/api/v1/objecttypes/00000000-0000-0000-0000-000000000007
-        verificatie:
-            enabled: true
         theme:
             logo:
             style:

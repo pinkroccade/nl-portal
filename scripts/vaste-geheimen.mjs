@@ -1,4 +1,4 @@
-// Spoort vaste wachtwoorden, secrets en tokens op in configuratiebestanden (compose, imports, app-dev).
+// Spoort vaste wachtwoorden, secrets en tokens op in configuratiebestanden (compose, imports, app).
 // Een waarde is alleen toegestaan als ze leeg is of uit verwijzingen bestaat: een compose-variabele zonder
 // standaardwaarde (met optionele foutmelding), een Spring-placeholder, een {{placeholder}} uit een template of een
 // geheimverwijzing in een tenantbestand (`<oin>.<naam>`: alleen de naam, de waarde staat in de secret store; in elk ander
@@ -18,7 +18,7 @@ function isVerwijzing(waarde, tenantbestand) {
     .replace(VERWIJZING, "")
     .replace(/^(\{noop\}|Token |Bearer )/, "")
     .trim();
-  // "dummy" is de bewust betekenisloze invulling van de Worldline-preprod-koppeling in :app-dev.
+  // "dummy" is de bewust betekenisloze invulling van de Worldline-preprod-koppeling.
   return rest === "" || (tenantbestand && GEHEIM_VERWIJZING.test(rest)) || /^(true|false|dummy|\d{1,3})$/.test(rest);
 }
 

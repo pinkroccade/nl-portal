@@ -48,7 +48,7 @@ Daarbij:
    Een module-endpoint dat niet bij de gate is geregistreerd, is niet bereikbaar. Een ArchUnit-regel dwingt af
    dat elk module-endpoint (GraphQL-controller, REST-resource) bij de gate hoort.
 6. **GraphQL-introspectie staat uit in productie.** Zo is het schema van uitgeschakelde modules niet te
-   ontdekken. Dat is al zo in `:app`; `:app-dev` zet introspectie aan omdat de frontend-codegen het volledige
+   ontdekken. Dat is al zo in `:app`; de dev-omgeving (`:app` met `backend/app/.env.properties`, voorheen `:app-dev`) zet introspectie aan omdat de frontend-codegen het volledige
    schema nodig heeft. Een test die dit voor `:app` borgt, bestaat nog niet en volgt bij T22.
 7. **Removability fitness function.** Een module kan uit de Gradle-build zonder dat de kern of een andere module
    breekt. Dit is een codetest en geen productvariant: er is geen tweede image. De test draait periodiek en

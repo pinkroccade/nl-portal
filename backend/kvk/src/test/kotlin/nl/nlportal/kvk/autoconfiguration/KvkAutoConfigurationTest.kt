@@ -46,9 +46,8 @@ internal class KvkAutoConfigurationTest {
     private val zonderKvkKoppeling = basis.withBean(TenantDirectory::class.java, { TestTenants.directory(TestTenants.tenant()) })
 
     @Test
-    fun `service en query zijn beschikbaar als de module aan staat`() {
+    fun `service en query zijn altijd beschikbaar`() {
         contextRunner
-            .withPropertyValues("nl-portal.config.kvk.enabled=true")
             .run { context ->
                 assertThat(context).hasSingleBean(KvkService::class.java)
                 assertThat(context).hasSingleBean(KvkQuery::class.java)
@@ -58,7 +57,6 @@ internal class KvkAutoConfigurationTest {
     @Test
     fun `de module maakt zijn permission-flag bekend bij de gate`() {
         contextRunner
-            .withPropertyValues("nl-portal.config.kvk.enabled=true")
             .run { context ->
                 assertThat(context.getBean(ModuleFlag::class.java)).isSameAs(KVK_MODULE)
                 assertThat(KVK_MODULE.flag.key).isEqualTo("permission.kvk.enabled")
@@ -68,18 +66,9 @@ internal class KvkAutoConfigurationTest {
     }
 
     @Test
-    fun `er is niets beschikbaar als de module uit staat`() {
-        contextRunner.run { context ->
-            assertThat(context).doesNotHaveBean(KvkService::class.java)
-            assertThat(context).doesNotHaveBean(KvkQuery::class.java)
-        }
-    }
-
-    @Test
     fun `een eigen service gaat voor`() {
         val eigen = KvkService(TestTenants.register())
         contextRunner
-            .withPropertyValues("nl-portal.config.kvk.enabled=true")
             .withBean(KvkService::class.java, { eigen })
             .run { context -> assertThat(context.getBean(KvkService::class.java)).isSameAs(eigen) }
     }
@@ -87,7 +76,6 @@ internal class KvkAutoConfigurationTest {
     @Test
     fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele, en weigeren het opstarten`() {
         contextRunner
-            .withPropertyValues("nl-portal.config.kvk.enabled=true")
             .run { context ->
                 val vervallen = context.getBean(VervallenProperties::class.java)
                 assertThat(vervallen).isEqualTo(VervallenProperties("kvk", "nl-portal.config.kvk.properties", "koppelingen.kvk"))
@@ -102,33 +90,11 @@ internal class KvkAutoConfigurationTest {
                     val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
                     assertThat(fout.message).contains("koppelingen.kvk").doesNotContain("modules.kvk", "http://oud")
                 }
-                // De schakelaar zelf blijft geldig.
-                val schakelaar = StandardEnvironment().apply { propertySources.addFirst(MapPropertySource("nieuw", mapOf("nl-portal.config.kvk.enabled" to "true"))) }
-                vervallen.controleer(schakelaar)
             }
     }
 
     @Test
-    fun `aan zonder een tenant met de koppeling kvk weigert het opstarten, met een melding die naar het tenantbestand wijst`() {
-        zonderKvkKoppeling
-            .withPropertyValues("nl-portal.config.kvk.enabled=true")
-            .run { context ->
-                assertThat(context).hasFailed()
-                val melding = generateSequence(context.startupFailure) { it.cause }.map { it.message }.joinToString()
-                assertThat(melding).contains("koppelingen.kvk", "nl-portal.config.kvk.enabled")
-            }
-    }
-
-    @Test
-    fun `een tenantmap zonder tenants weigert het opstarten ook als de module aan staat`() {
-        basis
-            .withBean(TenantDirectory::class.java, { TestTenants.directory() })
-            .withPropertyValues("nl-portal.config.kvk.enabled=true")
-            .run { context -> assertThat(context).hasFailed() }
-    }
-
-    @Test
-    fun `uit zonder een tenant met de koppeling kvk start gewoon`() {
+    fun `zonder een tenant met de koppeling kvk start gewoon`() {
         zonderKvkKoppeling.run { context -> assertThat(context).hasNotFailed() }
     }
 

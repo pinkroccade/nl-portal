@@ -65,7 +65,7 @@ class ArchitectureRulesProofTest {
         val rules =
             rules(
                 ModuleMapping(":feature", "$base.appvio.feature", Layer.FEATURE),
-                ModuleMapping(listOf(":app", ":app-dev"), "$base.appvio.app", Layer.APP),
+                ModuleMapping(listOf(":app"), "$base.appvio.app", Layer.APP),
             )
         assertThatThrownBy { rules.nothingDependsOnApp().check(classesOf("appvio")) }
             .isInstanceOf(AssertionError::class.java)

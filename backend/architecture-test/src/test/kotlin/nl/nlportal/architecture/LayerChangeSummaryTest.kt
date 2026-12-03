@@ -72,10 +72,11 @@ class LayerChangeSummaryTest {
 
     @Test
     fun `modules sharing one mapping are each reported`() {
-        val app = ModuleMapping(listOf(":app", ":app-dev"), "nl.nlportal.app", Layer.APP, "de applicatie")
+        // `:app-demo` is fictief: het bewijst dat twee modules met één mapping elk gemeld worden.
+        val app = ModuleMapping(listOf(":app", ":app-demo"), "nl.nlportal.app", Layer.APP, "de applicatie")
 
         assertThat(LayerChangeSummary.render(base = listOf(core), head = listOf(core, app)))
             .contains("Nieuwe module `:app`")
-            .contains("Nieuwe module `:app-dev`")
+            .contains("Nieuwe module `:app-demo`")
     }
 }

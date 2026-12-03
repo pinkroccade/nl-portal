@@ -29,7 +29,7 @@ package "functionaliteit" {
   [:zgw:zaken-api\n<size:10>omvang M, risico middel</size>] as zgw_zaken_api #FBE3A6
 }
 package "applicatie" {
-  [:app / :app-dev\n<size:10>omvang M, risico middel</size>] as app #FBE3A6
+  [:app\n<size:10>omvang M, risico middel</size>] as app #FBE3A6
 }
 note as tenancy_rules
   **Tenancy-regels (voorstel uit onderzoek #146)**

@@ -21,7 +21,7 @@ import java.nio.file.Path
 /**
  * Eén bron per testbean (ticket #559): in de moduletests komen de beans `tenantDirectory`, `geheimenBron` en `vasteTenantWebFilter`
  * (en elke `@Bean`-methode van die types, en elke `withBean(<type>::class.java ...)`-registratie van die types) uit de gedeelde
- * testhulp `TestTenants` (testFixtures van `:core`), niet uit een eigen definitie per module. De tests van `:app` en `:app-dev`
+ * testhulp `TestTenants` (testFixtures van `:core`), niet uit een eigen definitie per module. De tests van `:app`
  * zijn uitgezonderd. Bestaande overtreders staan in [BEKENDE_OVERTREDERS] als `bestand -> aantal definities` (ratchet): meer
  * definities dan bekend faalt, minder ook (de lijst moet krimpen).
  *
@@ -45,7 +45,7 @@ object TestBeans {
             """\.withBean(?:<(?:[\w.]+\.)?($typenAlternatief)>|\(\s*(?:"[^"]*"\s*,\s*)?(?:[\w.]+\.)?($typenAlternatief)::class)""",
         )
 
-    private val uitgezonderdeModules = setOf("app", "app-dev")
+    private val uitgezonderdeModules = setOf("app")
 
     /** De bestanden (relatief aan de modulemap, met `/`) die een testbean zelf definiëren, met het aantal definities. */
     val BEKENDE_OVERTREDERS: Map<String, Int> =
@@ -53,7 +53,7 @@ object TestBeans {
             "berichten/kotlin/nl/nlportal/berichten/BerichtenTestTenantConfiguratie.kt" to 3,
             "berichten/kotlin/nl/nlportal/berichten/autoconfigure/BerichtenAutoConfigurationTest.kt" to 1,
             "besluiten/kotlin/nl/nlportal/besluiten/autoconfigure/BesluitenAutoConfigurationTest.kt" to 2,
-            "catalogi-api/kotlin/nl/nlportal/catalogiapi/autoconfigure/CatalogiApiAutoConfigurationTest.kt" to 3,
+            "catalogi-api/kotlin/nl/nlportal/catalogiapi/autoconfigure/CatalogiApiAutoConfigurationTest.kt" to 2,
             "bff-authentication/kotlin/nl/nlportal/bff/BffTestOmgeving.kt" to 1,
             "bff-authentication/kotlin/nl/nlportal/bff/BffVereistTest.kt" to 1,
             "core/kotlin/nl/nlportal/core/koppeling/KoppelingenTest.kt" to 2,
@@ -62,10 +62,10 @@ object TestBeans {
             "documenten-api/kotlin/nl/nlportal/documentenapi/autoconfigure/DocumentenApiAutoConfigurationTest.kt" to 3,
             "haalcentraal-brp/kotlin/nl/nlportal/haalcentraalbrp/autoconfiguration/HaalCentraalBrpAutoConfigurationTest.kt" to 1,
             "haalcentraal-brp/kotlin/nl/nlportal/haalcentraalbrp/graphql/HaalCentraalBrpQueryIT.kt" to 3,
-            "kvk/kotlin/nl/nlportal/kvk/autoconfiguration/KvkAutoConfigurationTest.kt" to 3,
+            "kvk/kotlin/nl/nlportal/kvk/autoconfiguration/KvkAutoConfigurationTest.kt" to 2,
             "kvk/kotlin/nl/nlportal/kvk/graphql/KvkQueryIT.kt" to 3,
             "kvk/kotlin/nl/nlportal/kvk/graphql/KvkQueryZonderKoppelingIT.kt" to 3,
-            "objectenapi/kotlin/nl/nlportal/zgw/objectenapi/autoconfiguration/ObjectsApiAutoConfigurationTest.kt" to 3,
+            "objectenapi/kotlin/nl/nlportal/zgw/objectenapi/autoconfiguration/ObjectsApiAutoConfigurationTest.kt" to 2,
             "openklant/kotlin/nl/nlportal/openklant/OpenKlantTestTenant.kt" to 3,
             "openklant/kotlin/nl/nlportal/openklant/autoconfigure/OpenKlantAutoConfigurationTest.kt" to 3,
             "openproduct/kotlin/nl/nlportal/openproduct/autoconfigure/OpenProductAutoConfigurationTest.kt" to 3,
@@ -74,7 +74,7 @@ object TestBeans {
             "payment-direct/kotlin/nl/nlportal/payment/direct/autoconfiguration/DirectPaymentAutoConfigurationTest.kt" to 2,
             "taak/kotlin/nl/nlportal/zgw/taak/ObjectenTestServer.kt" to 3,
             "taak/kotlin/nl/nlportal/zgw/taak/autoconfigure/TaakAutoConfigurationTest.kt" to 1,
-            "verificatie/kotlin/nl/nlportal/verificatie/autoconfigure/VerificatieAutoConfigurationTest.kt" to 7,
+            "verificatie/kotlin/nl/nlportal/verificatie/autoconfigure/VerificatieAutoConfigurationTest.kt" to 5,
             "zaken-api/kotlin/nl/nlportal/zakenapi/autoconfigure/ZakenApiAutoConfigurationTest.kt" to 2,
             "zaken/kotlin/nl/nlportal/zaken/ZakenTestTenant.kt" to 3,
         )

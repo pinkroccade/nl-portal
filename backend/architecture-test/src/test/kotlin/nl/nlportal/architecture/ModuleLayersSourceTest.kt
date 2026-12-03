@@ -41,14 +41,14 @@ class ModuleLayersSourceTest {
                 val production: List<ModuleMapping> =
                     listOf(
                         ModuleMapping(":core", "nl.nlportal.core", Layer.CORE),
-                        ModuleMapping(listOf(":app", ":app-dev"), "nl.nlportal.app", Layer.APP),
+                        ModuleMapping(listOf(":app"), "nl.nlportal.app", Layer.APP),
                     )
             }
             """.trimIndent()
 
         assertThat(ModuleLayersSource.parse(source)).containsExactly(
             ModuleMapping(":core", "nl.nlportal.core", Layer.CORE),
-            ModuleMapping(listOf(":app", ":app-dev"), "nl.nlportal.app", Layer.APP),
+            ModuleMapping(listOf(":app"), "nl.nlportal.app", Layer.APP),
         )
     }
 }

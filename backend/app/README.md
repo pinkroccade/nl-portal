@@ -4,10 +4,9 @@ The shippable backend application of NL Portal. It assembles the backend library
 `graphql`, `case`, `form`, `zgw`, ...) into a single runnable Spring Boot service and is packaged as
 the `nl-portal-backend` image (Dockerfile at [`backend/Dockerfile`](../Dockerfile)).
 
-This is the production-shaped app: it carries no producten/thema demo and ships with openproduct off.
-Active feature work and the demo live in the developer-only dev app `:app-dev`
-([backend/app-dev/README.md](../app-dev/README.md)), which is configured entirely from its own
-`application.yml` and is never published or imaged.
+This is the production-shaped app. The development environment is the same app: `mise run dev:setup` generates
+`.env.properties`, which points the app at the dev flag file (`docker-compose/imports/flags/nl-portal.dev.flagd.json`: every module
+on for every tenant) and turns GraphQL introspection and GraphiQL on, so the frontend codegen sees the full schema.
 
 ## Running locally
 
@@ -70,6 +69,8 @@ on `localhost:<published-port>` from the host. It differs from the containerised
 | Setting | Container (`backend.env`) | Host (`.env.properties`) | Why |
 |---|---|---|---|
 | `LOGLEVEL` | `INFO` | `DEBUG` | verbose inner dev loop |
+| `NLPORTAL_FEATUREFLAGS_FILE` | `nl-portal.flagd.json` (demo tenants) | `nl-portal.dev.flagd.json` | the dev flag file puts every module and frontend toggle on for every tenant, so introspection and the frontend codegen see the full schema |
+| `SPRING_GRAPHQL_GRAPHIQL_ENABLED` | unset (off) | `true` | GraphiQL on `/graphiql` |
 | `SPRING_GRAPHQL_SCHEMA_INTROSPECTION_ENABLED` | unset (off) | `true` | serve an introspectable schema for frontend codegen (never on in the shipped image) |
 | `..._PREFILL_..._TYPEURL` | `host.docker.internal:<port>` | `localhost:<port>` | the host reaches these services on `localhost`, not `host.docker.internal` |
 

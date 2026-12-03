@@ -43,24 +43,16 @@ internal class CatalogiApiAutoConfigurationTest {
     private val zonderKoppeling = basis.withBean(TenantDirectory::class.java, { TestTenants.directory(TestTenants.tenant()) })
 
     @Test
-    fun `client en service zijn beschikbaar als de module aan staat`() {
-        metKoppeling.withPropertyValues("nl-portal.config.catalogiapi.enabled=true").run { context ->
+    fun `client en service zijn altijd beschikbaar`() {
+        metKoppeling.run { context ->
             assertThat(context).hasSingleBean(CatalogiApiClient::class.java)
             assertThat(context).hasSingleBean(CatalogiApiService::class.java)
         }
     }
 
     @Test
-    fun `er is niets beschikbaar als de module uit staat`() {
-        metKoppeling.run { context ->
-            assertThat(context).doesNotHaveBean(CatalogiApiClient::class.java)
-            assertThat(context).doesNotHaveBean(CatalogiApiService::class.java)
-        }
-    }
-
-    @Test
     fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele`() {
-        metKoppeling.withPropertyValues("nl-portal.config.catalogiapi.enabled=true").run { context ->
+        metKoppeling.run { context ->
             val vervallen = context.getBean(VervallenProperties::class.java)
             assertThat(vervallen).isEqualTo(VervallenProperties("catalogiapi", "nl-portal.config.catalogiapi.properties", "koppelingen.catalogiapi"))
             listOf(
@@ -73,30 +65,11 @@ internal class CatalogiApiAutoConfigurationTest {
                 val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
                 assertThat(fout.message).contains("koppelingen.catalogiapi").doesNotContain("modules.catalogiapi", "http://oud")
             }
-            val schakelaar = StandardEnvironment().apply { propertySources.addFirst(MapPropertySource("nieuw", mapOf("nl-portal.config.catalogiapi.enabled" to "true"))) }
-            vervallen.controleer(schakelaar)
         }
     }
 
     @Test
-    fun `aan zonder een tenant met de koppeling catalogiapi weigert het opstarten`() {
-        zonderKoppeling.withPropertyValues("nl-portal.config.catalogiapi.enabled=true").run { context ->
-            assertThat(context).hasFailed()
-            val melding = generateSequence(context.startupFailure) { it.cause }.map { it.message }.joinToString()
-            assertThat(melding).contains("koppelingen.catalogiapi", "nl-portal.config.catalogiapi.enabled")
-        }
-    }
-
-    @Test
-    fun `een tenantmap zonder tenants weigert het opstarten ook als de module aan staat`() {
-        basis
-            .withBean(TenantDirectory::class.java, { TestTenants.directory() })
-            .withPropertyValues("nl-portal.config.catalogiapi.enabled=true")
-            .run { context -> assertThat(context).hasFailed() }
-    }
-
-    @Test
-    fun `uit zonder een tenant met de koppeling catalogiapi start gewoon`() {
+    fun `zonder een tenant met de koppeling catalogiapi start gewoon`() {
         zonderKoppeling.run { context -> assertThat(context).hasNotFailed() }
     }
 

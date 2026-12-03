@@ -87,3 +87,14 @@ zonder ingress mag de lijst leeg blijven. Een eigen ingress buiten de chart word
 `backend.secretKeys.sessieSleutel`). Voor rotatie staat een sleutelring in hetzelfde Secret als `NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTELS_<n>_VERSIE`, `_SLEUTEL` en
 `_ACTIEF`, nooit samen met de enkele sleutel. De chart kan de inhoud van het Secret niet toetsen; de backend weigert op te starten zonder sleutel. Bij de uitrol
 vervallen de bestaande, nog leesbare sessies in Redis: burgers moeten eenmalig opnieuw inloggen (#796).
+
+## 0.8.0
+
+**Breaking (values):** de oude opstartschakelaars zijn vervallen. `backend.modules.<module>.enabled` bestaat niet meer voor `zakenapi`, `catalogiapi`,
+`documentenapis`, `objectenapi`, `besluitenapi`, `openklant2`, `openproduct`, `haalcentraalBrp`, `kvk`, `verificatie`, `taak` en `berichten`: het schema weigert de
+sleutels en de chart rendert `NLPORTAL_CONFIG_<MODULE>_ENABLED` voor deze modules niet meer (de backend weigert op te starten als er nog een staat, ook via
+`backend.extraEnv`). Een module staat nu per tenant aan met de flag `permission.<module>.enabled` in `backend.featureFlags` en de koppelingen en modules in het
+tenantbestand. De afhankelijkheidscontrole van de chart (`taak` heeft `objectenapi` nodig, enzovoort) vervalt: de backend bewaakt de afhankelijkheden zelf. Haal de
+sleutels uit je values, zet per tenant de flag aan en haal `NLPORTAL_CONFIG_*_ENABLED` uit `backend.extraEnv`. `backend.modules.clamav` (met
+`NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_ENABLED`), `formulieren`, `product`, `prefill` en `dmn` blijven; de chart rendert de werkingsloze
+`NLPORTAL_CONFIG_{PRODUCT,PREFILL,DMN}_ENABLED` niet meer (#162).

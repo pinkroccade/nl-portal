@@ -42,7 +42,7 @@ class ModuleDependenciesTest {
         val mappings =
             listOf(
                 ModuleMapping(":core", "$base.appvio.feature", Layer.CORE),
-                ModuleMapping(listOf(":app", ":app-dev"), "$base.appvio.app", Layer.APP),
+                ModuleMapping(listOf(":app"), "$base.appvio.app", Layer.APP),
             )
 
         val edges = ModuleDependencies.of(classesOf("appvio"), mappings)

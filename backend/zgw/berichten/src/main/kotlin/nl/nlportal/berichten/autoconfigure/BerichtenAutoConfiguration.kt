@@ -30,11 +30,9 @@ import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
 import org.springframework.beans.factory.InitializingBean
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 
 @AutoConfiguration
-@ConditionalOnProperty(prefix = "nl-portal.config", name = ["documentenapis.enabled"], havingValue = "true")
 class BerichtenAutoConfiguration {
     /** Lets the frontend module list and the module status know the module flag. */
     @Bean

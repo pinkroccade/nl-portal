@@ -8,15 +8,9 @@ logging:
 
 nl-portal:
     config:
-        objectenapi:
-            enabled: true
         form:
             properties:
                 form-definition-object-type-url: "http://localhost:8010/api/v1/objecttypes/form-definition-type"
-        taak:
-            enabled: true
-        documentenapis:
-            enabled: true
     machtigingsbereik:
         resource-url: classpath:machtigingsbereiken.json
 

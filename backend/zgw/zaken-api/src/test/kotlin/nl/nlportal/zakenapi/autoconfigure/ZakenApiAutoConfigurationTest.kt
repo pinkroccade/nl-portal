@@ -56,12 +56,11 @@ class ZakenApiAutoConfigurationTest {
         .withBean(ObjectenApiService::class.java, { mock() })
         .withBean(MachtigingsbereikService::class.java, { mock() })
         .withInitializer { it.environment.propertySources.addFirst(SystemEnvironmentPropertySource(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, omgevingsvariabelen)) }
-        .withPropertyValues("nl-portal.config.objectenapi.enabled=true", "nl-portal.config.catalogiapi.enabled=true", "nl-portal.config.zakenapi.enabled=true")
 
     private fun melding(context: AssertableApplicationContext) = generateSequence(context.startupFailure) { it.cause }.map { it.message }.joinToString()
 
     @Test
-    fun `de module start met alleen enabled`() {
+    fun `de module start zonder oude properties`() {
         runner().run { context -> assertThat(context).hasNotFailed() }
     }
 
