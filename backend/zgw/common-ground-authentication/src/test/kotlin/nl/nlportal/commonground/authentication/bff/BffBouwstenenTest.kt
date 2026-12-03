@@ -84,7 +84,14 @@ class InlogbeslisserTest {
         return OidcIdToken("t", nu, nu.plusSeconds(60), claims)
     }
 
-    private fun userInfo(bsn: String? = "s00000000:999993653"): Map<String, Any> = if (bsn == null) emptyMap() else mapOf("acting_subject_id" to bsn)
+    private fun userInfo(
+        bsn: String? = "s00000000:999993653",
+        legal: String? = null,
+    ): Map<String, Any> =
+        buildMap {
+            bsn?.let { put("acting_subject_id", it) }
+            legal?.let { put("legal_subject_id", it) }
+        }
 
     private fun reden(
         t: OidcIdToken,
@@ -109,6 +116,14 @@ class InlogbeslisserTest {
         assertThat(reden(metBsnInIdToken, userInfo = userInfo(null))).isEqualTo(Reden.BSN_IN_ID_TOKEN)
         assertThat(reden(metBsnInIdToken, userInfo = userInfo())).isEqualTo(Reden.BSN_IN_ID_TOKEN)
         assertThat(reden(token(), userInfo = userInfo(null))).isEqualTo(Reden.BSN_ONGELDIG)
+    }
+
+    @Test
+    fun `een vertegenwoordigde in de userinfo weigert de login en in het ID-token geldt dat als BSN in het ID-token`() {
+        assertThat(reden(token(), userInfo = userInfo(legal = "s00000000:999993847"))).isEqualTo(Reden.VERTEGENWOORDIGING)
+        assertThat(reden(token(), userInfo = userInfo(legal = ""))).isEqualTo(Reden.VERTEGENWOORDIGING)
+        assertThat(reden(token { put("legal_subject_id", "s00000000:999993847") })).isEqualTo(Reden.BSN_IN_ID_TOKEN)
+        assertThat(reden(token { put("legal_subject_id", "") })).isEqualTo(Reden.BSN_IN_ID_TOKEN)
     }
 
     @Test

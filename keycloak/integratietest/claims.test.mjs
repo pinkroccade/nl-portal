@@ -50,6 +50,7 @@ describe("DigiD via SAML-broker", () => {
     assert.equal(userinfo.acting_subject_id, "999990008");
     assert.ok(afwezig(idToken.acting_subject_id), "het BSN staat niet in het ID-token");
     assert.ok(afwezig(idToken.legal_subject_id));
+    assert.ok(afwezig(userinfo.legal_subject_id));
   });
 
   it("levert het niveau dat de koppeling bij DigiD opvraagt, van Basis tot Hoog", async () => {
@@ -80,16 +81,17 @@ describe("DigiD via SAML-broker", () => {
     const { idToken, userinfo } = await loginForIdToken({ idp: "digid", username: "maria", password: "maria" });
     assert.equal(userinfo.acting_subject_id, "999990020");
     assert.ok(afwezig(idToken.acting_subject_id), "het BSN staat niet in het ID-token");
-    assert.equal(idToken.legal_subject_id, "999990008");
+    assert.equal(userinfo.legal_subject_id, "999990008", "de vertegenwoordigde staat in userinfo");
+    assert.ok(afwezig(idToken.legal_subject_id), "de vertegenwoordigde staat niet in het ID-token");
   });
 
   it("laat legal_subject_id vervallen bij een volgende login in een nieuwe browsersessie zonder LegalSubjectID", async () => {
     try {
       const eerste = await loginForIdToken({ idp: "digid", username: "maria", password: "maria" });
-      assert.equal(eerste.idToken.legal_subject_id, "999990008");
+      assert.equal(eerste.userinfo.legal_subject_id, "999990008");
       await setSimUserAttribute("maria", "legal_subject_id", null);
       const tweede = await loginForIdToken({ idp: "digid", username: "maria", password: "maria" });
-      assert.ok(afwezig(tweede.idToken.legal_subject_id));
+      assert.ok(afwezig(tweede.userinfo.legal_subject_id));
     } finally {
       await setSimUserAttribute("maria", "legal_subject_id", ["999990008"]);
     }
@@ -113,9 +115,9 @@ describe("Beperkingen en randgevallen van Keycloak", () => {
       const a = await login({ idp: "digid", username: "maria", password: "maria" }); // code nog niet ingewisseld
       await setSimUserAttribute("maria", "legal_subject_id", null);
       const b = await loginForIdToken({ idp: "digid", username: "maria", password: "maria" });
-      const tokenA = decodeJwt((await exchange(a)).id_token);
-      assert.equal(tokenA.legal_subject_id, "999990008");
-      assert.ok(afwezig(b.idToken.legal_subject_id));
+      const infoA = await userinfo((await exchange(a)).access_token);
+      assert.equal(infoA.legal_subject_id, "999990008");
+      assert.ok(afwezig(b.userinfo.legal_subject_id));
     } finally {
       await setSimUserAttribute("maria", "legal_subject_id", ["999990008"]);
     }
@@ -141,7 +143,8 @@ describe("Eerste login van een nieuwe gebruiker", () => {
     assert.equal(idToken.inlogmiddel, "digid");
     assert.equal(userinfo.acting_subject_id, "999990020");
     assert.ok(afwezig(idToken.acting_subject_id), "het BSN staat niet in het ID-token");
-    assert.equal(idToken.legal_subject_id, "999990008");
+    assert.equal(userinfo.legal_subject_id, "999990008", "de vertegenwoordigde staat in userinfo");
+    assert.ok(afwezig(idToken.legal_subject_id), "de vertegenwoordigde staat niet in het ID-token");
   });
 
   it("zet bij de wallet acr, inlogmiddel en de BSN ook als de Keycloak-gebruiker nog niet bestaat", async () => {
@@ -161,10 +164,10 @@ describe("Herauthenticatie in dezelfde Keycloak-sessie", () => {
     const jar = new Jar(); // één browser: de SSO-sessie van Keycloak blijft staan
     try {
       const eerste = await loginForIdToken({ idp: "digid", username: "maria", password: "maria", jar });
-      assert.equal(eerste.idToken.legal_subject_id, "999990008");
+      assert.equal(eerste.userinfo.legal_subject_id, "999990008");
       await setSimUserAttribute("maria", "legal_subject_id", null);
       const tweede = await loginForIdToken({ idp: "digid", username: "maria", password: "maria", jar, prompt: "login" });
-      assert.ok(afwezig(tweede.idToken.legal_subject_id), `restant van de eerdere login: ${tweede.idToken.legal_subject_id}`);
+      assert.ok(afwezig(tweede.userinfo.legal_subject_id), `restant van de eerdere login: ${tweede.userinfo.legal_subject_id}`);
     } finally {
       await setSimUserAttribute("maria", "legal_subject_id", ["999990008"]);
     }
@@ -206,7 +209,7 @@ describe("Herauthenticatie in dezelfde Keycloak-sessie", () => {
       const tweede = await loginForIdToken({ idp: "digid", username: "maria", password: "maria", jar });
       assert.equal(tweede.idToken.sid, eerste.idToken.sid);
       assert.equal(tweede.idToken.auth_time, eerste.idToken.auth_time);
-      assert.equal(tweede.idToken.legal_subject_id, "999990008");
+      assert.equal(tweede.userinfo.legal_subject_id, "999990008");
     } finally {
       await setSimUserAttribute("maria", "legal_subject_id", ["999990008"]);
     }
