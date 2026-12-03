@@ -97,7 +97,9 @@ const rep = async (naam, pad = "") => (await admin(`/${naam}${pad}`)).json();
 before(async () => {
   assert.ok(KCC_IMAGE, "compose.yaml moet keycloak-config-cli op digest vastpinnen");
   await waitForKeycloak();
-  realmDev = genereerRealm({ tenant: DEV, realm: "nlportal", brokerUrl: KC, clientSleutels: [sleutel.publiek] });
+  // De ontwikkeltenant heeft DigiD en vraagt dus koppelingsgegevens: hier die van de simulator van de testopzet (realm idp-sim).
+  const digidSim = { singleSignOnServiceUrl: `${KC}/realms/idp-sim/protocol/saml`, idpEntityId: `${KC}/realms/idp-sim`, signingCertificate: await digidCertificaat() };
+  realmDev = genereerRealm({ tenant: DEV, realm: "nlportal", brokerUrl: KC, clientSleutels: [sleutel.publiek], idp: { digid: digidSim } });
   const idp = {
     digid: { singleSignOnServiceUrl: "https://digid.example/sso", idpEntityId: "https://digid.example/idp", signingCertificate: await digidCertificaat() },
     yivi: { authorizationUrl: "https://wallet.example/auth", tokenUrl: "https://wallet.example/token", jwksUrl: "https://wallet.example/jwks", issuer: "https://wallet.example", clientId: "nl-portal" },
