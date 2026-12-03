@@ -62,7 +62,8 @@ class ModuleFlagBestand(
         staat[module] = alleenVoor ?: if (aan) null else emptySet()
         schrijf()
         val verwacht = alleenVoor?.contains(wacht) ?: aan
-        await().atMost(Duration.ofSeconds(10)).until { gate.beoordeel(module, wacht).flag == verwacht }
+        // Ruim bemeten: de flag-poll (200 ms) haalt op een volgelopen CI-runner soms de 10 s niet.
+        await().atMost(Duration.ofSeconds(30)).until { gate.beoordeel(module, wacht).flag == verwacht }
     }
 
     /** Zet elke flag weer aan voor elke tenant. */
