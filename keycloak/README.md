@@ -199,7 +199,7 @@ overslaan.**
   echte template staat in `realm-template/`.
 - `realm-template/ontwikkeling/digid-sim.json` is de DigiD-simulator van de lokale compose (#492): dezelfde opzet als `idp-sim-realm.json` (SAML, ondertekende
   assertion, `acr.loa.map` met de vier DigiD-niveaus, stapsgewijs opschalen) maar met de testgebruikers van de demo (BSN als `s00000000:<bsn>`) en zonder vaste testpoorten.
-  `scripts/lib/digid-sim.mjs` voegt per tenantrealm een SAML-client toe en een vastgepind sleutelpaar (certificaat uit `integratietest/saml-idp.mjs`); `dev:setup` zet dat certificaat
+  `scripts/lib/digid-sim.mjs` voegt per tenantrealm een SAML-client toe en een vastgepind sleutelpaar (certificaat uit `scripts/lib/zelfondertekend-certificaat.mjs`); `dev:setup` zet dat certificaat
   in de koppeling `digid` van het tenantrealm. De login-keten bewijst `integratietest/bff-login.test.mjs` (`mise run keycloak:bff-login-test`).
 
 ### Realm-template (#505)

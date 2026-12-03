@@ -12,7 +12,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { nieuweSleutel } from "../../keycloak/integratietest/saml-idp.mjs";
+import { nieuweSleutel } from "./zelfondertekend-certificaat.mjs";
 import { DIGID_NIVEAU } from "./realm.mjs";
 
 export const SIM_REALM = "digid-sim";
