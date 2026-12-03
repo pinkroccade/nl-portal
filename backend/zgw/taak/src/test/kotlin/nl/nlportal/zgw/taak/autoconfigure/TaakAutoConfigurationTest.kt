@@ -15,7 +15,7 @@
  */
 package nl.nlportal.zgw.taak.autoconfigure
 
-import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
+import nl.nlportal.machtigingsbereik.MachtigingsbereikService
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
@@ -43,7 +43,7 @@ internal class TaakAutoConfigurationTest {
             .withConfiguration(AutoConfigurations.of(TaakAutoConfiguration::class.java))
             .withBean(TenantDirectory::class.java, { directory })
             .withBean(ObjectsApiClient::class.java, { mock<ObjectsApiClient>() })
-            .withBean(AuthenticationMachtigingsDienstService::class.java, { mock<AuthenticationMachtigingsDienstService>() })
+            .withBean(MachtigingsbereikService::class.java, { mock<MachtigingsbereikService>() })
             .withBean(ObjectsApiFormDefinitionService::class.java, { mock<ObjectsApiFormDefinitionService>() })
             .withPropertyValues("nl-portal.config.objectenapi.enabled=true", "nl-portal.config.taak.enabled=true")
 

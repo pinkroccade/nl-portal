@@ -71,8 +71,8 @@ nl-portal:
             vereist: true
         # Publieke basis-URL van de broker (Keycloak). De runtime start niet als de issuer van een tenant er niet onder valt.
         broker-url: ${KEYCLOAK_BROKER_URL}
-        machtingsdienst:
-            resource-url: # classpath:example-machtigingsdiensten.json
+    machtigingsbereik:
+        resource-url: # classpath:example-machtigingsbereiken.json
     security:
         endpoints:
             unsecured: /api/public/**

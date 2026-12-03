@@ -83,6 +83,6 @@ sealed interface Vertegenwoordigde {
 data class Identiteit(
     val gebruiker: Gebruiker,
     val vertegenwoordigde: Vertegenwoordigde,
-    /** Machtigingsdienst-UUID's, of `null` als er geen zijn (de BFF levert ze nog niet; machtigen staat uit). */
-    val machtigingsdienstUuids: List<UUID>? = null,
+    /** Machtigingsbereik-UUID's, of `null` als er geen zijn (de BFF levert ze nog niet; machtigen staat uit). */
+    val machtigingsbereikUuids: List<UUID>? = null,
 )

@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package nl.nlportal.commonground.authentication
+package nl.nlportal.machtigingsbereik
 
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.context.properties.EnableConfigurationProperties
@@ -21,19 +21,19 @@ import org.springframework.context.annotation.Bean
 import org.springframework.core.io.ResourceLoader
 
 /**
- * De machtigingsdienst-configuratie. Het inloggen zelf (de BFF) staat in [nl.nlportal.commonground.authentication.bff.BffAutoConfiguration];
+ * De machtigingsbereik-configuratie. Het inloggen zelf (de BFF) staat in [nl.nlportal.commonground.authentication.bff.BffAutoConfiguration];
  * er is geen resource-server, geen Bearer-pad en geen token exchange meer.
  */
-@EnableConfigurationProperties(AuthenticationMachtigingsDienstConfig::class)
+@EnableConfigurationProperties(MachtigingsbereikConfig::class)
 @AutoConfiguration
-class AuthenticationConfiguration {
+class MachtigingsbereikAutoConfiguration {
     @Bean
-    fun authenticationMachtigingsDienstService(
-        authenticationMachtigingsDienstConfig: AuthenticationMachtigingsDienstConfig,
+    fun machtigingsbereikService(
+        machtigingsbereikConfig: MachtigingsbereikConfig,
         resourceLoader: ResourceLoader,
-    ): AuthenticationMachtigingsDienstService =
-        AuthenticationMachtigingsDienstService(
-            authenticationMachtigingsDienstConfig,
+    ): MachtigingsbereikService =
+        MachtigingsbereikService(
+            machtigingsbereikConfig,
             resourceLoader,
         )
 }

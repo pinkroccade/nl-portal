@@ -19,7 +19,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
-import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
+import nl.nlportal.machtigingsbereik.MachtigingsbereikService
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.tenancy.TenantContextMissingException
@@ -48,7 +48,7 @@ class ZakenApiService(
     private val zakenApiClient: ZakenApiClient,
     private val documentenApiService: DocumentenApiService,
     private val objectenApiService: ObjectenApiService,
-    private val authenticationMachtigingsDienstService: AuthenticationMachtigingsDienstService,
+    private val machtigingsbereikService: MachtigingsbereikService,
 ) {
     suspend fun getZaken(
         page: Int,
@@ -87,7 +87,7 @@ class ZakenApiService(
             request.ofOmschrijving(it)
         }
 
-        authenticationMachtigingsDienstService.zaakTypes(authentication)?.let {
+        machtigingsbereikService.zaakTypes(authentication)?.let {
             request.ofZaakTypes(it)
         }
 
@@ -158,7 +158,7 @@ class ZakenApiService(
             throw ResponseStatusException(HttpStatus.NOT_FOUND)
         }
 
-        if (!authenticationMachtigingsDienstService.isAllowedZaakType(authentication, extractId(zaak.zaaktype))) {
+        if (!machtigingsbereikService.isAllowedZaakType(authentication, extractId(zaak.zaaktype))) {
             throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied to this zaak")
         }
     }

@@ -20,7 +20,7 @@ import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
-import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
+import nl.nlportal.machtigingsbereik.MachtigingsbereikService
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.zakenapi.client.ZakenApiClient
 import nl.nlportal.zakenapi.client.controleerKoppelingenHebbenModulegegevens
@@ -41,13 +41,13 @@ class ZakenApiAutoConfiguration {
         zakenApiClient: ZakenApiClient,
         documentenApiService: DocumentenApiService,
         objectenApiService: ObjectenApiService,
-        authenticationMachtigingsDienstService: AuthenticationMachtigingsDienstService,
+        machtigingsbereikService: MachtigingsbereikService,
     ): ZakenApiService =
         ZakenApiService(
             zakenApiClient = zakenApiClient,
             documentenApiService = documentenApiService,
             objectenApiService = objectenApiService,
-            authenticationMachtigingsDienstService = authenticationMachtigingsDienstService,
+            machtigingsbereikService = machtigingsbereikService,
         )
 
     @Bean

@@ -17,9 +17,8 @@ nl-portal:
             enabled: true
         documentenapis:
             enabled: true
-    authentication:
-        machtingsdienst:
-            resource-url: classpath:machtigingsdiensten.json
+    machtigingsbereik:
+        resource-url: classpath:machtigingsbereiken.json
 
 spring:
     security:

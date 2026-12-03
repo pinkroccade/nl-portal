@@ -23,6 +23,7 @@ dependencies {
     implementation(kotlin("stdlib-jdk8"))
 
     api(project(":graphql"))
+    api(project(":machtigingsbereik"))
     api(project(":zgw:common-ground-authentication"))
     api(project(":zgw:objectenapi"))
     api(project(":zgw:documenten-api"))

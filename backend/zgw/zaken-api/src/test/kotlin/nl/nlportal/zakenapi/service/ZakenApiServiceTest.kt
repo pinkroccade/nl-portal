@@ -19,7 +19,7 @@ import java.io.File
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import nl.nlportal.commonground.authentication.AuthenticationMachtigingsDienstService
+import nl.nlportal.machtigingsbereik.MachtigingsbereikService
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.zakenapi.TestHelper.testDocument
@@ -53,7 +53,7 @@ class ZakenApiServiceTest {
     private lateinit var documentenApiService: DocumentenApiService
 
     @Mock
-    private lateinit var authenticationMachtigingsDienstService: AuthenticationMachtigingsDienstService
+    private lateinit var machtigingsbereikService: MachtigingsbereikService
 
     @Mock
     private lateinit var authentication: PortalAuthentication
@@ -67,7 +67,7 @@ class ZakenApiServiceTest {
                 zakenApiClient,
                 documentenApiService,
                 objectenApiService,
-                authenticationMachtigingsDienstService,
+                machtigingsbereikService,
             )
     }
 
