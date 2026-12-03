@@ -332,28 +332,27 @@ export const NL_NL_MESSAGES: Messages = {
     "auth.inactive.logout": "Uitloggen",
     "auth.inactive.stayLoggedIn": "Ingelogd blijven",
     "auth.login.title": "Inloggen",
+    "auth.login.knop": "Inloggen",
+    "auth.login.gemachtigd.vraag": "Bent u gemachtigd?",
+    "auth.login.digid.geen": "Geen DigiD?",
+    "auth.login.digid.aanvragen": "Vraag DigiD aan",
+    "auth.login.ondertitel.digid": "Laat zien wie u bent",
     "auth.login.mislukt": "Inloggen is niet gelukt. Probeer het opnieuw.",
     "auth.login.geannuleerd":
       "U heeft het inloggen geannuleerd. Wilt u inloggen, kies dan hieronder een inlogmiddel.",
-    "auth.login.digid.inloggen": "Inloggen",
-    "auth.login.digid.gemachtigde": "Inloggen als gemachtigde",
-    "auth.login.digid.meer": "Meer over DigiD",
+    "auth.login.digid.gemachtigde": "Log in plaats hiervan in als gemachtigde.",
     "auth.login.verlopen":
       "Uw sessie is verlopen. Log opnieuw in om verder te gaan.",
     "auth.login.fout":
       "We kunnen nu niet nagaan of u bent ingelogd. Probeer het later opnieuw.",
-    "auth.login.intro": "Kies hoe u wilt inloggen.",
-    "auth.login.omschrijving.yivi": "Log in met de Yivi-app op uw telefoon.",
-    "auth.login.omschrijving.eherkenning": "Log in namens uw bedrijf.",
-    "auth.login.omschrijving.gebruikersnaam":
+    "auth.login.ondertitel.yivi": "Log in met de Yivi-app op uw telefoon.",
+    "auth.login.ondertitel.eherkenning": "Log in namens uw bedrijf.",
+    "auth.login.ondertitel.gebruikersnaam":
       "Log in met het account dat u bij deze organisatie heeft.",
-    "auth.login.kaart.digid": "DigiD",
-    "auth.login.kaart.yivi": "Yivi",
-    "auth.login.kaart.eherkenning": "eHerkenning",
-    "auth.login.kaart.gebruikersnaam": "Gebruikersnaam en wachtwoord",
-    "auth.login.button.yivi": "Inloggen met Yivi",
-    "auth.login.button.eherkenning": "Inloggen met eHerkenning",
-    "auth.login.button.gebruikersnaam":
+    "auth.login.kaart.digid": "Inloggen met DigiD",
+    "auth.login.kaart.yivi": "Inloggen met Yivi",
+    "auth.login.kaart.eherkenning": "Inloggen met eHerkenning",
+    "auth.login.kaart.gebruikersnaam":
       "Inloggen met gebruikersnaam en wachtwoord",
     "form.submit": "Verstuur",
     "form.cancel": "Annuleren",

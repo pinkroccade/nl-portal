@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { useId } from "react";
+import { useId, type MouseEvent } from "react";
 import {
   Alert,
   Button,
@@ -25,6 +25,7 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 import stijl from "./LoginPagina.module.css";
 import DigidLogo from "./DigidLogo";
+import PijlIcoon from "./PijlIcoon";
 import { loginUrl, type SessieStatus } from "./sessie";
 
 export type Melding = "mislukt" | "geannuleerd" | "verlopen" | "fout";
@@ -39,14 +40,16 @@ type Props = {
 
 const DIGID = "digid";
 const DIGID_MACHTIGEN = "digid-machtigen";
+const DIGID_AANVRAGEN = "https://digid.nl";
 
-/** Eén kaart per inlogmiddel; DigiD en DigiD als gemachtigde delen één kaart (Logius). Inactieve middelen komen er niet in. */
-const kaartMiddelen = (middelen: string[]): string[] => [
-  ...new Set(middelen.map((m) => (m === DIGID_MACHTIGEN ? DIGID : m))),
-];
+/** Eén kaart per inlogmiddel. DigiD als gemachtigde is geen kaart maar een link boven de kaarten (Den Haag-sjabloon, Logius). */
+const kaartMiddelen = (middelen: string[]): string[] =>
+  middelen.filter((m) => m !== DIGID_MACHTIGEN);
 
 /**
- * De publieke inlogpagina (`/inloggen`). Elke knop navigeert in hetzelfde venster naar de backend: geen pop-ups of nieuwe tabbladen.
+ * De publieke inlogpagina (`/inloggen`), opgebouwd volgens het Den Haag-loginsjabloon: kop, link voor gemachtigden en een rij
+ * kaarten met logo, kop, ondertitel, knop en voettekst. Elke knop en link navigeert in hetzelfde venster naar de backend: geen
+ * pop-ups of nieuwe tabbladen.
  */
 export const LoginPagina = ({
   sessie,
@@ -64,6 +67,10 @@ export const LoginPagina = ({
   const middelen = sessie?.inlogmiddelen ?? [];
   const start = (middel: string) =>
     loginPad && navigeer(loginUrl(loginPad, middel, terugkeer));
+  const gemachtigdeUrl =
+    loginPad && middelen.includes(DIGID_MACHTIGEN)
+      ? loginUrl(loginPad, DIGID_MACHTIGEN, terugkeer)
+      : undefined;
 
   return (
     <main className={stijl.pagina}>
@@ -74,9 +81,20 @@ export const LoginPagina = ({
         <Heading1>
           <FormattedMessage id="auth.login.title" />
         </Heading1>
-        <Paragraph className={stijl.intro}>
-          <FormattedMessage id="auth.login.intro" defaultMessage=" " />
-        </Paragraph>
+        {gemachtigdeUrl && (
+          <Paragraph>
+            <FormattedMessage id="auth.login.gemachtigd.vraag" />{" "}
+            <Link
+              href={gemachtigdeUrl}
+              onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+                e.preventDefault();
+                navigeer(gemachtigdeUrl);
+              }}
+            >
+              <FormattedMessage id="auth.login.digid.gemachtigde" />
+            </Link>
+          </Paragraph>
+        )}
       </header>
       {melding && (
         <div className={stijl.melding}>
@@ -90,19 +108,17 @@ export const LoginPagina = ({
           kaartMiddelen(middelen).map((middel) => {
             const kopId = `${idVoorvoegsel}-${middel}`;
             const isDigid = middel === DIGID;
-            const omschrijving = isDigid
-              ? ""
-              : intl.formatMessage({
-                  id: `auth.login.omschrijving.${middel}`,
-                  defaultMessage: "",
-                });
+            const ondertitel = intl.formatMessage({
+              id: `auth.login.ondertitel.${middel}`,
+              defaultMessage: "",
+            });
             return (
               <section
                 key={middel}
                 aria-labelledby={kopId}
                 className={stijl.kaart}
               >
-                <div className={stijl["kaart-kop"]}>
+                <header className={stijl["kaart-kop"]}>
                   {isDigid && <DigidLogo className={stijl.logo} />}
                   <Heading2 id={kopId} className={stijl["kaart-titel"]}>
                     <FormattedMessage
@@ -110,54 +126,37 @@ export const LoginPagina = ({
                       defaultMessage={middel}
                     />
                   </Heading2>
+                  {ondertitel && (
+                    <Paragraph className={stijl.ondertitel}>
+                      {ondertitel}
+                    </Paragraph>
+                  )}
+                </header>
+                <div className={stijl["kaart-actie"]}>
+                  <Button
+                    type="button"
+                    appearance="primary-action-button"
+                    className={stijl.knop}
+                    aria-describedby={kopId}
+                    onClick={() => start(middel)}
+                  >
+                    <FormattedMessage id="auth.login.knop" />
+                    <PijlIcoon className={stijl.pijl} />
+                  </Button>
                 </div>
-                <div className={stijl["kaart-inhoud"]}>
-                  {omschrijving && <Paragraph>{omschrijving}</Paragraph>}
-                </div>
-                <div className={stijl["kaart-voet"]}>
-                  {isDigid ? (
-                    <>
-                      {middelen.includes(DIGID) && (
-                        <Button
-                          type="button"
-                          appearance="primary-action-button"
-                          className={stijl.knop}
-                          onClick={() => start(DIGID)}
-                        >
-                          <FormattedMessage id="auth.login.digid.inloggen" />
-                        </Button>
-                      )}
-                      {middelen.includes(DIGID_MACHTIGEN) && (
-                        <Button
-                          type="button"
-                          appearance="secondary-action-button"
-                          className={stijl.knop}
-                          onClick={() => start(DIGID_MACHTIGEN)}
-                        >
-                          <FormattedMessage id="auth.login.digid.gemachtigde" />
-                        </Button>
-                      )}
+                {isDigid && (
+                  <footer className={stijl["kaart-voet"]}>
+                    <Paragraph>
+                      <FormattedMessage id="auth.login.digid.geen" />{" "}
                       <Link
-                        href="https://digid.nl"
+                        href={DIGID_AANVRAGEN}
                         className={stijl["kaart-link"]}
                       >
-                        <FormattedMessage id="auth.login.digid.meer" />
+                        <FormattedMessage id="auth.login.digid.aanvragen" />
                       </Link>
-                    </>
-                  ) : (
-                    <Button
-                      type="button"
-                      appearance="primary-action-button"
-                      className={stijl.knop}
-                      onClick={() => start(middel)}
-                    >
-                      <FormattedMessage
-                        id={`auth.login.button.${middel}`}
-                        defaultMessage={middel}
-                      />
-                    </Button>
-                  )}
-                </div>
+                    </Paragraph>
+                  </footer>
+                )}
               </section>
             );
           })}

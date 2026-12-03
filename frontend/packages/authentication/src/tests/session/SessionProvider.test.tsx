@@ -45,14 +45,16 @@ const MELDINGEN: Record<string, string> = {
   "auth.login.geannuleerd": "U heeft het inloggen geannuleerd.",
   "auth.login.verlopen": "Uw sessie is verlopen.",
   "auth.login.fout": "Sessie niet op te halen.",
-  "auth.login.kaart.digid": "DigiD",
-  "auth.login.kaart.yivi": "Yivi",
-  "auth.login.kaart.gebruikersnaam": "Gebruikersnaam en wachtwoord",
-  "auth.login.digid.inloggen": "Inloggen",
-  "auth.login.digid.gemachtigde": "Inloggen als gemachtigde",
-  "auth.login.digid.meer": "Meer over DigiD",
-  "auth.login.button.yivi": "Yivi inloggen",
-  "auth.login.button.gebruikersnaam": "Gebruikersnaam en wachtwoord inloggen",
+  "auth.login.kaart.digid": "Inloggen met DigiD",
+  "auth.login.kaart.yivi": "Inloggen met Yivi",
+  "auth.login.kaart.gebruikersnaam": "Inloggen met gebruikersnaam",
+  "auth.login.ondertitel.digid": "Laat zien wie u bent",
+  "auth.login.ondertitel.yivi": "Met de Yivi-app",
+  "auth.login.knop": "Inloggen",
+  "auth.login.gemachtigd.vraag": "Bent u gemachtigd?",
+  "auth.login.digid.gemachtigde": "Log in plaats hiervan in als gemachtigde.",
+  "auth.login.digid.geen": "Geen DigiD?",
+  "auth.login.digid.aanvragen": "Vraag DigiD aan",
 };
 const anoniem = (inlogmiddelen: string[]): SessieStatus => ({
   ingelogd: false,
@@ -81,6 +83,12 @@ describe("SessionProvider", () => {
     Array.from(container.querySelectorAll("button")).find(
       (k) => k.textContent === naam,
     )!;
+
+  /** De inlogknop in de kaart met deze kop. */
+  const kaartKnop = (kop: string) =>
+    Array.from(container.querySelectorAll("section"))
+      .find((k) => k.querySelector("h2")?.textContent === kop)
+      ?.querySelector("button");
 
   const render = async (
     status: Promise<SessieStatus>,
@@ -173,7 +181,7 @@ describe("SessionProvider", () => {
       Promise.resolve(anoniem(["digid", "gebruikersnaam"])),
     );
 
-    act(() => knop("Gebruikersnaam en wachtwoord inloggen").click());
+    act(() => kaartKnop("Inloggen met gebruikersnaam")!.click());
 
     expect(navigeer).toHaveBeenCalledWith(
       `${LOGIN}?inlogmiddel=gebruikersnaam&returnTo=%2Fzaken`,
@@ -250,37 +258,56 @@ describe("SessionProvider", () => {
     expect(window.location.pathname).toBe("/inloggen");
   });
 
-  it("toont de DigiD-kaart met de knop Inloggen en een link naar digid.nl, zonder eigen uitleg", async () => {
+  it("toont de DigiD-kaart volgens het Den Haag-sjabloon: logo, kop, ondertitel, knop en voettekst", async () => {
     await render(Promise.resolve(anoniem(["digid", "gebruikersnaam"])));
 
     const kaart = container.querySelector("section")!;
-    expect(kaart.querySelector("h2")?.textContent).toBe("DigiD");
+    expect(kaart.querySelector("h2")?.textContent).toBe("Inloggen met DigiD");
+    expect(kaart.querySelector("header svg")).not.toBeNull();
+    expect(kaart.querySelector("header p")?.textContent).toBe(
+      "Laat zien wie u bent",
+    );
     expect(
       Array.from(kaart.querySelectorAll("button")).map((k) => k.textContent),
     ).toEqual(["Inloggen"]);
-    expect(kaart.querySelector("a")?.getAttribute("href")).toBe(
-      "https://digid.nl",
+    expect(kaart.querySelector("footer")?.textContent).toBe(
+      "Geen DigiD? Vraag DigiD aan",
     );
-    expect(kaart.querySelector("p")).toBeNull();
+    const link = kaart.querySelector("footer a")!;
+    expect(link.getAttribute("href")).toBe("https://digid.nl");
+    expect(link.getAttribute("target")).toBeNull();
   });
 
-  it("toont de knop Inloggen als gemachtigde alleen als het middel actief is, en stuurt de alias digid-machtigen", async () => {
+  it("toont de kop Inloggen en daaronder de link voor gemachtigden alleen als digid-machtigen actief is, en stuurt die alias", async () => {
     const navigeer = await render(
       Promise.resolve(anoniem(["digid", "digid-machtigen"])),
     );
 
     expect(container.querySelectorAll("section")).toHaveLength(1);
+    expect(container.querySelector("h1")?.textContent).toBe("Inloggen");
     expect(
       Array.from(container.querySelectorAll("button")).map(
         (k) => k.textContent,
       ),
-    ).toEqual(["Inloggen", "Inloggen als gemachtigde"]);
+    ).toEqual(["Inloggen"]);
+    const link = Array.from(container.querySelectorAll("main > header a"));
+    expect(link.map((l) => l.textContent)).toEqual([
+      "Log in plaats hiervan in als gemachtigde.",
+    ]);
+    expect(link[0].getAttribute("aria-label")).toBeNull();
 
-    act(() => knop("Inloggen als gemachtigde").click());
+    act(() => (link[0] as HTMLAnchorElement).click());
 
     expect(navigeer).toHaveBeenCalledWith(
       `${LOGIN}?inlogmiddel=digid-machtigen&returnTo=%2Fzaken`,
     );
+  });
+
+  it("toont de link voor gemachtigden niet zonder digid-machtigen", async () => {
+    await render(Promise.resolve(anoniem(["digid"])));
+
+    expect(container.textContent).not.toContain("gemachtigd");
+    expect(container.querySelectorAll("main > header a")).toHaveLength(0);
   });
 
   it("zet een inactief middel niet in de DOM", async () => {
@@ -332,8 +359,8 @@ describe("SessionProvider", () => {
         k.querySelectorAll("button").length,
       ]),
     ).toEqual([
-      ["Yivi", 1],
-      ["Gebruikersnaam en wachtwoord", 1],
+      ["Inloggen met Yivi", 1],
+      ["Inloggen met gebruikersnaam", 1],
     ]);
     for (const kaart of kaarten) {
       const kopId = kaart.getAttribute("aria-labelledby");
@@ -348,7 +375,7 @@ describe("SessionProvider", () => {
       Promise.resolve(anoniem(["gebruikersnaam", "yivi"])),
     );
 
-    act(() => knop("Yivi inloggen").click());
+    act(() => kaartKnop("Inloggen met Yivi")!.click());
 
     expect(navigeer).toHaveBeenCalledWith(
       `${LOGIN}?inlogmiddel=yivi&returnTo=%2Fzaken`,

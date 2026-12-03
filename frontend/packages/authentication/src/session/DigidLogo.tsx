@@ -23,18 +23,18 @@ const DigidLogo = ({ className }: { className?: string }) => (
     className={className}
     aria-hidden="true"
     focusable="false"
-    viewBox="0 0 120 40"
-    width="96"
-    height="32"
+    viewBox="0 0 80 80"
+    width="80"
+    height="80"
     xmlns="http://www.w3.org/2000/svg"
   >
-    <rect width="120" height="40" rx="4" fill="#e17000" />
+    <rect width="80" height="80" rx="8" fill="#e17000" />
     <text
-      x="60"
-      y="27"
+      x="40"
+      y="48"
       textAnchor="middle"
       fontFamily="sans-serif"
-      fontSize="22"
+      fontSize="20"
       fontWeight="700"
       fill="#fff"
     >
