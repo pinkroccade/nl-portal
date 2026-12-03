@@ -11,7 +11,7 @@ losse afbeeldingen.
 | Bestand             | Inhoud                                                                 |
 | -------------------- | ----------------------------------------------------------------------- |
 | `specification.c4`  | Toegestane elementsoorten (`actor`, `system`, `container`, `component`). |
-| `model.c4`          | C1/C2: actoren, het NL Portal-systeem met zijn containers (frontend, backend), en de externe ZGW/Common Ground-systemen waarmee het samenwerkt. |
+| `model.c4`          | C1/C2: actoren, het NL Portal-systeem met zijn containers (frontend, backend), Keycloak (de backend is de enige OIDC-client, BFF), Redis (sessies) en de externe ZGW/Common Ground-systemen waarmee het samenwerkt. |
 | `components.c4`     | C3: de interne compositie van de backend- en frontend-container, als `extend`-blokken op `model.c4`. `zgwIntegrations` en `haalCentraalIntegrations` zijn zelf weer uitgesplitst naar hun daadwerkelijke Gradle-modules, inclusief hun onderlinge afhankelijkheden. |
 | `views.c4`          | De zeven views: `index` (C1), `containers` (C2), `backendComponents` en `frontendComponents` (C3), en `zgwIntegrationComponents`/`haalCentraalIntegrationComponents` (verdieping van de twee C3-componenten die meerdere modules bundelen) en `capabilities` (zie hieronder). |
 | `capabilities.generated.c4` | **Gegenereerd** uit `docs/capabilities.yaml` (`mise run docs:capabilities`): `capability`-elementen met de status als tag, gerelateerd aan de componenten uit `components.c4`, plus view `capabilities`. Niet handmatig bewerken. |
@@ -99,6 +99,7 @@ Werk dit model bij wanneer:
 - er een nieuw ZGW-achtig extern systeem bijkomt (nieuwe `system`-declaratie in `model.c4`);
 - er een nieuwe backend Gradle-module of frontend workspace-package bijkomt die een eigen
   verantwoordelijkheid heeft (nieuw `component` in `components.c4`);
-- een integratie wijzigt van protocol/richting (relaties in `model.c4`/`components.c4`).
+- een integratie wijzigt van protocol/richting (relaties in `model.c4`/`components.c4`);
+- het authenticatiepatroon wijzigt (nu: de backend is de BFF, tokens blijven op de server; zie [Authenticatie en autorisatie](./authentication-en-authorization.md)).
 
 Draai na elke wijziging `mise run likec4:validate` voordat je committeert.

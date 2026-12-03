@@ -10,20 +10,24 @@ model {
     description 'Mijn Omgeving-platform voor communicatie tussen klant en overheid, op basis van Common Ground.'
 
     container frontend 'Frontend' {
-      description 'React/TypeScript single-page application die de klant gebruikt.'
-      technology 'React, TypeScript, Vite'
+      description 'React/TypeScript single-page application die de klant gebruikt, geleverd door een nginx-sidecar. Kent geen tokens: alleen het sessiecookie en het CSRF-token.'
+      technology 'React, TypeScript, Vite, nginx'
     }
 
     container backend 'Backend' {
-      description 'Spring Boot applicatie die GraphQL/REST aanbiedt en de ZGW-integraties orkestreert.'
+      description 'Spring Boot applicatie die GraphQL/REST aanbiedt en de ZGW-integraties orkestreert. Is ook de backend-for-frontend (BFF): de enige OIDC-client, houdt de portaalsessie bij en bepaalt de tenant uit de host.'
       technology 'Kotlin, Spring Boot, GraphQL'
     }
 
-    frontend -> backend 'Bevraagt' 'GraphQL / REST, OIDC-token'
+    frontend -> backend 'Bevraagt' 'GraphQL / REST, sessiecookie en CSRF-token'
   }
 
   system keycloak 'Keycloak' {
-    description 'Identity broker: federeert DigiD (burgers) en eHerkenning (ondernemers/ketenpartners) als OIDC voor NL Portal.'
+    description 'Identity broker met een realm per tenant: federeert DigiD (burgers) als OIDC voor NL Portal; de wallet (Yivi via Ver.iD) staat alleen in de demo en eHerkenning en machtigen zijn nog niet gebouwd. Geeft alleen tokens aan de backend, nooit aan de browser.'
+  }
+
+  system redis 'Redis' {
+    description 'Vluchtige sessiestore per cel (ADR 0017): portaalsessies, eenmalige loginstate, sessieregister voor back-channel logout en limieten. Geen persistentie, ACL, TTL op elke sleutel.'
   }
 
   system openZaak 'Open Zaak' {
@@ -61,8 +65,9 @@ model {
   burger -> nlPortal.frontend 'Gebruikt' 'HTTPS'
   ketenpartner -> nlPortal.frontend 'Gebruikt' 'HTTPS'
 
-  nlPortal.frontend -> keycloak 'Logt in via' 'OIDC'
-  nlPortal.backend -> keycloak 'Valideert tokens bij' 'OIDC/JWT'
+  burger -> keycloak 'Authenticeert met DigiD via' 'HTTPS, redirect vanaf de backend'
+  nlPortal.backend -> keycloak 'Logt in bij' 'OIDC authorization code met PKCE, private_key_jwt, userinfo'
+  nlPortal.backend -> redis 'Bewaart sessies in' 'Redis, ACL en TLS'
   keycloak -> nlPortal.backend 'Meldt een beëindigde sessie via back-channel logout' 'HTTPS, logout-token'
 
   nlPortal.backend -> openZaak 'Haalt zaken, documenten en besluiten op' 'ZGW zaken/catalogi/documenten/besluiten-API'

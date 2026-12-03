@@ -1,8 +1,8 @@
 # Tenantbestand, flag en secret store
 
-> **Voorgesteld, nog niet geïmplementeerd.** Deze pagina beschrijft het doelbeeld uit
-> [ADR 0021](../development/adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md) (status: voorgesteld). Wat vandaag
-> werkt, staat in de [Deployment guide](./deployment-guide.md): één deployment is nu één gemeente.
+> **Gebouwd, inrichting van cellen en gitops nog niet.** De runtime leest het tenantbestand, valideert het bij het opstarten en
+> in CI, en bedient meerdere tenants (ADR 0021). De uitrol met cellen, gitops en External Secrets Operator is platforminrichting
+> buiten deze repository. Hoe de rest van de configuratie werkt, staat in de [Deployment guide](./deployment-guide.md).
 
 Als NL Portal als gedeelde dienst voor meerdere gemeenten (tenants) draait, staat de inrichting van een
 tenant op drie verschillende plekken. Elke plek heeft een eigen soort inhoud en een eigen wijzigingsroute.
@@ -263,7 +263,16 @@ moet in `echt/bestanden.json` staan, anders faalt de Kotlin-test. De scripts geb
 regels maar geeft geen waarden terug, en een JVM-opstart past niet bij een snel dev-script. De validatie van schema en regels blijft
 die van de Kotlin-lezer.
 
-## Controles
+## Validator en controles
+
+De validator is dezelfde code als de opstartvalidatie (`TenantFileLoader`), als losse CLI. Bouw hem met `mise run backend:tenant-validator` en draai hem op een map met tenantbestanden:
+
+```shell
+java -jar backend/core/build/libs/nl-portal-tenant-validator.jar <map met tenantbestanden> [--sleutelmap=<map>]
+java -jar backend/core/build/libs/nl-portal-tenant-validator.jar --schema   # JSON-schema op stdout
+```
+
+Exitcode 0 is geldig, 1 ongeldig (de meldingen noemen de OIN en het veld, nooit een geheim) en 2 verkeerd gebruik. Met `--sleutelmap` controleert hij ook dat het sleutelbestand van elke tenant bestaat, onder de eigen OIN-map ligt en een bruikbare sleutel is; zonder die optie toetst hij alleen het pad. De validator kent alleen de modules op zijn klassenpad: voor `modules.<naam>` zet je de module-jars erbij met `java -cp` (zie hierboven). Het JSON-schema `backend/schema/tenant.schema.json` wordt gegenereerd met `mise run backend:tenant-schema`.
 
 - **In CI:** elk tenantbestand wordt tegen een schema gevalideerd (onder andere gequote OIN's), domeinen en
   `keyId`'s moeten over alle tenants uniek zijn, en een overzicht voegt tenantbestanden en flags samen tot een

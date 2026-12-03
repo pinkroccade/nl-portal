@@ -23,7 +23,7 @@ geeft de tekstuele toelichting erbij.
 
 | Buursysteem | Protocol | Richting |
 |---|---|---|
-| Keycloak | OIDC | NL Portal ← (token-validatie) / NL Portal → (login-redirect) |
+| Keycloak | OIDC | NL Portal → (OIDC-login als enige client, userinfo) / NL Portal ← (back-channel logout) |
 | Open Zaak | ZGW Zaken-, Catalogi-, Documenten-, Besluiten-API (REST/JSON) | NL Portal → |
 | OpenKlant 2 | ZGW Klantinteracties-API | NL Portal → |
 | Open Object | ZGW Objecten-API | NL Portal → |
