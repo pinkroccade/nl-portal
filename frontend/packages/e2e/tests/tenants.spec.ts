@@ -206,7 +206,7 @@ test("modules: de modulelijst voor het menu verschilt per tenant", async ({
 }, info) => {
   verwacht(
     info,
-    "De Bosrand heeft taak en openklant aan; Het Wijde Veld heeft alleen haalcentraal-brp (en de legacy-module product) aan, de rest uit",
+    "De Bosrand heeft taak en openklant aan; Het Wijde Veld heeft alleen haalcentraal-brp aan, de rest uit",
   );
   const bosrand = await modules(playwright, BOSRAND);
   const wijdeveld = await modules(playwright, WIJDEVELD);
@@ -225,7 +225,7 @@ test("modules: de modulelijst voor het menu verschilt per tenant", async ({
       .filter(([, v]) => v.enabled)
       .map(([k]) => k)
       .sort();
-  expect(aan(wijdeveld)).toEqual(["haalcentraal-brp", "product"]);
+  expect(aan(wijdeveld)).toEqual(["haalcentraal-brp"]);
   neemWaar(
     info,
     `De Bosrand aan: ${aan(bosrand).join(", ")}; Het Wijde Veld aan: ${aan(wijdeveld).join(", ")}`,
