@@ -17,7 +17,9 @@ const OIN = "00000099000000000001";
 // ook het tenantbestand en `base.yaml`, niet alleen een kopie ervan.
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DEMO_TENANTS = leesTenantbestanden(join(REPO, TENANTS_MAP));
-const [DEV] = DEMO_TENANTS;
+// Het demo-tenantbestand heeft ook digid (de lokale simulator, #492); de meeste tests hier gaan over de tenant met alleen het testinlogmiddel.
+const [DEMO] = DEMO_TENANTS;
+const DEV = { ...DEMO, inlogmiddelen: ["gebruikersnaam"] };
 const OTA = { ...DEV, omgevingstype: "test", domeinen: ["mijn.test.example"] };
 const ACC = { oin: OIN, naam: "Gemeente De Bosrand", omgevingstype: "acceptatie", domeinen: ["mijn.debosrand.example"], thema: { titel: "Mijn De Bosrand" }, inlogmiddelen: ["digid", "yivi"], minimumNiveau: "midden" };
 const PRD = { ...ACC, omgevingstype: "productie", inlogmiddelen: ["digid"], minimumNiveau: "substantieel" };

@@ -14,6 +14,8 @@ import {
   COMPOSE_ENV_EXAMPLE,
   DEMO_BRP_UITVOER,
   DEMO_TENANTS_UITVOER,
+  DEV_BROKER_URL,
+  DIGID_SIM_UITVOER,
   REALM_UITVOER,
   SECRET_NAMES,
   TEMPLATES,
@@ -195,6 +197,41 @@ test("devSetup maakt per tenant een eigen realm, sleutelpaar en demo-burger: De 
   }
 });
 
+test("de DigiD-simulator (#492): het realm van een tenant koppelt aan het simulatorrealm, dat precies die realms als SAML-client kent", () => {
+  const root = scratchRoot();
+  try {
+    const uit = devSetup(root, generateSecrets());
+    const lees = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
+    const sim = lees(DIGID_SIM_UITVOER);
+    assert.ok(uit.includes(DIGID_SIM_UITVOER));
+    assert.equal(sim.realm, "digid-sim");
+    for (const oin of [OIN, WIJDE_VELD]) {
+      const realm = lees(REALM_UITVOER(oin));
+      const digid = realm.identityProviders.find((i) => i.alias === "digid");
+      assert.ok(digid, `${oin} heeft de koppeling digid`);
+      assert.equal(digid.config.singleSignOnServiceUrl, `${DEV_BROKER_URL}/realms/digid-sim/protocol/saml`);
+      assert.equal(digid.config.idpEntityId, `${DEV_BROKER_URL}/realms/digid-sim`);
+      assert.equal(digid.config.validateSignature, "true");
+      assert.equal(digid.config.signingCertificate, sim.components["org.keycloak.keys.KeyProvider"][0].config.certificate[0]);
+      assert.ok(sim.clients.some((c) => c.clientId === digid.config.entityId), `de simulator kent de service provider van ${realm.realm}`);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("zonder tenant met digid komt er geen simulatorrealm", () => {
+  const root = scratchRoot();
+  try {
+    const basis = join(root, "docker-compose/imports/tenants/base.yaml");
+    writeFileSync(basis, readFileSync(basis, "utf8").replace("[gebruikersnaam, digid]", "[gebruikersnaam]"));
+    const uit = devSetup(root, generateSecrets());
+    assert.ok(!uit.includes(DIGID_SIM_UITVOER));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("djangoPasswordHash geeft het Django-formaat met een verse salt", () => {
   const a = djangoPasswordHash("x", undefined, 1000);
   const b = djangoPasswordHash("x", undefined, 1000);
@@ -203,7 +240,7 @@ test("djangoPasswordHash geeft het Django-formaat met een verse salt", () => {
 });
 
 test("rooktest: gegenereerde bestanden zijn gitignored", () => {
-  const outputs = [...TEMPLATES.map((t) => t.output), REALM_UITVOER(OIN), CLIENTSLEUTEL_UITVOER(OIN), REALM_UITVOER(WIJDE_VELD), CLIENTSLEUTEL_UITVOER(WIJDE_VELD), APP_DEV_OUTPUT, COMPOSE_ENV];
+  const outputs = [...TEMPLATES.map((t) => t.output), REALM_UITVOER(OIN), CLIENTSLEUTEL_UITVOER(OIN), DIGID_SIM_UITVOER, REALM_UITVOER(WIJDE_VELD), CLIENTSLEUTEL_UITVOER(WIJDE_VELD), APP_DEV_OUTPUT, COMPOSE_ENV];
   const ignored = git("check-ignore", ...outputs).split(/\r?\n/).filter(Boolean);
   assert.deepEqual([...ignored].sort(), [...outputs].sort());
 });
@@ -266,7 +303,7 @@ test("met KEYCLOAK_VERID_CLIENT_ID en DEMO_BSN in .env: verid in het realm en Me
     assert.ok(realm.identityProviders.some((i) => i.alias === "yivi"));
     // De BFF krijgt een gegenereerde tenantvariant met yivi erbij; het tracked bestand blijft ongewijzigd.
     const variant = readFileSync(join(root, DEMO_TENANTS_UITVOER, "base.yaml"), "utf8");
-    assert.match(variant, /^inlogmiddelen: \[gebruikersnaam, yivi\]$/m);
+    assert.match(variant, /^inlogmiddelen: \[gebruikersnaam, digid, yivi\]$/m);
     assert.ok(uit.includes(DEMO_TENANTS_UITVOER + "/base.yaml"));
     assert.ok(readFileSync(join(root, DEMO_TENANTS_UITVOER, "00000099000000000001.yaml"), "utf8").includes("Gemeente De Bosrand"));
     const mock = JSON.parse(readFileSync(join(root, DEMO_BRP_UITVOER), "utf8"));

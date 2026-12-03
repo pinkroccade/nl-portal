@@ -79,3 +79,47 @@ export async function startLogin(b) {
   assert.equal(pagina.status, 200, `Keycloak neemt het authorization-request aan: ${pagina.tekst.slice(0, 400)}`);
   return { start, authUrl, pagina };
 }
+
+/** De DigiD-simulator (#492): een tweede realm in dezelfde Keycloak. De testgebruikers hebben als wachtwoord hun gebruikersnaam, alleen lokaal. */
+export const SIM_REALM = "digid-sim";
+
+/**
+ * Start de login met de DigiD-kaart (`inlogmiddel=digid`), logt in bij de DigiD-simulator als `gebruiker` en geeft de callback-URL
+ * van de BFF waar Keycloak naartoe stuurt, met de authorization-URL van de BFF.
+ */
+export async function loginViaSimulator(b, gebruiker) {
+  const start = await b.verzoek(`${PUBLIEK}/oauth2/authorization/${OIN}?inlogmiddel=digid&returnTo=/`);
+  assert.equal(start.status, 302, `het inlogpad stuurt door naar Keycloak: ${start.tekst}`);
+  const authUrl = new URL(start.headers.location);
+  // Keycloak verwijst door naar de koppeling: een pagina die de AuthnRequest per POST naar de simulator stuurt.
+  const naarSim = await b.volg(authUrl.toString());
+  assert.equal(naarSim.status, 200, `Keycloak verwijst naar de koppeling: ${naarSim.tekst.slice(0, 400)}`);
+  const verzoek = leesFormulier(naarSim.tekst);
+  assert.ok(verzoek?.velden.SAMLRequest, `geen SAML-formulier naar de simulator: ${naarSim.tekst.slice(0, 300)}`);
+  assert.equal(new URL(verzoek.actie, naarSim.url).pathname, `/realms/${SIM_REALM}/protocol/saml`);
+  const pagina = await b.volg(new URL(verzoek.actie, naarSim.url).toString(), {
+    method: "POST",
+    body: new URLSearchParams(verzoek.velden).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+  });
+  const formulier = leesFormulier(pagina.tekst);
+  assert.ok(formulier?.velden.username !== undefined, `geen inlogformulier van de simulator: ${pagina.tekst.slice(0, 300)}`);
+  formulier.velden.username = gebruiker;
+  formulier.velden.password = gebruiker;
+  const na = await b.verzoek(new URL(formulier.actie, pagina.url).toString(), {
+    method: "POST",
+    body: new URLSearchParams(formulier.velden).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+  });
+  // De simulator antwoordt met een pagina die de ondertekende SAMLResponse per POST naar de koppeling van de tenant stuurt.
+  const antwoord = leesFormulier(na.tekst);
+  assert.ok(antwoord?.velden.SAMLResponse, `geen SAMLResponse van de simulator: ${na.tekst.slice(0, 300)}`);
+  // Keycloak legt de brokerlogin vast (first broker login) en stuurt dan naar de callback van de BFF; die laatste stap volgt de test zelf.
+  const terug = await b.volg(
+    new URL(antwoord.actie, na.url).toString(),
+    { method: "POST", body: new URLSearchParams(antwoord.velden).toString(), headers: { "content-type": "application/x-www-form-urlencoded" } },
+    { stop: (u) => u.startsWith(`${PUBLIEK}/login/oauth2/code/`) },
+  );
+  assert.ok(terug.gestopt, `de koppeling eindigt niet bij de callback van de BFF: ${terug.status} ${terug.tekst?.slice(0, 300)}`);
+  return { authUrl, callback: new URL(terug.gestopt) };
+}

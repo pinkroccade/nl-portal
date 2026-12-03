@@ -90,6 +90,21 @@ ook bij een verzoek via het interne adres (`KC_HOSTNAME` op de publieke URL en `
 
 **Redis voor de sessies.** Geef de ACL-gebruiker van de backend alleen de commando's die Spring Session en de eenmalige opslag gebruiken (een allowlist, geen `+@all`), alleen op de sleutels `nlp:*` en `spring:session:*`, zet de `default`-gebruiker uit en bewaar het wachtwoord als SHA-256 (`#<hash>`) in de ACL-regel, niet leesbaar in een bestand: `user nlportal on #<sha256> ~nlp:* ~spring:session:* -@all +hello +auth +ping +info +client|setinfo +client|setname +set +get +getdel +del +incr +expire +pexpire +exists +rename +sadd +spop +hset +hmset +hgetall +hdel` (de compose-stack rendert dit uit `docker-compose/templates/redis/users.acl`; de integratietest `RedisSessieIT` draait de backend ertegen). Een healthcheck zet het wachtwoord in `REDISCLI_AUTH`, niet op de commandoregel. Met `maxmemory-policy noeviction` ruimt Redis niets op als hij vol zit; stel daarom een **alarm op het geheugengebruik** in: waarschuw bij meer dan 70% en alarmeer bij meer dan 85% van `maxmemory` (`used_memory` / `maxmemory` uit `INFO memory`). De backend zet die verhouding zelf als gauge klaar (`nlportal.redis.geheugen.verhouding`, met `.gebruikt` en `.maximum` in bytes; 15 seconden gecachet; zonder `maxmemory` is de verhouding niet beschikbaar en geeft de gauge NaN), dus de alarmregel kan op die gauge of op de Redis-exporter van het platform staan; de alarmregel zelf hoort bij de inrichting van het platform en staat niet in dit project. Een snelle groei duidt op een aanval op de login-start (zie de limiet hierboven) of op een te kleine `maxmemory`.
 
+### Inlogmiddelen per omgeving
+
+Elke omgeving gebruikt een eigen bron voor DigiD. Het tenantbestand zegt welke inlogmiddelen aan staan (`inlogmiddelen`); het Keycloak-realm krijgt per
+inlogmiddel een koppeling (`keycloak/realm-template/inlogmiddel/`). Wat erachter hangt verschilt per omgeving:
+
+| Omgeving | DigiD komt van | Opmerking |
+| -------- | -------------- | --------- |
+| Lokaal (`mise run dev:setup`, compose) | De DigiD-simulator: realm `digid-sim` in dezelfde Keycloak | Alleen `omgevingstype: ontwikkeling`. Testgebruikers en wachtwoorden: [README van `docker-compose/`](https://github.com/pinkroccade/nl-portal/blob/main/docker-compose/README.md#inloggen-met-digid-lokale-simulator). Gebruikersnaam en wachtwoord blijft daarnaast beschikbaar. |
+| Dev en acceptatie | **DigiD-preproductie** | Geen simulator. De koppeling wijst naar de preproductie-IdP van DigiD (aansluiting via Logius) met een vastgepind `signingCertificate`; de metadata-URL is niet toegestaan en een niet-https-koppeling buiten ontwikkeling wordt geweigerd. Gebruikersnaam en wachtwoord (testinlogmiddel) mag in acceptatie wel, niet in productie. |
+| Productie | DigiD (productie) | Minimaal niveau Substantieel, alleen `https`, geen testinlogmiddel. |
+
+De simulator mag nooit buiten ontwikkeling draaien: de realm-generator (`scripts/lib/digid-sim.mjs`) weigert elk ander omgevingstype, en de mappers
+eisen buiten ontwikkeling de `NameQualifier` van het BSN. De werkelijke waarden van DigiD-preproductie (`singleSignOnServiceUrl`, `idpEntityId`, certificaat, `Format` van de `NameID`)
+zijn niet tegen echt verkeer geverifieerd (zie [keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md), ticket #550). DigiD Machtigen weigert de BFF nog.
+
 ### Sessiesleutel van de cel
 
 De backend versleutelt de identiteit (met het BSN) in de Redis-sessie met AES-256-GCM (ADR 0022, #796). Er is één sleutel per cel: alle replica's en tenants van de cel delen hem; het sessie-ID en de OIN van de tenant

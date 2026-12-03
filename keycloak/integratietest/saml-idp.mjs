@@ -1,6 +1,6 @@
 // Een minimale SAML-IdP voor de test (#527): een wegwerpsleutel met zelfondertekend certificaat en assertions die in
 // exclusieve canonicalisatie al in canonieke vorm worden geschreven, zodat de handtekening zonder XML-bibliotheek te
-// berekenen is (geen extra dependency in de supply chain). Alleen voor de integratietest; niet als voorbeeld voor DigiD.
+// berekenen is (geen extra dependency in de supply chain). Alleen voor de integratietest en de lokale DigiD-simulator (scripts/lib/digid-sim.mjs); niet als voorbeeld voor DigiD.
 import { createHash, createSign, generateKeyPairSync, randomBytes } from "node:crypto";
 
 const NS_SAML = "urn:oasis:names:tc:SAML:2.0:assertion";
@@ -29,8 +29,11 @@ const oid = (dotted) => {
 };
 const utcTime = (date) => tlv(0x17, Buffer.from(`${date.toISOString().slice(2, 19).replace(/[-:T]/g, "")}Z`));
 
-/** Een nieuw RSA-sleutelpaar met zelfondertekend certificaat; `certificaat` is base64 van de DER, zoals Keycloak het verwacht. */
-export function nieuweSleutel(naam) {
+/**
+ * Een nieuw RSA-sleutelpaar met zelfondertekend certificaat; `certificaat` is base64 van de DER, zoals Keycloak het verwacht.
+ * `geldigheidMs` is hoe lang het certificaat na nu geldt (standaard een dag: genoeg voor een testrun).
+ */
+export function nieuweSleutel(naam, geldigheidMs = 86_400_000) {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const algoritme = seq(oid("1.2.840.113549.1.1.11"), tlv(5));
   const subject = seq(tlv(0x31, seq(oid("2.5.4.3"), tlv(0x0c, Buffer.from(naam)))));
@@ -42,7 +45,7 @@ export function nieuweSleutel(naam) {
     integer(serial),
     algoritme,
     subject,
-    seq(utcTime(new Date(nu - 3600_000)), utcTime(new Date(nu + 86_400_000))),
+    seq(utcTime(new Date(nu - 3600_000)), utcTime(new Date(nu + geldigheidMs))),
     subject,
     publicKey.export({ type: "spki", format: "der" }),
   );

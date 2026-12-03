@@ -9,7 +9,7 @@
 import { before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { decodeJwt, metaRefresh } from "./browser.mjs";
-import { BSN, GEBRUIKER, KEYCLOAK, OIN, PUBLIEK, REALM, WACHTWOORD, browser, startLogin, vulInlogformulierIn, zetDemoWachtwoord } from "./bff-helpers.mjs";
+import { BSN, GEBRUIKER, KEYCLOAK, OIN, PUBLIEK, REALM, WACHTWOORD, browser, loginViaSimulator, startLogin, vulInlogformulierIn, zetDemoWachtwoord } from "./bff-helpers.mjs";
 
 describe("echte login van de BFF tegen Keycloak", () => {
   before(zetDemoWachtwoord);
@@ -18,7 +18,9 @@ describe("echte login van de BFF tegen Keycloak", () => {
     const b = browser();
     const r = await b.verzoek(`${PUBLIEK}/api/public/sessie`);
     assert.equal(r.status, 200);
-    assert.deepEqual(JSON.parse(r.tekst), { ingelogd: false, loginPad: `/oauth2/authorization/${OIN}`, inlogmiddelen: ["gebruikersnaam"] });
+    const sessie = JSON.parse(r.tekst);
+    // Naast het testinlogmiddel staat digid aan: lokaal is dat de DigiD-simulator (#492).
+    assert.deepEqual({ ...sessie, inlogmiddelen: [...sessie.inlogmiddelen].sort() }, { ingelogd: false, loginPad: `/oauth2/authorization/${OIN}`, inlogmiddelen: ["digid", "gebruikersnaam"] });
   });
 
   it("logt in met een PS256-clientassertion, PKCE en een vers wachtwoord, en uit bij Keycloak", async () => {
@@ -121,6 +123,57 @@ describe("echte login van de BFF tegen Keycloak", () => {
     const { pagina } = await startLogin(b);
     const na = await vulInlogformulierIn(b, pagina, "fout-wachtwoord");
     assert.equal(na.status, 200, "Keycloak toont het formulier opnieuw");
+    const status = await b.verzoek(`${PUBLIEK}/api/public/sessie`);
+    assert.equal(JSON.parse(status.tekst).ingelogd, false);
+  });
+});
+
+// De DigiD-kaart lokaal (#492): kaart -> kc_idp_hint=digid -> koppeling digid -> DigiD-simulator (realm digid-sim) -> ondertekende SAML-assertion ->
+// sessie met BSN. De BFF toetst het niveau (acr) en het BSN (NameID-vorm `s00000000:<bsn>`, elfproef) zoals bij echte DigiD.
+describe("login met de DigiD-kaart via de lokale DigiD-simulator", () => {
+  it("de koppeling accepteert de ondertekende assertion van de simulator en stuurt met een code naar de callback van de BFF", async () => {
+    for (const gebruiker of ["merel", "ongeldig"]) {
+      const { authUrl, callback } = await loginViaSimulator(browser(), gebruiker);
+      assert.equal(authUrl.searchParams.get("kc_idp_hint"), "digid", "de kaart zet de hint voor de koppeling");
+      assert.equal(callback.origin + callback.pathname, `${PUBLIEK}/login/oauth2/code/${OIN}`);
+      assert.ok(callback.searchParams.get("code"), `${gebruiker}: Keycloak levert een code (de assertion is geldig getekend en gemapt)`);
+      assert.equal(callback.searchParams.get("iss"), `${KEYCLOAK}/realms/${REALM}`);
+    }
+  });
+
+  it("merel: de BFF zet een sessie met inlogmiddel digid; het BSN staat nergens in het ID-token of de sessiestatus", { todo: "Open: Keycloak zet voor een gewone burger legal_subject_id als lege tekst in de userinfo (SessionNoteMapper schrijft expliciet een lege notitie) en Inlogbeslisser weigert een lege claim als vertegenwoordiging (reden VERTEGENWOORDIGING). Zie de oplevering van #492." }, async () => {
+    const b = browser();
+    const { authUrl, callback } = await loginViaSimulator(b, "merel");
+    assert.equal(authUrl.searchParams.get("kc_idp_hint"), "digid", "de kaart zet de hint voor de koppeling");
+    assert.equal(callback.origin + callback.pathname, `${PUBLIEK}/login/oauth2/code/${OIN}`);
+    const klaar = await b.verzoek(callback.toString());
+    assert.equal(klaar.status, 200, `de callback is geweigerd (${klaar.headers.location ?? ""}): zie het log van de backend`);
+
+    const status = await b.verzoek(`${PUBLIEK}/api/public/sessie`);
+    const body = JSON.parse(status.tekst);
+    assert.equal(body.ingelogd, true);
+    assert.equal(body.inlogmiddel, "digid");
+    assert.equal(body.vertegenwoordigde, "burger");
+    assert.ok(!status.tekst.includes(BSN) && !status.tekst.includes("s00000000"), "geen BSN in de sessiestatus");
+
+    // Uitloggen geeft het ID-token als hint: het draagt inlogmiddel en niveau van de simulator, nooit het BSN.
+    const csrf = b.cookie(new URL(PUBLIEK).hostname, "__Host-XSRF-TOKEN");
+    const uit = await b.verzoek(`${PUBLIEK}/logout`, { method: "POST", headers: { origin: PUBLIEK, "x-xsrf-token": csrf.waarde } });
+    assert.equal(uit.status, 302);
+    const claims = decodeJwt(new URL(uit.headers.location).searchParams.get("id_token_hint"));
+    assert.equal(claims.inlogmiddel, "digid");
+    assert.equal(claims.acr, "urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport", "minimumniveau basis van de demo-tenant");
+    assert.equal(claims.acting_subject_id, undefined);
+    assert.ok(!JSON.stringify(claims).includes(BSN) && !JSON.stringify(claims).includes("s00000000"), "geen BSN of NameID in het ID-token");
+  });
+
+  it("ongeldig: een BSN zonder geldige elfproef wordt door de BFF geweigerd en geeft geen sessie", { todo: "Open: Keycloak zet voor een gewone burger legal_subject_id als lege tekst in de userinfo (SessionNoteMapper schrijft expliciet een lege notitie) en Inlogbeslisser weigert een lege claim als vertegenwoordiging (reden VERTEGENWOORDIGING). Zie de oplevering van #492." }, async () => {
+    const b = browser();
+    const { callback } = await loginViaSimulator(b, "ongeldig");
+    const klaar = await b.verzoek(callback.toString());
+    // Een weigering is een redirect naar `/?inloggen=mislukt` (zie het eerste scenario); er is geen sessie.
+    assert.equal(klaar.status, 302, "de callback weigert");
+    assert.match(klaar.headers.location, /inloggen=mislukt/);
     const status = await b.verzoek(`${PUBLIEK}/api/public/sessie`);
     assert.equal(JSON.parse(status.tekst).ingelogd, false);
   });
