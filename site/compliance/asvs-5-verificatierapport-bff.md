@@ -44,7 +44,7 @@ lag. Onbekend is niet nul.
 | Issue | Ernst | Onderwerp |
 |---|---|---|
 | [#796](https://github.com/pinkroccade/nl-portal/issues/796) | Midden, blokkerend vóór productie; opgelost | BSN onversleuteld in de Redis-sessie; de AES-GCM-versleuteling die ADR 0022 aan T26 koppelt, ontbrak. Opgelost met AES-256-GCM en een sleutelring per cel |
-| [#797](https://github.com/pinkroccade/nl-portal/issues/797) | Midden | BSN in de Keycloak-database (NameID, mogelijk sessie-notes) zonder besluit of opschoning |
+| [#797](https://github.com/pinkroccade/nl-portal/issues/797) | Midden | BSN in de Keycloak-database (NameID, mogelijk sessie-notes) zonder besluit of opschoning; inmiddels verwerkt, zie [de bijwerking](#bijwerking-na-de-toetsing-797) |
 | [#798](https://github.com/pinkroccade/nl-portal/issues/798) | Laag | Logout-token accepteert ook `typ: JWT` of geen `typ` (ASVS 10.5.5) |
 | [#799](https://github.com/pinkroccade/nl-portal/issues/799) | Laag | De runtime start zonder TLS naar Redis, ook in productie |
 | [#800](https://github.com/pinkroccade/nl-portal/issues/800) | Laag | Geen cross-tenant-rapport per release; het PR-artefact verloopt na 14 dagen |
@@ -262,7 +262,7 @@ vermeld.
 
 | Eis | Status | Bewijs | Afwijking of bevinding |
 |---|---|---|---|
-| 14.1.1, 14.1.2 (L2) gevoelige gegevens geïdentificeerd en beschermingsniveaus vastgelegd | Voldoet gedeeltelijk | ADR 0022 noemt BSN, ID-token en restrisico's | Geen classificatie per gegeven; de BSN in Keycloak heeft geen besluit: [#797](https://github.com/pinkroccade/nl-portal/issues/797) |
+| 14.1.1, 14.1.2 (L2) gevoelige gegevens geïdentificeerd en beschermingsniveaus vastgelegd | Voldoet gedeeltelijk | ADR 0022 noemt BSN, ID-token en restrisico's | Geen classificatie per gegeven; de BSN in Keycloak had geen besluit: [#797](https://github.com/pinkroccade/nl-portal/issues/797), inmiddels verwerkt (zie [de bijwerking](#bijwerking-na-de-toetsing-797)) |
 | 14.2.1 (L1) geen gevoelige gegevens in URL's | Voldoet gedeeltelijk | Geen BSN in de ID-token-claims die nu toegelaten worden (`Inlogbeslisser.kt:84`); sessie-endpoint zonder BSN (`SessieController.kt:34-83`) | `legal_subject_id` in het ID-token: [#803](https://github.com/pinkroccade/nl-portal/issues/803) |
 | 14.2.4 (L2) maatregelen per niveau uitgevoerd | Voldoet voor de sessieopslag (opgelost in #796) | Zie V11, versleuteling | [#796](https://github.com/pinkroccade/nl-portal/issues/796) opgelost |
 | 14.3.1 (L1) clientopslag wissen na de sessie | Voldoet gedeeltelijk | Geen tokens in de browser | Paden in `localStorage` blijven staan: [#802](https://github.com/pinkroccade/nl-portal/issues/802) |
@@ -340,6 +340,20 @@ vermeld.
   vastgesteld.
 - **Keycloak-gedrag:** eenmalige code (10.4.2), wat Keycloak 26.8 van een DigiD-login in de database bewaart
   ([#797](https://github.com/pinkroccade/nl-portal/issues/797)).
+
+## Bijwerking na de toetsing: #797
+
+De bevinding [#797](https://github.com/pinkroccade/nl-portal/issues/797) is na de toetsing verwerkt (epic [#810](https://github.com/pinkroccade/nl-portal/issues/810)).
+De status per eis en de tellingen hierboven zijn bewust niet gewijzigd: ze beschrijven de stand van de toetsing op `d1b4bac26`. De rijen 14.1.1 en 14.1.2 blijven
+"Voldoet gedeeltelijk" zolang er geen classificatie per gegeven is.
+
+- **Wat is gedaan:** een workflow `bsn-opruimen` per realm verwijdert het burgeraccount (en daarmee het BSN in `federated_identity`) na een bewaartermijn,
+  standaard 24 uur (effectief tot ongeveer 36 uur); aangetoond op Keycloak 26.8.2 en bewaakt door een integratietest. De sessierij met het BSN verdwijnt bij uitloggen of verlopen.
+- **Wat open blijft:** back-ups en replica's van de Keycloak-database; of de NameID van echt DigiD het BSN is ([#550](https://github.com/pinkroccade/nl-portal/issues/550));
+  de eigenaar van het restrisico, die de gemeente aanwijst.
+- **Uitrol:** de workflow komt niet mee met de realm-import; de beheerder draait `mise run keycloak:workflows` (zie [Keycloak configuratie](../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database)).
+- Invoer voor het verwerkingsregister en de DPIA: [BSN in Keycloak](../hosting-en-configuratie/bsn-in-keycloak.md); onderbouwing van de termijn:
+  [Bewaartermijn van burgeraccounts](../hosting-en-configuratie/bsn-bewaartermijn-onderbouwing.md).
 
 ## Wat dit rapport wijzigt
 
