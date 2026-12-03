@@ -118,6 +118,6 @@ test("het back-channel-logoutpad van de backend bereikt de backend: POST op /api
 });
 
 const BACKCHANNEL_LOGOUT = readFileSync(
-  join(dirname(fileURLToPath(import.meta.url)), "..", "backend/zgw/common-ground-authentication/src/main/kotlin/nl/nlportal/commonground/authentication/bff/BffNamen.kt"),
+  join(dirname(fileURLToPath(import.meta.url)), "..", "backend/bff-authentication/src/main/kotlin/nl/nlportal/bff/BffNamen.kt"),
   "utf8",
 ).match(/const val BACKCHANNEL_LOGOUT = "([^"]+)"/)[1];

@@ -68,7 +68,7 @@ class JwtBuilder {
         return this
     }
 
-    fun machtigingsbereikKvk(machtigingsbereik: String): JwtBuilder {
+    fun machtigingsbereikUuid(machtigingsbereik: String): JwtBuilder {
         machtigingsbereikUuids = listOf(UUID.fromString(machtigingsbereik))
 
         return this

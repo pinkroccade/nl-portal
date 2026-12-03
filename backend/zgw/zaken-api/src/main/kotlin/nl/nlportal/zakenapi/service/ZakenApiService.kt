@@ -244,7 +244,7 @@ class ZakenApiService(
 
     suspend fun getZaakDocumentContent(
         zaakDocumentId: String,
-        commonGroundAuthentication: PortalAuthentication,
+        authentication: PortalAuthentication,
     ): Pair<Document?, Flow<DataBuffer>?> {
         val zaakDocument =
             zakenApiClient
@@ -257,13 +257,13 @@ class ZakenApiService(
                 .zaakRollen()
                 .search()
                 .forZaak(zaakDocument.zaak)
-                .withAuthentication(commonGroundAuthentication)
+                .withAuthentication(authentication)
                 .retrieveAll()
 
         return when (zaakRollen.isNotEmpty()) {
             true -> {
                 // Dezelfde toegangscontrole als bij de zaak zelf: een uitgesloten of niet-toegestaan zaaktype geeft geen document.
-                weigerUitgeslotenOfNietToegestaan(zakenApiClient.zaken().get(extractId(zaakDocument.zaak)).retrieve(), commonGroundAuthentication)
+                weigerUitgeslotenOfNietToegestaan(zakenApiClient.zaken().get(extractId(zaakDocument.zaak)).retrieve(), authentication)
                 // Dezelfde witlijsten als de documentlijst: een document daarbuiten geeft hier dezelfde weigering als geen toegang.
                 documentenApiService.getDocumentVoorDownload(zaakDocument.informatieobject) ?: (null to null)
             }

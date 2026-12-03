@@ -26,7 +26,7 @@ import java.util.UUID
 
 /** Wat een machtigingsbereik in het token een bedrijf toestaat; een burger heeft geen beperkingen. */
 internal class MachtigingsbereikServiceTest {
-    private val dienst = UUID.fromString("5d0e0a4e-3f4e-4b5b-9d1e-3b7a3f1d8a11")
+    private val bereik = UUID.fromString("5d0e0a4e-3f4e-4b5b-9d1e-3b7a3f1d8a11")
     private val alleMachtigingen = UUID.fromString("6e1f1b5f-4a5f-4c6c-8e2f-4c8b4a2e9b22")
     private val zaaktype = UUID.fromString("7f202c60-5b60-4d7d-9f30-5d9c5b3fac33")
     private val anderZaaktype = UUID.fromString("80313d71-6c71-4e8e-a041-6ead6c40bd44")
@@ -40,8 +40,8 @@ internal class MachtigingsbereikServiceTest {
                 configurations =
                     listOf(
                         Machtigingsbereik(
-                            uuid = dienst,
-                            naam = "dienst",
+                            uuid = bereik,
+                            naam = "bereik",
                             zaakTypes = listOf(zaaktype),
                             productTypes = listOf(producttype),
                             taakTypes = listOf("toegestaan"),
@@ -51,35 +51,35 @@ internal class MachtigingsbereikServiceTest {
             DefaultResourceLoader(),
         )
 
-    private fun bedrijf(vararg diensten: UUID) =
+    private fun bedrijf(vararg bereiken: UUID) =
         JwtBuilder()
             .vertegenwoordigdeKvk("12345678")
-            .apply { diensten.forEach { machtigingsbereikKvk(it.toString()) } }
+            .apply { bereiken.forEach { machtigingsbereikUuid(it.toString()) } }
             .buildAuthentication()
 
-    private val bedrijfMetDienst get() = bedrijf(dienst)
-    private val bedrijfZonderDienst get() = bedrijf()
-    private val burgerMetDienst =
-        JwtBuilder().vertegenwoordigdeBsn("123456782").machtigingsbereikKvk(dienst.toString()).buildAuthentication()
+    private val bedrijfMetBereik get() = bedrijf(bereik)
+    private val bedrijfZonderBereik get() = bedrijf()
+    private val burgerMetBereik =
+        JwtBuilder().vertegenwoordigdeBsn("123456782").machtigingsbereikUuid(bereik.toString()).buildAuthentication()
 
     @Test
-    fun `a bedrijf with a machtigingsbereik gets the types of that dienst`() {
-        assertTrue(service.hasMachtigingsbereik(bedrijfMetDienst))
-        assertEquals(listOf(zaaktype), service.zaakTypes(bedrijfMetDienst))
-        assertEquals(listOf("toegestaan"), service.taakTypes(bedrijfMetDienst))
-        assertEquals(listOf(producttype), service.productTypes(bedrijfMetDienst))
+    fun `a bedrijf with a machtigingsbereik gets the types of that bereik`() {
+        assertTrue(service.hasMachtigingsbereik(bedrijfMetBereik))
+        assertEquals(listOf(zaaktype), service.zaakTypes(bedrijfMetBereik))
+        assertEquals(listOf("toegestaan"), service.taakTypes(bedrijfMetBereik))
+        assertEquals(listOf(producttype), service.productTypes(bedrijfMetBereik))
     }
 
     @Test
     fun `a bedrijf without a machtigingsbereik has no restrictions`() {
-        assertFalse(service.hasMachtigingsbereik(bedrijfZonderDienst))
-        assertNull(service.zaakTypes(bedrijfZonderDienst))
-        assertNull(service.taakTypes(bedrijfZonderDienst))
-        assertNull(service.productTypes(bedrijfZonderDienst))
+        assertFalse(service.hasMachtigingsbereik(bedrijfZonderBereik))
+        assertNull(service.zaakTypes(bedrijfZonderBereik))
+        assertNull(service.taakTypes(bedrijfZonderBereik))
+        assertNull(service.productTypes(bedrijfZonderBereik))
     }
 
     @Test
-    fun `the dienst that grants all machtigingen counts as no machtigingsbereik`() {
+    fun `the bereik that grants all machtigingen counts as no machtigingsbereik`() {
         val authentication = bedrijf(alleMachtigingen)
 
         assertFalse(service.hasMachtigingsbereik(authentication))
@@ -98,46 +98,46 @@ internal class MachtigingsbereikServiceTest {
 
     @Test
     fun `a burger is never restricted by a machtigingsbereik`() {
-        assertNull(service.zaakTypes(burgerMetDienst))
-        assertNull(service.taakTypes(burgerMetDienst))
-        assertNull(service.productTypes(burgerMetDienst))
-        assertTrue(service.isAllowedZaakType(burgerMetDienst, anderZaaktype))
-        assertTrue(service.isAllowedZaakTypes(burgerMetDienst, listOf(anderZaaktype)))
-        assertTrue(service.isAllowedTaakType(burgerMetDienst, "elders"))
-        assertTrue(service.isAllowedProductType(burgerMetDienst, anderProducttype))
-        assertEquals(listOf(anderProducttype), service.filterAllowedProductTypes(burgerMetDienst, listOf(anderProducttype)))
+        assertNull(service.zaakTypes(burgerMetBereik))
+        assertNull(service.taakTypes(burgerMetBereik))
+        assertNull(service.productTypes(burgerMetBereik))
+        assertTrue(service.isAllowedZaakType(burgerMetBereik, anderZaaktype))
+        assertTrue(service.isAllowedZaakTypes(burgerMetBereik, listOf(anderZaaktype)))
+        assertTrue(service.isAllowedTaakType(burgerMetBereik, "elders"))
+        assertTrue(service.isAllowedProductType(burgerMetBereik, anderProducttype))
+        assertEquals(listOf(anderProducttype), service.filterAllowedProductTypes(burgerMetBereik, listOf(anderProducttype)))
     }
 
     @Test
-    fun `a bedrijf with a dienst may only use the zaaktypes of that dienst`() {
-        assertTrue(service.isAllowedZaakType(bedrijfMetDienst, zaaktype))
-        assertFalse(service.isAllowedZaakType(bedrijfMetDienst, anderZaaktype))
-        assertTrue(service.isAllowedZaakTypes(bedrijfMetDienst, listOf(anderZaaktype, zaaktype)))
-        assertFalse(service.isAllowedZaakTypes(bedrijfMetDienst, listOf(anderZaaktype)))
+    fun `a bedrijf with a bereik may only use the zaaktypes of that bereik`() {
+        assertTrue(service.isAllowedZaakType(bedrijfMetBereik, zaaktype))
+        assertFalse(service.isAllowedZaakType(bedrijfMetBereik, anderZaaktype))
+        assertTrue(service.isAllowedZaakTypes(bedrijfMetBereik, listOf(anderZaaktype, zaaktype)))
+        assertFalse(service.isAllowedZaakTypes(bedrijfMetBereik, listOf(anderZaaktype)))
     }
 
     @Test
-    fun `a bedrijf with a dienst may only use the taaktypes of that dienst`() {
-        assertTrue(service.isAllowedTaakType(bedrijfMetDienst, "toegestaan"))
-        assertFalse(service.isAllowedTaakType(bedrijfMetDienst, "verboden"))
+    fun `a bedrijf with a bereik may only use the taaktypes of that bereik`() {
+        assertTrue(service.isAllowedTaakType(bedrijfMetBereik, "toegestaan"))
+        assertFalse(service.isAllowedTaakType(bedrijfMetBereik, "verboden"))
     }
 
     @Test
-    fun `a bedrijf with a dienst may only use the producttypes of that dienst`() {
-        assertTrue(service.isAllowedProductType(bedrijfMetDienst, producttype))
-        assertFalse(service.isAllowedProductType(bedrijfMetDienst, anderProducttype))
-        assertEquals(listOf(producttype), service.filterAllowedProductTypes(bedrijfMetDienst, listOf(producttype, anderProducttype)))
-        assertEquals(listOf(producttype), service.filterAllowedProductTypes(bedrijfMetDienst, null))
-        assertTrue(service.isAllowedProductTypes(bedrijfMetDienst, listOf(producttype)))
-        assertFalse(service.isAllowedProductTypes(bedrijfMetDienst, listOf(anderProducttype)))
+    fun `a bedrijf with a bereik may only use the producttypes of that bereik`() {
+        assertTrue(service.isAllowedProductType(bedrijfMetBereik, producttype))
+        assertFalse(service.isAllowedProductType(bedrijfMetBereik, anderProducttype))
+        assertEquals(listOf(producttype), service.filterAllowedProductTypes(bedrijfMetBereik, listOf(producttype, anderProducttype)))
+        assertEquals(listOf(producttype), service.filterAllowedProductTypes(bedrijfMetBereik, null))
+        assertTrue(service.isAllowedProductTypes(bedrijfMetBereik, listOf(producttype)))
+        assertFalse(service.isAllowedProductTypes(bedrijfMetBereik, listOf(anderProducttype)))
     }
 
     @Test
-    fun `a bedrijf without a dienst may use any type`() {
-        assertTrue(service.isAllowedZaakType(bedrijfZonderDienst, anderZaaktype))
-        assertTrue(service.isAllowedZaakTypes(bedrijfZonderDienst, listOf(anderZaaktype)))
-        assertTrue(service.isAllowedTaakType(bedrijfZonderDienst, "elders"))
-        assertTrue(service.isAllowedProductType(bedrijfZonderDienst, anderProducttype))
-        assertEquals(emptyList<UUID>(), service.filterAllowedProductTypes(bedrijfZonderDienst, null))
+    fun `a bedrijf without a bereik may use any type`() {
+        assertTrue(service.isAllowedZaakType(bedrijfZonderBereik, anderZaaktype))
+        assertTrue(service.isAllowedZaakTypes(bedrijfZonderBereik, listOf(anderZaaktype)))
+        assertTrue(service.isAllowedTaakType(bedrijfZonderBereik, "elders"))
+        assertTrue(service.isAllowedProductType(bedrijfZonderBereik, anderProducttype))
+        assertEquals(emptyList<UUID>(), service.filterAllowedProductTypes(bedrijfZonderBereik, null))
     }
 }

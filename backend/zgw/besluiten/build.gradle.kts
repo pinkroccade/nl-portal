@@ -21,6 +21,7 @@ val isLib = true
 
 dependencies {
     api(project(":graphql"))
+    api(project(":portal-authentication"))
     api(project(":zgw:catalogi-api"))
     api(project(":zgw:documenten-api"))
 

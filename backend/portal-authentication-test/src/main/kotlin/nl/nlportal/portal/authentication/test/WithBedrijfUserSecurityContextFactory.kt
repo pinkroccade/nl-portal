@@ -28,7 +28,7 @@ class WithBedrijfUserSecurityContextFactory : WithSecurityContextFactory<WithBed
             builder.vestigingsNummerKvk(bedrijf.kvkNummer, bedrijf.vestigingsNummer)
         }
         if (!bedrijf.machtigingsbereik.isEmpty()) {
-            builder.machtigingsbereikKvk(bedrijf.machtigingsbereik)
+            builder.machtigingsbereikUuid(bedrijf.machtigingsbereik)
         }
         context.authentication = builder.buildAuthentication()
 

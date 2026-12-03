@@ -47,7 +47,7 @@ class ZaakDocumentResource(
             zakenApiService
                 .getZaakDocumentContent(
                     zaakDocumentId = zaakDocumentId,
-                    commonGroundAuthentication = authentication,
+                    authentication = authentication,
                 )
 
         if (document == null || content == null) {
