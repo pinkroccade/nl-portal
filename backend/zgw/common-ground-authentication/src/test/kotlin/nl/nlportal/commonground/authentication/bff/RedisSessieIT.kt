@@ -129,7 +129,8 @@ class RedisSessieIT {
             assertThat(sleutels).anyMatch { it.startsWith("spring:session:") }.anyMatch { it == "nlp:flow:ttl-test" }
             sleutels.forEach { sleutel ->
                 val ttl = beheer("TTL", sleutel).trim().toLong()
-                assertThat(ttl).describedAs("TTL van %s", sleutel).isPositive()
+                // -1 = sleutel zonder TTL (de fout waar deze test op let); -2 = de sleutel is tussen SCAN en TTL net verlopen (ook goed).
+                assertThat(ttl).describedAs("TTL van %s", sleutel).isNotEqualTo(-1L)
             }
         }
     }
