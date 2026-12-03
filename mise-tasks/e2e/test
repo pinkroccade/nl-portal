@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="E2E-poort (#524 deel 2): start de smoke-stack (smoke:stack, dezelfde stackstart als de smoke-poort) en draai daarop de Playwright-suite met het cross-tenant-rapport (vereist Docker en de images van smoke:images)"
+set -euo pipefail
+
+# Geen tweede stackstart: smoke:stack zet de quickstart-compose op, draait zijn eigen controles en roept dan, terwijl de stack nog
+# staat, e2e:run aan (SMOKE_NA). De stack gaat daarna met zijn volumes weg. Eerst de images: `mise run smoke:images`.
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+cd "$ROOT"
+SMOKE_NA="mise run e2e:run" exec mise run smoke:stack

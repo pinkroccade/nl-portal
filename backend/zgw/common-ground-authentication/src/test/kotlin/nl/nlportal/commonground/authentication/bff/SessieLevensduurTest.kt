@@ -55,6 +55,28 @@ class SessieLevensduurTest : BffTestBasis() {
         assertThat(werkt(browser)).isFalse()
     }
 
+    /**
+     * T24 (#523): na een verlopen portaalsessie is er geen stille herlogin. De backend stuurt zelf nergens heen (401, geen redirect), een
+     * nieuwe login begint met `prompt=login`, en een ID-token van een nog levende IdP-sessie zonder verse inlog (oude `auth_time`) wordt
+     * geweigerd. De SSO-tijden van het realm zijn niet langer dan de portaaltijden (realmtest in `scripts`).
+     */
+    @Test
+    fun `na een verlopen portaalsessie volgt geen stille herlogin`() {
+        val browser = Browser(bosrand)
+        slaagt(log(bosrand, browser = browser))
+        klok.advance(Duration.ofMinutes(15))
+
+        val verlopen = get(browser, "/api/test/wie")
+        assertThat(verlopen.status.value()).isEqualTo(401)
+        assertThat(verlopen.responseHeaders.location).describedAs("geen redirect naar de IdP").isNull()
+
+        val start = get(browser, "${BffNamen.INLOGPAD}${bosrand.oin}?inlogmiddel=digid")
+        assertThat(start.responseHeaders.location!!.query).contains("prompt=login")
+        val stil = log(bosrand, TokenSpec(authTimeOffset = Duration.ofMinutes(-30)), browser = Browser(bosrand))
+        assertThat(stil.callback.status.value()).describedAs("een IdP-sessie zonder verse inlog levert geen portaalsessie").isNotEqualTo(200)
+        assertThat(stil.browser.jar.keys).doesNotContain(BffNamen.SESSIE_COOKIE)
+    }
+
     @Test
     fun `de sessie verloopt na de absolute duur ook bij voortdurende activiteit`() {
         val browser = Browser(bosrand)

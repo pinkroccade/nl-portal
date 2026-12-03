@@ -26,6 +26,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-session-data-redis")
     implementation("org.springframework.boot:spring-boot-starter-data-redis-reactive")
     implementation("io.micrometer:context-propagation")
+    implementation("io.micrometer:micrometer-core")
     implementation(Dependencies.kotlinCoroutinesReactor)
 
     testImplementation(TestDependencies.springBootTest)

@@ -1,0 +1,85 @@
+# E2E-suite en cross-tenant-rapport
+
+Een Playwright-suite draait tegen de quickstart-compose met de twee demo-tenants, Gemeente De Bosrand en
+Gemeente Het Wijde Veld ([#524](https://github.com/pinkroccade/nl-portal/issues/524) deel 2). Ze toetst wat
+alleen een browser en twee tenants naast elkaar kunnen bewijzen, en levert per run het cross-tenant-rapport:
+scenario, verwachting, uitkomst.
+
+## Wat de suite toetst en wat ze niet dubbel doet
+
+De smoke-poort (`smoke:stack`) en `keycloak:bff-login-test` toetsen het protocol zonder browser: de login als
+`burger`, het authorization-request (PS256, PKCE), het sessiecookie, uitloggen met `id_token_hint` en een verkeerd
+wachtwoord. Dat herhaalt de suite niet. Ze voegt toe:
+
+| Scenario | Project | Verwachting |
+|---|---|---|
+| Inloggen per tenant | `login-chromium`, `login-firefox`, `login-webkit` | Het inlogformulier staat in het realm van de tenant, het overzicht verschijnt, het sessiecookie (`__Host-Http-NLP`) is `Secure`, `HttpOnly` en `SameSite=Strict`, en het eerste document-verzoek na de tussenpagina (`meta refresh`) stuurt het mee. |
+| Cookie van de ene tenant bij de andere | `tenants` | De browser stuurt het niet naar de andere host; een handmatig meegestuurd cookie geeft `ingelogd: false` en `UNAUTHENTICATED` op GraphQL, in beide richtingen. |
+| Beide tenants in één browser | `tenants` | Elke host heeft een eigen sessie; kruislings gebruik geeft niets. |
+| Modules per tenant | `tenants` | De modulelijst (`/api/public/frontend`) verschilt: Het Wijde Veld heeft alleen `haalcentraal-brp` aan (naast het oude `product`). |
+| Uitgeschakelde module onbereikbaar | `tenants` | De taak-query op Het Wijde Veld geeft `MODULE_NOT_AVAILABLE`, op De Bosrand komt dezelfde query door de gate. |
+| Uitloggen | `tenants` | De portaalsessie is weg én de Keycloak-sessie van die login is beëindigd, per tenant. |
+| Onbekende host | `tenants` | Elk backendpad geeft een kale 404 zonder cookies en zonder OIN, naam of domein van een tenant; een meegestuurde `X-Forwarded-Host` of `Forwarded` verandert dat niet. |
+
+De cross-tenant-scenario's draaien in één browser (Chromium): het is server-gedrag. Alleen de login draait in drie
+browsers, omdat de cookie-regels van de browser daar meetellen.
+
+### Bekende beperkingen
+
+Het rapport laat ze zien als `overgeslagen` of `bekende beperking`, met de reden.
+
+- **WebKit en http.** WebKit stuurt `Secure`-cookies niet over http, ook niet naar `*.localhost` (getoetst met Playwright WebKit 27
+  op Windows en op Ubuntu 24.04). De BFF zet alleen `__Host-`-cookies, dus de login slaagt in WebKit pas als de stack https
+  spreekt. De WebKit-test staat als verwachte mislukking (`test.fail`): zodra de quickstart https biedt, meldt Playwright dat hij
+  onverwacht slaagt en haal je de regel weg. Chromium en Firefox slagen.
+- **Menu van de SPA.** De frontend verbergt menu-items nog niet op basis van de modulelijst
+  ([#666](https://github.com/pinkroccade/nl-portal/issues/666)); de suite toetst nu de bron van het menu (de modulelijst) en laat
+  de DOM-toets op `test.fixme` staan.
+- **Back-channel logout.** Keycloak stuurt het logout-token naar `http://debosrand.localhost:3000/api/public/backchannel-logout`.
+  In de quickstart-compose bereikt de Keycloak-container dat adres niet (zijn eigen loopback, de poort staat alleen op de host
+  gepubliceerd): Keycloak logt `KC-SERVICES0057 ... Connection refused`. De ontvanger zelf is getoetst in `BackchannelLogoutTest`; de
+  e2e-toets staat op `test.fixme` tot de compose de tenanthosts vanuit Keycloak bereikbaar maakt.
+
+## Draaien
+
+De suite staat in `frontend/packages/e2e` (pnpm-workspacepackage, `@playwright/test` exact gepind) en draait niet mee in
+`mise run test`: ze vraagt Docker en images.
+
+```shell
+mise run smoke:images      # de drie images (lang: Docker compileert backend en frontend), of laat de CI ze bouwen
+mise run e2e:browsers      # eenmalig: Chromium, Firefox en WebKit
+mise run e2e:test          # stack starten via smoke:stack, smoke-controles, dan de suite; stack weer weg
+```
+
+De stackstart is die van de smoke-poort: `e2e:test` roept `smoke:stack` aan met `SMOKE_NA="mise run e2e:run"`, zodat de suite
+draait terwijl de stack nog staat. Er is geen tweede stackstart. Tegen een stack die al draait (bijvoorbeeld
+`SMOKE_KEEP=1 mise run smoke:stack`):
+
+```shell
+mise run e2e:run                              # alles
+mise run e2e:run -- --project=tenants         # alleen de cross-tenant-scenario's
+mise run e2e:run -- --project=login-firefox --headed
+```
+
+Op Linux moeten de tenanthosts voor Firefox en WebKit resolven: `echo "127.0.0.1 debosrand.localhost hetwijdeveld.localhost" | sudo tee -a /etc/hosts`
+(Chromium doet dit zelf). `E2E_FRONTEND_POORT` en `E2E_KEYCLOAK_URL` overschrijven poort en Keycloak-adres.
+
+## Het rapport lezen
+
+`frontend/packages/e2e/rapport/` bevat `cross-tenant-rapport.md` en `.json` (scenario, omgeving, verwachting, waargenomen, uitkomst),
+het HTML-rapport van Playwright en de traces van mislukte tests. Elke test legt zijn verwachting vooraf vast
+(`verwacht()`) en noteert wat hij waarnam (`neemWaar()`); de uitkomst komt van Playwright zelf, dus het rapport kan geen groen
+melden voor een test die faalde.
+
+## In CI
+
+De job `e2e-tenants` in `ci.yml` roept `_smoke-stack.yml` aan met `prebuilt: true` en `e2e: true`: dezelfde images als de job
+`keycloak-stack` (uit `helm-image-*-build`), dezelfde stackstart. Hij draait bij elke wijziging die ook de smoke-stack
+raakt (`keycloak/`, `docker-compose/`, de smoke- en e2e-taken en -package, `scripts/dev-setup.mjs` en de realm-, clientsleutel- en tenantbestand-scripts, en de workflowbestanden zelf) en is onderdeel van `ci-required`. Het rapport staat in
+de samenvatting van de job en als artefact `e2e-cross-tenant-rapport` (14 dagen).
+
+## Een scenario toevoegen
+
+Zet een `*.spec.ts` in `frontend/packages/e2e/tests`, begin elke test met `verwacht(info, "...")`, eindig met
+`neemWaar(info, "...")` en gebruik `verzoek()` voor aanroepen met een eigen `Host` en eigen cookies. Houd de scenario's
+onafhankelijk: ze draaien met één worker en delen de Keycloak-gebruiker `burger`, waarvan de suite het wachtwoord zelf zet.

@@ -19,6 +19,7 @@ import com.nimbusds.jose.jwk.RSAKey
 import nl.nlportal.core.tenancy.ClientSleutelBestand
 import nl.nlportal.core.tenancy.ClientSleutelFout
 import nl.nlportal.core.tenancy.Oin
+import nl.nlportal.core.tenancy.Omgevingstype
 import nl.nlportal.core.tenancy.TenantContext
 import nl.nlportal.core.tenancy.TenantDefinition
 import org.springframework.security.oauth2.client.registration.ClientRegistration
@@ -67,7 +68,9 @@ class TenantClientSleutels private constructor(
             sleutelmap: Path,
         ): RSAKey =
             try {
-                ClientSleutelBestand.lees(ClientSleutelBestand.pad(tenant.authenticatie.sleutelBestand, tenant.oin.value, sleutelmap))
+                val pad = ClientSleutelBestand.pad(tenant.authenticatie.sleutelBestand, tenant.oin.value, sleutelmap)
+                SleutelRechten.controleer(pad, tenant.oin.value, weiger = tenant.omgevingstype != Omgevingstype.ONTWIKKELING)
+                ClientSleutelBestand.lees(pad)
             } catch (e: ClientSleutelFout) {
                 throw IllegalStateException("Tenant ${tenant.oin}: ${e.message}", e)
             }

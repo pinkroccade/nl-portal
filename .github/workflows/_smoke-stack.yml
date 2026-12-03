@@ -4,7 +4,11 @@ name: _smoke-stack
 # met GraphQL 200. Twee manieren om aan de app-images te komen:
 #   prebuilt=true  : de images komen van _image-build.yml (dezelfde build die daarna gepubliceerd wordt): backendRef en frontendRef
 #                    (image@digest, gepusht) of, zonder ref, het artefact backend-image / frontend-image (docker save).
-#   prebuilt=false : de images worden hier gebouwd uit de stage-bundels (artefacten backend-stage en frontend-stage), zoals smoke.yml.
+#                    keycloakRef (image@digest) laat de stack ook het Keycloak-image van de build draaien (de smoke-poort van image-kc);
+#                    leeg bouwt de job Keycloak zelf uit de bron.
+#   prebuilt=false : de images worden hier gebouwd uit de stage-bundels (artefacten backend-stage en frontend-stage), zoals de vroegere smoke.yml (nu de job keycloak-stack in ci.yml, met prebuilt=true).
+# e2e=true draait op dezelfde stackstart ook de Playwright-suite (e2e:test, #524 deel 2): login in Chromium, Firefox en WebKit en de
+# cross-tenant-scenario's tegen De Bosrand en Het Wijde Veld; het cross-tenant-rapport komt als artefact e2e-cross-tenant-rapport.
 # Faalt deze job, dan promoveert de workflow niet.
 on:
     workflow_call:
@@ -23,6 +27,14 @@ on:
                 description: "image@digest van het frontend-image; leeg = artefact frontend-image. Alleen bij prebuilt=true."
                 type: string
                 default: ""
+            keycloakRef:
+                description: "image@digest van het Keycloak-image; leeg = in de job uit de bron gebouwd (smoke:images). Alleen bij prebuilt=true."
+                type: string
+                default: ""
+            e2e:
+                description: "Draai na de smoke-controles op dezelfde stack de Playwright-suite en lever het cross-tenant-rapport als artefact."
+                type: boolean
+                default: false
 
 permissions:
     contents: read
@@ -54,7 +66,7 @@ jobs:
                     tar -xf backend/backend-stage.tar -C backend && rm backend/backend-stage.tar
                     tar -xf frontend/frontend-stage.tar -C frontend && rm frontend/frontend-stage.tar
             -   name: Login to GitHub Container Registry
-                if: ${{ inputs.prebuilt && (inputs.backendRef != '' || inputs.frontendRef != '') }}
+                if: ${{ inputs.prebuilt && (inputs.backendRef != '' || inputs.frontendRef != '' || inputs.keycloakRef != '') }}
                 uses: ./.github/actions/ghcr-login
             -   name: Download the prebuilt backend image
                 if: ${{ inputs.prebuilt && inputs.backendRef == '' }}
@@ -71,7 +83,12 @@ jobs:
                 env:
                     BACKEND_REF: ${{ inputs.backendRef }}
                     FRONTEND_REF: ${{ inputs.frontendRef }}
+                    KEYCLOAK_REF: ${{ inputs.keycloakRef }}
                 run: |
+                    if [ -n "${KEYCLOAK_REF}" ]; then
+                      docker pull "${KEYCLOAK_REF}"
+                      docker tag "${KEYCLOAK_REF}" nl-portal-keycloak:smoke
+                    fi
                     for stack in backend frontend; do
                       ref_var="${stack^^}_REF"
                       if [ -n "${!ref_var}" ]; then
@@ -85,21 +102,62 @@ jobs:
                 uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
                 with:
                     node-version: ${{ inputs.nodeVersion }}
-            -   name: Set up mise (java uit mise.toml, voor de Keycloak-provider)
+            -   name: Set up mise (java uit mise.toml voor de Keycloak-provider, pnpm voor de Playwright-suite)
                 uses: ./.github/actions/setup-mise
                 with:
-                    install_args: "java"
+                    install_args: ${{ inputs.e2e && 'java pnpm' || 'java' }}
             -   name: Set up Gradle
                 uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-            -   name: Build the Keycloak image (and the app images unless prebuilt)
+            -   name: Cache de pnpm-store (Playwright-suite)
+                if: ${{ inputs.e2e }}
+                uses: ./.github/actions/cache-pnpm-store
+            -   name: Cache de Playwright-browsers
+                if: ${{ inputs.e2e }}
+                uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+                with:
+                    path: ~/.cache/ms-playwright
+                    key: playwright-browsers-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+            -   name: Install the Playwright browsers and their system packages
+                if: ${{ inputs.e2e }}
+                run: mise run e2e:browsers
+            -   name: Resolve the tenant hosts to localhost
+                if: ${{ inputs.e2e }}
+                # Chromium lost *.localhost zelf op; Firefox en WebKit gebruiken de resolver van het systeem.
+                run: echo "127.0.0.1 debosrand.localhost hetwijdeveld.localhost" | sudo tee -a /etc/hosts
+            -   name: Build the Keycloak image unless prebuilt (and the app images unless prebuilt)
                 env:
                     SMOKE_BUILD_MODE: ${{ inputs.prebuilt && 'extern' || 'ci' }}
+                    # Met keycloakRef staat het Keycloak-image al klaar als nl-portal-keycloak:smoke: dan niet opnieuw bouwen.
+                    SMOKE_KEYCLOAK_MODE: ${{ inputs.keycloakRef != '' && 'extern' || 'bron' }}
                 run: |
                     start=$SECONDS
                     mise run smoke:images
                     echo "::notice::smoke:images duurde $((SECONDS - start))s"
             -   name: Start the stack and run the smoke check
+                if: ${{ !inputs.e2e }}
                 run: |
                     start=$SECONDS
                     mise run smoke:stack
                     echo "::notice::smoke:stack duurde $((SECONDS - start))s"
+            -   name: Start the stack, run the smoke check and the Playwright suite
+                if: ${{ inputs.e2e }}
+                # Eén stackstart: e2e:test roept smoke:stack aan en draait de suite op die stack (SMOKE_NA).
+                run: |
+                    start=$SECONDS
+                    mise run e2e:test
+                    echo "::notice::e2e:test duurde $((SECONDS - start))s"
+            -   name: Add the cross-tenant report to the job summary
+                if: ${{ always() && inputs.e2e }}
+                run: |
+                    if [ -f frontend/packages/e2e/rapport/cross-tenant-rapport.md ]; then
+                      cat frontend/packages/e2e/rapport/cross-tenant-rapport.md >> "$GITHUB_STEP_SUMMARY"
+                    fi
+            -   name: Upload the cross-tenant report
+                if: ${{ always() && inputs.e2e }}
+                uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+                with:
+                    name: e2e-cross-tenant-rapport
+                    # Het rapport (md en json), het HTML-rapport van Playwright en de traces van mislukte tests.
+                    path: frontend/packages/e2e/rapport
+                    if-no-files-found: warn
+                    retention-days: 14

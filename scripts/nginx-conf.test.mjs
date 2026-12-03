@@ -97,3 +97,27 @@ test("het frontend-image bouwt op het officiële nginx-image op digest en draait
   assert.equal(gebruikers.at(-1), "101");
   assert.match(dockerfile, /^CMD \["nginx", "-g", "daemon off;"\]$/m);
 });
+
+// --- T24 (#523): CSP passend bij de BFF ---
+
+test("de CSP past bij de BFF: alles same-origin, geen localhost, geen wildcard en geen onveilige uitzonderingen", () => {
+  const richtlijnen = Object.fromEntries(csp.split(";").map((r) => r.trim().split(/\s+/)).map(([naam, ...waarden]) => [naam, waarden]));
+  assert.deepEqual(richtlijnen["connect-src"], ["'self'"], "de SPA praat alleen met de eigen origin (de BFF), nooit met een IdP of API");
+  assert.deepEqual(richtlijnen["frame-ancestors"], ["'none'"]);
+  assert.deepEqual(richtlijnen["base-uri"], ["'self'"]);
+  assert.deepEqual(richtlijnen["object-src"], ["'none'"]);
+  assert.doesNotMatch(csp, /localhost|127\.0\.0\.1|\*|unsafe-inline|unsafe-eval|https?:/);
+  assert.ok(!("frame-src" in richtlijnen) && !("child-src" in richtlijnen), "geen frames: ook niet voor de IdP (de login is een redirect, geen iframe, en geen stille herlogin)");
+});
+
+test("het back-channel-logoutpad van de backend bereikt de backend: POST op /api/ is toegestaan", () => {
+  const api = proxied.find((l) => l.selector === "^~ /api/");
+  const toegestaan = api.body.match(/limit_except ([A-Z ]+) \{ deny all; \}/)[1].split(" ");
+  assert.ok(toegestaan.includes("POST"));
+  assert.ok(BACKCHANNEL_LOGOUT.startsWith("/api/"), "het pad valt onder de /api/-location");
+});
+
+const BACKCHANNEL_LOGOUT = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), "..", "backend/zgw/common-ground-authentication/src/main/kotlin/nl/nlportal/commonground/authentication/bff/BffNamen.kt"),
+  "utf8",
+).match(/const val BACKCHANNEL_LOGOUT = "([^"]+)"/)[1];

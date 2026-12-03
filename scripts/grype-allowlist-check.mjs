@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Toetst een grype-allowlist (elk item onder `ignore:`) aan de afspraak in site/development/workflows/security.md, sectie "Een bevinding
-// accepteren" (de afspraak staat daar op één plek): reden, geldige vervaldatum, nog niet verstreken. Grype kent zelf geen vervaldatum.
-// Gebruik: node scripts/grype-allowlist-check.mjs <allowlist.yaml>...
+// accepteren" (de afspraak staat daar op één plek): een package-sectie (een uitzondering geldt voor één pakket, niet voor een hele
+// kwetsbaarheid), reden, geldige vervaldatum, nog niet verstreken en niet verder weg dan MAX_DAGEN. Grype kent zelf geen vervaldatum.
+// Gebruik: node scripts/grype-allowlist-check.mjs [--waarschuw=<dagen>] <allowlist.yaml>...
+//   --waarschuw=<dagen>: meldt (als ::warning:: en op stderr) uitzonderingen die binnen dat aantal dagen verlopen; faalt daar niet op.
+//   periodic-maintenance.yml gebruikt dit om een verloop te signaleren vóór de eerstvolgende build erop stukloopt.
 
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -12,6 +15,11 @@ const VULNERABILITY = /^\s*(?:-\s+)?vulnerability:\s*(\S+)/;
 const COMMENTAAR = /^\s*#\s?(.*)$/;
 const REDEN = /^Reden:\s*\S/;
 const VERVALT = /^Vervalt:\s*(\d{4})-(\d{2})-(\d{2})\s*$/;
+const PACKAGE = /^\s*(?:-\s+)?package:/;
+const DAG_MS = 24 * 60 * 60 * 1000;
+
+// Langste toegestane termijn tussen nu en de vervaldatum: een uitzondering is een tijdelijk besluit en wordt periodiek herzien.
+export const MAX_DAGEN = 90;
 
 function echteDatum(jaar, maand, dag) {
   const datum = new Date(Date.UTC(jaar, maand - 1, dag));
@@ -55,30 +63,63 @@ function items(tekst) {
   return gevonden;
 }
 
+function vandaagInMs(vandaag) {
+  return Date.UTC(vandaag.getUTCFullYear(), vandaag.getUTCMonth(), vandaag.getUTCDate());
+}
+
 export function controleerAllowlist(tekst, vandaag = new Date()) {
   const fouten = [];
-  const dag = Date.UTC(vandaag.getUTCFullYear(), vandaag.getUTCMonth(), vandaag.getUTCDate());
-  for (const { id, blok } of items(tekst)) {
+  const dag = vandaagInMs(vandaag);
+  for (const { id, blok, tekst: itemTekst } of items(tekst)) {
+    if (!itemTekst.some((r) => PACKAGE.test(r))) fouten.push(`${id}: geen package-sectie (name, en bij voorkeur version): een uitzondering geldt voor één pakket`);
     if (!blok.some((r) => REDEN.test(r))) fouten.push(`${id}: geen reden (regel "# Reden: ...") boven de uitzondering`);
     const vervalt = blok.map((r) => VERVALT.exec(r)).find(Boolean);
     const datum = vervalt && echteDatum(Number(vervalt[1]), Number(vervalt[2]), Number(vervalt[3]));
     if (!datum) fouten.push(`${id}: geen geldige vervaldatum (regel "# Vervalt: JJJJ-MM-DD") boven de uitzondering`);
     else if (datum.getTime() < dag) fouten.push(`${id}: uitzondering verlopen op ${vervalt[0].replace("Vervalt: ", "")}; herzie of verwijder hem`);
+    else if (datum.getTime() - dag > MAX_DAGEN * DAG_MS) {
+      fouten.push(`${id}: vervaldatum ${vervalt[0].replace("Vervalt: ", "")} ligt meer dan ${MAX_DAGEN} dagen vooruit; kies een kortere termijn`);
+    }
   }
   return fouten;
 }
 
+// Uitzonderingen die binnen `dagen` dagen verlopen (en nog niet verlopen zijn), voor een vroege waarschuwing.
+export function bijnaVerlopen(tekst, dagen, vandaag = new Date()) {
+  const dag = vandaagInMs(vandaag);
+  const gevonden = [];
+  for (const { id, blok } of items(tekst)) {
+    const vervalt = blok.map((r) => VERVALT.exec(r)).find(Boolean);
+    const datum = vervalt && echteDatum(Number(vervalt[1]), Number(vervalt[2]), Number(vervalt[3]));
+    if (datum && datum.getTime() >= dag && datum.getTime() - dag <= dagen * DAG_MS) {
+      const nog = Math.round((datum.getTime() - dag) / DAG_MS);
+      gevonden.push(`${id}: uitzondering verloopt op ${vervalt[0].replace("Vervalt: ", "")} (nog ${nog} dagen); herzie of verwijder hem`);
+    }
+  }
+  return gevonden;
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const bestanden = process.argv.slice(2);
-  if (bestanden.length === 0) {
-    console.error("Gebruik: node scripts/grype-allowlist-check.mjs <allowlist.yaml>...");
+  const argumenten = process.argv.slice(2);
+  const waarschuw = argumenten.find((a) => a.startsWith("--waarschuw="));
+  const bestanden = argumenten.filter((a) => !a.startsWith("--"));
+  const waarschuwDagen = waarschuw ? Number(waarschuw.slice("--waarschuw=".length)) : undefined;
+  if (bestanden.length === 0 || (waarschuw && !(waarschuwDagen > 0))) {
+    console.error("Gebruik: node scripts/grype-allowlist-check.mjs [--waarschuw=<dagen>] <allowlist.yaml>...");
     process.exit(2);
   }
   let fout = false;
   for (const bestand of bestanden) {
-    for (const melding of controleerAllowlist(readFileSync(bestand, "utf8"))) {
+    const tekst = readFileSync(bestand, "utf8");
+    for (const melding of controleerAllowlist(tekst)) {
       console.error(`${bestand}: ${melding}`);
       fout = true;
+    }
+    if (waarschuwDagen) {
+      for (const melding of bijnaVerlopen(tekst, waarschuwDagen)) {
+        console.error(`${bestand}: ${melding}`);
+        console.log(`::warning file=${bestand}::${melding}`);
+      }
     }
   }
   if (fout) process.exit(1);

@@ -67,3 +67,9 @@ voeg koppelingen en module toe aan elk tenantbestand en zet het secret; met de o
 
 Alleen documentatie en tests: de chart-README en de commentaren in `Chart.yaml` beschrijven dat `appVersion` de laatst gepromoveerde release volgt, en een test
 borgt dat `image.tag` een build `<versie>-<sha>` kan zijn (#610). Geen wijziging in de gerenderde manifests.
+
+## 0.5.2
+
+Alleen documentatie en tests: `tenancy.keysDefaultMode` (standaard 0440, 288 decimaal) is bewust zo: de secretmount is van root met als groep de `fsGroup` van de pod,
+en de backend leest de sleutel via die groep. De backend toetst numeriek (uid en gid, niet op naam) en weigert wereld-leesbare, groep-schrijfbare en
+vreemd-groep-bestanden. Een test borgt standaardmodus en `fsGroup`; geen wijziging in de gerenderde manifests (#551).

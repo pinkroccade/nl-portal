@@ -48,6 +48,11 @@ import kotlinx.coroutines.reactor.awaitSingle
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import org.springframework.security.core.context.ReactiveSecurityContextHolder
 import org.springframework.session.ReactiveMapSessionRepository
+import org.springframework.session.config.annotation.web.server.EnableSpringWebSession
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm
+import org.springframework.security.oauth2.jwt.NimbusReactiveJwtDecoder
+import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder
+import com.nimbusds.jwt.SignedJWT
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RestController
@@ -182,6 +187,12 @@ object BffTestOmgeving {
 
     val userinfoPoort: Int get() = userinfoServer.address.port
 
+    /**
+     * Een eigen RS256-sleutel waarmee de tests logout-tokens ondertekenen (de mock-provider laat geen vrije claims en kop toe); de
+     * testdecoder [BffTestConfiguratie.logoutTokenDecoders] vertrouwt hem, op de `kid` na dezelfde weg als de JWKS van de realm.
+     */
+    val logoutSleutel: RSAKey = RSAKeyGenerator(2048).keyID("logout-test").algorithm(JWSAlgorithm.RS256).generate()
+
     /** De sleutelmap (`nl-portal.sleutelmap`): per tenant een map met de OIN als naam. */
     val sleutelMap: java.nio.file.Path = Files.createTempDirectory("bff-test-sleutels")
 
@@ -298,7 +309,9 @@ class TestGraphQl {
 @SpringBootApplication
 class BffTestApplication
 
+/** `@EnableSpringWebSession`: de WebSession komt uit de Spring Session-store (`sessieRepository`), zoals in productie met Redis; anders valt WebFlux terug op een eigen geheugenstore. */
 @Configuration
+@EnableSpringWebSession
 class BffTestConfiguratie {
     @Bean
     fun testKlok(): Clock = BffTestOmgeving.klok
@@ -333,6 +346,20 @@ class BffTestConfiguratie {
                 "http://127.0.0.1:${BffTestOmgeving.userinfoPoort}/userinfo/$id",
             )
         }
+
+    @Bean
+    fun sessieRegister(clock: Clock): OidcSessieRegister = GeheugenOidcSessieRegister(clock)
+
+    /** De tokens van `logoutSleutel` gaan langs een lokale sleutel, alle andere (kid) langs de echte JWKS van de testprovider. */
+    @Bean
+    fun logoutTokenDecoders(): LogoutTokenDecoders {
+        val echt = JwksLogoutTokenDecoders()
+        val lokaal = NimbusReactiveJwtDecoder.withPublicKey(BffTestOmgeving.logoutSleutel.toRSAPublicKey()).signatureAlgorithm(SignatureAlgorithm.RS256).build()
+        return LogoutTokenDecoders { registratie ->
+            val jwks = echt.voor(registratie)
+            ReactiveJwtDecoder { token -> if (SignedJWT.parse(token).header.keyID == BffTestOmgeving.logoutSleutel.keyID) lokaal.decode(token) else jwks.decode(token) }
+        }
+    }
 
     @Bean
     fun sessieRepository(): ReactiveMapSessionRepository = ReactiveMapSessionRepository(ConcurrentHashMap()).also { it.setSessionIdGenerator(SecureSessionIdGenerator()) }

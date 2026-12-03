@@ -15,6 +15,7 @@
  */
 package nl.nlportal.commonground.authentication.bff
 
+import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.Omgevingstype
 import nl.nlportal.core.tenancy.TenantContext
 import nl.nlportal.core.tenancy.TenantDefinition
@@ -27,6 +28,7 @@ import org.springframework.http.MediaType
 import org.springframework.web.server.ServerWebExchange
 import org.springframework.web.server.WebFilter
 import org.springframework.web.server.WebFilterChain
+import org.springframework.web.server.WebSession
 import org.springframework.web.util.UriComponentsBuilder
 import reactor.core.publisher.Mono
 import java.time.Clock
@@ -103,7 +105,7 @@ class TenantOriginFilter(
 /**
  * De Origin-regel voor muterende requests (ASVS 3.5.x, RFC 10017): alles behalve `GET`, `HEAD` en `OPTIONS` wordt alleen
  * toegelaten als `Origin` exact gelijk is aan de origin van de tenant, of, bij een ontbrekende `Origin`, `Sec-Fetch-Site:
- * same-origin`; zonder beide wordt het geweigerd. De enige uitzondering is de postsale-webhook: exact dat pad en alleen POST, geen wildcard (de handtekening controleert de betaalmodule zelf).
+ * same-origin`; zonder beide wordt het geweigerd. De uitzonderingen staan in [BffUitzonderingen]: de postsale-webhook en back-channel logout, elk exact dat pad en alleen POST, geen wildcard.
  * GraphQL accepteert alleen `application/json`, zodat een formulier of `text/plain` geen mutatie kan starten.
  */
 class OriginRegelFilter(
@@ -120,8 +122,8 @@ class OriginRegelFilter(
         val methode = exchange.request.method
         if (zonderTenantresolutie(exchange) || methode in VEILIG) return chain.filter(exchange)
         val pad = exchange.request.path.value()
-        return BffUitzonderingen.WEBHOOK.matches(exchange).flatMap { webhook ->
-            if (webhook.isMatch) chain.filter(exchange) else controleer(exchange, chain, pad)
+        return BffUitzonderingen.VRIJGESTELD.matches(exchange).flatMap { vrijgesteld ->
+            if (vrijgesteld.isMatch) chain.filter(exchange) else controleer(exchange, chain, pad)
         }
     }
 
@@ -207,6 +209,7 @@ class SessieBewakingFilter(
     private val clock: Clock,
     private val tenants: TenantDirectory,
     private val gebeurtenissen: Beveiligingsgebeurtenissen,
+    private val register: OidcSessieRegister,
 ) : WebFilter,
     Ordered {
     override fun getOrder() = TenantOriginFilter.ORDER + 30
@@ -232,22 +235,40 @@ class SessieBewakingFilter(
                         !nu.isBefore(laatste.plus(tenant.sessie.inactiviteit)) -> Reden.VERLOPEN_INACTIVITEIT
                         else -> null
                     }
-                if (reden == null) {
-                    if (exchange.request.path.value() != BffNamen.SESSIEPAD) session.attributes[SessieAttributen.LAATSTE_ACTIVITEIT] = nu.toEpochMilli()
-                    chain.filter(exchange)
-                } else {
-                    val actor = session.getAttribute<String>(SessieAttributen.IDENTITEIT)?.let { OpgeslagenIdentiteit.parse(it) }?.let { Actor(it.issuer, it.subject) }
-                    val type =
-                        when (reden) {
-                            Reden.TENANT -> GebeurtenisType.SESSIE_TENANT_MISMATCH
-                            Reden.PROTOCOL -> GebeurtenisType.SESSIE_PROTOCOL
-                            else -> GebeurtenisType.SESSIE_VERLOPEN
-                        }
-                    gebeurtenissen.registreer(Beveiligingsgebeurtenis(type, oin.value, actor, "geweigerd", reden))
-                    session.attributes.clear()
-                    session.invalidate().then(chain.filter(exchange))
-                }
+                // Een back-channel logout zet een tombstone voor de `sid`: een sessie die de logout miste (race met de login, of een
+                // mislukte verwijdering) eindigt hier alsnog. Eén `EXISTS` in Redis per request met een sessiecookie.
+                val sid = session.getAttribute<String>(SessieAttributen.SID)
+                val beeindigd = if (reden == null && sid != null) register.isBeeindigd(oin.value, sid) else Mono.just(false)
+                beeindigd.flatMap { uitgelogd -> beoordeel(exchange, chain, session, oin, uitgelogd, reden, nu) }
             }
+        }
+    }
+
+    private fun beoordeel(
+        exchange: ServerWebExchange,
+        chain: WebFilterChain,
+        session: WebSession,
+        oin: Oin,
+        uitgelogd: Boolean,
+        gevonden: Reden?,
+        nu: Instant,
+    ): Mono<Void> {
+        val reden = if (uitgelogd) Reden.BACKCHANNEL else gevonden
+        return if (reden == null) {
+            if (exchange.request.path.value() != BffNamen.SESSIEPAD) session.attributes[SessieAttributen.LAATSTE_ACTIVITEIT] = nu.toEpochMilli()
+            chain.filter(exchange)
+        } else {
+            val actor = session.getAttribute<String>(SessieAttributen.IDENTITEIT)?.let { OpgeslagenIdentiteit.parse(it) }?.let { Actor(it.issuer, it.subject) }
+            val type =
+                when (reden) {
+                    Reden.TENANT -> GebeurtenisType.SESSIE_TENANT_MISMATCH
+                    Reden.PROTOCOL -> GebeurtenisType.SESSIE_PROTOCOL
+                    Reden.BACKCHANNEL -> GebeurtenisType.BACKCHANNEL_LOGOUT
+                    else -> GebeurtenisType.SESSIE_VERLOPEN
+                }
+            gebeurtenissen.registreer(Beveiligingsgebeurtenis(type, oin.value, actor, "geweigerd", reden))
+            session.attributes.clear()
+            session.invalidate().then(chain.filter(exchange))
         }
     }
 }

@@ -32,11 +32,14 @@ import org.springframework.security.oauth2.client.endpoint.NimbusJwtClientAuthen
 import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest
 import org.springframework.security.oauth2.client.endpoint.WebClientReactiveAuthorizationCodeTokenResponseClient
 import org.springframework.security.oauth2.client.oidc.authentication.OidcAuthorizationCodeReactiveAuthenticationManager
+import org.springframework.security.oauth2.client.oidc.authentication.ReactiveOidcIdTokenDecoderFactory
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcReactiveOAuth2UserService
+import org.springframework.security.oauth2.client.registration.ClientRegistration
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException
 import org.springframework.security.oauth2.core.OAuth2Error
 import org.springframework.security.oauth2.core.oidc.OidcIdToken
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser
+import org.springframework.security.oauth2.jwt.ReactiveJwtDecoderFactory
 import org.springframework.security.web.server.WebFilterExchange
 import org.springframework.security.web.server.authentication.ServerAuthenticationFailureHandler
 import org.springframework.security.web.server.authentication.ServerAuthenticationSuccessHandler
@@ -71,6 +74,13 @@ object AssertionIds {
 
     fun volgende(): String = Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also(random::nextBytes))
 }
+
+/**
+ * Het ID-token is ondertekend met [BffNamen.ID_TOKEN_ALGORITME] en geen ander algoritme (#551): de realm ondertekent met zijn
+ * standaardalgoritme (`defaultSignatureAlgorithm` van het realm-template, RS256) en de client wijst een token met een ander
+ * algoritme af, in plaats van op de standaard van Spring te vertrouwen. Een wijziging aan één kant moet de andere kant meenemen.
+ */
+fun idTokenDecoderFactory(): ReactiveJwtDecoderFactory<ClientRegistration> = ReactiveOidcIdTokenDecoderFactory().apply { setJwsAlgorithmResolver { BffNamen.ID_TOKEN_ALGORITME } }
 
 /**
  * De code-uitwisseling met `private_key_jwt` en de sleutel van de tenant. `aud` is de issuer van de registratie als enige
@@ -138,7 +148,8 @@ class BffAuthenticationManager(
             registraties: TenantClientRegistraties,
             tenants: TenantDirectory,
         ) = BffAuthenticationManager(
-            OidcAuthorizationCodeReactiveAuthenticationManager(tokenClient(registraties), OidcReactiveOAuth2UserService().apply { setRetrieveUserInfo { true } }),
+            OidcAuthorizationCodeReactiveAuthenticationManager(tokenClient(registraties), OidcReactiveOAuth2UserService().apply { setRetrieveUserInfo { true } })
+                .apply { setJwtDecoderFactory(idTokenDecoderFactory()) },
             tenants,
             Inlogbeslisser(),
         )

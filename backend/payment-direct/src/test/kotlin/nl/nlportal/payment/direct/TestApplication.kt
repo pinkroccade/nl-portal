@@ -15,23 +15,15 @@
  */
 package nl.nlportal.payment.direct
 
-import nl.nlportal.commonground.authentication.bff.BffAutoConfiguration
-import nl.nlportal.core.security.OauthSecurityAutoConfiguration
+import nl.nlportal.commonground.authentication.ModuleTestApplicatie
 import org.mockito.Mockito
-import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Bean
 import org.springframework.security.config.web.server.ServerHttpSecurity
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder
 import org.springframework.security.web.server.SecurityWebFilterChain
 
-@SpringBootApplication(
-    exclude = [
-        OauthSecurityAutoConfiguration::class,
-        // De test levert zelf een tenant (TestTenants); de login (BFF) heeft hier geen IdP en geen clientsleutel.
-        BffAutoConfiguration::class,
-    ],
-)
+@ModuleTestApplicatie
 class TestApplication {
     fun main(args: Array<String>) {
         runApplication<TestApplication>(*args)

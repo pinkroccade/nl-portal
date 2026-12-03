@@ -58,11 +58,15 @@
         "jwks.string": "{{jwks}}",
         "token.endpoint.auth.signing.alg": "{{clientAuthAlg}}",
         "token.endpoint.auth.signing.max.exp": "60",
+        "id.token.signed.response.alg": "RS256",
         "pkce.code.challenge.method": "S256",
         "access.token.header.type.rfc9068": "true",
         "client_credentials.use_refresh_token": "false",
         "use.refresh.tokens": "false",
         "oauth2.device.authorization.grant.enabled": "false",
+        "backchannel.logout.url": "{{backchannelLogoutUrl}}",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false",
         "post.logout.redirect.uris": "{{postLogoutRedirectUris}}"
       },
       "defaultClientScopes": [

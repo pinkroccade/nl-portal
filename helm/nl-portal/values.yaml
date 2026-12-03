@@ -34,7 +34,7 @@ tenancy:
   #   - oin: "00000099000000000001"
   #     existingSecret: nl-portal-key-00000099000000000001
   #     key: clientsleutel.jwk.json
-  # -- File mode of the mounted key files (octal, readable by the pod fsGroup).
+  # -- File mode of the mounted key files, as a decimal number (288 = 0440): owned by root, readable by the pod fsGroup that the backend process belongs to. The backend refuses world access, group write and a foreign group; 0400 (256) makes the key unreadable for the non-root backend user.
   keysDefaultMode: 288
 
 backend:

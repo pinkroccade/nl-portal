@@ -196,7 +196,7 @@ class SessieEnUitlogUnitTest {
     ): Boolean {
         var doorgelaten = false
         metTenant(listOf(tenant), tenant.domeinen.first(), sessie) { exchange ->
-            SessieBewakingFilter(klok, TenantDirectory(listOf(tenant)), vastleggen).filter(exchange) { Mono.fromRunnable { doorgelaten = true } }
+            SessieBewakingFilter(klok, TenantDirectory(listOf(tenant)), vastleggen, GeheugenOidcSessieRegister(klok)).filter(exchange) { Mono.fromRunnable { doorgelaten = true } }
         }
         return doorgelaten && bestaat(sessie)
     }

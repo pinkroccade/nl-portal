@@ -46,7 +46,12 @@ import java.util.concurrent.TimeUnit
  * `Host`-header per tenant) en praat met de draaiende app; de testprovider (`mock-oauth2-server`) bedient een issuer per tenant,
  * laat per test de claims zetten en maakt de binnengekomen client-assertion zichtbaar.
  */
-@SpringBootTest(classes = [BffTestApplication::class], webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    classes = [BffTestApplication::class],
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    // De limiet op login-starts staat hier ruim; LoginStartLimietTest zet hem laag.
+    properties = ["nl-portal.authentication.bff.login-start-limiet.maximum=1000"],
+)
 @AutoConfigureWebTestClient
 abstract class BffTestBasis {
     @LocalServerPort

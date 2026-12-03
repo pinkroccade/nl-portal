@@ -15,15 +15,15 @@ concurrency:
     group: sonarcloud-${{ github.ref }}
     cancel-in-progress: true
 
-env:
-    SONAR_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
-    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+# Geen tokens op workflowniveau: SONAR_TOKEN staat alleen op de scan- en poortstappen en GH_TOKEN alleen op de escalatiestappen, zodat de
+# stappen die PR-code draaien (build, tests) geen geheim zien.
 
 jobs:
     changes:
         runs-on: ubuntu-latest
         outputs:
             frontend: ${{ steps.filter.outputs.frontend }}
+            keycloak: ${{ steps.filter.outputs.keycloak }}
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
                 with:
@@ -34,6 +34,9 @@ jobs:
                     filters: |
                         frontend:
                             - 'frontend/**'
+                        keycloak:
+                            - 'keycloak/provider/**'
+                            - '.github/workflows/sonarcloud.yml'
 
     frontend:
         name: Frontend analysis
@@ -64,17 +67,58 @@ jobs:
                 run: pnpm test:coverage
             -   name: SonarCloud scan
                 uses: SonarSource/sonarqube-scan-action@c7ee0f9df90b7aa20e8dcf9695dcfe2e7da5b4f2 # v7
+                env:
+                    SONAR_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
                 with:
                     projectBaseDir: frontend
             -   name: Wait for SonarCloud quality gate
                 uses: sonarsource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa # v1.2.1
                 timeout-minutes: 10
+                env:
+                    SONAR_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
                 with:
                     scanMetadataReportFile: frontend/.scannerwork/report-task.txt
 
+    # De Keycloak-provider (Java) heeft een eigen SonarCloud-project (#524); de backend wordt in _validate-build.yml en build-once.yml
+    # geanalyseerd. Draait de unit-tests van de provider voor de klassen en het jacoco-rapport (sonar-project.properties).
+    keycloak-provider:
+        name: Keycloak provider analysis
+        timeout-minutes: 30
+        needs: changes
+        if: >
+            (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+            (github.event_name == 'workflow_dispatch' || needs.changes.outputs.keycloak == 'true')
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+                    fetch-depth: 0
+            -   name: Set up mise (java uit mise.toml)
+                uses: ./.github/actions/setup-mise
+                with:
+                    install_args: "java"
+            -   name: Set up Gradle
+                uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+            -   name: Test with coverage
+                run: mise run keycloak:test
+            -   name: SonarCloud scan
+                uses: SonarSource/sonarqube-scan-action@c7ee0f9df90b7aa20e8dcf9695dcfe2e7da5b4f2 # v7
+                env:
+                    SONAR_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
+                with:
+                    projectBaseDir: keycloak/provider
+            -   name: Wait for SonarCloud quality gate
+                uses: sonarsource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa # v1.2.1
+                timeout-minutes: 10
+                env:
+                    SONAR_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
+                with:
+                    scanMetadataReportFile: keycloak/provider/.scannerwork/report-task.txt
+
     escalate:
-        name: Escalate Blocker/Critical vulnerabilities (frontend)
-        needs: [frontend]
+        name: Escalate Blocker/Critical vulnerabilities (frontend, Keycloak-provider)
+        needs: [frontend, keycloak-provider]
         # Alleen op main - een PR-analyse hoort nog niet bij "productie", en escaleren voor
         # code die nog niet gemerged is levert ruis op. SonarCloud's eigen analyse-verwerking
         # loopt soms een paar minuten achter op deze job; een gemiste bevinding komt dan op de
@@ -95,4 +139,10 @@ jobs:
                 with:
                     node-version: "24"
             -   name: Escaleer frontend
+                env:
+                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                 run: node scripts/escalate-findings.mjs --source=sonarcloud --component=pinkroccade_nl-portal-frontend
+            -   name: Escaleer Keycloak-provider
+                env:
+                    GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                run: node scripts/escalate-findings.mjs --source=sonarcloud --component=pinkroccade_nl-portal-keycloak-provider

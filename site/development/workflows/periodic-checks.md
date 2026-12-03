@@ -12,6 +12,7 @@ escalatie bij een productie-relevante vondst.
 | Check | Cadans | Workflow |
 |---|---|---|
 | SAST frontend | Elke push naar `main` + elke PR | [`sonarcloud.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/sonarcloud.yml) |
+| SAST Keycloak-provider (Java) | Elke push naar `main` en elke PR die `keycloak/provider` raakt | [`sonarcloud.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/sonarcloud.yml) (job `keycloak-provider`) |
 | SAST backend | Elke push naar `main` (in de build-once-run) + elke PR (in de CI-build); hergebruikt de testresultaten van die run, geen aparte testrun | [`build-once.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/build-once.yml), [`_validate-build.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/_validate-build.yml) |
 | Secret-scanning | Elke push naar `main` + elke PR | [`secret-scan.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/secret-scan.yml) |
 | Backend dependency-kwetsbaarheden | Wekelijks, zo 18:00 UTC | [`dependency-check.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/dependency-check.yml) |
@@ -64,7 +65,7 @@ liggen.
 |---|---|---|
 | `dependency-check.yml` | OWASP Dependency-Check JSON-rapport | severity Critical/High |
 | `frontend-vulnerability-scan.yml` | grype JSON-output | severity Critical/High |
-| `build-once.yml` (`escalate-sonar`, backend) en `sonarcloud.yml` (`escalate`, frontend), alleen op push naar `main` | SonarCloud API, `types=VULNERABILITY` | severity Blocker/Critical |
+| `build-once.yml` (`escalate-sonar`, backend) en `sonarcloud.yml` (`escalate`, frontend en Keycloak-provider), alleen op push naar `main` | SonarCloud API, `types=VULNERABILITY` | severity Blocker/Critical |
 | `secret-scan.yml` | gitleaks JSON-rapport (`--redact`, nooit de rauwe secret) | elke bevinding |
 
 Gedeelde logica in [`scripts/escalate-findings.mjs`](https://github.com/pinkroccade/nl-portal/blob/main/scripts/escalate-findings.mjs)

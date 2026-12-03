@@ -73,7 +73,7 @@ ingangen (GraphQL-operaties, REST-endpoints, event-listeners) het bereikbaar is.
 | Capability | Status | Modules | Ingangen |
 |---|---|---|---|
 | [Portaalconfiguratie en health](#capability-portaal-configuratie) | `actief` | `backend/core` | 2 |
-| [Inloggen en portaalsessie](#capability-inloggen-sessie) | `actief` | `backend/zgw/common-ground-authentication` | 1 |
+| [Inloggen en portaalsessie](#capability-inloggen-sessie) | `actief` | `backend/zgw/common-ground-authentication` | 2 |
 | [Zaken inzien](#capability-zaken-inzien) | `actief` | `backend/zgw/zaken`, `backend/zgw/zaken-api`, `backend/zgw/catalogi-api` | 3 |
 | [Besluiten inzien](#capability-besluiten-inzien) | `twijfel` | `backend/zgw/besluiten` | 0 |
 | [Berichten ontvangen](#capability-berichten-ontvangen) | `actief` | `backend/zgw/berichten`, `backend/zgw/documenten-api`, `backend/zgw/objectenapi` | 4 |
@@ -115,6 +115,7 @@ De backend is de OIDC-client (BFF); de browser krijgt alleen een sessiecookie. H
 | Type | Ingang | Frontend gebruikt | Status | Voorwaarde |
 |---|---|---|---|---|
 | rest | `GET /api/public/sessie` | ja | `actief` |  |
+| rest | `POST /api/public/backchannel-logout` | nee | `actief` |  |
 
 <a id="capability-zaken-inzien"></a>
 ### Zaken inzien (`zaken-inzien`)

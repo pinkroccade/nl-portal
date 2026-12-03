@@ -75,6 +75,7 @@ describe("browserplatform-poort", () => {
     "packages/user-interface/src/tests/components/Foo.test.tsx",
     "packages/user-interface/src/tests/mock/pages/Foo.mock.tsx",
     "packages/localization/src/mocks/MockWrapper.tsx",
+    "packages/e2e/support/keycloak.ts",
   ])("laat testcode het platform stubben: %s", (filename) => {
     expect(
       lint(`globalThis.fetch = vi.fn();\nlocalStorage.clear();`, filename),
