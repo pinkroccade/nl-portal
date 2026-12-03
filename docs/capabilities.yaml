@@ -29,7 +29,7 @@ capabilities:
     beschrijving: De backend is de OIDC-client (BFF); de browser krijgt alleen een sessiecookie. Het sessie-endpoint zegt of er is ingelogd, zonder tokens of BSN.
     status: actief
     bewijs: SessionProvider in de frontend vraagt GET /api/public/sessie bij opstart; login, callback en uitloggen zijn Spring-Security-routes (/oauth2, /login, /logout).
-    modules: [backend/zgw/common-ground-authentication]
+    modules: [backend/bff-authentication]
     signalen: {in_assembly: true, tests: true, laatste_commit: 2026-11-21, commits_12m: 12, deprecated_markers: false}
     ingangen:
       - {type: rest, naam: "GET /api/public/sessie", frontend_gebruikt: true}
@@ -216,7 +216,9 @@ capabilities:
 modules_zonder_ingang:
   - {module: backend/graphql, rol: library (GraphQL-config, scalars, exceptionhandler)}
   - {module: backend/portal-authentication, rol: infra (authenticatie-basis)}
-  - {module: backend/zgw/common-ground-authentication-test, rol: test-library}
+  - {module: backend/bff-authentication-test, rol: test-library}
+  - {module: backend/portal-authentication-test, rol: test-library}
+  - {module: backend/machtigingsbereik, rol: library (afbakening van zaak-, product- en taaktypes per machtigingsbereik)}
   - {module: backend/zgw/objectenapi, rol: library (client Objecten API)}
   - {module: backend/zgw/catalogi-api, rol: library (client Catalogi API)}
   - {module: backend/zgw/zaken-api, rol: library (client Zaken API)}

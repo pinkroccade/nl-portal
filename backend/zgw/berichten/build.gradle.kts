@@ -22,7 +22,7 @@ val isLib = true
 dependencies {
     api(project(":core"))
     api(project(":graphql"))
-    api(project(":zgw:common-ground-authentication"))
+    api(project(":portal-authentication"))
     api(project(":zgw:objectenapi"))
     api(project(":zgw:documenten-api"))
 
@@ -34,7 +34,7 @@ dependencies {
     implementation("org.springframework.data:spring-data-commons")
 
     testImplementation(project(":portal-authentication-test"))
-    testImplementation(project(":zgw:common-ground-authentication-test"))
+    testImplementation(project(":bff-authentication-test"))
     testImplementation(testFixtures(project(":core")))
     testImplementation(TestDependencies.springBootTest)
     testImplementation(TestDependencies.springBootWebClientTest)

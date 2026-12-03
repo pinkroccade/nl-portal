@@ -38,8 +38,8 @@ import nl.nlportal.portal.authentication.domain.Vertegenwoordigde
  * Alle gegevens zijn parameters zodat een overtredende fixture de regels kan bewijzen.
  *
  * @param authenticationPackages de pakketten van de authenticatiemodule. `nl.nlportal.portal.authentication..` en
- * `nl.nlportal.commonground.authentication..` zijn ook de pakketten van de testmodules `portal-authentication-test`
- * (`JwtBuilder`, in `src/main`) en `common-ground-authentication-test` (`ModuleTestApplicatie`);
+ * `nl.nlportal.bff..` zijn ook de pakketten van de testmodules `portal-authentication-test`
+ * (`JwtBuilder`, in `src/main`) en `bff-authentication-test` (`ModuleTestApplicatie`);
  * [authenticationPackagesStayInTheirModules] bewaakt dat alleen [authenticationModules] er klassen in hebben.
  * @param identityTypes de typen die een identiteit vormen.
  * @param tokenPackages de pakketten waarmee een token wordt gelezen of geparsed.
@@ -148,7 +148,7 @@ class IdentityRules(
         /** De regels voor de echte code. */
         val production =
             IdentityRules(
-                authenticationPackages = arrayOf("nl.nlportal.portal.authentication..", "nl.nlportal.commonground.authentication.."),
+                authenticationPackages = arrayOf("nl.nlportal.portal.authentication..", "nl.nlportal.bff.."),
                 identityTypes =
                     setOf(
                         Identiteit::class.java.name,
@@ -170,8 +170,8 @@ class IdentityRules(
                     setOf(
                         "/portal-authentication/",
                         "/portal-authentication-test/",
-                        "/common-ground-authentication/",
-                        "/common-ground-authentication-test/",
+                        "/bff-authentication/",
+                        "/bff-authentication-test/",
                     ),
             )
     }

@@ -21,7 +21,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.core.io.ResourceLoader
 
 /**
- * De machtigingsbereik-configuratie. Het inloggen zelf (de BFF) staat in [nl.nlportal.commonground.authentication.bff.BffAutoConfiguration];
+ * De machtigingsbereik-configuratie. Het inloggen zelf (de BFF) staat in [nl.nlportal.bff.BffAutoConfiguration];
  * er is geen resource-server, geen Bearer-pad en geen token exchange meer.
  */
 @EnableConfigurationProperties(MachtigingsbereikConfig::class)

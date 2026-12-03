@@ -41,7 +41,7 @@ dependencies {
     testImplementation(TestDependencies.okHttpMockWebserver)
     testImplementation(TestDependencies.okHttp)
     testImplementation(project(":portal-authentication-test"))
-    testImplementation(project(":zgw:common-ground-authentication-test"))
+    testImplementation(project(":bff-authentication-test"))
     testImplementation(testFixtures(project(":core")))
 }
 

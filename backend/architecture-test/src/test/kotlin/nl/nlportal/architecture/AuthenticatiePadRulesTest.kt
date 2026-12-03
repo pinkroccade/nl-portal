@@ -80,7 +80,7 @@ class AuthenticatiePadRulesProofTest {
     @Test
     fun `the decoder exception is an exact set, not a naming convention`() {
         // Een klas in het BFF-pakket met LogoutToken in de naam, maar niet in de set: de oude naamafspraak liet hem door.
-        val bearerFilter = ClassFileImporter().importClasses(Class.forName("nl.nlportal.commonground.authentication.bff.LogoutTokenBearerFilter"))
+        val bearerFilter = ClassFileImporter().importClasses(Class.forName("nl.nlportal.bff.LogoutTokenBearerFilter"))
 
         assertThatThrownBy { rules.geenJwtDecoder().check(bearerFilter) }.isInstanceOf(AssertionError::class.java).hasMessageContaining("LogoutTokenBearerFilter")
     }
@@ -90,14 +90,14 @@ class AuthenticatiePadRulesProofTest {
         val validatie =
             ClassFileImporter()
                 .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-                .importPackages("nl.nlportal.commonground.authentication.bff")
+                .importPackages("nl.nlportal.bff")
 
         // Zonder uitzonderingen overtreden precies de klassen uit de set de regel: er is er geen te veel en geen overbodige.
         val overtreders = runCatching { rules.geenJwtDecoder(emptySet()).check(validatie) }.exceptionOrNull()?.message.orEmpty()
         val genoemd =
-            Regex("nl[.]nlportal[.]commonground[.]authentication[.]bff[.]([A-Za-z]+)")
+            Regex("nl[.]nlportal[.]bff[.]([A-Za-z]+)")
                 .findAll(overtreders)
-                .map { "nl.nlportal.commonground.authentication.bff." + it.groupValues[1] }
+                .map { "nl.nlportal.bff." + it.groupValues[1] }
                 .toSet()
         assertThat(genoemd).isEqualTo(AuthenticatiePadRules.LOGOUT_VALIDATIE)
     }
