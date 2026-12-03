@@ -102,4 +102,7 @@ Module dependencies come from site/hosting-en-configuratie/module-dependency-gui
 {{- if and .Values.ingress.enabled (not .Values.ingress.hosts) -}}
 {{- fail "ingress.hosts must list at least one host when ingress.enabled is true (the tenant follows from the Host header)" -}}
 {{- end -}}
+{{- if and .Values.ingress.enabled (not .Values.backend.trustedProxies) -}}
+{{- fail "backend.trustedProxies must list the address or CIDR of the ingress controller when ingress.enabled is true: without it the backend counts the controller's address for the login rate limit and all citizens of a tenant share one counter (#795)" -}}
+{{- end -}}
 {{- end -}}

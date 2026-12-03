@@ -18,6 +18,7 @@ package nl.nlportal.commonground.authentication.bff
 import nl.nlportal.core.tenancy.Betrouwbaarheidsniveau
 import nl.nlportal.core.tenancy.Inlogmiddel
 import nl.nlportal.core.tenancy.TenantContext
+import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.portal.authentication.domain.Gebruiker
 import nl.nlportal.portal.authentication.domain.Identiteit
@@ -134,6 +135,7 @@ class SessieSecurityContextRepository(
     private val tenants: TenantDirectory,
     private val register: OidcSessieRegister,
     private val gebeurtenissen: Beveiligingsgebeurtenissen,
+    private val versleuteling: SessieVersleuteling,
 ) : ServerSecurityContextRepository {
     override fun save(
         exchange: ServerWebExchange,
@@ -155,7 +157,7 @@ class SessieSecurityContextRepository(
                         .then(
                             Mono.fromRunnable {
                                 val nu = clock.instant().toEpochMilli()
-                                session.attributes[SessieAttributen.IDENTITEIT] = OpgeslagenIdentiteit.serialiseer(opgeslagen)
+                                session.attributes[SessieAttributen.IDENTITEIT] = versleuteling.versleutel(OpgeslagenIdentiteit.serialiseer(opgeslagen), session.id, oin.value)
                                 session.attributes[SessieAttributen.TENANT] = oin.value
                                 session.attributes[SessieAttributen.AANGEMAAKT] = nu
                                 session.attributes[SessieAttributen.LAATSTE_ACTIVITEIT] = nu
@@ -175,12 +177,16 @@ class SessieSecurityContextRepository(
         }
     }
 
+    /** Een identiteit die niet te ontsleutelen is (andere sessie of tenant, gemanipuleerd, onleesbaar) geldt als geen sessie. */
     override fun load(exchange: ServerWebExchange): Mono<SecurityContext> =
-        exchange.session.flatMap { session ->
-            val json = session.getAttribute<String>(SessieAttributen.IDENTITEIT)
-            val authentication = json?.let { OpgeslagenIdentiteit.parse(it) }?.runCatching { naarAuthentication() }?.getOrNull()
-            if (authentication == null) Mono.empty() else Mono.just(SecurityContextImpl(authentication))
-        }
+        TenantContext
+            .currentMono()
+            .flatMap { oin ->
+                exchange.session.flatMap { session ->
+                    val authentication = versleuteling.lees(session, oin.value)?.runCatching { naarAuthentication() }?.getOrNull()
+                    if (authentication == null) Mono.empty() else Mono.just<SecurityContext>(SecurityContextImpl(authentication))
+                }
+            }.onErrorResume(TenantContextMissingException::class.java) { Mono.empty() }
 
     private fun registreer(
         oin: String,

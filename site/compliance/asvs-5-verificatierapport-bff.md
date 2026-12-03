@@ -43,8 +43,8 @@ lag. Onbekend is niet nul.
 
 | Issue | Ernst | Onderwerp |
 |---|---|---|
-| [#796](https://github.com/pinkroccade/nl-portal/issues/796) | Midden, blokkerend vóór productie | BSN onversleuteld in de Redis-sessie; de AES-GCM-versleuteling die ADR 0022 aan T26 koppelt, ontbreekt |
-| [#797](https://github.com/pinkroccade/nl-portal/issues/797) | Midden | BSN in de Keycloak-database (NameID, mogelijk sessie-notes) zonder besluit of opschoning |
+| [#796](https://github.com/pinkroccade/nl-portal/issues/796) | Midden, blokkerend vóór productie; opgelost | BSN onversleuteld in de Redis-sessie; de AES-GCM-versleuteling die ADR 0022 aan T26 koppelt, ontbrak. Opgelost met AES-256-GCM en een sleutelring per cel |
+| [#797](https://github.com/pinkroccade/nl-portal/issues/797) | Midden | BSN in de Keycloak-database (NameID, mogelijk sessie-notes) zonder besluit of opschoning; inmiddels verwerkt, zie [de bijwerking](#bijwerking-na-de-toetsing-797) |
 | [#798](https://github.com/pinkroccade/nl-portal/issues/798) | Laag | Logout-token accepteert ook `typ: JWT` of geen `typ` (ASVS 10.5.5) |
 | [#799](https://github.com/pinkroccade/nl-portal/issues/799) | Laag | De runtime start zonder TLS naar Redis, ook in productie |
 | [#800](https://github.com/pinkroccade/nl-portal/issues/800) | Laag | Geen cross-tenant-rapport per release; het PR-artefact verloopt na 14 dagen |
@@ -230,7 +230,7 @@ vermeld.
 | 10.5.2 (L2) gebruiker uit `sub` | Voldoet | `Gebruiker(issuer, subject, ...)` (`Inlogbeslisser.kt:98-102`); actor in events | De gegevenssleutel is (tenant, BSN), bewust (ADR 0022 besluit 11) |
 | 10.5.3 (L2) issuer van de metadata | Voldoet | Geen discovery: de endpoints volgen uit de vaste issuer (`TenantClientRegistraties.kt:138-149`); issuer onder de broker-basis (`TenantClientRegistraties.kt:84-118`) | - |
 | 10.5.4 (L2) `aud` is de client | Voldoet | `Inlogbeslisser.kt:71-75` | - |
-| 10.5.5 (L2) logout-token getypeerd als `logout+jwt`, `events`, geen `nonce`, korte geldigheid | Voldoet gedeeltelijk | `events`, `nonce`, `jti`-replay, `sid`, `iss`, `aud` (`BackchannelLogout.kt:142-169`); echt token van Keycloak in `keycloak/integratietest/backchannel.test.mjs` | Ook `typ: JWT` en een ontbrekend `typ` worden aanvaard, maximale leeftijd 5 minuten: [#798](https://github.com/pinkroccade/nl-portal/issues/798) |
+| 10.5.5 (L2) logout-token getypeerd als `logout+jwt`, `events`, geen `nonce`, korte geldigheid | Voldoet gedeeltelijk | `events`, `nonce`, `jti`-replay, `sid`, `iss`, `aud` (`BackchannelLogout.kt:142-169`); echt token van Keycloak in `keycloak/integratietest/backchannel.test.mjs` | Verholpen in [#798](https://github.com/pinkroccade/nl-portal/issues/798): alleen `typ: logout+jwt`, maximale leeftijd 2 minuten |
 | 10.6.1 (L2) alleen `code` | Voldoet | Implicit uit (`realm.json:49`) | - |
 | 10.6.2 (L2) geforceerde logout bij de OP | Voldoet | RP-initiated logout met `id_token_hint` (`BffAuthenticatie.kt:262-285`); de uitlog-POST zelf is CSRF-beschermd | Eis aan Keycloak; het `id_token_hint` wordt meegestuurd |
 | 10.7.x (L2) toestemming | Niet van toepassing | First-party client van de gemeente; geen delegatie aan derden | - |
@@ -240,7 +240,7 @@ vermeld.
 | Eis | Status | Bewijs | Afwijking of bevinding |
 |---|---|---|---|
 | Sleutels niet gedeeld tussen tenants (11.1.1 volgens ADR 0021) | Voldoet | Eigen clientsleutel per tenant, dubbel weigert het opstarten (`TenantClientRegistraties.kt:50-64`) | Nummer bij de review gecontroleerd: 11.1.1 (L2) vraagt vooral een vastgelegd sleutelbeleid met levenscyclus (NIST SP 800-57); deze rij dekt alleen het deel "sleutels niet overdelen". Het sleutelbeleid zelf is niet getoetst |
-| Versleuteling van het BSN in Redis (eis uit ADR 0022) | Voldoet niet | Geen cipher in `Sessie.kt` of `SessieSerializer.kt` | [#796](https://github.com/pinkroccade/nl-portal/issues/796); ADR 0022 noemt het een criterium van T26 en een voorwaarde voor productie |
+| Versleuteling van het BSN in Redis (eis uit ADR 0022) | Voldoet (opgelost in #796; bij het schrijven van het rapport: voldoet niet) | AES-256-GCM met sessie-ID en OIN als AAD, sleutelring met versienummer (`SessieVersleuteling`, `SessieSecurityContextRepository`); `SessieVersleutelingTest`, `SessieEnUitlogUnitTest` | [#796](https://github.com/pinkroccade/nl-portal/issues/796) opgelost; sleutel per cel uit de secret store, procedure in de [hosting-handleiding](../hosting-en-configuratie/deployment-guide.md#sessiesleutel-van-de-cel) |
 | HSM-backed secret store (13.3.1/13.3.3 L3 volgens ADR 0021) | Niet geverifieerd | Bestandsmount van de secret store | Open punt in ADR 0021; hosting moet het bevestigen |
 
 ### V12 Veilige communicatie
@@ -262,9 +262,9 @@ vermeld.
 
 | Eis | Status | Bewijs | Afwijking of bevinding |
 |---|---|---|---|
-| 14.1.1, 14.1.2 (L2) gevoelige gegevens geïdentificeerd en beschermingsniveaus vastgelegd | Voldoet gedeeltelijk | ADR 0022 noemt BSN, ID-token en restrisico's | Geen classificatie per gegeven; de BSN in Keycloak heeft geen besluit: [#797](https://github.com/pinkroccade/nl-portal/issues/797) |
+| 14.1.1, 14.1.2 (L2) gevoelige gegevens geïdentificeerd en beschermingsniveaus vastgelegd | Voldoet gedeeltelijk | ADR 0022 noemt BSN, ID-token en restrisico's | Geen classificatie per gegeven; de BSN in Keycloak had geen besluit: [#797](https://github.com/pinkroccade/nl-portal/issues/797), inmiddels verwerkt (zie [de bijwerking](#bijwerking-na-de-toetsing-797)) |
 | 14.2.1 (L1) geen gevoelige gegevens in URL's | Voldoet gedeeltelijk | Geen BSN in de ID-token-claims die nu toegelaten worden (`Inlogbeslisser.kt:84`); sessie-endpoint zonder BSN (`SessieController.kt:34-83`) | `legal_subject_id` in het ID-token: [#803](https://github.com/pinkroccade/nl-portal/issues/803) |
-| 14.2.4 (L2) maatregelen per niveau uitgevoerd | Voldoet niet | Zie V11, versleuteling | [#796](https://github.com/pinkroccade/nl-portal/issues/796) |
+| 14.2.4 (L2) maatregelen per niveau uitgevoerd | Voldoet voor de sessieopslag (opgelost in #796) | Zie V11, versleuteling | [#796](https://github.com/pinkroccade/nl-portal/issues/796) opgelost |
 | 14.3.1 (L1) clientopslag wissen na de sessie | Voldoet gedeeltelijk | Geen tokens in de browser | Paden in `localStorage` blijven staan: [#802](https://github.com/pinkroccade/nl-portal/issues/802) |
 | 14.3.2 (L2) anti-caching | Voldoet | `Cache-Control: no-store` op sessie-endpoint, tussenpagina, uitloggen en back-channel; Spring `cache` (`OauthSecurityAutoConfiguration.kt:63`) | - |
 | 14.3.3 (L2) geen gevoelige gegevens in browseropslag | Voldoet | Alleen paden, taal en de REST-URI (`AppContext.tsx:71-85`, `frontend/packages/api/src/contexts/ApiContext.tsx:114`) | - |
@@ -340,6 +340,20 @@ vermeld.
   vastgesteld.
 - **Keycloak-gedrag:** eenmalige code (10.4.2), wat Keycloak 26.8 van een DigiD-login in de database bewaart
   ([#797](https://github.com/pinkroccade/nl-portal/issues/797)).
+
+## Bijwerking na de toetsing: #797
+
+De bevinding [#797](https://github.com/pinkroccade/nl-portal/issues/797) is na de toetsing verwerkt (epic [#810](https://github.com/pinkroccade/nl-portal/issues/810)).
+De status per eis en de tellingen hierboven zijn bewust niet gewijzigd: ze beschrijven de stand van de toetsing op `d1b4bac26`. De rijen 14.1.1 en 14.1.2 blijven
+"Voldoet gedeeltelijk" zolang er geen classificatie per gegeven is.
+
+- **Wat is gedaan:** een workflow `bsn-opruimen` per realm verwijdert het burgeraccount (en daarmee het BSN in `federated_identity`) na een bewaartermijn,
+  standaard 24 uur (effectief tot ongeveer 36 uur); aangetoond op Keycloak 26.8.2 en bewaakt door een integratietest. De sessierij met het BSN verdwijnt bij uitloggen of verlopen.
+- **Wat open blijft:** back-ups en replica's van de Keycloak-database; of de NameID van echt DigiD het BSN is ([#550](https://github.com/pinkroccade/nl-portal/issues/550));
+  de eigenaar van het restrisico, die de gemeente aanwijst.
+- **Uitrol:** de workflow komt niet mee met de realm-import; de beheerder draait `mise run keycloak:workflows` (zie [Keycloak configuratie](../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database)).
+- Invoer voor het verwerkingsregister en de DPIA: [BSN in Keycloak](../hosting-en-configuratie/bsn-in-keycloak.md); onderbouwing van de termijn:
+  [Bewaartermijn van burgeraccounts](../hosting-en-configuratie/bsn-bewaartermijn-onderbouwing.md).
 
 ## Wat dit rapport wijzigt
 

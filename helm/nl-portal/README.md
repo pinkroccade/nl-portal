@@ -192,7 +192,7 @@ The table is generated from the comments in `values.yaml` by helm-docs (`mise ru
 | backend.resources.requests.cpu | string | `"250m"` |  |
 | backend.resources.requests.memory | string | `"768Mi"` |  |
 | backend.revisionHistoryLimit | int | `3` |  |
-| backend.secretKeys | object | `{"beheerPasswordHash":"NLPORTAL_BEHEER_WACHTWOORDHASH","redisPassword":"REDIS_PASSWORD","redisSsl":"REDIS_SSL","redisUsername":"REDIS_USERNAME"}` | Key names in the existing Secret, by purpose. The defaults are the environment variable names; override a key name when your secret store uses another one. |
+| backend.secretKeys | object | `{"beheerPasswordHash":"NLPORTAL_BEHEER_WACHTWOORDHASH","redisPassword":"REDIS_PASSWORD","redisSsl":"REDIS_SSL","redisUsername":"REDIS_USERNAME","sessieSleutel":"NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTEL"}` | Key names in the existing Secret, by purpose. The defaults are the environment variable names; override a key name when your secret store uses another one. |
 | backend.secretVersion | string | `""` | Changes the pod template (and so restarts the pods) when you bump it. Use it after rotating a value in the Secret, or use a secret reloader via podAnnotations. |
 | backend.service.annotations | object | `{}` |  |
 | backend.service.port | int | `8080` |  |
@@ -200,7 +200,7 @@ The table is generated from the comments in `values.yaml` by helm-docs (`mise ru
 | backend.terminationGracePeriodSeconds | int | `30` |  |
 | backend.tolerations | list | `[]` |  |
 | backend.topologySpreadConstraints | list | `[]` |  |
-| backend.trustedProxies | list | `[]` | IP addresses or CIDR blocks of the ingress controller (NL_PORTAL_TRUSTED_PROXIES); only from these addresses are Forwarded and X-Forwarded-Host honoured. Leave empty when the Host header is enough. |
+| backend.trustedProxies | list | `[]` | IP addresses or CIDR blocks of the ingress controller (NL_PORTAL_TRUSTED_PROXIES); only from these addresses are Forwarded, X-Forwarded-For and X-Forwarded-Host honoured. Required when the chart ingress is enabled (the login rate limit then counts the citizen address instead of the controller); also set it when you route to the backend through your own ingress. |
 | frontend.affinity | object | `{}` |  |
 | frontend.autoIdleSessionLogout | bool | `true` | AUTO_IDLE_SESSION_LOGOUT. |
 | frontend.containerSecurityContext.allowPrivilegeEscalation | bool | `false` |  |

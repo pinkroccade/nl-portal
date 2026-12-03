@@ -73,3 +73,17 @@ borgt dat `image.tag` een build `<versie>-<sha>` kan zijn (#610). Geen wijziging
 Alleen documentatie en tests: `tenancy.keysDefaultMode` (standaard 0440, 288 decimaal) is bewust zo: de secretmount is van root met als groep de `fsGroup` van de pod,
 en de backend leest de sleutel via die groep. De backend toetst numeriek (uid en gid, niet op naam) en weigert wereld-leesbare, groep-schrijfbare en
 vreemd-groep-bestanden. Een test borgt standaardmodus en `fsGroup`; geen wijziging in de gerenderde manifests (#551).
+
+## 0.6.0
+
+**Breaking (values):** met `ingress.enabled: true` weigert de chart te renderen zolang `backend.trustedProxies` leeg is. Zonder die lijst telt de backend het adres van de
+ingresscontroller voor de login-limiet, zodat alle burgers van een tenant één teller delen. Vul `backend.trustedProxies` met het adres of de CIDR van de ingresscontroller;
+zonder ingress mag de lijst leeg blijven. Een eigen ingress buiten de chart wordt niet afgevangen: zet de lijst dan ook (#795).
+
+## 0.7.0
+
+**Breaking (values):** de backend versleutelt de identiteit (met het BSN) in de Redis-sessie en start buiten ontwikkeling niet zonder sessiesleutel. Zet in het Secret van
+`backend.existingSecret` de sleutel `NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTEL` (base64 van 32 willekeurige bytes, één per cel; de sleutelnaam is te wijzigen via
+`backend.secretKeys.sessieSleutel`). Voor rotatie staat een sleutelring in hetzelfde Secret als `NL_PORTAL_AUTHENTICATION_BFF_SESSIE_SLEUTELS_<n>_VERSIE`, `_SLEUTEL` en
+`_ACTIEF`, nooit samen met de enkele sleutel. De chart kan de inhoud van het Secret niet toetsen; de backend weigert op te starten zonder sleutel. Bij de uitrol
+vervallen de bestaande, nog leesbare sessies in Redis: burgers moeten eenmalig opnieuw inloggen (#796).
