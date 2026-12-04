@@ -22,11 +22,22 @@ import {
 import { FRONTEND_ADRES, GEBRUIKER, WACHTWOORD, type Tenant } from "./omgeving";
 
 /**
- * Inloggen zoals een burger: de SPA van de tenant opent, stuurt (met één inlogmiddel) meteen naar het formulier van Keycloak, en na
- * het wachtwoord brengt de callback van de BFF de browser via de tussenpagina (`meta refresh`) terug in de SPA.
+ * De demo-tenants hebben meer dan één inlogmiddel: de SPA toont dan de inlogpagina, met gebruikersnaam en wachtwoord als platte
+ * link onder de kaarten. Deze stap kiest die link; daarna staat de browser op het formulier van Keycloak.
+ */
+export async function kiesGebruikersnaam(page: Page): Promise<void> {
+  await page
+    .getByRole("link", { name: "Inloggen met gebruikersnaam en wachtwoord" })
+    .click();
+}
+
+/**
+ * Inloggen zoals een burger: de SPA van de tenant opent de inlogpagina, de burger kiest gebruikersnaam en wachtwoord, en na het
+ * wachtwoord brengt de callback van de BFF de browser via de tussenpagina (`meta refresh`) terug in de SPA.
  */
 export async function logInViaUi(page: Page, tenant: Tenant): Promise<void> {
   await page.goto(`${tenant.origin}/`);
+  await kiesGebruikersnaam(page);
   await page.locator("#username").fill(GEBRUIKER);
   await page.locator("#password").fill(WACHTWOORD);
   await page.locator("#kc-login").click();

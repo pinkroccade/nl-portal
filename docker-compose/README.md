@@ -47,6 +47,36 @@ Browsers lossen `*.localhost` zelf op naar 127.0.0.1. De modules staan per tenan
 het domein van de andere en geeft een securityevent. Het bewijs staat in de tests `TenantBindingTest`, `CallbackTest` en
 `TweeDemoTenantsAppTest` (backend).
 
+## Inloggen met DigiD (lokale simulator)
+
+De inlogpagina toont naast "Gebruikersnaam en wachtwoord" de kaart **DigiD**. Echte DigiD is lokaal niet bereikbaar (aansluiting en
+PKIo-certificaat nodig); de kaart stuurt daarom naar een nep-DigiD: een tweede realm `digid-sim` in dezelfde Keycloak
+(<http://localhost:8082/realms/digid-sim>). Het pad is hetzelfde als bij echte DigiD: kaart, `kc_idp_hint=digid`, de koppeling `digid` van het
+realm van de gemeente, een SAML-assertion met handtekening (het certificaat staat vastgepind in de koppeling), de mappers van het eigen Keycloak-image
+en de BFF die niveau en BSN toetst. `mise run dev:setup` genereert het realm (`.generated/keycloak/digid-sim.json`, met een eigen sleutelpaar) en
+`docker compose run --rm nl-portal-keycloak-config` laadt het. Het realm komt alleen bij tenants met `omgevingstype: ontwikkeling`; de generator
+weigert het in elk ander omgevingstype.
+
+| Gebruikersnaam / wachtwoord | Naam | BSN | Gedrag |
+|---|---|---|---|
+| `merel` / `merel` | Merel Kooyman | 999993847 | De demo-burger van De Bosrand: de BRP-mock heeft haar en haar gezin |
+| `martin` / `martin` | Martin Gerard Maassen | 999990184 | Tweede persoon in de BRP-mock van De Bosrand |
+| `pieter` / `pieter` | Pieter Veldkamp | 999993653 | De demo-burger van Het Wijde Veld |
+| `ongeldig` / `ongeldig` | Onno Ongeldig | 999990008 | BSN die de elfproef niet haalt: de BFF weigert de login (reden `BSN_ONGELDIG`); om de weigering te zien |
+
+Elke gebruiker levert het BSN als `ActingSubjectID` met de sectorprefix `s00000000:`, zoals DigiD in de `NameID`; de BFF haalt die prefix eraf en toetst
+negen cijfers met de elfproef. De simulator werkt op elk portaal (De Bosrand en Het Wijde Veld): kies de gebruiker bij de tenant waar zijn BSN in de BRP-mock staat.
+De niveaus volgen de `AuthnContextClassRef`-volgorde Basis, Midden, Substantieel, Hoog; de demo-tenants vragen minimaal Basis (`minimumNiveau: basis`). Een
+hoger minimum laat de simulator opschalen tot dat niveau (opnieuw wachtwoord).
+
+Een gewone burger heeft geen `legal_subject_id`: Keycloak zet die claim als lege tekst in de userinfo en `Inlogbeslisser` telt een lege claim niet als vertegenwoordiging, dus de DigiD-login van een gewone burger slaagt.
+
+**DigiD Machtigen is niet gesimuleerd.** De kaart toont de knop "Inloggen als gemachtigde" alleen als de tenant `digid-machtigen` aan heeft. De BFF
+weigert `digid-machtigen` nu nog (`Inlogbeslisser`: geen ondersteuning, ook geen `legal_subject_id`); zolang dat zo is bouwt de simulator er niets voor. Zodra de BFF
+machtigen ondersteunt, komt er een tweede koppeling `digid-machtigen` en een gebruiker met `legal_subject_id` bij.
+
+Op dev en acceptatie gebruikt NL Portal geen simulator maar DigiD-preproductie; zie de [deployment-guide](../site/hosting-en-configuratie/deployment-guide.md#inlogmiddelen-per-omgeving).
+
 ## Demo: zaken en taken
 
 ```shell

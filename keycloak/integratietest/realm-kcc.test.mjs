@@ -8,7 +8,7 @@
 // Wat de echte Keycloak toevoegt boven de statische realmtest (scripts/lib/realm.test.mjs):
 // het laden slaagt (ook de mappertypen van het eigen image), een tweede run is idempotent en herstelt drift, en een echte
 // code-flow met `private_key_jwt` (PS256) levert een ID-token.
-import { before, describe, it } from "node:test";
+import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -97,7 +97,9 @@ const rep = async (naam, pad = "") => (await admin(`/${naam}${pad}`)).json();
 before(async () => {
   assert.ok(KCC_IMAGE, "compose.yaml moet keycloak-config-cli op digest vastpinnen");
   await waitForKeycloak();
-  realmDev = genereerRealm({ tenant: DEV, realm: "nlportal", brokerUrl: KC, clientSleutels: [sleutel.publiek] });
+  // De ontwikkeltenant heeft DigiD en vraagt dus koppelingsgegevens: hier die van de simulator van de testopzet (realm idp-sim).
+  const digidSim = { singleSignOnServiceUrl: `${KC}/realms/idp-sim/protocol/saml`, idpEntityId: `${KC}/realms/idp-sim`, signingCertificate: await digidCertificaat() };
+  realmDev = genereerRealm({ tenant: DEV, realm: "nlportal", brokerUrl: KC, clientSleutels: [sleutel.publiek], idp: { digid: digidSim } });
   const idp = {
     digid: { singleSignOnServiceUrl: "https://digid.example/sso", idpEntityId: "https://digid.example/idp", signingCertificate: await digidCertificaat() },
     yivi: { authorizationUrl: "https://wallet.example/auth", tokenUrl: "https://wallet.example/token", jwksUrl: "https://wallet.example/jwks", issuer: "https://wallet.example", clientId: "nl-portal" },
@@ -309,6 +311,61 @@ describe("tussenfase (ASVS 10.4/V13): geen lokale login, geen SPA-client en geen
       assert.equal((await r.json()).access_token, undefined);
     }
   });
+});
+
+describe("ROPC realmbreed geweigerd (#488, ASVS 10.4.4): elke client, ook de ingebouwde admin-cli", () => {
+  const tokenEndpoint = (realm) => `${KC}/realms/${realm}/protocol/openid-connect/token`;
+  const WACHTWOORD = "ropc-test-wachtwoord-1";
+  // Het master-realm blijft buiten beschouwing: de integratietests halen daar hun admin-token met admin-cli (zie stack.mjs).
+  const REALMS = ["nlportal", "acceptatie", "samllogin"];
+
+  /** Een gebruiker met een geldig wachtwoord: zonder die zou elke weigering ook "foute inloggegevens" kunnen betekenen. */
+  async function maakGebruiker(realm) {
+    for (const u of await rep(realm, "/users?username=ropctest&exact=true")) await admin(`/${realm}/users/${u.id}`, { method: "DELETE" });
+    const r = await admin(`/${realm}/users`, { method: "POST", body: JSON.stringify({ username: "ropctest", enabled: true, credentials: [{ type: "password", value: WACHTWOORD, temporary: false }] }) });
+    assert.equal(r.status, 201);
+  }
+
+  // Opruimen: het acceptatierealm moet na deze tests weer zonder gebruikers zijn (zie de test over het testinlogmiddel).
+  after(async () => {
+    for (const realm of REALMS) for (const u of await rep(realm, "/users?username=ropctest&exact=true")) await admin(`/${realm}/users/${u.id}`, { method: "DELETE" });
+  });
+
+  for (const realm of REALMS) {
+    it(`${realm}: elke client (ingebouwde clients inbegrepen) heeft directAccessGrantsEnabled=false en het realm een eigen directGrantFlow die alles weigert`, async () => {
+      const clients = await rep(realm, "/clients");
+      assert.ok(clients.some((c) => c.clientId === "admin-cli"), "de ingebouwde admin-cli hoort in het realm te staan");
+      for (const c of clients) assert.equal(c.directAccessGrantsEnabled, false, `${realm}: ${c.clientId}`);
+      const rm = await rep(realm);
+      assert.equal(rm.directGrantFlow, "geen-directe-grant");
+      const uitvoeringen = await (await admin(`/${realm}/authentication/flows/geen-directe-grant/executions`)).json();
+      assert.deepEqual(uitvoeringen.map((e) => [e.providerId, e.requirement]), [["deny-access-authenticator", "REQUIRED"]]);
+    });
+
+    it(`${realm}: het clientprofiel dwingt PKCE en weigering van ROPC af en geldt voor elke client (client policies)`, async () => {
+      const profielen = (await (await admin(`/${realm}/client-policies/profiles`)).json()).profiles;
+      const profiel = profielen.find((p) => p.name === "nl-portal-strikt");
+      assert.deepEqual(profiel?.executors.map((e) => e.executor).sort(), ["pkce-enforcer", "reject-ropc-grant"]);
+      const beleid = (await (await admin(`/${realm}/client-policies/policies`)).json()).policies.find((p) => p.name === "nl-portal-alle-clients");
+      assert.equal(beleid?.enabled, true);
+      assert.deepEqual(beleid.conditions.map((c) => c.condition), ["any-client"]);
+      assert.deepEqual(beleid.profiles, ["nl-portal-strikt"]);
+    });
+
+    it(`${realm}: grant_type=password met geldige inloggegevens faalt tegen elke client, admin-cli inbegrepen`, async () => {
+      await maakGebruiker(realm);
+      const clients = await rep(realm, "/clients");
+      for (const { clientId } of clients) {
+        const r = await fetch(tokenEndpoint(realm), { method: "POST", body: new URLSearchParams({ grant_type: "password", client_id: clientId, username: "ropctest", password: WACHTWOORD, scope: "openid" }) });
+        const body = await r.json();
+        assert.ok([400, 401].includes(r.status), `${realm}/${clientId}: status ${r.status}`);
+        assert.equal(body.access_token, undefined, `${realm}/${clientId}: kreeg toch een token`);
+        assert.equal(body.refresh_token, undefined);
+      }
+      const cli = await fetch(tokenEndpoint(realm), { method: "POST", body: new URLSearchParams({ grant_type: "password", client_id: "admin-cli", username: "ropctest", password: WACHTWOORD }) });
+      assert.equal((await cli.json()).error, "unauthorized_client", `${realm}: admin-cli moet de grant weigeren, niet pas de inloggegevens`);
+    });
+  }
 });
 
 describe("login met het testinlogmiddel en geen token exchange meer", () => {

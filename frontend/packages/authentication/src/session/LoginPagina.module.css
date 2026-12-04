@@ -14,7 +14,15 @@
  * limitations under the License.
  */
 
+.kader {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100vh;
+}
+
 .pagina {
+  flex: 1;
+  inline-size: 100%;
   box-sizing: border-box;
   display: block;
   max-inline-size: 60rem;
@@ -24,69 +32,44 @@
 }
 
 .kop {
-  margin-block-end: var(--nlportal-space-block-2xl, 2rem);
-  text-align: center;
-}
-
-.intro {
-  max-inline-size: 40rem;
-  margin-inline: auto;
+  margin-block-end: var(--nlportal-space-block-lg, 1rem);
+  text-align: start;
 }
 
 .melding {
   max-inline-size: 40rem;
   margin-block-end: var(--nlportal-space-block-2xl, 2rem);
-  margin-inline: auto;
 }
 
 .melding > * {
   font-family: var(--utrecht-document-font-family, sans-serif);
 }
 
-.kaarten {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: var(--nlportal-space-inline-xl, 1.5rem);
-}
-
-.kaart {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--rijkshuisstijl-grijs-3, #ccc);
-  border-radius: var(--nlportal-border-radius, 4px);
-  background-color: var(--rijkshuisstijl-wit, #fff);
-  box-shadow: 0 1px 3px 0 var(--rijkshuisstijl-grijs-3, #ccc);
-  text-align: center;
-}
-
-.kaart-kop {
-  padding: var(--nlportal-space-block-lg, 1rem);
-  border-block-end: 1px solid var(--rijkshuisstijl-grijs-3, #ccc);
-  background-color: var(--rijkshuisstijl-grijs-1, #f3f3f3);
-}
-
-.kaart-titel {
-  margin: 0;
-}
-
-.kaart-inhoud {
-  flex: 1;
-  padding: var(--nlportal-space-block-xl, 1.5rem);
-}
-
-.kaart-inhoud p {
-  margin: 0;
-}
-
-.kaart-voet {
-  padding: var(--nlportal-space-block-xl, 1.5rem);
-  padding-block-start: 0;
-}
-
-.kaart-voet .knop {
+/* Kaarten en kaartgroep komen uit @gemeente-denhaag/card-authentication en card-group, met de tokens van het thema. */
+.knop {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  justify-content: center;
   box-sizing: border-box;
-  inline-size: 100%;
-  max-inline-size: none;
   min-block-size: 44px;
+  min-inline-size: 44px;
+}
+
+.pijl {
+  flex: none;
+}
+
+.kaart-link,
+.platte-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+
+.organisatie {
+  margin-block-end: var(--nlportal-space-block-md, 0.5rem);
+  font-weight: 700;
 }

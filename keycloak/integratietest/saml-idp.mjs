@@ -1,55 +1,15 @@
 // Een minimale SAML-IdP voor de test (#527): een wegwerpsleutel met zelfondertekend certificaat en assertions die in
 // exclusieve canonicalisatie al in canonieke vorm worden geschreven, zodat de handtekening zonder XML-bibliotheek te
 // berekenen is (geen extra dependency in de supply chain). Alleen voor de integratietest; niet als voorbeeld voor DigiD.
-import { createHash, createSign, generateKeyPairSync, randomBytes } from "node:crypto";
+import { createHash, createSign, randomBytes } from "node:crypto";
 
 const NS_SAML = "urn:oasis:names:tc:SAML:2.0:assertion";
 const NS_SAMLP = "urn:oasis:names:tc:SAML:2.0:protocol";
 const NS_DS = "http://www.w3.org/2000/09/xmldsig#";
 const C14N = "http://www.w3.org/2001/10/xml-exc-c14n#";
 
-// --- zelfondertekend certificaat (DER), zodat Keycloak het certificaat kan vastpinnen ---
-
-const derLength = (n) => (n < 128 ? Buffer.from([n]) : n < 256 ? Buffer.from([0x81, n]) : Buffer.from([0x82, n >> 8, n & 255]));
-const tlv = (tag, ...parts) => {
-  const content = Buffer.concat(parts);
-  return Buffer.concat([Buffer.from([tag]), derLength(content.length), content]);
-};
-const seq = (...parts) => tlv(0x30, ...parts);
-const integer = (buf) => tlv(2, buf[0] & 0x80 ? Buffer.concat([Buffer.from([0]), buf]) : buf);
-const oid = (dotted) => {
-  const parts = dotted.split(".").map(Number);
-  const bytes = [parts[0] * 40 + parts[1]];
-  for (const part of parts.slice(2)) {
-    const chunk = [part & 0x7f];
-    for (let rest = part >> 7; rest; rest >>= 7) chunk.unshift((rest & 0x7f) | 0x80);
-    bytes.push(...chunk);
-  }
-  return tlv(6, Buffer.from(bytes));
-};
-const utcTime = (date) => tlv(0x17, Buffer.from(`${date.toISOString().slice(2, 19).replace(/[-:T]/g, "")}Z`));
-
-/** Een nieuw RSA-sleutelpaar met zelfondertekend certificaat; `certificaat` is base64 van de DER, zoals Keycloak het verwacht. */
-export function nieuweSleutel(naam) {
-  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
-  const algoritme = seq(oid("1.2.840.113549.1.1.11"), tlv(5));
-  const subject = seq(tlv(0x31, seq(oid("2.5.4.3"), tlv(0x0c, Buffer.from(naam)))));
-  const nu = Date.now();
-  const serial = randomBytes(8);
-  serial[0] &= 0x7f;
-  const tbs = seq(
-    tlv(0xa0, integer(Buffer.from([2]))),
-    integer(serial),
-    algoritme,
-    subject,
-    seq(utcTime(new Date(nu - 3600_000)), utcTime(new Date(nu + 86_400_000))),
-    subject,
-    publicKey.export({ type: "spki", format: "der" }),
-  );
-  const handtekening = createSign("sha256").update(tbs).sign(privateKey);
-  const der = seq(tbs, algoritme, tlv(3, Buffer.from([0]), handtekening));
-  return { privateKey, certificaat: der.toString("base64") };
-}
+// Het zelfondertekende certificaat staat in scripts/lib (ook de DigiD-simulator van dev:setup gebruikt het).
+export { nieuweSleutel } from "../../scripts/lib/zelfondertekend-certificaat.mjs";
 
 // --- XML in canonieke vorm: geen witruimte, attributen alfabetisch, geen lege-elementnotatie ---
 

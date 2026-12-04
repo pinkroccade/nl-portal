@@ -39,12 +39,12 @@ class DemoTenantbestandenAppTest {
     }
 
     @Test
-    fun `de demo-tenant laat het gebruikersnaam-inlogmiddel toe, dat altijd niveau basis levert`() {
+    fun `de demo-tenant laat gebruikersnaam en de digid-simulator toe, met minimumniveau basis`() {
         val demo = TenantFileLoader().load(Path.of("../../docker-compose/imports/tenants")).tenants.single { it.oin.value == "00000099000000000001" }
 
-        assertThat(demo.inlogmiddelen).containsExactly(Inlogmiddel.GEBRUIKERSNAAM)
+        assertThat(demo.inlogmiddelen).containsExactlyInAnyOrder(Inlogmiddel.GEBRUIKERSNAAM, Inlogmiddel.DIGID)
         assertThat(demo.minimumNiveau)
-            .describedAs("het gebruikersnaam-inlogmiddel zet acr=Basis; een hoger minimum weigert elke demo-login")
+            .describedAs("het gebruikersnaam-inlogmiddel zet acr=Basis; een hoger minimum weigert dan die demo-login")
             .isEqualTo(Betrouwbaarheidsniveau.BASIS)
     }
 
