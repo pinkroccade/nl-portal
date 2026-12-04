@@ -16,6 +16,7 @@
 package nl.nlportal.core.koppeling
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
+import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.tenancy.Oin
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -61,6 +62,40 @@ class KoppelingBewakerMetricsTest {
         }
 
         assertThat(staat(oinA)).isEqualTo(2.0)
+        assertThat(staat(oinB)).isZero()
+    }
+
+    @Test
+    fun `de stroom-limiet en de foutpercentage-gauge geven echte waarden`() {
+        bewaker(oinA)
+
+        assertThat(
+            registry
+                .get("nlportal.koppeling.bulkhead.available.calls")
+                .tags("oin", oinA.value, "soort", "stroom")
+                .gauge()
+                .value(),
+        ).isEqualTo(10.0)
+        assertThat(
+            registry
+                .get("nlportal.koppeling.circuitbreaker.failure.rate")
+                .tags("oin", oinA.value, "koppeling", "zaken")
+                .gauge()
+                .value(),
+        ).isEqualTo(-1.0)
+    }
+
+    @Test
+    fun `het register legt de metrics van alle tenants en koppelingen vast met hun oin`() {
+        val register =
+            TestTenants.register(
+                TestTenants.tenant(oinA, koppelingen = mapOf("zaken" to TestTenants.koppeling("http://bron-a.example"))),
+                TestTenants.tenant(oinB, koppelingen = mapOf("zaken" to TestTenants.koppeling("http://bron-b.example", oin = oinB))),
+            )
+
+        register.bindMetrics(registry)
+
+        assertThat(staat(oinA)).isZero()
         assertThat(staat(oinB)).isZero()
     }
 }
