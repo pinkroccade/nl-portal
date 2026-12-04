@@ -141,12 +141,15 @@ verdwenen of hernoemde code.
 | Code | Betekenis | Extra velden |
 |---|---|---|
 | `UNAUTHENTICATED` | Geen identiteit: de sessie is verlopen of ongeldig. | |
+| `GEEN_TOEGANG` | Wel een identiteit maar geen machtiging voor het gevraagde (403-semantiek). Vaste melding "Geen toegang"; REST geeft een 403 met dezelfde code. Services gooien daarvoor `GeenToegangException`. | |
 | `MODULE_NOT_AVAILABLE` | De module staat uit. | `module` |
 | `ENDPOINT_NIET_GEREGISTREERD` | Het endpoint is niet bij de module-gate geregistreerd. | |
 | `MODULE_NIET_GECONFIGUREERD` | De module is voor de tenant niet ingesteld. | `correlatieId` |
 | `TENANT_ONTBREEKT` | Het verzoek heeft geen tenant. | `correlatieId` |
 | `KOPPELING_FOUT` | Een koppeling is niet beschikbaar of niet goed ingesteld. | `correlatieId` |
 | `ONBEKENDE_FOUT` | Elke fout die de handler niet kent. Vaste melding: "Er ging iets mis. Probeer het later opnieuw." | `correlatieId` |
+
+Het faalbeleid voor bronnen (alleen een 404 is "niet gevonden", elke andere fout gaat door; een lijst slaat een mislukte bron over en markeert dat) staat in ADR 0003 en in `core/koppeling` (`KoppelingFaalbeleid.kt`). Twee ArchUnit-regels (`FaalbeleidRegels`) bewaken het, met een ratchet-lijst voor nog niet gemigreerde klassen.
 
 Het `correlatieId` is een UUID (hetzelfde formaat als dat van `KoppelingException`) en staat ook in de
 logregel van de fout. De beheerder zoekt daarop in de log en vindt tenant (OIN, via de MDC van

@@ -18,6 +18,7 @@ package nl.nlportal.berichten.web.rest
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.Flow
 import nl.nlportal.berichten.service.BerichtenService
+import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.KoppelingConfiguratieException
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.tenancy.TenantContextMissingException
@@ -71,6 +72,9 @@ class BerichtDocumentResource(
     // Geen e.message naar de browser: alleen dezelfde codes en sleutel als GraphQL, zodat de beheerder de log vindt.
     @ExceptionHandler(KoppelingException::class)
     fun koppelingFout(e: KoppelingException): ResponseEntity<Map<String, String>> = ResponseEntity(mapOf("code" to "KOPPELING_FOUT", "correlatieId" to e.correlatieId), HttpStatus.BAD_GATEWAY)
+
+    @ExceptionHandler(GeenToegangException::class)
+    fun geenToegang(e: GeenToegangException): ResponseEntity<Map<String, String>> = ResponseEntity(mapOf("code" to "GEEN_TOEGANG"), HttpStatus.FORBIDDEN)
 
     @ExceptionHandler(ModuleNotConfiguredException::class)
     fun moduleNietGeconfigureerd(e: ModuleNotConfiguredException) = intern(e, "MODULE_NIET_GECONFIGUREERD")

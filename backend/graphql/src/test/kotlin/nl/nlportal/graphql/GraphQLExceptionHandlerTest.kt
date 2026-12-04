@@ -21,6 +21,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import graphql.language.SourceLocation
 import graphql.schema.DataFetchingEnvironment
+import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.KoppelingConfiguratieException
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.KoppelingFoutsoort
@@ -53,6 +54,14 @@ class GraphQLExceptionHandlerTest {
 
         assertEquals("Module 'berichten' is niet beschikbaar", graphqlFout.message)
         assertEquals(mapOf("code" to "MODULE_NOT_AVAILABLE", "module" to "berichten"), graphqlFout.extensions)
+    }
+
+    @Test
+    fun `geen toegang geeft de code GEEN_TOEGANG met een vaste melding`() {
+        val graphqlFout = GraphQLExceptionHandler().resolveException(GeenToegangException(), env).block()!!.single()
+
+        assertEquals("Geen toegang", graphqlFout.message)
+        assertEquals(mapOf("code" to "GEEN_TOEGANG"), graphqlFout.extensions)
     }
 
     @Test
