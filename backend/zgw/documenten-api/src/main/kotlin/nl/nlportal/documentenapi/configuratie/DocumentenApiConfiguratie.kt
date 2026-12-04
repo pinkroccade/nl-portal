@@ -38,6 +38,11 @@ data class DocumentenApiConfiguratie(
     val toegestaneMimeTypes: Set<String> = STANDAARD_MIME_TYPES,
     /** De grootste upload in bytes; weglaten geeft [STANDAARD_MAXIMALE_UPLOADGROOTTE_BYTES]. */
     val maximaleUploadgrootteBytes: Long = STANDAARD_MAXIMALE_UPLOADGROOTTE_BYTES,
+    /**
+     * De auteur van een geüpload document, voor alle uploads van de tenant gelijk; weglaten geeft [STANDAARD_AUTEUR]. Het is vrije metadata die
+     * medewerkers in het zaaksysteem zien, dus nooit een identificatie van de inwoner. Hoogstens [MAXIMALE_AUTEURLENGTE] tekens (Documenten-API).
+     */
+    val auteur: String = STANDAARD_AUTEUR,
     val vertrouwelijkheidsaanduidingWitlijst: List<Vertrouwelijkheid> =
         listOf(
             Vertrouwelijkheid.OPENBAAR,
@@ -48,6 +53,11 @@ data class DocumentenApiConfiguratie(
     val statusWitlijst: List<DocumentStatus> = listOf(DocumentStatus.DEFINITIEF, DocumentStatus.GEARCHIVEERD),
 ) {
     companion object {
+        const val STANDAARD_AUTEUR = "Aanvrager via NL Portal"
+
+        /** De maximale lengte van `auteur` in de Documenten-API. */
+        const val MAXIMALE_AUTEURLENGTE = 200
+
         /** 10 MiB: ruim genoeg voor een gescande bijlage, ver onder wat een inwoner nodig heeft om het geheugen van een pod te vullen. */
         const val STANDAARD_MAXIMALE_UPLOADGROOTTE_BYTES: Long = 10L * 1024 * 1024
 
@@ -90,6 +100,9 @@ class DocumentenApiTenantConfiguratie : TenantModuleConfiguratie<DocumentenApiCo
                 add(ModuleOvertreding("toegestaneMimeTypes", "minstens een mimetype, of weglaten voor de standaardlijst"))
             }
             if (configuratie.maximaleUploadgrootteBytes <= 0) add(ModuleOvertreding("maximaleUploadgrootteBytes", "moet groter zijn dan nul"))
+            if (configuratie.auteur.isBlank() || configuratie.auteur.length > DocumentenApiConfiguratie.MAXIMALE_AUTEURLENGTE) {
+                add(ModuleOvertreding("auteur", "niet leeg en hoogstens ${DocumentenApiConfiguratie.MAXIMALE_AUTEURLENGTE} tekens, of weglaten voor de standaardauteur"))
+            }
             configuratie.documentApis.keys.filter { it !in context.koppelingen }.forEach {
                 add(ModuleOvertreding("documentApis.$it", "er is geen koppeling met deze naam onder koppelingen"))
             }
