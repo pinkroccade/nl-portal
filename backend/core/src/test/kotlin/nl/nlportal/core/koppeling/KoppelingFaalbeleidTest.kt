@@ -16,6 +16,7 @@
 package nl.nlportal.core.koppeling
 
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -108,6 +109,70 @@ class KoppelingFaalbeleidTest {
     fun `een lijst slaat alleen koppelingsfouten over en geeft andere fouten door`() {
         assertThatThrownBy { runBlocking { lijstZonderMislukteBronnen(listOf(1)) { throw IllegalStateException("bug") } } }
             .isInstanceOf(IllegalStateException::class.java)
+    }
+
+    // De bron antwoordt pas na een echte suspensie (het netwerk): het faalbeleid werkt ook na het hervatten.
+    @Test
+    fun `een 404 na een suspensie is geen resultaat`() {
+        val uitkomst =
+            runBlocking {
+                nietGevondenAlsNull<String> {
+                    yield()
+                    throw fout(404)
+                }
+            }
+
+        assertThat(uitkomst).isNull()
+    }
+
+    @Test
+    fun `een andere fout na een suspensie wordt doorgegeven`() {
+        assertThatThrownBy {
+            runBlocking {
+                nietGevondenAlsNull<String> {
+                    yield()
+                    throw fout(500)
+                }
+            }
+        }.isInstanceOf(KoppelingException::class.java)
+    }
+
+    @Test
+    fun `een waarde na een suspensie komt ongewijzigd terug`() {
+        assertThat(
+            runBlocking {
+                nietGevondenAlsNull {
+                    yield()
+                    "zaak"
+                }
+            },
+        ).isEqualTo("zaak")
+    }
+
+    @Test
+    fun `een lijst slaat een mislukte bron na een suspensie over`() {
+        val uitkomst =
+            runBlocking {
+                lijstZonderMislukteBronnen(listOf(1, 2, 3)) {
+                    yield()
+                    if (it == 2) throw fout(503) else it * 10
+                }
+            }
+
+        assertThat(uitkomst.items).containsExactly(10, 30)
+        assertThat(uitkomst.overgeslagen).isEqualTo(1)
+    }
+
+    @Test
+    fun `een lijst geeft een andere fout na een suspensie door`() {
+        assertThatThrownBy {
+            runBlocking {
+                lijstZonderMislukteBronnen(listOf(1)) {
+                    yield()
+                    throw IllegalStateException("bug")
+                }
+            }
+        }.isInstanceOf(IllegalStateException::class.java)
     }
 
     @Test
