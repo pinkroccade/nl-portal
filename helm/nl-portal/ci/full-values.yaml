@@ -54,18 +54,6 @@ backend:
     messageCountPollingInterval: 30000
   modules:
     clamav: {enabled: true, hostname: clamav.example.svc}
-    product:
-      enabled: true
-      productTypeUrl: https://objecten.example.nl/api/v2/objecttypes/972e92ce-b964-4ca8-ad4d-ddc43dd7b244
-      productInstantieTypeUrl: https://objecten.example.nl/api/v2/objecttypes/3e852115-277a-4570-873a-9a64be3aeb34
-      productVerbruiksobjectTypeUrl: https://objecten.example.nl/api/v2/objecttypes/3e852115-277a-4570-873a-9a64be3aeb37
-      productDetailsTypeUrl: https://objecten.example.nl/api/v2/objecttypes/3e852115-277a-4570-873a-9a64be3aeb36
-    prefill:
-      enabled: true
-      typeUrl: https://objecten.example.nl/api/v2/objecttypes/3e852115-277a-4570-873a-9a64be3aeb37
-    dmn:
-      enabled: true
-      url: https://dmn.example.nl
     formulieren:
       enabled: true
       formDefinitionObjectTypeUrl: https://objecten.example.nl/api/v2/objecttypes/4b5f4fba-0746-11ed-b939-0242ac120002

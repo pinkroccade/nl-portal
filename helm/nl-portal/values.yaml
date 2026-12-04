@@ -125,7 +125,7 @@ backend:
 
   # Modules. Whether a module is on is not a chart switch: switch it on per tenant with the flag permission.<module>.enabled in
   # backend.featureFlags (flagd format) plus the koppelingen/modules in the tenant file; the backend guards the dependencies between modules itself.
-  # The chart only holds the settings that are still environment configuration: the virus scan (startup wiring) and the object type URLs.
+  # The chart only holds the settings that are still environment configuration: the virus scan (startup wiring) and the form definition object type URL.
   # The old NLPORTAL_CONFIG_<MODULE>_ENABLED switches are gone; the backend refuses to start when one is still set (via backend.extraEnv).
   modules:
     clamav:
@@ -135,18 +135,6 @@ backend:
     formulieren:
       enabled: false
       formDefinitionObjectTypeUrl: ""
-    product:
-      enabled: false
-      productTypeUrl: ""
-      productInstantieTypeUrl: ""
-      productVerbruiksobjectTypeUrl: ""
-      productDetailsTypeUrl: ""
-    prefill:
-      enabled: false
-      typeUrl: ""
-    dmn:
-      enabled: false
-      url: ""
 
   # -- Extra environment variables for what the chart does not model yet (EnvVar objects).
   extraEnv: []

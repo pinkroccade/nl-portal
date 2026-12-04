@@ -96,8 +96,8 @@ between modules itself (`ModuleFlag.requires`), so the chart no longer checks th
 `verificatie`, `taak`, `berichten`) are gone: the chart no longer renders them and the backend refuses to start when one is set, also through
 `backend.extraEnv`.
 
-`backend.modules` holds only what is still environment configuration: the virus scan (`clamav`, startup wiring) and the object type URLs of
-`formulieren`, `product`, `prefill` and `dmn`.
+`backend.modules` holds only what is still environment configuration: the virus scan (`clamav`, startup wiring) and the object type URL of
+`formulieren`.
 
 ## Values
 
@@ -140,17 +140,8 @@ The table is generated from the comments in `values.yaml` by helm-docs (`mise ru
 | backend.modules.clamav.enabled | bool | `false` |  |
 | backend.modules.clamav.hostname | string | `""` |  |
 | backend.modules.clamav.port | int | `3310` |  |
-| backend.modules.dmn.enabled | bool | `false` |  |
-| backend.modules.dmn.url | string | `""` |  |
 | backend.modules.formulieren.enabled | bool | `false` |  |
 | backend.modules.formulieren.formDefinitionObjectTypeUrl | string | `""` |  |
-| backend.modules.prefill.enabled | bool | `false` |  |
-| backend.modules.prefill.typeUrl | string | `""` |  |
-| backend.modules.product.enabled | bool | `false` |  |
-| backend.modules.product.productDetailsTypeUrl | string | `""` |  |
-| backend.modules.product.productInstantieTypeUrl | string | `""` |  |
-| backend.modules.product.productTypeUrl | string | `""` |  |
-| backend.modules.product.productVerbruiksobjectTypeUrl | string | `""` |  |
 | backend.nodeSelector | object | `{}` |  |
 | backend.podAnnotations | object | `{}` |  |
 | backend.podLabels | object | `{}` |  |

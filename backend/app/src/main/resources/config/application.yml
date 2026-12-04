@@ -47,10 +47,6 @@ spring:
             introspection:
                 enabled: false
 
-graphql:
-    packages:
-        - "nl.nlportal"
-
 logging:
     level:
         root: ${LOGLEVEL:INFO}
