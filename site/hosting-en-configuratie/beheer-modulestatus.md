@@ -35,6 +35,10 @@ htpasswd -bnBC 10 "" 'kies-een-sterk-wachtwoord' | tr -d ':\n' | sed 's/$2y/$2a/
 
 In een Compose-bestand schrijf je elke `$` in de hash als `$$`; in een `env_file` staat de hash letterlijk. In Kubernetes gebruik je een `Secret` als omgevingsvariabele.
 
+## Health-probes en Redis
+
+De readiness-groep (`/actuator/health/readiness`) bevat naast de applicatiestatus de Redis-healthindicator (`redis`, de sessieopslag uit ADR 0022). Is Redis onbereikbaar, dan geeft readiness `503` (`DOWN`) en haalt Kubernetes de pod uit de Service, in plaats van verkeer te sturen dat alleen nog fouten oplevert. De liveness-groep (`/actuator/health/liveness`, ook de startup-probe) bevat Redis bewust niet: een Redis-storing mag de pods niet laten herstarten. De groepen staan in `backend/app/src/main/resources/config/application.yml` (`management.endpoint.health.group.*.include`); de probes zelf staan in de Helm-chart en zijn niet gewijzigd. De antwoorden bevatten geen details (`show-details` staat op de standaardwaarde `never`), en op de applicatiepoort bestaat de actuator niet.
+
 ## Wat er niet is
 
 - **Geen throttling in de applicatie.** Een teller per pod helpt niet bij meerdere pods. De primaire maatregel is netwerkscheiding: publiceer de beheerpoort niet via de publieke ingress en beperk toegang met een netwerkpolicy. Throttling hoort bij de ingress. Mislukte aanmeldingen komen als waarschuwing in de log, zonder gebruikersnaam of wachtwoord.
