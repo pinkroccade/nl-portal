@@ -14,7 +14,15 @@
  * limitations under the License.
  */
 
+.kader {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100vh;
+}
+
 .pagina {
+  flex: 1;
+  inline-size: 100%;
   box-sizing: border-box;
   display: block;
   max-inline-size: 60rem;

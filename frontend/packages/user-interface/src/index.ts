@@ -28,6 +28,7 @@ export * from "./components/Header";
 export { default as Heading } from "./components/Heading";
 export * from "./components/Heading";
 export { default as Layout } from "./components/Layout";
+export * from "./components/LoginKader";
 export { default as LinkList } from "./components/LinkList";
 export * from "./components/LinkList";
 export { default as Notification } from "./components/Notification";

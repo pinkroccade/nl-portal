@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { useId, type MouseEvent } from "react";
+import { useId, type MouseEvent, type ReactNode } from "react";
 import {
   Alert,
   Button,
@@ -38,6 +38,9 @@ type Props = {
   /** Waar na het inloggen naartoe wordt teruggekeerd. */
   terugkeer?: string;
   navigeer: (url: string) => void;
+  /** Kop en voet rond de pagina, aangeleverd door de applicatie. */
+  kop?: ReactNode;
+  voet?: ReactNode;
 };
 
 const DIGID = "digid";
@@ -62,12 +65,17 @@ export const LoginPagina = ({
   melding,
   terugkeer,
   navigeer,
+  kop,
+  voet,
 }: Props) => {
   const idVoorvoegsel = useId();
   const intl = useIntl();
   // Een lege defaultMessage valt in react-intl terug op de sleutel zelf, dus alleen opvragen als de naam is ingesteld.
   const organisatie = intl.messages["auth.login.organisatie"]
     ? intl.formatMessage({ id: "auth.login.organisatie" })
+    : "";
+  const intro = intl.messages["auth.login.intro"]
+    ? intl.formatMessage({ id: "auth.login.intro" })
     : "";
   const loginPad = sessie?.loginPad;
   const middelen = sessie?.inlogmiddelen ?? [];
@@ -81,120 +89,127 @@ export const LoginPagina = ({
       : undefined;
 
   return (
-    <main className={stijl.pagina}>
-      <header className={stijl.kop}>
-        {organisatie && (
-          <Paragraph className={stijl.organisatie}>{organisatie}</Paragraph>
+    <div
+      className={`${stijl.kader} utrecht-document utrecht-document--surface`}
+    >
+      {kop}
+      <main className={stijl.pagina}>
+        <header className={stijl.kop}>
+          {organisatie && (
+            <Paragraph className={stijl.organisatie}>{organisatie}</Paragraph>
+          )}
+          <Heading1>
+            <FormattedMessage id="auth.login.title" />
+          </Heading1>
+          {intro && <Paragraph>{intro}</Paragraph>}
+          {gemachtigdeUrl && (
+            <Paragraph>
+              <FormattedMessage id="auth.login.gemachtigd.vraag" />{" "}
+              <Link
+                href={gemachtigdeUrl}
+                onClick={(e: MouseEvent<HTMLAnchorElement>) => {
+                  e.preventDefault();
+                  navigeer(gemachtigdeUrl);
+                }}
+              >
+                <FormattedMessage id="auth.login.digid.gemachtigde" />
+              </Link>
+            </Paragraph>
+          )}
+        </header>
+        {melding && (
+          <div className={stijl.melding}>
+            <Alert type="error" role="alert">
+              <FormattedMessage id={`auth.login.${melding}`} />
+            </Alert>
+          </div>
         )}
-        <Heading1>
-          <FormattedMessage id="auth.login.title" />
-        </Heading1>
-        {gemachtigdeUrl && (
+        <div className="denhaag-card-group denhaag-card-group--responsive denhaag-card-group--distanced">
+          {loginPad &&
+            kaartMiddelen(middelen).map((middel) => {
+              const kopId = `${idVoorvoegsel}-${middel}`;
+              const isDigid = middel === DIGID;
+              const ondertitel = intl.formatMessage({
+                id: `auth.login.ondertitel.${middel}`,
+                defaultMessage: "",
+              });
+              return (
+                <section
+                  key={middel}
+                  aria-labelledby={kopId}
+                  className="denhaag-card-authentication"
+                >
+                  <header className="denhaag-card-authentication__header">
+                    <hgroup className="denhaag-card-authentication__heading">
+                      <Heading2
+                        id={kopId}
+                        className="denhaag-card-authentication__title"
+                      >
+                        <FormattedMessage
+                          id={`auth.login.kaart.${middel}`}
+                          defaultMessage={middel}
+                        />
+                      </Heading2>
+                      {ondertitel && (
+                        <Paragraph className="denhaag-card-authentication__subtitle">
+                          {ondertitel}
+                        </Paragraph>
+                      )}
+                    </hgroup>
+                    {isDigid && (
+                      <p className="denhaag-image denhaag-card-authentication__logo">
+                        <DigidLogo className="denhaag-image__image" />
+                      </p>
+                    )}
+                  </header>
+                  <div className="denhaag-card-authentication__cta">
+                    <div className="denhaag-button-group">
+                      <Button
+                        type="button"
+                        appearance="primary-action-button"
+                        className={`${stijl.knop} denhaag-card-authentication__cta-link`}
+                        aria-describedby={kopId}
+                        onClick={() => start(middel)}
+                      >
+                        <FormattedMessage id="auth.login.knop" />
+                        <PijlIcoon className={stijl.pijl} />
+                      </Button>
+                    </div>
+                  </div>
+                  {isDigid && (
+                    <footer className="denhaag-card-authentication__footer">
+                      <Paragraph>
+                        <FormattedMessage id="auth.login.digid.geen" />{" "}
+                        <Link
+                          href={DIGID_AANVRAGEN}
+                          className={stijl["kaart-link"]}
+                        >
+                          <FormattedMessage id="auth.login.digid.aanvragen" />
+                        </Link>
+                      </Paragraph>
+                    </footer>
+                  )}
+                </section>
+              );
+            })}
+        </div>
+        {loginPad && gebruikersnaamActief && (
           <Paragraph>
-            <FormattedMessage id="auth.login.gemachtigd.vraag" />{" "}
             <Link
-              href={gemachtigdeUrl}
+              href={loginUrl(loginPad, GEBRUIKERSNAAM, terugkeer)}
+              className={stijl["platte-link"]}
               onClick={(e: MouseEvent<HTMLAnchorElement>) => {
                 e.preventDefault();
-                navigeer(gemachtigdeUrl);
+                start(GEBRUIKERSNAAM);
               }}
             >
-              <FormattedMessage id="auth.login.digid.gemachtigde" />
+              <FormattedMessage id="auth.login.gebruikersnaam" />
             </Link>
           </Paragraph>
         )}
-      </header>
-      {melding && (
-        <div className={stijl.melding}>
-          <Alert type="error" role="alert">
-            <FormattedMessage id={`auth.login.${melding}`} />
-          </Alert>
-        </div>
-      )}
-      <div className="denhaag-card-group denhaag-card-group--responsive denhaag-card-group--distanced">
-        {loginPad &&
-          kaartMiddelen(middelen).map((middel) => {
-            const kopId = `${idVoorvoegsel}-${middel}`;
-            const isDigid = middel === DIGID;
-            const ondertitel = intl.formatMessage({
-              id: `auth.login.ondertitel.${middel}`,
-              defaultMessage: "",
-            });
-            return (
-              <section
-                key={middel}
-                aria-labelledby={kopId}
-                className="denhaag-card-authentication"
-              >
-                <header className="denhaag-card-authentication__header">
-                  <hgroup className="denhaag-card-authentication__heading">
-                    <Heading2
-                      id={kopId}
-                      className="denhaag-card-authentication__title"
-                    >
-                      <FormattedMessage
-                        id={`auth.login.kaart.${middel}`}
-                        defaultMessage={middel}
-                      />
-                    </Heading2>
-                    {ondertitel && (
-                      <Paragraph className="denhaag-card-authentication__subtitle">
-                        {ondertitel}
-                      </Paragraph>
-                    )}
-                  </hgroup>
-                  {isDigid && (
-                    <p className="denhaag-image denhaag-card-authentication__logo">
-                      <DigidLogo className="denhaag-image__image" />
-                    </p>
-                  )}
-                </header>
-                <div className="denhaag-card-authentication__cta">
-                  <div className="denhaag-button-group">
-                    <Button
-                      type="button"
-                      appearance="primary-action-button"
-                      className={`${stijl.knop} denhaag-card-authentication__cta-link`}
-                      aria-describedby={kopId}
-                      onClick={() => start(middel)}
-                    >
-                      <FormattedMessage id="auth.login.knop" />
-                      <PijlIcoon className={stijl.pijl} />
-                    </Button>
-                  </div>
-                </div>
-                {isDigid && (
-                  <footer className="denhaag-card-authentication__footer">
-                    <Paragraph>
-                      <FormattedMessage id="auth.login.digid.geen" />{" "}
-                      <Link
-                        href={DIGID_AANVRAGEN}
-                        className={stijl["kaart-link"]}
-                      >
-                        <FormattedMessage id="auth.login.digid.aanvragen" />
-                      </Link>
-                    </Paragraph>
-                  </footer>
-                )}
-              </section>
-            );
-          })}
-      </div>
-      {loginPad && gebruikersnaamActief && (
-        <Paragraph>
-          <Link
-            href={loginUrl(loginPad, GEBRUIKERSNAAM, terugkeer)}
-            className={stijl["platte-link"]}
-            onClick={(e: MouseEvent<HTMLAnchorElement>) => {
-              e.preventDefault();
-              start(GEBRUIKERSNAAM);
-            }}
-          >
-            <FormattedMessage id="auth.login.gebruikersnaam" />
-          </Link>
-        </Paragraph>
-      )}
-    </main>
+      </main>
+      {voet}
+    </div>
   );
 };
 

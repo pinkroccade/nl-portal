@@ -25,17 +25,22 @@ import {
   AppProvider,
   NotificationProvider,
   UserProvider,
+  LoginKop,
+  LoginVoet,
 } from "@nl-portal/nl-portal-user-interface";
 import { CUSTOM_MESSAGES } from "./i18n/custom-messages/custom-messages";
 import { config } from "./constants/config";
 import { ScrollRestoration } from "react-router";
 import CustomLayout from "./components/CustomLayout.tsx";
+import { HeaderLogo } from "./components/HeaderLogo.tsx";
 
 const App = () => {
   return (
     <div>
       <LocalizationProvider customMessages={CUSTOM_MESSAGES}>
         <SessionProvider
+          loginKop={<LoginKop logo={<HeaderLogo />} />}
+          loginVoet={<LoginVoet />}
           autoIdleSessionLogout={config.AUTO_IDLE_SESSION_LOGOUT !== "false"}
           idleTimeoutMinutes={
             config.IDLE_TIMEOUT_MINUTES
