@@ -24,7 +24,7 @@ class PlantUmlRendererTest {
             ModuleMapping(":core", "p.core", Layer.CORE),
             ModuleMapping(":zgw:zaken", "p.zaken", Layer.FEATURE),
             ModuleMapping(":payment-direct", "p.payment", Layer.FEATURE),
-            ModuleMapping(listOf(":app", ":app-dev"), "p.app", Layer.APP),
+            ModuleMapping(listOf(":app"), "p.app", Layer.APP),
         )
 
     @Test
@@ -52,7 +52,7 @@ class PlantUmlRendererTest {
               [:zgw:zaken] as zgw_zaken
             }
             package "applicatie" {
-              [:app / :app-dev] as app
+              [:app] as app
             }
             app --> zgw_zaken #grey
             core -[#red,dashed]-> payment_direct : verboden

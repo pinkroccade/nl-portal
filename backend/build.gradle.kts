@@ -224,7 +224,7 @@ sonar {
     }
 }
 
-listOf(":app", ":app-dev", ":gradle:license-report", ":architecture-test").forEach { modulePath ->
+listOf(":app", ":gradle:license-report", ":architecture-test").forEach { modulePath ->
     project(modulePath) {
         sonar {
             isSkipProject = true

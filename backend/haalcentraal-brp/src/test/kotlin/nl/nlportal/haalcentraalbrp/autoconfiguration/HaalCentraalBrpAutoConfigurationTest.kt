@@ -38,16 +38,14 @@ internal class HaalCentraalBrpAutoConfigurationTest {
             .withUserConfiguration(TenancyConfiguration::class.java)
 
     @Test
-    fun `de service is beschikbaar als de module aan staat`() {
+    fun `de service is beschikbaar zonder schakelaar`() {
         contextRunner
-            .withPropertyValues("nl-portal.config.haalcentraal-brp.enabled=true")
             .run { context -> assertThat(context).hasSingleBean(HaalCentraalBrpService::class.java) }
     }
 
     @Test
     fun `de oude properties van de module zijn vervallen en weigeren het opstarten, met een verwijzing naar modules brp`() {
         contextRunner
-            .withPropertyValues("nl-portal.config.haalcentraal-brp.enabled=true")
             .run { context ->
                 val vervallen = context.getBean(VervallenProperties::class.java)
                 assertThat(vervallen).isEqualTo(VervallenProperties("brp", "nl-portal.config.haalcentraal-brp.properties"))
@@ -59,7 +57,6 @@ internal class HaalCentraalBrpAutoConfigurationTest {
     @Test
     fun `de module maakt zijn permission-flag bekend bij de gate`() {
         contextRunner
-            .withPropertyValues("nl-portal.config.haalcentraal-brp.enabled=true")
             .run { context ->
                 assertThat(context.getBean(ModuleFlag::class.java)).isSameAs(BRP_MODULE)
                 assertThat(BRP_MODULE.flag.key).isEqualTo("permission.haalcentraal-brp.enabled")
@@ -69,14 +66,8 @@ internal class HaalCentraalBrpAutoConfigurationTest {
     }
 
     @Test
-    fun `er is niets beschikbaar als de module uit staat`() {
-        contextRunner.run { context -> assertThat(context).doesNotHaveBean(HaalCentraalBrpService::class.java) }
-    }
-
-    @Test
     fun `een eigen service gaat voor`() {
         contextRunner
-            .withPropertyValues("nl-portal.config.haalcentraal-brp.enabled=true")
             .withBean(HaalCentraalBrpService::class.java, { eigen })
             .run { context -> assertThat(context.getBean(HaalCentraalBrpService::class.java)).isSameAs(eigen) }
     }

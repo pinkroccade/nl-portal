@@ -23,7 +23,7 @@ import java.nio.file.Path
 
 /**
  * Enforces the layering described in site/architectuur/arc42: core -> shared infra (graphql,
- * portal-authentication) -> feature modules -> app/app-dev. The module -> package -> layer relation
+ * portal-authentication) -> feature modules -> app. The module -> package -> layer relation
  * lives in [ModuleLayers]; a violation here fails the build instead of surfacing at code review.
  */
 class LayerArchitectureTest {
@@ -66,7 +66,7 @@ class LayerArchitectureTest {
     }
 
     @Test
-    fun `nothing outside the app packages depends on app or app-dev`() {
+    fun `nothing outside the app packages depends on app`() {
         rules.nothingDependsOnApp().check(classes)
     }
 

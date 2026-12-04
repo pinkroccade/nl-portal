@@ -331,7 +331,7 @@ description = "Zet de BSN-opruimworkflow (#797) in het realm van elke tenant van
 run = "node scripts/keycloak-workflows.mjs"
 
 [tasks."dev:diensten"]
-description = "Start Keycloak, de BRP-mock en de ZGW-componenten met demo-fixtures in compose, zonder backend en frontend: die draai je zelf (./gradlew :app-dev:bootRun, pnpm dev)"
+description = "Start Keycloak, de BRP-mock en de ZGW-componenten met demo-fixtures in compose, zonder backend en frontend: die draai je zelf (./gradlew :app:bootRun, pnpm dev)"
 dir = "docker-compose"
 # Eigen projectnaam en netwerk (CODING_STANDARDS.md, "Een gedeelde omgeving"): --scale ...=0 raakt zo nooit een
 # draaiende quickstart. De containernamen zijn vast, dus naast een quickstart starten geeft een duidelijke fout.

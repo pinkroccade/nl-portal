@@ -33,14 +33,12 @@ import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.taak.service.TaakService
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.openproduct.OPENPRODUCT_MODULE
 import nl.nlportal.openproduct.tenant.OpenProductTenantConfiguratie
 import org.springframework.context.annotation.Bean
 
 @AutoConfiguration(after = [KoppelingAutoConfiguration::class])
-@ConditionalOnProperty(prefix = "nl-portal.config", name = ["openproduct.enabled", "objectenapi.enabled", "taak.enabled", "zakenapi.enabled", "documentenapis.enabled"], havingValue = "true")
 class OpenProductAutoConfiguration {
     /** Laat de gate, de frontend-modulelijst en de modulematrix de permission-flag van de module kennen. */
     @Bean

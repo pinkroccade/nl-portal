@@ -34,8 +34,8 @@ import org.springframework.test.context.DynamicPropertySource
 import org.springframework.test.web.reactive.server.WebTestClient
 import tools.jackson.databind.JsonNode
 
-/** The `modules` list of the frontend follows the module flag, not the old `nl-portal.config.<module>.enabled` property. */
-@SpringBootTest(properties = ["nl-portal.config.voorbeeld.enabled=true"])
+/** The `modules` list of the frontend follows the module flag. */
+@SpringBootTest
 @AutoConfigureWebTestClient(timeout = "36000")
 @Import(FrontendModulesFlagTest.VoorbeeldModule::class)
 class FrontendModulesFlagTest(
@@ -48,7 +48,7 @@ class FrontendModulesFlagTest(
     }
 
     @Test
-    fun `a flag-gated module is listed as enabled or disabled by its flag, whatever the old property says`() {
+    fun `a flag-gated module is listed as enabled or disabled by its flag`() {
         writeFlagFile(enabled = false)
         await().atMost(Duration.ofSeconds(10)).untilAsserted {
             assertEquals(false, voorbeeldModule().requiredAt("/enabled").booleanValue())

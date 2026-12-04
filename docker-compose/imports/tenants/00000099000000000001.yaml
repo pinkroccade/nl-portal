@@ -42,7 +42,7 @@ koppelingen:
         auth:
             # Geen sleutel: de mocks vragen er geen; in productie authenticeert de cloud gateway.
             type: geen
-    # Handelsregister (KvK, optioneel): haal de commentaartekens weg, zet het geheim in backend.env en zet NLPORTAL_CONFIG_KVK_ENABLED=true.
+    # Handelsregister (KvK, optioneel): haal de commentaartekens weg, zet het geheim in backend.env; de module staat aan via de flag permission.kvk.enabled (imports/flags/*.flagd.json, staat al aan voor deze tenant).
     # kvk:
     #     url: https://api.kvk.nl/api/v1
     #     leverancier: KvK
@@ -112,7 +112,7 @@ koppelingen:
     #         secret: 00000099000000000001.payment-direct-api-geheim
     # Verificatie van digitale adressen (e-mail, telefoon). De compose-stack draait geen verificatiedienst: de koppeling wijst naar de
     # poort waar een eigen dienst of mock kan draaien. De geheimen (NL_PORTAL_GEHEIMEN_<OIN>_VERIFICATIE_SECRET en _VERIFICATIE_APIKEY) staan in
-    # compose.yaml; alleen met NLPORTAL_CONFIG_VERIFICATIE_ENABLED=true gebruikt de backend ze.
+    # compose.yaml; de module is voor deze tenant bruikbaar zodra `koppelingen.verificatie` en `modules.verificatie` in dit bestand staan (verificatie heeft geen eigen permission-flag).
     verificatie:
         url: http://nl-portal-verificatie:9009
         leverancier: Verificatiedienst

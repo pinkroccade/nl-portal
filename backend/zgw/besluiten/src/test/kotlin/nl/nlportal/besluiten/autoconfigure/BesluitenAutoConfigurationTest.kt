@@ -36,13 +36,6 @@ import org.springframework.core.env.StandardEnvironment
 import org.springframework.core.env.SystemEnvironmentPropertySource
 
 internal class BesluitenAutoConfigurationTest {
-    private val schakelaars =
-        arrayOf(
-            "nl-portal.config.besluitenapi.enabled=true",
-            "nl-portal.config.documentenapis.enabled=true",
-            "nl-portal.config.zakenapi.enabled=true",
-        )
-
     private val basis =
         ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(BesluitenAutoConfiguration::class.java))
@@ -53,21 +46,16 @@ internal class BesluitenAutoConfigurationTest {
     private val zonderKoppeling = basis.withBean(TenantDirectory::class.java, { TestTenants.directory(TestTenants.tenant()) })
 
     @Test
-    fun `client en service zijn beschikbaar als de module aan staat`() {
-        metKoppeling.withPropertyValues(*schakelaars).run { context ->
+    fun `client en service zijn altijd beschikbaar`() {
+        metKoppeling.run { context ->
             assertThat(context).hasSingleBean(BesluitenApiClient::class.java)
             assertThat(context).hasSingleBean(BesluitenService::class.java)
         }
     }
 
     @Test
-    fun `er is niets beschikbaar als de module uit staat`() {
-        metKoppeling.run { context -> assertThat(context).doesNotHaveBean(BesluitenApiClient::class.java) }
-    }
-
-    @Test
     fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele`() {
-        metKoppeling.withPropertyValues(*schakelaars).run { context ->
+        metKoppeling.run { context ->
             val vervallen = context.getBean(VervallenProperties::class.java)
             assertThat(vervallen).isEqualTo(VervallenProperties("besluitenapi", "nl-portal.config.besluitenapi.properties", "koppelingen.besluitenapi"))
             listOf(
@@ -80,22 +68,11 @@ internal class BesluitenAutoConfigurationTest {
                 val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
                 assertThat(fout.message).contains("koppelingen.besluitenapi").doesNotContain("http://oud")
             }
-            val schakelaar = StandardEnvironment().apply { propertySources.addFirst(MapPropertySource("nieuw", mapOf("nl-portal.config.besluitenapi.enabled" to "true"))) }
-            vervallen.controleer(schakelaar)
         }
     }
 
     @Test
-    fun `aan zonder een tenant met de koppeling besluitenapi weigert het opstarten`() {
-        zonderKoppeling.withPropertyValues(*schakelaars).run { context ->
-            assertThat(context).hasFailed()
-            val melding = generateSequence(context.startupFailure) { it.cause }.map { it.message }.joinToString()
-            assertThat(melding).contains("koppelingen.besluitenapi", "nl-portal.config.besluitenapi.enabled")
-        }
-    }
-
-    @Test
-    fun `uit zonder een tenant met de koppeling besluitenapi start gewoon`() {
+    fun `zonder een tenant met de koppeling besluitenapi start gewoon`() {
         zonderKoppeling.run { context -> assertThat(context).hasNotFailed() }
     }
 

@@ -23,15 +23,13 @@ import nl.nlportal.documentenapi.configuratie.DocumentenApiTenantConfiguratie
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 
 /**
- * De Documenten API-module. De gegevens per tenant staan in het tenantbestand (`modules.documenten-api` en `koppelingen`); alleen de
- * schakelaar `nl-portal.config.documentenapis.enabled` bepaalt nog of de modulebeans bestaan (andere modules hangen ervan af).
+ * De Documenten API-module. De gegevens per tenant staan in het tenantbestand (`modules.documenten-api` en `koppelingen`). De beans bestaan altijd;
+ * de centrale gate beslist per tenant en per request.
  */
 @AutoConfiguration
-@ConditionalOnProperty(prefix = "nl-portal.config.documentenapis", name = ["enabled"], havingValue = "true")
 class DocumentenApiAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(DocumentenApiService::class)

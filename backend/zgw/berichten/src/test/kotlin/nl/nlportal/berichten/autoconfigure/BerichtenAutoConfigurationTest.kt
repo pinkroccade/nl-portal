@@ -36,7 +36,6 @@ internal class BerichtenAutoConfigurationTest {
             .withBean(ObjectenApiService::class.java, { mock<ObjectenApiService>() })
             .withBean(DocumentenApiService::class.java, { mock<DocumentenApiService>() })
             .withBean(TenantDirectory::class.java, { mock<TenantDirectory>() })
-            .withPropertyValues("nl-portal.config.documentenapis.enabled=true")
 
     @Test
     fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele`() {

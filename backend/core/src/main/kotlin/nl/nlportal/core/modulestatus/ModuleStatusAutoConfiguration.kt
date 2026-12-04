@@ -16,7 +16,6 @@
 package nl.nlportal.core.modulestatus
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import nl.nlportal.core.frontend.configuration.FrontendModuleConfigurationProperties
 import nl.nlportal.core.modulegate.ModuleGate
 import org.springframework.boot.actuate.autoconfigure.endpoint.condition.ConditionalOnAvailableEndpoint
 import org.springframework.core.env.Environment
@@ -47,9 +46,8 @@ class ModuleStatusAutoConfiguration {
     @ConditionalOnAvailableEndpoint(endpoint = ModuleStatusEndpoint::class)
     fun moduleStatusEndpoint(
         registry: ModuleStatusRegistry,
-        modules: FrontendModuleConfigurationProperties,
         moduleGate: ModuleGate,
-    ) = ModuleStatusEndpoint(registry, modules, moduleGate)
+    ) = ModuleStatusEndpoint(registry, moduleGate)
 
     /**
      * Eigen keten voor het beheerendpoint, los van de JWT-keten van de gebruikers: HTTP Basic met een beheerrol.

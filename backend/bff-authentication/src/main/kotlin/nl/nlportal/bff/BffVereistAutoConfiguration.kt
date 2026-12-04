@@ -26,7 +26,7 @@ import org.springframework.context.annotation.Bean
 class BffVereist
 
 /**
- * De [BffAutoConfiguration] staat alleen aan met tenancy. Een applicatie die de login nodig heeft (`:app`, `:app-dev`) zet
+ * De [BffAutoConfiguration] staat alleen aan met tenancy. Een applicatie die de login nodig heeft (`:app`) zet
  * `nl-portal.authentication.bff.vereist=true`; ontbreekt dan de tenancy, dan weigert het opstarten in plaats van dat de app
  * zonder login draait.
  */

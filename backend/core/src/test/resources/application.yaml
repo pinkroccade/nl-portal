@@ -1,16 +1,5 @@
 nl-portal:
-  config:
-    taak:
-      enabled: true
-    besluiten:
-      enabled: false
-    zakenapi:
-      enabled: false
   frontend:
-    modules-whitelist:
-      - taak
-      - berichten
-      - besluiten
     theme:
       style: '{
       "primaryColor": "#fdfdff",

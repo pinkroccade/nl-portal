@@ -7,11 +7,6 @@
     "stringMap": { "type": "object", "additionalProperties": { "type": "string" } },
     "freeMap": { "type": "object" },
     "list": { "type": "array" },
-    "enabledOnly": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": { "enabled": { "type": "boolean" } }
-    },
     "image": {
       "type": "object",
       "additionalProperties": false,
@@ -224,16 +219,6 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "zakenapi": { "$ref": "#/definitions/enabledOnly" },
-            "catalogiapi": { "$ref": "#/definitions/enabledOnly" },
-            "documentenapis": { "$ref": "#/definitions/enabledOnly" },
-            "objectenapi": { "$ref": "#/definitions/enabledOnly" },
-            "besluitenapi": { "$ref": "#/definitions/enabledOnly" },
-            "openklant2": { "$ref": "#/definitions/enabledOnly" },
-            "openproduct": { "$ref": "#/definitions/enabledOnly" },
-            "haalcentraalBrp": { "$ref": "#/definitions/enabledOnly" },
-            "kvk": { "$ref": "#/definitions/enabledOnly" },
-            "verificatie": { "$ref": "#/definitions/enabledOnly" },
             "clamav": {
               "type": "object",
               "additionalProperties": false,
@@ -243,8 +228,6 @@
                 "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
               }
             },
-            "taak": { "$ref": "#/definitions/enabledOnly" },
-            "berichten": { "$ref": "#/definitions/enabledOnly" },
             "formulieren": {
               "type": "object",
               "additionalProperties": false,

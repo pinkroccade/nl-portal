@@ -74,4 +74,4 @@ modules:
 Een document-URL uit een bron (bijvoorbeeld een bijlage van een bericht) hoort bij de document-API waarvan de basis-URL een exact
 voorvoegsel van de URL is (schema, host, poort en pad op segmentgrens). Valt de URL onder geen enkele of onder meer dan een document-API van de
 tenant, dan weigert de module hem. Gebruik dus verschillende basis-URL's voor verschillende document-API's van een tenant. De
-schakelaar `nl-portal.config.documentenapis.enabled` blijft een opstartinstelling.
+Documenten API staat per tenant aan via `permission.documentenapis.enabled` en `modules.documenten-api`.

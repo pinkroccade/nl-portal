@@ -76,10 +76,3 @@ nl-portal:
     security:
         endpoints:
             unsecured: /api/public/**
-    frontend:
-        modules-whitelist:
-            - zakenapi
-            - product
-            - haalcentraal-brp
-            - taak
-            - openproduct

@@ -51,7 +51,7 @@ Three ways, by purpose - see [docker-compose/README.md](./docker-compose/README.
 
 - **Published images** - `docker compose up -d`, or the demo with cases and tasks (no build).
 - **Dev variant** - build and run your changes as they'd ship (`compose.dev.yaml`).
-- **From sources** - `mise run dev:diensten` for Keycloak and the ZGW components, backend and frontend from your IDE.
+- **From sources** - `mise run dev:setup` (secrets and `.env.properties`), `mise run dev:diensten` for Keycloak and the ZGW components, then `./gradlew :app:bootRun` in `backend/` and `pnpm dev` in `frontend/`. The dev flag file (`docker-compose/imports/flags/nl-portal.dev.flagd.json`) turns every module on, so the GraphQL codegen sees the full schema; see [backend/app/README.md](./backend/app/README.md).
 
 For deployment, see [Hosting & configuratie](./site/hosting-en-configuratie/index.md) (see [epic #191](https://github.com/pinkroccade/nl-portal/issues/191) for the helm-charts follow-up).
 

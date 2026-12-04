@@ -248,6 +248,8 @@ via een rolling update wordt uitgerold, niet via hot reload; een andere OpenFeat
   Auth-type `geen` is een bewuste keuze voor een bron achter de cloud gateway (die per gemeente zelf authenticeert); een weggelaten `auth` blijft een weigering.
   `ModuleContext` geeft een module naast de koppelingnamen ook de auth-headernamen per koppeling, zodat een moduleregel een botsing bij het opstarten weigert.
   Een gemigreerde module registreert een `VervallenProperties`-bean met haar oude prefix: staat daar nog iets gezet (ook als omgevingsvariabele), dan weigert het opstarten met een verwijzing naar `modules.<naam>`.
+  Hetzelfde geldt voor de oude schakelaars `nl-portal.config.<module>.enabled` (`VervallenSchakelaars`, #162): een module staat aan per tenant via `permission.<module>.enabled`.
+  **Wat startup-bound blijft** (de gate werkt per request en raakt dit niet): de HTTP-clients en koppelingsregister, de security filter chain, het GraphQL-schema, de property-binding, het tenantbestand en de virusscan (`nl-portal.config.virusscan.clamav.enabled`). De beans van alle modules worden altijd geregistreerd.
   `GraphQLExceptionHandler` toont een module- of tenantfout (`ModuleNotConfiguredException`, `TenantContextMissingException`, `KoppelingConfiguratieException`) met een generieke code en melding; de details staan alleen in de log.
 - **Catalogi API per tenant en zaaktype-uitsluiting.** De Catalogi API is een gewone koppeling per tenant (`koppelingen.catalogiapi`, geen `modules.catalogiapi`);
   `CatalogiApiClient` haalt per aanroep `register.current("catalogiapi")` op en bewaart niets. De uitgesloten zaaktypen (`modules.zakenapi.uitgeslotenZaaktypen`) werken op drie plekken:

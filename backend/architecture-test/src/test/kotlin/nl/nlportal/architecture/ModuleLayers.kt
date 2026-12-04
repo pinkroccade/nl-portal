@@ -27,7 +27,7 @@ enum class Layer(
 
 /**
  * Maps one or more Gradle modules to the package prefix they own and the layer they belong to.
- * Several modules may share one entry when they share a package (app and app-dev).
+ * Several modules may share one entry when they share a package.
  */
 data class ModuleMapping(
     val modules: List<String>,
@@ -174,9 +174,8 @@ object ModuleLayers {
                 Layer.FEATURE,
                 "het ophalen van bedrijfsgegevens uit het Handelsregister via de KVK-API",
             ),
-            // app and app-dev share one package; telling them apart is out of scope.
             ModuleMapping(
-                listOf(":app", ":app-dev"),
+                listOf(":app"),
                 "nl.nlportal.app",
                 Layer.APP,
                 "de applicatie die alle modules samenbrengt en als portaal draait",

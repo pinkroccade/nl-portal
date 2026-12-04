@@ -19,7 +19,7 @@ pnpm app:dev    # stable app (nl-portal-app) on :3000
 `pnpm app:build`/`app:preview` the stable app). CI builds everything via `pnpm -r build` and the image
 builds only the stable app, so these root scripts are free for developer ergonomics.
 
-Point it at a backend that exposes the openproduct schema. Running [`:app-dev:bootRun`](../../../backend/app-dev/README.md)
+Point it at a backend that exposes the openproduct schema. Running [`:app:bootRun`](../../../backend/app/README.md) with `mise run dev:setup`
 is recommended.
 
 ## Producten / thema demo (initial scaffold, needs follow-up)

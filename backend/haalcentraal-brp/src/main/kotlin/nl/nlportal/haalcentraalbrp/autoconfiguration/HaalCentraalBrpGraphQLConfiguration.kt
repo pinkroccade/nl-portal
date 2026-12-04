@@ -18,10 +18,8 @@ package nl.nlportal.haalcentraalbrp.autoconfiguration
 import nl.nlportal.haalcentraalbrp.graphql.HaalCentraalBrpQuery
 import nl.nlportal.haalcentraalbrp.service.HaalCentraalBrpService
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 
-@ConditionalOnProperty(prefix = "nl-portal.config", name = ["haalcentraal-brp.enabled"], havingValue = "true")
 class HaalCentraalBrpGraphQLConfiguration {
     @Bean
     @ConditionalOnMissingBean(HaalCentraalBrpQuery::class)

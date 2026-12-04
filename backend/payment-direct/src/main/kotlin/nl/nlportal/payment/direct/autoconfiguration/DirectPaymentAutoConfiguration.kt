@@ -35,7 +35,6 @@ import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 
 /**
@@ -73,7 +72,6 @@ class DirectPaymentAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(DirectPaymentWebhookService::class)
-    @ConditionalOnProperty(prefix = "nl-portal.config", name = ["objectenapi.enabled"], havingValue = "true")
     fun directPaymentWebhookService(
         handtekeningen: WebhookHandtekeningen,
         objectsApiClient: ObjectsApiClient,
@@ -87,6 +85,5 @@ class DirectPaymentAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean(DirectPaymentController::class)
-    @ConditionalOnProperty(prefix = "nl-portal.config", name = ["objectenapi.enabled"], havingValue = "true")
     fun directPaymentController(directPaymentWebhookService: DirectPaymentWebhookService): DirectPaymentController = DirectPaymentController(directPaymentWebhookService)
 }

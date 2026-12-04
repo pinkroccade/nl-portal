@@ -21,7 +21,7 @@ import nl.nlportal.zgw.taak.tenant.TaakTenantConfiguratie
 import org.springframework.beans.factory.InitializingBean
 
 /**
- * Weigert het opstarten als de taakmodule aan staat en geen enkele tenant `modules.taak` heeft, of als een tenant `modules.taak` heeft zonder
+ * Weigert het opstarten als een tenant `modules.taak` heeft zonder
  * de koppeling `objectenapi` waarlangs de taken lopen: elke aanroep zou dan pas bij het eerste verzoek falen. De melding noemt het OIN en
  * de sleutels in het tenantbestand, nooit een waarde.
  */
@@ -30,10 +30,6 @@ class TaakConfiguratieControle(
 ) : InitializingBean {
     override fun afterPropertiesSet() {
         val metTaak = directory.tenants.filter { it.module(TaakConfiguratie::class) != null }
-        check(metTaak.isNotEmpty()) {
-            "De taakmodule staat aan (nl-portal.config.taak.enabled), maar geen enkele tenant heeft modules.${TaakTenantConfiguratie.NAAM} " +
-                "in het tenantbestand. Voeg die toe of zet de taakmodule uit."
-        }
         metTaak.firstOrNull { TaakTenantConfiguratie.KOPPELING !in it.koppelingen }?.let {
             error(
                 "Tenant ${it.oin.value} heeft modules.${TaakTenantConfiguratie.NAAM}, maar niet de koppeling koppelingen.${TaakTenantConfiguratie.KOPPELING} " +

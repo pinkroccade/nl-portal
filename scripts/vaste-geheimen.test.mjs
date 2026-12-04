@@ -49,8 +49,8 @@ test("vasteGeheimen herkent vaste waarden, ook als standaardwaarde, zonder de wa
   }
 });
 
-test("rooktest: geen vaste wachtwoorden, secrets of tokens in compose-, import- en app-dev-bestanden", () => {
-  const bestanden = git("ls-files", "docker-compose", "backend/app", "backend/app-dev")
+test("rooktest: geen vaste wachtwoorden, secrets of tokens in compose-, import- en app-bestanden", () => {
+  const bestanden = git("ls-files", "docker-compose", "backend/app")
     .split(/\r?\n/)
     .filter((p) => /\.(ya?ml|env|json|example|properties)$/.test(p))
     .filter((p) => !p.includes("/src/test/"));

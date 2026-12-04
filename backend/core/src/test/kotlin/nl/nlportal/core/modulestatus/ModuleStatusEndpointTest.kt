@@ -85,22 +85,6 @@ class ModuleStatusEndpointTest(
     }
 
     @Test
-    fun `modules uit de configuratie staan erin als DISABLED of UNKNOWN`() {
-        client
-            .get()
-            .uri("/actuator/modulestatus")
-            .headers { it.setBasicAuth("beheer", "geheim") }
-            .exchange()
-            .expectStatus()
-            .isOk
-            .expectBody()
-            .jsonPath("$[?(@.module=='besluiten')].status")
-            .isEqualTo("DISABLED")
-            .jsonPath("$[?(@.module=='taak')].status")
-            .isEqualTo("UNKNOWN")
-    }
-
-    @Test
     fun `een module met een module-flag staat erin als DISABLED zolang de flag uit staat`() {
         client
             .get()

@@ -6,13 +6,6 @@ logging:
     level:
         reactor.netty.http.client.HttpClient: TRACE
 
-nl-portal:
-    config:
-        objectenapi:
-            enabled: true
-        documentenapis:
-            enabled: true
-
 spring:
     security:
         oauth2:
