@@ -50,9 +50,6 @@ nl-portal:
         virusscan:
             clamav:
                 enabled: false
-        theme:
-            logo:
-            style:
         features:
             properties:
                 theme-class: "test"
