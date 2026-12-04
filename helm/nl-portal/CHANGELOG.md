@@ -98,3 +98,8 @@ tenantbestand. De afhankelijkheidscontrole van de chart (`taak` heeft `objectena
 sleutels uit je values, zet per tenant de flag aan en haal `NLPORTAL_CONFIG_*_ENABLED` uit `backend.extraEnv`. `backend.modules.clamav` (met
 `NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_ENABLED`), `formulieren`, `product`, `prefill` en `dmn` blijven; de chart rendert de werkingsloze
 `NLPORTAL_CONFIG_{PRODUCT,PREFILL,DMN}_ENABLED` niet meer (#162).
+
+## 0.8.1
+
+Alleen documentatie: een leeg `REDIS_PASSWORD` of een lege `backend.redis.host` laat de backend in een cel voor `productie` of
+`acceptatie` niet starten (#841).
