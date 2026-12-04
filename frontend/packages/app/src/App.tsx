@@ -13,6 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import "@fontsource-variable/source-sans-3";
 import "@gemeente-denhaag/design-tokens";
 import "@nl-portal/nl-portal-user-interface/index.css";
 import "@nl-portal/nl-portal-authentication/index.css";

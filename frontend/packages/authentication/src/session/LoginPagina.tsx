@@ -23,6 +23,8 @@ import {
   Paragraph,
 } from "@utrecht/component-library-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import "@gemeente-denhaag/card-authentication";
+import "@gemeente-denhaag/card-group";
 import stijl from "./LoginPagina.module.css";
 import DigidLogo from "./DigidLogo";
 import PijlIcoon from "./PijlIcoon";
@@ -109,7 +111,7 @@ export const LoginPagina = ({
           </Alert>
         </div>
       )}
-      <div className={stijl.kaarten}>
+      <div className="denhaag-card-group denhaag-card-group--responsive denhaag-card-group--distanced">
         {loginPad &&
           kaartMiddelen(middelen).map((middel) => {
             const kopId = `${idVoorvoegsel}-${middel}`;
@@ -122,36 +124,47 @@ export const LoginPagina = ({
               <section
                 key={middel}
                 aria-labelledby={kopId}
-                className={stijl.kaart}
+                className="denhaag-card-authentication"
               >
-                <header className={stijl["kaart-kop"]}>
-                  {isDigid && <DigidLogo className={stijl.logo} />}
-                  <Heading2 id={kopId} className={stijl["kaart-titel"]}>
-                    <FormattedMessage
-                      id={`auth.login.kaart.${middel}`}
-                      defaultMessage={middel}
-                    />
-                  </Heading2>
-                  {ondertitel && (
-                    <Paragraph className={stijl.ondertitel}>
-                      {ondertitel}
-                    </Paragraph>
+                <header className="denhaag-card-authentication__header">
+                  <hgroup className="denhaag-card-authentication__heading">
+                    <Heading2
+                      id={kopId}
+                      className="denhaag-card-authentication__title"
+                    >
+                      <FormattedMessage
+                        id={`auth.login.kaart.${middel}`}
+                        defaultMessage={middel}
+                      />
+                    </Heading2>
+                    {ondertitel && (
+                      <Paragraph className="denhaag-card-authentication__subtitle">
+                        {ondertitel}
+                      </Paragraph>
+                    )}
+                  </hgroup>
+                  {isDigid && (
+                    <p className="denhaag-image denhaag-card-authentication__logo">
+                      <DigidLogo className="denhaag-image__image" />
+                    </p>
                   )}
                 </header>
-                <div className={stijl["kaart-actie"]}>
-                  <Button
-                    type="button"
-                    appearance="primary-action-button"
-                    className={stijl.knop}
-                    aria-describedby={kopId}
-                    onClick={() => start(middel)}
-                  >
-                    <FormattedMessage id="auth.login.knop" />
-                    <PijlIcoon className={stijl.pijl} />
-                  </Button>
+                <div className="denhaag-card-authentication__cta">
+                  <div className="denhaag-button-group">
+                    <Button
+                      type="button"
+                      appearance="primary-action-button"
+                      className={`${stijl.knop} denhaag-card-authentication__cta-link`}
+                      aria-describedby={kopId}
+                      onClick={() => start(middel)}
+                    >
+                      <FormattedMessage id="auth.login.knop" />
+                      <PijlIcoon className={stijl.pijl} />
+                    </Button>
+                  </div>
                 </div>
                 {isDigid && (
-                  <footer className={stijl["kaart-voet"]}>
+                  <footer className="denhaag-card-authentication__footer">
                     <Paragraph>
                       <FormattedMessage id="auth.login.digid.geen" />{" "}
                       <Link

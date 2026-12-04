@@ -172,4 +172,20 @@
   );
   --nl-number-badge-color: var(--rijkshuisstijl-wit);
   --nl-data-badge-neutral-color: var(--rijkshuisstijl-wit);
+
+  /*
+   * Lettertype: een open standaard (Source Sans 3, OFL, zelf gehost via @fontsource) in plaats van TheSans/TheMix van Den Haag,
+   * die we niet leveren. Een gemeente overschrijft deze twee variabelen in de themaklasse (themeClass) met een eigen
+   * @font-face; alle NL Design System-tokens (--basis-*, --utrecht-*) volgen via --denhaag-font-family-*.
+   */
+  --nlportal-font-family-text:
+    "Source Sans 3 Variable", "Source Sans 3", system-ui, sans-serif;
+  --nlportal-font-family-heading: var(--nlportal-font-family-text);
+  --denhaag-font-family-text: var(--nlportal-font-family-text);
+  --denhaag-font-family-heading: var(--nlportal-font-family-heading);
+
+  /* Ontbreekt in @gemeente-denhaag/design-tokens 1.6.2, terwijl card-authentication het gebruikt: anders valt de kop terug op Times. */
+  --denhaag-card-authentication-title-font-family: var(
+    --utrecht-heading-font-family
+  );
 }
