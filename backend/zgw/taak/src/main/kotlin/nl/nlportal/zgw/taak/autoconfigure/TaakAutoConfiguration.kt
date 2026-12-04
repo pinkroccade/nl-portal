@@ -18,6 +18,8 @@ package nl.nlportal.zgw.taak.autoconfigure
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.core.security.config.HttpSecurityConfigurer
+import nl.nlportal.core.tenancy.TenantContext
+import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.documentenapi.service.DocumentenApiService
@@ -32,6 +34,7 @@ import nl.nlportal.zgw.taak.security.config.TaakDocumentResourceHttpSecurityConf
 import nl.nlportal.zgw.taak.service.TaakService
 import nl.nlportal.zgw.taak.tenant.TaakTenantConfiguratie
 import nl.nlportal.zgw.taak.web.rest.TaakDocumentResource
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean
@@ -44,7 +47,10 @@ class TaakAutoConfiguration {
 
     /** Aan zonder tenant met `modules.taak` (en de koppeling `objectenapi`) weigert het opstarten. */
     @Bean
-    fun taakConfiguratieControle(directory: TenantDirectory) = TaakConfiguratieControle(directory)
+    fun taakConfiguratieControle(
+        directory: TenantDirectory,
+        virusScanService: ObjectProvider<VirusScanService>,
+    ) = TaakConfiguratieControle(directory) { virusScanService.getIfAvailable() != null }
 
     /** De oude `...properties.*` (objecttype-URL) zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
     @Bean
@@ -79,7 +85,11 @@ class TaakAutoConfiguration {
         taakService: TaakService,
         documentenApiService: DocumentenApiService,
         virusScanService: VirusScanService?,
-    ): TaakDocumentResource = TaakDocumentResource(taakService, documentenApiService, virusScanService)
+        directory: TenantDirectory,
+    ): TaakDocumentResource =
+        TaakDocumentResource(taakService, documentenApiService, virusScanService) {
+            (directory.forOin(TenantContext.current()) ?: throw TenantContextMissingException()).omgevingstype.vereistVirusscan()
+        }
 
     @Bean
     @ConditionalOnMissingBean(TaakDocumentResourceHttpSecurityConfigurer::class)

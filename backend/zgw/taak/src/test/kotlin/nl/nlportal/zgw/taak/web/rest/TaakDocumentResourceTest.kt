@@ -155,6 +155,40 @@ class TaakDocumentResourceTest {
             assertSame(scanCaptor.firstValue, uploadCaptor.firstValue)
         }
 
+    private fun zonderScanner(scanVerplicht: Boolean) = TaakDocumentResource(taakService, documentenApiService, null) { scanVerplicht }
+
+    @Test
+    fun `waar scannen verplicht is weigert de upload zonder scanner met 503 en gaat er niets naar de Documenten API`() =
+        runTest {
+            val response = zonderScanner(true).uploadDocument(UUID.randomUUID(), filePart("doc.pdf", "x".toByteArray()), null, authentication)
+
+            assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.statusCode)
+            assertEquals(mapOf("code" to "VIRUSSCAN_NIET_BESCHIKBAAR"), response.body)
+            verify(documentenApiService, never()).uploadDocument(any(), any(), any(), any(), anyOrNull())
+        }
+
+    @Test
+    fun `een onbereikbare scanner weigert de upload met 503 en gaat er niets naar de Documenten API`() =
+        runTest {
+            whenever(virusScanService.scan(any<ByteArray>())).thenThrow(IllegalStateException("connection refused clamav:3310"))
+
+            val response = resource.uploadDocument(UUID.randomUUID(), filePart("doc.pdf", "x".toByteArray()), null, authentication)
+
+            assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.statusCode)
+            assertEquals(mapOf("code" to "VIRUSSCAN_NIET_BESCHIKBAAR"), response.body)
+            verify(documentenApiService, never()).uploadDocument(any(), any(), any(), any(), anyOrNull())
+        }
+
+    @Test
+    fun `waar scannen niet verplicht is (lokaal, test) mag de upload zonder scanner`() =
+        runTest {
+            whenever(documentenApiService.uploadDocument(any(), any(), any(), any(), anyOrNull())).thenReturn(stubDocument())
+
+            val response = zonderScanner(false).uploadDocument(UUID.randomUUID(), filePart("doc.pdf", "x".toByteArray()), null, authentication)
+
+            assertEquals(HttpStatus.OK, response.statusCode)
+        }
+
     private suspend fun uploadMetFout(fout: Throwable): org.springframework.http.ResponseEntity<Any> {
         whenever(virusScanService.scan(any<ByteArray>())).thenReturn(VirusScanResult(VirusScanStatus.OK, emptyMap()))
         whenever(documentenApiService.uploadDocument(any(), any(), any(), any(), anyOrNull())).thenThrow(fout)
