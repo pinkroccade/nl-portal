@@ -16,6 +16,7 @@
 package nl.nlportal.core.koppeling
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import io.micrometer.core.instrument.MeterRegistry
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantContext
@@ -43,6 +44,11 @@ class KoppelingRegister internal constructor(
         module: String,
         koppeling: String? = null,
     ): KoppelingClient = voor(TenantContext.current(), module, koppeling)
+
+    /** Registreert de breaker- en limietmetrics van alle tenants en koppelingen met de tags `oin` en `koppeling`. */
+    fun bindMetrics(registry: MeterRegistry) {
+        perTenant.forEach { (oin, koppelingen) -> koppelingen.values.forEach { it.bindMetrics(registry, oin) } }
+    }
 
     internal fun voor(
         oin: Oin,

@@ -19,6 +19,10 @@ import nl.nlportal.core.modulegate.ModuleEndpoint
 import io.micrometer.core.instrument.MeterRegistry
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
+import org.slf4j.LoggerFactory
 import org.slf4j.MDC
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -53,11 +57,24 @@ class TenancyOverHttpTest(
 ) {
     @TestConfiguration
     class Probe {
+        private companion object {
+            val logger =
+                io.github.oshai.kotlinlogging.KotlinLogging
+                    .logger("probe-867")
+        }
+
         @ModuleEndpoint(ModuleEndpoint.KERN)
         @RestController
         class ProbeController {
             @GetMapping("/tenant-probe")
             suspend fun tenant() = TenantContext.current().value
+
+            @GetMapping("/fout-probe")
+            suspend fun fout(): String {
+                TenantContext.current()
+                CorrelatieMdc.metCorrelatieId("corr-867") { logger.warn { "probe-fout voor 867" } }
+                return "ok"
+            }
 
             @GetMapping("/mdc-probe")
             fun mdc(): Mono<String> =
@@ -160,5 +177,27 @@ class TenancyOverHttpTest(
 
         val timers = meterRegistry.find("http.server.requests").timers()
         assertThat(timers.mapNotNull { it.id.getTag("oin") }).contains("00000099000000000001", "none")
+    }
+
+    @Test
+    fun `een logregel binnen een request draagt oin en, bij een fout, correlatieId als MDC-veld`() {
+        val appender = ListAppender<ILoggingEvent>().also { it.start() }
+        val logger = LoggerFactory.getLogger("probe-867") as Logger
+        logger.addAppender(appender)
+        try {
+            client(serverPort)
+                .get()
+                .uri("/fout-probe")
+                .header("Host", "bosrand.example")
+                .exchange()
+                .expectStatus()
+                .isOk
+        } finally {
+            logger.detachAppender(appender)
+        }
+
+        // De ECS-JSON-opmaak zet elk MDC-veld als veld in het logrecord (zie application.yml van :app).
+        val mdc = appender.list.single { it.formattedMessage.contains("probe-fout voor 867") }.mdcPropertyMap
+        assertThat(mdc).containsEntry("oin", "00000099000000000001").containsEntry("correlatieId", "corr-867")
     }
 }

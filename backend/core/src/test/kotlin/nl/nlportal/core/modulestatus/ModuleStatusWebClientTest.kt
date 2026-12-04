@@ -15,6 +15,8 @@
  */
 package nl.nlportal.core.modulestatus
 
+import nl.nlportal.core.tenancy.Oin
+import nl.nlportal.core.tenancy.TenantContext
 import nl.nlportal.core.util.ModuleNotConfiguredException
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -32,9 +34,16 @@ class ModuleStatusWebClientTest {
     private val registry = ModuleStatusRegistry()
     private val request = ClientRequest.create(HttpMethod.GET, URI.create("http://localhost/x")).build()
 
-    private fun status() = registry.snapshot().single()
+    private val oin = Oin("00000099000000000001")
 
-    private fun roep(next: ExchangeFunction) = registry.webClientFilter("zakenapi", "zakenapi").filter(request, next)
+    private fun status() =
+        registry
+            .snapshot()
+            .single()
+            .oins
+            .single()
+
+    private fun roep(next: ExchangeFunction) = registry.webClientFilter("zakenapi", "zakenapi").filter(request, next).contextWrite { it.put(TenantContext.SLEUTEL, oin) }
 
     private fun antwoord(status: HttpStatus) = ExchangeFunction { Mono.just(ClientResponse.create(status).build()) }
 
@@ -79,7 +88,7 @@ class ModuleStatusWebClientTest {
     @Test
     fun `bewaakConfiguratie legt NOT_CONFIGURED vast en gooit de fout opnieuw`() {
         assertThrows(ModuleNotConfiguredException::class.java) {
-            registry.bewaakConfiguratie("zakenapi", "zakenapi") { throw ModuleNotConfiguredException("zakenapi", "url") }
+            registry.bewaakConfiguratie(oin, "zakenapi", "zakenapi") { throw ModuleNotConfiguredException("zakenapi", "url") }
         }
 
         assertEquals(ModuleState.NOT_CONFIGURED, status().status)
@@ -87,7 +96,7 @@ class ModuleStatusWebClientTest {
 
     @Test
     fun `bewaakConfiguratie geeft het resultaat door zonder iets vast te leggen`() {
-        assertEquals("ok", registry.bewaakConfiguratie("zakenapi", "zakenapi") { "ok" })
+        assertEquals("ok", registry.bewaakConfiguratie(oin, "zakenapi", "zakenapi") { "ok" })
 
         assertEquals(emptyList<ModuleStatus>(), registry.snapshot())
     }

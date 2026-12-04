@@ -27,6 +27,7 @@ import nl.nlportal.core.koppeling.getPage
 import nl.nlportal.core.koppeling.post
 import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.modulestatus.Oorzaak
+import nl.nlportal.core.tenancy.TenantContext
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.util.ModuleNotConfiguredException
 import nl.nlportal.zakenapi.client.request.ZaakInformatieobjecten
@@ -97,10 +98,11 @@ class ZakenApiClient(
     @PublishedApi
     internal suspend fun <T> uitvoeren(aanroep: suspend (KoppelingClient) -> T): T {
         val koppeling = koppeling()
+        val oin = TenantContext.current()
         return try {
-            aanroep(koppeling).also { moduleStatus.recordSuccess(MODULE, API) }
+            aanroep(koppeling).also { moduleStatus.recordSuccess(oin, MODULE, API) }
         } catch (e: KoppelingException) {
-            if (bronBereikbaar(e)) moduleStatus.recordSuccess(MODULE, API) else moduleStatus.recordFailure(MODULE, API, Oorzaak.UNREACHABLE)
+            if (bronBereikbaar(e)) moduleStatus.recordSuccess(oin, MODULE, API) else moduleStatus.recordFailure(oin, MODULE, API, Oorzaak.UNREACHABLE)
             throw naarResponseStatus(e) ?: e
         }
     }
@@ -110,7 +112,7 @@ class ZakenApiClient(
         try {
             register.current(MODULE)
         } catch (e: ModuleNotConfiguredException) {
-            moduleStatus.recordFailure(MODULE, API, Oorzaak.NOT_CONFIGURED)
+            moduleStatus.recordFailure(TenantContext.current(), MODULE, API, Oorzaak.NOT_CONFIGURED)
             throw e
         }
 
