@@ -6,10 +6,6 @@ logging:
     level:
         reactor.netty.http.client.HttpClient: TRACE
 
-nl-portal:
-    machtigingsbereik:
-        resource-url: classpath:machtigingsbereiken.json
-
 spring:
     security:
         oauth2:

@@ -17,6 +17,7 @@ package nl.nlportal.zgw.taak.graphql
 
 import nl.nlportal.zgw.taak.MetTaakVlaggen
 import tools.jackson.databind.JsonNode
+import nl.nlportal.zgw.taak.ALLE_MACHTIGINGEN
 import nl.nlportal.portal.authentication.test.WithBedrijfUser
 import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.zgw.taak.TaakFlagFile
@@ -97,7 +98,7 @@ internal class TaakQueryV2IT(
 
     // Disabled durin migratiom from V1 to V2
     // @Test
-    @WithBedrijfUser("14127293")
+    @WithBedrijfUser(kvkNummer = "14127293", machtigingsbereik = ALLE_MACHTIGINGEN)
     fun `should get list of tasks for bedrijf`() {
         val responseBody =
             httpGraphQlTester
@@ -169,7 +170,7 @@ internal class TaakQueryV2IT(
     }
 
     @Test
-    @WithBedrijfUser("14127293")
+    @WithBedrijfUser(kvkNummer = "14127293", machtigingsbereik = ALLE_MACHTIGINGEN)
     fun `should get task by id for bedrijf`() {
         val responseBody =
             httpGraphQlTester

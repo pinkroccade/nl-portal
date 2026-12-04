@@ -17,7 +17,7 @@ package nl.nlportal.openproduct.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.UUID
-import nl.nlportal.machtigingsbereik.MachtigingsbereikService
+import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.domain.Vertegenwoordigde
 import nl.nlportal.core.util.ZgwUrls
@@ -83,7 +83,7 @@ class OpenProductService(
     private val openProductClient: OpenProductClient,
     private val openProductTypeClient: OpenProductTypeClient,
     private val zakenApiService: ZakenApiService,
-    private val machtigingsbereikService: MachtigingsbereikService,
+    private val machtigingsbereik: Machtigingsbereik,
     private val documentenApiService: DocumentenApiService,
     private val taakService: TaakService,
 ) {
@@ -111,7 +111,9 @@ class OpenProductService(
             searchVariables.addAll(extraSearchVariables)
         }
 
-        machtigingsbereikService.productTypes(authentication)?.let {
+        machtigingsbereik.voor(authentication).producttypen?.let {
+            // Een leeg bereik staat niets toe; zonder deze toets zou het filter wegvallen en alles zichtbaar worden.
+            if (it.isEmpty()) return ResultPage(count = 0, results = emptyList())
             searchVariables.add(OpenProductThemasFilters.PRODUCTTYPEN_UUID_IN to it.joinToString(","))
         }
 
@@ -221,11 +223,7 @@ class OpenProductService(
                 openProductTypeClient.path<Themas>().get(id = id)
             } ?: return null
 
-        if (!machtigingsbereikService.isAllowedProductTypes(
-                authentication = authentication,
-                productTypeUUIDs = thema.producttypen.map { it.uuid },
-            )
-        ) {
+        if (!machtigingsbereik.voor(authentication).staatEenVanDeProducttypenToe(thema.producttypen.map { it.uuid })) {
             throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied to this thema")
         }
 
@@ -650,11 +648,18 @@ class OpenProductService(
             searchVariables.add(OpenProductProductenFilters.PRODUCTTYPE_UUID to it)
         }
 
+        val bereik = machtigingsbereik.voor(authentication)
+        val gevraagd = productTypeIds.orEmpty()
+        val beperkt = bereik.producttypen
         val allowedProductTypes =
-            machtigingsbereikService.filterAllowedProductTypes(
-                authentication = authentication,
-                productTypeUUIDs = productTypeIds,
-            )
+            when {
+                beperkt == null -> gevraagd
+                gevraagd.isEmpty() -> beperkt.toList()
+                else -> bereik.filterProducttypen(gevraagd)
+            }
+
+        // Niets toegestaan: zonder deze toets zou het filter wegvallen en alles zichtbaar worden.
+        if (beperkt != null && allowedProductTypes.isEmpty()) return ResultPage(count = 0, results = emptyList())
 
         if (allowedProductTypes.isNotEmpty()) {
             searchVariables.add(OpenProductProductenFilters.PRODUCTTYPE_UUID_IN to allowedProductTypes.joinToString(","))
@@ -684,11 +689,7 @@ class OpenProductService(
             throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not authorized")
         }
 
-        if (!machtigingsbereikService.isAllowedProductType(
-                authentication = authentication,
-                productTypeUUID = product.producttype.uuid,
-            )
-        ) {
+        if (!machtigingsbereik.voor(authentication).staatToeProducttype(product.producttype.uuid)) {
             throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied to this thema")
         }
 
@@ -839,7 +840,7 @@ class OpenProductService(
         }
 
         // 3. get Zaken with filters
-        if (!machtigingsbereikService.isAllowedZaakTypes(authentication, zaakTypes.toList())) {
+        if (!machtigingsbereik.voor(authentication).staatEenVanDeZaaktypenToe(zaakTypes)) {
             return emptyList()
         }
 

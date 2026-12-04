@@ -16,8 +16,10 @@
 package nl.nlportal.zgw.taak.service
 
 import kotlinx.coroutines.reactor.ReactorContext
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
-import nl.nlportal.machtigingsbereik.MachtigingsbereikService
+import nl.nlportal.machtigingsbereik.Bereik
+import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.KoppelingFoutsoort
@@ -50,7 +52,7 @@ import java.util.UUID
  */
 class TaakServiceTest {
     private lateinit var mockServer: MockWebServer
-    private lateinit var machtigingsbereikService: MachtigingsbereikService
+    private var bereik: Bereik = Bereik.Onbeperkt
     private lateinit var service: TaakService
 
     @BeforeEach
@@ -58,8 +60,7 @@ class TaakServiceTest {
         mockServer = MockWebServer()
         mockServer.start()
 
-        machtigingsbereikService = mock()
-        whenever(machtigingsbereikService.isAllowedTaakType(any(), any())).thenReturn(true)
+        bereik = Bereik.Onbeperkt
 
         val tenant = TestTenants.tenant(koppelingen = mapOf("objectenapi" to TestTenants.koppeling(mockServer.url("/").toString().trimEnd('/'))), modules = mapOf("taak" to TaakConfiguratie(OBJECT_TYPE_URL)))
         val objectsApiClient = ObjectsApiClient(TestTenants.register(tenant))
@@ -67,7 +68,7 @@ class TaakServiceTest {
             TaakService(
                 objectsApiClient,
                 TestTenants.directory(tenant),
-                machtigingsbereikService,
+                Machtigingsbereik { bereik },
             )
     }
 
@@ -103,8 +104,6 @@ class TaakServiceTest {
                     "identificatie__type__exact__bsn",
                     "identificatie__value__exact__$BSN",
                     "status__exact__open",
-                    // the mocked machtigingsbereik knows no taak types, which the service still passes on as an empty list
-                    "eigenaar__in__",
                 ),
                 url.dataAttrs(),
             )
@@ -113,10 +112,21 @@ class TaakServiceTest {
         }
 
     @Test
+    fun `getTakenV2 geeft niets en doet geen verzoek bij een leeg bereik`() =
+        runTest(ReactorContext(TestTenants.tenantContext())) {
+            bereik = Bereik.GEEN
+
+            val pagina = service.getTakenV2(1, 10, burger())
+
+            assertEquals(0, pagina.content.size)
+            assertEquals(0, mockServer.requestCount)
+        }
+
+    @Test
     fun `getTakenV2 applies status, zaak, title and eigenaar filters`() =
         runTest(ReactorContext(TestTenants.tenantContext())) {
             val zaakId = UUID.randomUUID()
-            whenever(machtigingsbereikService.taakTypes(any())).thenReturn(listOf("gzac", "other"))
+            bereik = Bereik.Beperkt(taaktypen = linkedSetOf("gzac", "other"))
             mockServer.enqueue(mockJsonResponse(resultPage()))
 
             service.getTakenV2(1, 10, burger(), zaakId, TaakStatus.AFGEROND, "belasting")
@@ -172,7 +182,7 @@ class TaakServiceTest {
     @Test
     fun `getTaakByIdV2 denies access when the taak type is not allowed`() =
         runTest(ReactorContext(TestTenants.tenantContext())) {
-            whenever(machtigingsbereikService.isAllowedTaakType(any(), any())).thenReturn(false)
+            bereik = Bereik.GEEN
             mockServer.enqueue(mockJsonResponse(taakJson()))
 
             assertStatus(HttpStatus.UNAUTHORIZED) {

@@ -20,14 +20,6 @@
     {
       "key": "NLPORTAL_SECURITY_HEADERS_HSTSMAXAGEINDAYS",
       "reason": "Niet gemodelleerd in de chart; zet via backend.extraEnv."
-    },
-    {
-      "key": "NLPORTAL_MACHTIGINGSBEREIK_ALLMACHTIGINGUUID",
-      "reason": "Niet gemodelleerd in de chart; zet via backend.extraEnv."
-    },
-    {
-      "key": "NLPORTAL_MACHTIGINGSBEREIK_RESOURCEURL",
-      "reason": "Niet gemodelleerd in de chart; zet via backend.extraEnv."
     }
   ]
 }

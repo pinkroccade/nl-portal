@@ -21,6 +21,7 @@ import nl.nlportal.portal.authentication.test.WithBedrijfUser
 import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.tenancy.Oin
+import nl.nlportal.zaken.ALLE_MACHTIGINGEN
 import nl.nlportal.zaken.ZakenFlagFile
 import nl.nlportal.zaken.MetZakenVlaggen
 import nl.nlportal.zaken.ZakenMockServer
@@ -356,7 +357,7 @@ internal class ZaakQueryIT(
     }
 
     @Test
-    @WithBedrijfUser("123")
+    @WithBedrijfUser(kvkNummer = "123", machtigingsbereik = ALLE_MACHTIGINGEN)
     fun getZakenBedrijf() {
         val query =
             """
@@ -488,6 +489,7 @@ internal class ZaakQueryIT(
     @WithBedrijfUser(
         kvkNummer = "123",
         vestigingsNummer = "12345",
+        machtigingsbereik = ALLE_MACHTIGINGEN,
     )
     fun getZakenBedrijfMetVestiging() {
         val query =
@@ -817,6 +819,7 @@ internal class ZaakQueryIT(
     @WithBedrijfUser(
         kvkNummer = "123",
         vestigingsNummer = "12345",
+        machtigingsbereik = ALLE_MACHTIGINGEN,
     )
     fun getZaakBedrijfMetVestiging() {
         val query =

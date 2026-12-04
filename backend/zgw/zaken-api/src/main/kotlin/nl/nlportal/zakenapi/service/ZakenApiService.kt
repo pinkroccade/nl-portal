@@ -19,9 +19,10 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
-import nl.nlportal.machtigingsbereik.MachtigingsbereikService
+import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.util.ModuleNotConfiguredException
 import nl.nlportal.core.util.ZgwUrls.extractId
@@ -48,7 +49,7 @@ class ZakenApiService(
     private val zakenApiClient: ZakenApiClient,
     private val documentenApiService: DocumentenApiService,
     private val objectenApiService: ObjectenApiService,
-    private val machtigingsbereikService: MachtigingsbereikService,
+    private val machtigingsbereik: Machtigingsbereik,
 ) {
     suspend fun getZaken(
         page: Int,
@@ -87,9 +88,12 @@ class ZakenApiService(
             request.ofOmschrijving(it)
         }
 
-        machtigingsbereikService.zaakTypes(authentication)?.let {
-            request.ofZaakTypes(it)
+        val toegestaneZaaktypen = machtigingsbereik.voor(authentication).zaaktypen
+        // Een leeg bereik staat niets toe; zonder deze toets zou het zaaktypefilter wegvallen en alles zichtbaar worden.
+        if (toegestaneZaaktypen != null && toegestaneZaaktypen.isEmpty()) {
+            return ZaakPage.fromResultPage(page, pageSize ?: 20, ResultPage<Zaak>(count = 0, results = emptyList()))
         }
+        toegestaneZaaktypen?.let { request.ofZaakTypes(it.toList()) }
 
         val uitgesloten = zakenApiClient.configuratie().uitgeslotenZaaktypeIds()
         if (uitgesloten.isNotEmpty()) {
@@ -158,7 +162,7 @@ class ZakenApiService(
             throw ResponseStatusException(HttpStatus.NOT_FOUND)
         }
 
-        if (!machtigingsbereikService.isAllowedZaakType(authentication, extractId(zaak.zaaktype))) {
+        if (!machtigingsbereik.voor(authentication).staatToeZaaktype(extractId(zaak.zaaktype))) {
             throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied to this zaak")
         }
     }

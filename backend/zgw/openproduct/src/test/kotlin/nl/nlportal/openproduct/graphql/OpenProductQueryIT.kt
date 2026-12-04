@@ -18,6 +18,7 @@ package nl.nlportal.openproduct.graphql
 import nl.nlportal.openproduct.MetOpenProductVlaggen
 import nl.nlportal.openproduct.OpenProductMockServer
 import kotlinx.coroutines.test.runTest
+import nl.nlportal.openproduct.ALLE_MACHTIGINGEN
 import nl.nlportal.portal.authentication.test.WithBedrijfUser
 import nl.nlportal.portal.authentication.test.WithBurgerUser
 import nl.nlportal.openproduct.TestHelper
@@ -93,7 +94,7 @@ class OpenProductQueryIT(
     @Test
     @WithBedrijfUser(
         kvkNummer = "56931286",
-        machtigingsbereik = "0781d1a1-0644-44fd-802e-96f6b588b471",
+        machtigingsbereik = ALLE_MACHTIGINGEN,
     )
     fun `get producten for bedrijf met machtigingsbereik`() =
         runTest {
@@ -139,6 +140,7 @@ class OpenProductQueryIT(
     @Test
     @WithBedrijfUser(
         kvkNummer = "56931286",
+        machtigingsbereik = ALLE_MACHTIGINGEN,
     )
     fun `get product voor bedrijf`() =
         runTest {
@@ -186,6 +188,7 @@ class OpenProductQueryIT(
     @Test
     @WithBedrijfUser(
         kvkNummer = "56931286",
+        machtigingsbereik = ALLE_MACHTIGINGEN,
         vestigingsNummer = "990000262129",
     )
     fun `get product voor bedrijf met vestiging`() =

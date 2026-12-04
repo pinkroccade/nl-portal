@@ -16,7 +16,8 @@
 package nl.nlportal.openproduct.client
 
 import kotlinx.coroutines.test.runTest
-import nl.nlportal.machtigingsbereik.MachtigingsbereikService
+import nl.nlportal.machtigingsbereik.Bereik
+import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.tenancy.TenantDefinition
@@ -66,14 +67,14 @@ class OpenProductTenantTest {
 
     private fun tenants(): Array<TenantDefinition> = arrayOf(openProductTestTenant(url(bosrandBron), oin = BOSRAND), openProductTestTenant(url(wijdeVeldBron), oin = WIJDE_VELD))
 
-    private fun service(): OpenProductService {
+    private fun service(bereik: Bereik = Bereik.Onbeperkt): OpenProductService {
         val tenants = tenants()
         val register = register(*tenants, geheimen = openProductGeheimen(*tenants))
         return OpenProductService(
             openProductClient = OpenProductClient(register),
             openProductTypeClient = OpenProductTypeClient(register),
             zakenApiService = mock<ZakenApiService>(),
-            machtigingsbereikService = mock<MachtigingsbereikService>(),
+            machtigingsbereik = Machtigingsbereik { bereik },
             documentenApiService = mock<DocumentenApiService>(),
             taakService = mock<TaakService>(),
         )
@@ -103,6 +104,19 @@ class OpenProductTenantTest {
 
             assertThat(bosrandBron.requestCount).isEqualTo(1)
             assertThat(wijdeVeldBron.takeRequest().requestUrl!!.queryParameter("eigenaren__bsn")).isEqualTo(bsn)
+        }
+
+    @Test
+    fun `met een leeg bereik komt er niets terug en gaat er geen verzoek naar de bron`() =
+        runTest {
+            val service = service(Bereik.GEEN)
+
+            alsTenant(BOSRAND) {
+                assertThat(service.getProducten(burger, 1, 10).results).isEmpty()
+                assertThat(service.getThemas(burger, 1, 10).results).isEmpty()
+            }
+
+            assertThat(bosrandBron.requestCount).isZero()
         }
 
     @Test
