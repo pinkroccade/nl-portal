@@ -24,29 +24,29 @@ een foutscherm met een herhaalknop in plaats van een skelet dat blijft staan.
 
 ## 2. Randvoorwaarden en constraints
 
-| Constraint | Gevolg voor jou | Bron |
-|---|---|---|
-| De browser krijgt nooit een token | Geen token in `localStorage`, geen `Authorization`-header; alleen het sessiecookie. ESLint keurt `localStorage` en `sessionStorage` in `packages/**` af | P-02, [ADR 0022](./adr/0022-backend-for-frontend-als-authenticatiepatroon.md) |
-| Muterende aanroepen vragen een CSRF-token | Gebruik de bestaande `ApiProvider` (die zet de header); een eigen `fetch` zonder `csrfHeaders` krijgt een 403. ESLint keurt kale `fetch` en `XMLHttpRequest` in `packages/**` af | [arc42 8.1](../architectuur/arc42/08-dwarsdoorsnede-concepten.md) |
-| Alles is same-origin | Geen CORS-oplossingen; de nginx van de frontend proxiet naar de backend | [arc42 7](../architectuur/arc42/07-verdelingszicht.md) |
-| Strenge CSP via nginx | Geen inline scripts, geen externe scripts of stijlen zonder aanpassing van de nginx-config | arc42 8.1 |
-| Eén image voor alle tenants | Configuratie en thema zijn runtime (`config.js`, backend-config), geen build per klant | [ADR 0016](./adr/0016-stateless-configuratie-en-thema-via-bestanden.md), [ADR 0021](./adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md) |
-| Toegankelijk volgens WCAG 2.2 AA | Semantische HTML, toetsenbordbediening; `eslint-plugin-jsx-a11y` bewaakt een deel, de rest is reviewpunt | [P-11](../architectuur/principes.md) |
-| Teksten via translation-ID's | Nooit hardcoded klanttekst; zie "Teksten" | [arc42 8.4](../architectuur/arc42/08-dwarsdoorsnede-concepten.md) |
-| Sessie verloopt na inactiviteit (maximaal 15 min) | De idle-timer waarschuwt; de backend handhaaft | `ProtectedApp` |
+| Constraint                                        | Gevolg voor jou                                                                                                                                                                  | Bron                                                                                                                                        |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| De browser krijgt nooit een token                 | Geen token in `localStorage`, geen `Authorization`-header; alleen het sessiecookie. ESLint keurt `localStorage` en `sessionStorage` in `packages/**` af                          | P-02, [ADR 0022](./adr/0022-backend-for-frontend-als-authenticatiepatroon.md)                                                               |
+| Muterende aanroepen vragen een CSRF-token         | Gebruik de bestaande `ApiProvider` (die zet de header); een eigen `fetch` zonder `csrfHeaders` krijgt een 403. ESLint keurt kale `fetch` en `XMLHttpRequest` in `packages/**` af | [arc42 8.1](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)                                                                           |
+| Alles is same-origin                              | Geen CORS-oplossingen; de nginx van de frontend proxiet naar de backend                                                                                                          | [arc42 7](../architectuur/arc42/07-verdelingszicht.md)                                                                                      |
+| Strenge CSP via nginx                             | Geen inline scripts, geen externe scripts of stijlen zonder aanpassing van de nginx-config                                                                                       | arc42 8.1                                                                                                                                   |
+| Eén image voor alle tenants                       | Configuratie en thema zijn runtime (`config.js`, backend-config), geen build per klant                                                                                           | [ADR 0016](./adr/0016-stateless-configuratie-en-thema-via-bestanden.md), [ADR 0021](./adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md) |
+| Toegankelijk volgens WCAG 2.2 AA                  | Semantische HTML, toetsenbordbediening; `eslint-plugin-jsx-a11y` bewaakt een deel, de rest is reviewpunt                                                                         | [P-11](../architectuur/principes.md)                                                                                                        |
+| Teksten via translation-ID's                      | Nooit hardcoded klanttekst; zie "Teksten"                                                                                                                                        | [arc42 8.4](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)                                                                           |
+| Sessie verloopt na inactiviteit (maximaal 15 min) | De idle-timer waarschuwt; de backend handhaaft                                                                                                                                   | `ProtectedApp`                                                                                                                              |
 
 ## 3. Techniek
 
-| Gebied | Keuze |
-|---|---|
-| UI | React 19, TypeScript, Vite, Sass-modules (`*.module.scss`) |
-| Routing | React Router; routes en menu komen als props binnen via `RouterProvider` |
-| Data | Apollo Client met gegenereerde typed documenten en hooks (GraphQL Code Generator) |
+| Gebied        | Keuze                                                                              |
+| ------------- | ---------------------------------------------------------------------------------- |
+| UI            | React 19, TypeScript, Vite, Sass-modules (`*.module.scss`)                         |
+| Routing       | React Router; routes en menu komen als props binnen via `RouterProvider`           |
+| Data          | Apollo Client met gegenereerde typed documenten en hooks (GraphQL Code Generator)  |
 | Design system | NL Design System: `@gemeente-denhaag/*` en `@utrecht/*` componenten, design tokens |
-| Teksten | `react-intl` |
-| Tests | Vitest, React Testing Library, mocks onder `src/tests/mock` |
-| Kwaliteit | ESLint (incl. a11y), Stylelint, Prettier, `tsc`; Husky + lint-staged bij commit |
-| Pakketbeheer | pnpm-workspace, Node 24, pnpm 11 |
+| Teksten       | `react-intl`                                                                       |
+| Tests         | Vitest, React Testing Library, mocks onder `src/tests/mock`                        |
+| Kwaliteit     | ESLint (incl. a11y), Stylelint, Prettier, `tsc`; Husky + lint-staged bij commit    |
+| Pakketbeheer  | pnpm-workspace, Node 24, pnpm 11                                                   |
 
 Versies staan in de `package.json`-bestanden; ze zijn hier bewust niet overgenomen.
 
@@ -85,8 +85,18 @@ De backend is de enige OIDC-client; de frontend houdt zich alleen bezig met de s
 1. `SessionProvider` vraagt `GET /api/public/sessie`. Het antwoord zegt of je bent ingelogd, via welk
    inlogmiddel, hoe lang de sessie nog loopt en, als je niet bent ingelogd, het `loginPad` en de beschikbare
    inlogmiddelen. Er staan geen tokens of BSN in.
-2. Niet ingelogd: de inlogpagina toont een kaart per inlogmiddel. Een klik navigeert naar de backend
-   (`loginUrl`), die de OIDC-flow met Keycloak doet. Het return-pad wordt gecontroleerd (`veiligReturnPad`).
+2. Niet ingelogd: `SessionProvider` brengt de bezoeker naar de publieke route `/inloggen`, met de oorspronkelijke
+   deeplink als `returnTo` (alleen een relatief pad binnen het portaal; `veiligReturnPad`, dezelfde regel als de
+   backend). Ook met één inlogmiddel gebeurt dat niet automatisch, zodat uitloggen (de backend eindigt op `/`)
+   op `/inloggen` uitkomt. De pagina (`LoginPagina.tsx`) volgt het Den Haag-loginsjabloon: de organisatienaam (bericht `auth.login.organisatie`
+   in `CUSTOM_MESSAGES`), de kop "Inloggen", als `digid-machtigen` actief is de link "Log in plaats hiervan in als gemachtigde",
+   een melding en een kaart per actief `inlogmiddel` (logo, kop "Inloggen met ...", ondertitel, knop "Inloggen" met pijl). Een
+   inactief middel staat niet in de DOM. Gebruikersnaam en wachtwoord is geen kaart maar een platte link onder de kaarten, alleen
+   als `gebruikersnaam` in de actieve inlogmiddelen staat (in productie weigert de tenantconfig-validatie het middel; de BFF
+   weigert het bij start en callback). Er is geen feature flag en geen pad dat het middel direct start. De DigiD-kaart heeft de voettekst "Geen DigiD? Vraag DigiD aan" met een link naar
+   digid.nl, zonder nieuw tabblad en zonder extern-pictogram. Een klik navigeert in hetzelfde venster naar de backend (`loginUrl`), die de OIDC-flow met Keycloak doet.
+   `?error=access_denied` geeft de annuleringsmelding, elke andere fout of `?inloggen=mislukt` de vaste foutmelding. Een
+   bezoeker met een sessie die op `/inloggen` komt, gaat meteen door naar het `returnTo`-doel.
 3. Ingelogd: `ProtectedApp` toont de app met een inactiviteitstimer.
 4. Elke GraphQL-aanroep gaat met `credentials: "same-origin"` en `X-XSRF-TOKEN` (uit het cookie
    `__Host-XSRF-TOKEN`, alleen naar dezelfde origin). Een `401` of `UNAUTHENTICATED` in het GraphQL-antwoord

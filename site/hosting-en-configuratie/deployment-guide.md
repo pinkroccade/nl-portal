@@ -80,7 +80,7 @@ sleutelbestand en eventueel een interne route naar Keycloak staan per tenant in 
 | --------- | --------- | --------- |
 | `KEYCLOAK_BROKER_URL` | ja | Basis-URL van de publieke ID-broker. Elke issuer in de tenantbestanden moet eronder vallen. |
 | `NL_PORTAL_SLEUTELMAP` | ja | Vaste map met per tenant een map met de OIN als naam, met daarin de private clientsleutel (`<OIN>/clientsleutel.jwk.json`, 0600, leesbaar voor de gebruiker van de backend). |
-| `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD`, `REDIS_SSL` | ja | De Redis voor de portaalsessies: ACL, geen persistentie, `noeviction`, TLS standaard aan (`REDIS_SSL=false` alleen lokaal; de runtime start niet zonder TLS naar Redis als een tenant het omgevingstype `productie` of `acceptatie` heeft), één instantie per cel. Valt Redis uit, dan moeten gebruikers opnieuw inloggen en meldt de readiness-probe de pod als niet gereed (liveness blijft `UP`, zie [Beheerpoort](./beheer-modulestatus.md#health-probes-en-redis)). |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD`, `REDIS_SSL` | ja | De Redis voor de portaalsessies: ACL, geen persistentie, `noeviction`, TLS standaard aan (`REDIS_SSL=false` alleen lokaal; de runtime start niet zonder TLS, zonder `REDIS_HOST` (ook niet met de lokale standaard `localhost`) en zonder `REDIS_PASSWORD` als een tenant het omgevingstype `productie` of `acceptatie` heeft; host en wachtwoord uit `spring.data.redis.url` tellen mee, en de melding noemt geen waarden), één instantie per cel. Valt Redis uit, dan moeten gebruikers opnieuw inloggen en meldt de readiness-probe de pod als niet gereed (liveness blijft `UP`, zie [Beheerpoort](./beheer-modulestatus.md#health-probes-en-redis)). |
 | `NL_PORTAL_AUTHENTICATION_BFF_LOGIN_START_LIMIET_MAXIMUM`, `..._MAXIMUM_PER_TENANT`, `..._VENSTER` | nee | De limiet op login-starts (`/oauth2/authorization/**`): standaard 30 per minuut per tenant en herkomst-IP (daarboven een 429 en een securityevent met reden `limiet`) en 1500 per minuut per tenant (reden `limiet_tenant`; een vangnet tegen veel verschillende IP's, een verzoek boven de IP-limiet telt hier niet mee). Elke start maakt een sleutel in Redis; de limiet houdt een client van het volschrijven van Redis af. Het IP is het meest rechtse adres uit `X-Forwarded-For` (of `Forwarded`) dat niet van een vertrouwde proxy is (`nl-portal.tenancy.trusted-proxies`), en alleen als het verzoek van een vertrouwde proxy komt; anders is het het adres van de verbinding. IPv6 telt per /64. |
 | `NL_PORTAL_AUTHENTICATION_BFF_LOGOUT_LIMIET_MAXIMUM`, `..._MAXIMUM_PER_TENANT`, `..._VENSTER` | nee | Dezelfde limiet op het back-channel-logout-endpoint (`/api/public/backchannel-logout`), geteld vóór de validatie van het token: standaard 300 per minuut per tenant en IP en 600 per minuut per tenant; daarboven een 429 en een securityevent. Zo kan een anonieme client de JWKS-ophaal en de validatie niet belasten. |
 
@@ -89,6 +89,59 @@ De backend leidt het token-endpoint nooit af uit een binnenkomend bericht. Heeft
 ook bij een verzoek via het interne adres (`KC_HOSTNAME` op de publieke URL en `KC_HOSTNAME_BACKCHANNEL_DYNAMIC=true`).
 
 **Redis voor de sessies.** Geef de ACL-gebruiker van de backend alleen de commando's die Spring Session en de eenmalige opslag gebruiken (een allowlist, geen `+@all`), alleen op de sleutels `nlp:*` en `spring:session:*`, zet de `default`-gebruiker uit en bewaar het wachtwoord als SHA-256 (`#<hash>`) in de ACL-regel, niet leesbaar in een bestand: `user nlportal on #<sha256> ~nlp:* ~spring:session:* -@all +hello +auth +ping +info +client|setinfo +client|setname +set +get +getdel +del +incr +expire +pexpire +exists +rename +sadd +spop +hset +hmset +hgetall +hdel` (de compose-stack rendert dit uit `docker-compose/templates/redis/users.acl`; de integratietest `RedisSessieIT` draait de backend ertegen). Een healthcheck zet het wachtwoord in `REDISCLI_AUTH`, niet op de commandoregel. Met `maxmemory-policy noeviction` ruimt Redis niets op als hij vol zit; stel daarom een **alarm op het geheugengebruik** in: waarschuw bij meer dan 70% en alarmeer bij meer dan 85% van `maxmemory` (`used_memory` / `maxmemory` uit `INFO memory`). De backend zet die verhouding zelf als gauge klaar (`nlportal.redis.geheugen.verhouding`, met `.gebruikt` en `.maximum` in bytes; 15 seconden gecachet; zonder `maxmemory` is de verhouding niet beschikbaar en geeft de gauge NaN), dus de alarmregel kan op die gauge of op de Redis-exporter van het platform staan; de alarmregel zelf hoort bij de inrichting van het platform en staat niet in dit project. Een snelle groei duidt op een aanval op de login-start (zie de limiet hierboven) of op een te kleine `maxmemory`.
+
+### Inlogmiddelen per omgeving
+
+Elke omgeving gebruikt een eigen bron voor DigiD. Het tenantbestand zegt welke inlogmiddelen aan staan (`inlogmiddelen`); het Keycloak-realm krijgt per
+inlogmiddel een koppeling (`keycloak/realm-template/inlogmiddel/`). Wat erachter hangt verschilt per omgeving:
+
+| Omgeving | DigiD komt van | Opmerking |
+| -------- | -------------- | --------- |
+| Lokaal (`mise run dev:setup`, compose) | De DigiD-simulator: realm `digid-sim` in dezelfde Keycloak | Alleen `omgevingstype: ontwikkeling`. Testgebruikers en wachtwoorden: [README van `docker-compose/`](https://github.com/pinkroccade/nl-portal/blob/main/docker-compose/README.md#inloggen-met-digid-lokale-simulator). Gebruikersnaam en wachtwoord blijft daarnaast beschikbaar. |
+| Dev en acceptatie | **DigiD-preproductie** | Geen simulator. De koppeling wijst naar de preproductie-IdP van DigiD (aansluiting via Logius) met een vastgepind `signingCertificate`; de metadata-URL is niet toegestaan en een niet-https-koppeling buiten ontwikkeling wordt geweigerd. Gebruikersnaam en wachtwoord (testinlogmiddel) mag in acceptatie wel, niet in productie. |
+| Productie | DigiD (productie) | Minimaal niveau Substantieel, alleen `https`, geen testinlogmiddel. |
+
+De simulator mag nooit buiten ontwikkeling draaien: de realm-generator (`scripts/lib/digid-sim.mjs`) weigert elk ander omgevingstype, en de mappers
+eisen buiten ontwikkeling de `NameQualifier` van het BSN. De werkelijke waarden van DigiD-preproductie (`singleSignOnServiceUrl`, `idpEntityId`, certificaat, `Format` van de `NameID`)
+zijn niet tegen echt verkeer geverifieerd (zie [keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md), ticket #550). DigiD Machtigen weigert de BFF nog.
+
+### Open Formulieren: SSO en single logout (DigiD Eenmalig inloggen)
+
+Open Formulieren van de gemeente logt in bij dezelfde Keycloak-realm als het portaal, zodat een burger die in het portaal is ingelogd stil is ingelogd in Open Formulieren
+en andersom, en uitloggen in de één de realm-sessie en daarmee de ander beëindigt (back-channel logout). Dit zijn de [aansluitvoorwaarden DigiD Eenmalig inloggen](https://www.logius.nl/onze-dienstverlening/toegang/digid/documentatie/aansluitvoorwaarden-digid-eenmalig-inloggen);
+de nummers hieronder zijn die van het document van Logius en niet door ons tegen de actuele versie gecontroleerd.
+
+**Wat het realm doet.** Het template-fragment `keycloak/realm-template/applicatie/open-formulieren.json` voegt de client `open-formulieren` toe als de realm-generator (sub)domeinen voor Open Formulieren krijgt
+(`genereerRealm({ openFormulieren: { domeinen: [...] } })`): vertrouwelijk, authorization code met PKCE S256, geen directe grants, exacte redirect-URI's per domein
+(`https://<domein>/auth/oidc/callback`, met en zonder slotstreep), back-channel-logout-URL met `backchannel.logout.session.required` en geen wildcards. De client gebruikt dezelfde vaste IdP-aliassen als het portaal
+(`digid`, `yivi`, ...): Open Formulieren houdt eigen keuzeknoppen en stuurt de gekozen alias als `kc_idp_hint`. De baseline-controle (`mise run keycloak:realm-baseline`, ook periodiek op de draaiende omgeving) faalt als de client
+publiek is, PKCE mist, de back-channel-logout of de sessieplicht ontbreekt of een redirect-URI een wildcard heeft. Het tenantbestand-schema kent nog geen veld voor de domeinen van Open Formulieren: de
+realm-generator krijgt ze als parameter en `dev:setup` geeft ze niet mee (Open Formulieren zit niet in de lokale compose).
+
+**Instelling in Open Formulieren (door de beheerder van Open Formulieren).** Per tenant onder *OpenID Connect*, voor het inlogtype DigiD:
+
+| Instelling | Waarde |
+|---|---|
+| Client-id | `open-formulieren` |
+| Client-secret | Uit het secret-beheer; in Keycloak via kcc-substitutie `KEYCLOAK_OPEN_FORMULIEREN_CLIENT_SECRET`. Nooit in een bestand in Git of in een chat. |
+| Issuer / OIDC-discovery | `<brokerUrl>/realms/<realm van de gemeente>` (dezelfde Keycloak en realm als het portaal) |
+| Redirect-URI | `https://<domein van Open Formulieren>/auth/oidc/callback` (Open Forms 4.x; oudere versies hadden per plugin een eigen pad, zie de [documentatie van Open Forms](https://open-forms.readthedocs.io/en/stable/configuration/authentication/oidc_digid.html)) |
+| PKCE | Aan, methode S256 |
+| Scopes | `openid`; het BSN staat als claim `bsn` in userinfo (zet de claim-instelling van Open Formulieren daarop) |
+| `kc_idp_hint` | De vaste alias van het inlogmiddel dat de knop vertegenwoordigt: `digid`, `digid-machtigen`, `yivi`, `eherkenning`, `gebruikersnaam` (alleen buiten productie) |
+| Back-channel logout | Het endpoint van Open Formulieren dat het logout-token van Keycloak aanneemt (`sid` en `iss` controleren); registreer het in Keycloak als `backchannel.logout.url` |
+
+**Niet geverifieerd:** het back-channel-logoutpad van Open Formulieren (de generator gebruikt `/auth/oidc/backchannel-logout/` als afspraak) en of Open Formulieren back-channel logout van Keycloak in het
+standaardpakket ondersteunt; stem dat af met de beheerder van Open Formulieren en pas `OPEN_FORMULIEREN_BACKCHANNEL_LOGOUT_PAD` in `scripts/lib/realm.mjs` aan. Zonder werkend endpoint blijft de sessie in Open Formulieren staan en voldoet de koppeling niet aan single logout.
+
+**Acties voor de gemeente of de hostingpartij.** Dit zijn geen codewijzigingen; zonder deze stappen mag de koppeling niet live.
+
+| Nummer | Voorwaarde van Logius | Actie |
+|---|---|---|
+| T6 | Beide applicaties staan op (sub)domeinen van de gemeente | De gemeente zet het portaal en Open Formulieren op domeinen of subdomeinen van de gemeente (bijvoorbeeld `mijn.<gemeente>.nl` en `formulieren.<gemeente>.nl`) en levert die aan voor het tenantbestand en de client in Keycloak. Een domein van de leverancier is niet toegestaan. |
+| T10 | SSO-idle ten hoogste 15 minuten | Al afgedwongen: de realm-generator en de baseline-controle weigeren een `ssoSessionIdleTimeout` boven 900 seconden zodra DigiD aan staat. Wijzig dit niet in de beheerconsole. |
+| 4.4 | Melding van de webdiensten bij Logius | De gemeente meldt de webdiensten (het portaal en Open Formulieren, met hun domeinen) bij Logius voordat ze live gaan, en meldt wijzigingen. |
+| 3.7 | Schriftelijke toestemming bij hosting door een leverancier | Laat de gemeente DigiD-gekoppelde diensten hosten door een leverancier (de hostingpartij), dan legt de gemeente de schriftelijke toestemming van Logius vast en bewaart die. |
 
 ### Sessiesleutel van de cel
 

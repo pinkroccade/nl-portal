@@ -15,14 +15,26 @@
  */
 package nl.nlportal.core.frontend.domain
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import nl.nlportal.core.frontend.configuration.FrontendConfigurationProperties.FrontendProperties
-import nl.nlportal.core.frontend.configuration.FrontendConfigurationProperties.FrontendTheme
 
 data class FrontendData(
     var theme: FrontendTheme = FrontendTheme(),
     var properties: FrontendProperties = FrontendProperties(),
     var toggles: FrontendToggles = FrontendToggles(),
     var modules: Map<String, FrontendModuleProperties>? = emptyMap(),
+)
+
+/**
+ * Het thema van de tenant zoals de frontend het leest (`theme` in `GET /api/public/frontend`); komt uit `Thema` in het tenantbestand.
+ * `logo` en `style` zijn het bestaande contract; `title` en `favicon` zijn additief.
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+data class FrontendTheme(
+    val title: String? = null,
+    val logo: String? = null,
+    val favicon: String? = null,
+    val style: String? = null,
 )
 
 /** De status van een module in de modulelijst van de frontend: of de module voor de tenant bruikbaar is. */

@@ -3,7 +3,7 @@ name: nl-portal
 description: NL Portal Pink Edition (backend and frontend) for Kubernetes. Redis, Keycloak and the ZGW sources are prerequisites, not bundled.
 type: application
 # Chart version (SemVer) is independent of appVersion. Bump it on every change to the chart; promote.yml bumps it (minor) when it sets appVersion.
-version: 0.9.0
+version: 0.9.1
 # The default image tag of backend and frontend: the last promoted release (set by the chart PR of promote.yml, never per commit).
 # Override with backend.image.tag / frontend.image.tag (e.g. <version>-<sha>) or image.digest.
 appVersion: "0.1.0"

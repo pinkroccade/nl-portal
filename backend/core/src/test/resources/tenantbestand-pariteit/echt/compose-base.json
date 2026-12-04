@@ -1,7 +1,8 @@
 {
   "omgevingstype": "ontwikkeling",
   "inlogmiddelen": [
-    "gebruikersnaam"
+    "gebruikersnaam",
+    "digid"
   ],
   "minimumNiveau": "basis"
 }

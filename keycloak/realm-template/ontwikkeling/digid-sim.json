@@ -1,0 +1,264 @@
+{
+  "realm": "digid-sim",
+  "displayName": "DigiD-simulator (alleen lokaal)",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "eventsEnabled": false,
+  "users": [
+    {
+      "username": "merel",
+      "enabled": true,
+      "firstName": "Merel",
+      "lastName": "Kooyman",
+      "emailVerified": false,
+      "attributes": {
+        "acting_subject_id": [
+          "s00000000:999993847"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "merel",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "martin",
+      "enabled": true,
+      "firstName": "Martin Gerard",
+      "lastName": "Maassen",
+      "emailVerified": false,
+      "attributes": {
+        "acting_subject_id": [
+          "s00000000:999990184"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "martin",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "pieter",
+      "enabled": true,
+      "firstName": "Pieter",
+      "lastName": "Veldkamp",
+      "emailVerified": false,
+      "attributes": {
+        "acting_subject_id": [
+          "s00000000:999993653"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "pieter",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "ongeldig",
+      "enabled": true,
+      "firstName": "Onno",
+      "lastName": "Ongeldig",
+      "emailVerified": false,
+      "attributes": {
+        "acting_subject_id": [
+          "s00000000:999990008"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "ongeldig",
+          "temporary": false
+        }
+      ]
+    }
+  ],
+  "browserFlow": "sim-browser",
+  "authenticationFlows": [
+    {
+      "alias": "sim-browser",
+      "description": "Simuleert inloggen op niveau 1, 2 of 3 met stapsgewijs opschalen",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "flowAlias": "sim-loa-1",
+          "requirement": "CONDITIONAL",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": true
+        },
+        {
+          "flowAlias": "sim-loa-2",
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": true
+        },
+        {
+          "flowAlias": "sim-loa-3",
+          "requirement": "CONDITIONAL",
+          "priority": 30,
+          "userSetupAllowed": false,
+          "autheticatorFlow": true
+        },
+        {
+          "flowAlias": "sim-loa-4",
+          "requirement": "CONDITIONAL",
+          "priority": 40,
+          "userSetupAllowed": false,
+          "autheticatorFlow": true
+        }
+      ]
+    },
+    {
+      "alias": "sim-loa-1",
+      "description": "",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorConfig": "loa-1",
+          "authenticator": "conditional-level-of-authentication",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "auth-username-password-form",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        }
+      ]
+    },
+    {
+      "alias": "sim-loa-2",
+      "description": "",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorConfig": "loa-2",
+          "authenticator": "conditional-level-of-authentication",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "auth-username-password-form",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        }
+      ]
+    },
+    {
+      "alias": "sim-loa-3",
+      "description": "",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorConfig": "loa-3",
+          "authenticator": "conditional-level-of-authentication",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "auth-username-password-form",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        }
+      ]
+    },
+    {
+      "alias": "sim-loa-4",
+      "description": "",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticatorConfig": "loa-4",
+          "authenticator": "conditional-level-of-authentication",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "auth-username-password-form",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "loa-1",
+      "config": {
+        "loa-condition-level": "1",
+        "loa-max-age": "0"
+      }
+    },
+    {
+      "alias": "loa-2",
+      "config": {
+        "loa-condition-level": "2",
+        "loa-max-age": "0"
+      }
+    },
+    {
+      "alias": "loa-3",
+      "config": {
+        "loa-condition-level": "3",
+        "loa-max-age": "0"
+      }
+    },
+    {
+      "alias": "loa-4",
+      "config": {
+        "loa-condition-level": "4",
+        "loa-max-age": "0"
+      }
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}}],\"unmanagedAttributePolicy\":\"ENABLED\"}"
+          ]
+        }
+      }
+    ]
+  }
+}

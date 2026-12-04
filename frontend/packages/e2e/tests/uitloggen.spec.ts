@@ -49,8 +49,12 @@ for (const tenant of TENANTS) {
       await page.getByRole("button", { name: "Welkom" }).click();
       await page.getByText("Uitloggen", { exact: true }).click();
 
-      // Na het uitloggen is er geen portaalsessie meer en stuurt de SPA (één inlogmiddel) opnieuw naar het inlogformulier.
-      await expect(page.locator("#username")).toBeVisible();
+      // Na het uitloggen is er geen portaalsessie meer en toont de SPA de inlogpagina.
+      await expect(
+        page.getByRole("link", {
+          name: "Inloggen met gebruikersnaam en wachtwoord",
+        }),
+      ).toBeVisible();
       expect(
         await sessieIngelogd(context, tenant),
         "de portaalsessie is beëindigd",

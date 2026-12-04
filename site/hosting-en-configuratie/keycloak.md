@@ -122,6 +122,11 @@ De BSN's en niveaus komen van de koppeling met de inlogmiddelen, niet uit gebrui
 (`validateSignature`, `wantAssertionsSigned` en een vastgepind certificaat), anders weigert de mapper de login. Zie
 [keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md) voor de mappers en de integratietest.
 
+In de ontwikkelomgeving staat naast het testinlogmiddel een DigiD-simulator: een tweede realm `digid-sim` in dezelfde Keycloak (template
+`keycloak/realm-template/ontwikkeling/digid-sim.json`, gegenereerd door `mise run dev:setup` met een eigen sleutelpaar). De koppeling `digid` van het tenantrealm wijst
+ernaar en pint zijn certificaat. De testgebruikers (met geldig BSN) staan in de [README van `docker-compose/`](https://github.com/pinkroccade/nl-portal/blob/main/docker-compose/README.md#inloggen-met-digid-lokale-simulator);
+dev en acceptatie gebruiken DigiD-preproductie, zie de [deployment-guide](./deployment-guide.md#inlogmiddelen-per-omgeving).
+
 In de ontwikkelomgeving staat een testgebruiker `burger` (BSN `999993847`, `inlogmiddel=test`, `acr=Basis`), alleen in het
 ontwikkelrealm; het wachtwoordhash staat in `keycloak/realm-template/demo-gebruikers.json`. Een gebruiker `bedrijf` bestaat niet meer.
 

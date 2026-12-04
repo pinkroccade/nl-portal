@@ -37,6 +37,7 @@
     "frontendUrl": "{{brokerUrl}}"
   },
   "browserFlow": "{{browserFlow}}",
+  "directGrantFlow": "geen-directe-grant",
   "clients": [
     {
       "clientId": "nl-portal-backend",
@@ -145,15 +146,40 @@
       ]
     },
     {
+      "clientId": "admin-cli",
+      "description": "Ingebouwde client van Keycloak; heeft standaard directe grants (ROPC) aan en daarom hier expliciet uit (#488). Beheer loopt via het master-realm.",
+      "directAccessGrantsEnabled": false,
+      "optionalClientScopes": []
+    },
+    {
       "clientId": "account",
-      "enabled": false
+      "enabled": false,
+      "directAccessGrantsEnabled": false
     },
     {
       "clientId": "account-console",
-      "enabled": false
+      "enabled": false,
+      "directAccessGrantsEnabled": false
     }
   ],
   "authenticationFlows": [
+    {
+      "alias": "geen-directe-grant",
+      "description": "Weigert elke direct grant (ROPC, grant_type=password) in dit realm, voor elke client (#488)",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "deny-access-authenticator",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "authenticatorFlow": false,
+          "authenticatorConfig": "geen-directe-grant-melding"
+        }
+      ]
+    },
     {
       "alias": "auto-broker-login",
       "description": "Eerste login via een koppeling: alleen een nieuwe gebruiker aanmaken, nooit een bestaande koppelen",
@@ -194,6 +220,37 @@
       ]
     }
   ],
+  "authenticatorConfig": [
+    {
+      "alias": "geen-directe-grant-melding",
+      "config": {
+        "denyErrorMessage": "Direct inloggen met gebruikersnaam en wachtwoord is niet toegestaan"
+      }
+    }
+  ],
+  "clientProfiles": {
+    "profiles": [
+      {
+        "name": "nl-portal-strikt",
+        "description": "PKCE S256 verplicht en ROPC geweigerd voor elke client van het realm (#488)",
+        "executors": [
+          { "executor": "pkce-enforcer", "configuration": { "auto-configure": "true" } },
+          { "executor": "reject-ropc-grant", "configuration": { "auto-configure": "true" } }
+        ]
+      }
+    ]
+  },
+  "clientPolicies": {
+    "policies": [
+      {
+        "name": "nl-portal-alle-clients",
+        "description": "Past het profiel nl-portal-strikt toe op elke client",
+        "enabled": true,
+        "conditions": [{ "condition": "any-client", "configuration": {} }],
+        "profiles": ["nl-portal-strikt"]
+      }
+    ]
+  },
   "components": {
     "org.keycloak.userprofile.UserProfileProvider": [
       {
