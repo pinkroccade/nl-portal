@@ -324,6 +324,8 @@ export const EN_GB_MESSAGES: Messages = {
     "auth.inactive.logout": "Log out",
     "auth.inactive.stayLoggedIn": "Stay logged in",
     "auth.login.title": "Log in",
+    "auth.login.intro":
+      "Log in to manage your cases and data with your municipality easily, quickly and securely.",
     "auth.login.gebruikersnaam": "Log in with username and password",
     "auth.login.knop": "Log in",
     "auth.login.gemachtigd.vraag": "Are you authorised to act for someone?",

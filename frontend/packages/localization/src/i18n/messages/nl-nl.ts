@@ -332,6 +332,8 @@ export const NL_NL_MESSAGES: Messages = {
     "auth.inactive.logout": "Uitloggen",
     "auth.inactive.stayLoggedIn": "Ingelogd blijven",
     "auth.login.title": "Inloggen",
+    "auth.login.intro":
+      "Log in om uw zaken en gegevens bij uw gemeente makkelijk, snel en veilig te regelen.",
     "auth.login.gebruikersnaam": "Inloggen met gebruikersnaam en wachtwoord",
     "auth.login.knop": "Inloggen",
     "auth.login.gemachtigd.vraag": "Bent u gemachtigd?",

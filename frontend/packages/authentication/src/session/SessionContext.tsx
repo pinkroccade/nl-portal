@@ -57,6 +57,9 @@ export type SessionProviderProps = {
   /** Alleen voor tests. */
   haalStatus?: () => Promise<SessieStatus>;
   navigeer?: (url: string) => void;
+  /** Kop en voet van de publieke inlogpagina; die staat buiten de ingelogde layout. */
+  loginKop?: React.ReactNode;
+  loginVoet?: React.ReactNode;
 };
 
 type Fase = "laden" | "ingelogd" | "anoniem" | "fout";
@@ -77,6 +80,8 @@ export const SessionProvider = ({
   idleTimeoutMinutes,
   haalStatus = () => haalSessie(),
   navigeer = (url) => window.location.assign(url),
+  loginKop,
+  loginVoet,
 }: SessionProviderProps) => {
   const [fase, setFase] = useState<Fase>("laden");
   const [sessie, setSessie] = useState<SessieStatus>();
@@ -147,6 +152,8 @@ export const SessionProvider = ({
         sessie={sessie}
         terugkeer={terugkeerPad(locatie)}
         navigeer={navigeer}
+        kop={loginKop}
+        voet={loginVoet}
       />
     );
   if (!waarde) return null;

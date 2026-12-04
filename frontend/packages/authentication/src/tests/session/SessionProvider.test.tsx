@@ -239,6 +239,40 @@ describe("SessionProvider", () => {
     );
   });
 
+  it("toont de introductietekst alleen als die is ingesteld", async () => {
+    await render(Promise.resolve(anoniem(["digid"])), vi.fn(), "kind", {
+      "auth.login.intro": "Regel uw zaken online.",
+    });
+
+    expect(container.querySelector("main")?.textContent).toContain(
+      "Regel uw zaken online.",
+    );
+  });
+
+  it("zet de kop vóór en de voet na de inlogpagina", async () => {
+    const status = Promise.resolve(anoniem(["digid"]));
+    await act(async () => {
+      root.render(
+        <IntlProvider locale="nl" messages={MELDINGEN} onError={() => {}}>
+          <SessionProvider
+            haalStatus={() => status}
+            autoIdleSessionLogout={false}
+            loginKop={<header data-testid="kop" />}
+            loginVoet={<footer data-testid="voet" />}
+          >
+            kind
+          </SessionProvider>
+        </IntlProvider>,
+      );
+      await status;
+    });
+
+    const kader = container.firstElementChild!;
+    expect(kader.firstElementChild?.getAttribute("data-testid")).toBe("kop");
+    expect(kader.lastElementChild?.getAttribute("data-testid")).toBe("voet");
+    expect(kader.querySelector("main")).not.toBeNull();
+  });
+
   it("toont een annuleringsmelding bij error=access_denied", async () => {
     window.history.replaceState({}, "", "/?error=access_denied");
 
