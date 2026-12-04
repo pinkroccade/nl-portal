@@ -21,7 +21,6 @@ plugins {
 
 dependencies {
     implementation(project(":zgw:openklant"))
-    // implementation(project(":form"))
     implementation(project(":kvk"))
     implementation(project(":haalcentraal-brp"))
     implementation(project(":zgw:taak"))

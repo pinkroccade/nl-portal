@@ -10,26 +10,6 @@
       "reason": "Tenantgeheimen (per OIN) komen uit het Secret in backend.existingSecret; de chart maakt geen Secrets."
     },
     {
-      "key": "NLPORTAL_CONFIG_DMN_PROPERTIES_CLIENTID",
-      "reason": "Geheim of inloggegeven: komt uit het Secret in backend.existingSecret."
-    },
-    {
-      "key": "NLPORTAL_CONFIG_DMN_PROPERTIES_SECRET",
-      "reason": "Geheim of inloggegeven: komt uit het Secret in backend.existingSecret."
-    },
-    {
-      "key": "NLPORTAL_CONFIG_DMN_PROPERTIES_USERNAME",
-      "reason": "Geheim of inloggegeven: komt uit het Secret in backend.existingSecret."
-    },
-    {
-      "key": "NLPORTAL_CONFIG_DMN_PROPERTIES_PASSWORD",
-      "reason": "Geheim of inloggegeven: komt uit het Secret in backend.existingSecret."
-    },
-    {
-      "key": "NLPORTAL_CONFIG_DMN_PROPERTIES_SSL_ENABLED",
-      "reason": "Niet gemodelleerd in de chart; zet via backend.extraEnv."
-    },
-    {
       "key": "NLPORTAL_SECURITY_ENDPOINTS_UNSECURED",
       "reason": "Niet gemodelleerd in de chart; zet via backend.extraEnv."
     },
