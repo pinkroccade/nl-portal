@@ -147,7 +147,7 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d --build
 ```
 
 Bouwt backend en frontend uit deze werkboom met een debugger op poort 8000; combineer met `-f compose.demo.yaml`.
-Wie de apps buiten Docker draait (`./gradlew :app-dev:bootRun`, `pnpm dev`), start de diensten zonder app-containers met
+Wie de apps buiten Docker draait (`./gradlew :app:bootRun`, `pnpm dev`), start de diensten zonder app-containers met
 `mise run dev:diensten`; `dev:setup` schrijft daarvoor een tenantbestand met localhost-adressen naar `.generated/tenants-host`.
 
 ## Smoke-poort (CI)

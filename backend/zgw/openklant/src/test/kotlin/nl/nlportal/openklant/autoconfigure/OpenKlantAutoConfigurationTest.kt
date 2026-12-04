@@ -36,8 +36,6 @@ import org.springframework.core.env.StandardEnvironment
 import org.springframework.core.env.SystemEnvironmentPropertySource
 
 internal class OpenKlantAutoConfigurationTest {
-    private val schakelaar = "nl-portal.config.openklant2.enabled=true"
-
     private val basis =
         ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(OpenKlantAutoConfiguration::class.java, OpenKlantGraphqlAutoConfiguration::class.java))
@@ -50,7 +48,7 @@ internal class OpenKlantAutoConfigurationTest {
 
     @Test
     fun `client en service zijn beschikbaar`() {
-        metKoppeling.withPropertyValues(schakelaar).run { context ->
+        metKoppeling.run { context ->
             assertThat(context).hasSingleBean(OpenKlant2KlantinteractiesClient::class.java)
             assertThat(context).hasSingleBean(OpenKlant2Service::class.java)
         }
@@ -58,7 +56,7 @@ internal class OpenKlantAutoConfigurationTest {
 
     @Test
     fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele`() {
-        metKoppeling.withPropertyValues(schakelaar).run { context ->
+        metKoppeling.run { context ->
             val vervallen = context.getBean(VervallenProperties::class.java)
             assertThat(vervallen.prefix).isEqualTo("nl-portal.config.openklant2.properties")
             listOf(
@@ -71,29 +69,19 @@ internal class OpenKlantAutoConfigurationTest {
                 val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
                 assertThat(fout.message).contains("modules.openklant").doesNotContain("http://oud")
             }
-            val schakelaarAlleen = StandardEnvironment().apply { propertySources.addFirst(MapPropertySource("nieuw", mapOf("nl-portal.config.openklant2.enabled" to "true"))) }
-            vervallen.controleer(schakelaarAlleen)
-        }
-    }
-
-    @Test
-    fun `aan zonder een tenant met modules openklant weigert het opstarten`() {
-        zonderConfiguratie.withPropertyValues(schakelaar).run { context ->
-            assertThat(context).hasFailed()
-            assertThat(melding(context.startupFailure)).contains("modules.openklant", "nl-portal.config.openklant2.enabled")
         }
     }
 
     @Test
     fun `een tenant met modules openklant zonder de koppeling openklant weigert het opstarten`() {
-        zonderKoppeling.withPropertyValues(schakelaar).run { context ->
+        zonderKoppeling.run { context ->
             assertThat(context).hasFailed()
             assertThat(melding(context.startupFailure)).contains("koppelingen.openklant", TestTenants.BOSRAND.value)
         }
     }
 
     @Test
-    fun `uit zonder tenantconfiguratie start gewoon`() {
+    fun `zonder tenantconfiguratie start gewoon`() {
         zonderConfiguratie.run { context -> assertThat(context).hasNotFailed() }
     }
 

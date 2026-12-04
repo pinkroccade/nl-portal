@@ -266,7 +266,7 @@ class TenantKoppelingenTest {
 
     @Test
     fun `zonder oude properties start het gewoon, ook met andere properties van die module`() {
-        metVervallenProperties("nl-portal.config.haalcentraal-brp.enabled=true", "nl-portal.config.haalcentraal-brp.propertiesx=a").run { context ->
+        metVervallenProperties("nl-portal.config.haalcentraal-brp.propertiesx=a").run { context ->
             assertThat(context).hasNotFailed()
         }
     }

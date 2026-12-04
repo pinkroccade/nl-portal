@@ -46,22 +46,15 @@ internal class VerificatieAutoConfigurationTest {
     private val contextRunner = basis.withBean(TenantDirectory::class.java, { TestTenants.directory(metModule) })
 
     @Test
-    fun `de service is beschikbaar als de module aan staat`() {
+    fun `de service is altijd beschikbaar`() {
         contextRunner
-            .withPropertyValues("nl-portal.config.verificatie.enabled=true")
             .run { context -> assertThat(context).hasSingleBean(VerificatieService::class.java) }
-    }
-
-    @Test
-    fun `er is niets beschikbaar als de module uit staat`() {
-        contextRunner.run { context -> assertThat(context).doesNotHaveBean(VerificatieService::class.java) }
     }
 
     @Test
     fun `een eigen service gaat voor`() {
         val eigen = VerificatieService(TestTenants.register(), TestTenants.directory(), TestTenants.ALLE_GEHEIMEN)
         contextRunner
-            .withPropertyValues("nl-portal.config.verificatie.enabled=true")
             .withBean(VerificatieService::class.java, { eigen })
             .run { context -> assertThat(context.getBean(VerificatieService::class.java)).isSameAs(eigen) }
     }
@@ -69,7 +62,6 @@ internal class VerificatieAutoConfigurationTest {
     @Test
     fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele, en weigeren het opstarten`() {
         contextRunner
-            .withPropertyValues("nl-portal.config.verificatie.enabled=true")
             .run { context ->
                 val vervallen = context.getBean(VervallenProperties::class.java)
                 assertThat(vervallen).isEqualTo(VervallenProperties("verificatie", "nl-portal.config.verificatie.properties"))
@@ -85,34 +77,11 @@ internal class VerificatieAutoConfigurationTest {
                     val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
                     assertThat(fout.message).contains("modules.verificatie").doesNotContain("http://oud")
                 }
-                // De schakelaar zelf blijft geldig.
-                val schakelaar = StandardEnvironment().apply { propertySources.addFirst(MapPropertySource("nieuw", mapOf("nl-portal.config.verificatie.enabled" to "true"))) }
-                vervallen.controleer(schakelaar)
             }
     }
 
     @Test
-    fun `aan zonder een tenant met modules verificatie weigert het opstarten, met een melding die naar het tenantbestand wijst`() {
-        basis
-            .withBean(TenantDirectory::class.java, { TestTenants.directory(TestTenants.tenant()) })
-            .withPropertyValues("nl-portal.config.verificatie.enabled=true")
-            .run { context ->
-                assertThat(context).hasFailed()
-                val melding = generateSequence(context.startupFailure) { it.cause }.map { it.message }.joinToString()
-                assertThat(melding).contains("modules.verificatie", "nl-portal.config.verificatie.enabled")
-            }
-    }
-
-    @Test
-    fun `een tenantmap zonder tenants weigert het opstarten ook als de module aan staat`() {
-        basis
-            .withBean(TenantDirectory::class.java, { TestTenants.directory() })
-            .withPropertyValues("nl-portal.config.verificatie.enabled=true")
-            .run { context -> assertThat(context).hasFailed() }
-    }
-
-    @Test
-    fun `uit zonder een tenant met modules verificatie start gewoon`() {
+    fun `zonder een tenant met modules verificatie start gewoon`() {
         basis.withBean(TenantDirectory::class.java, { TestTenants.directory(TestTenants.tenant()) }).run { context -> assertThat(context).hasNotFailed() }
     }
 
@@ -122,7 +91,6 @@ internal class VerificatieAutoConfigurationTest {
         val zonderModule = TestTenants.tenant(TestTenants.WIJDE_VELD, koppelingen = mapOf("verificatie" to koppeling))
         basis
             .withBean(TenantDirectory::class.java, { TestTenants.directory(metModule, zonderModule) })
-            .withPropertyValues("nl-portal.config.verificatie.enabled=true")
             .run { context ->
                 assertThat(context).hasFailed()
                 val melding = generateSequence(context.startupFailure) { it.cause }.map { it.message }.joinToString()
@@ -135,7 +103,6 @@ internal class VerificatieAutoConfigurationTest {
         val zonder = TestTenants.tenant(TestTenants.WIJDE_VELD)
         basis
             .withBean(TenantDirectory::class.java, { TestTenants.directory(metModule, zonder) })
-            .withPropertyValues("nl-portal.config.verificatie.enabled=true")
             .run { context -> assertThat(context).hasNotFailed() }
     }
 

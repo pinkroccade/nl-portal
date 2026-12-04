@@ -22,8 +22,10 @@ import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.koppeling.ZgwJwtGenerator
 import nl.nlportal.payment.direct.configuratie.DirectPaymentTenantConfiguratie
+import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.mock
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.env.YamlPropertySourceLoader
 import org.springframework.boot.test.context.assertj.AssertableApplicationContext
@@ -43,6 +45,7 @@ internal class DirectPaymentAutoConfigurationTest {
         .withBean(ZgwJwtGenerator::class.java, { ZgwJwtGenerator() })
         .withBean(TenantDirectory::class.java, { TenantDirectory(listOf(TestTenants.tenant(TestTenants.BOSRAND))) })
         .withBean(GeheimenBron::class.java, { TestTenants.ALLE_GEHEIMEN })
+        .withBean(ObjectsApiClient::class.java, { mock() })
         .withInitializer {
             it.environment.propertySources.addFirst(SystemEnvironmentPropertySource(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, omgevingsvariabelen))
             yml?.let { tekst -> YamlPropertySourceLoader().load("oude-yml", ByteArrayResource(tekst.toByteArray())).forEach(it.environment.propertySources::addFirst) }

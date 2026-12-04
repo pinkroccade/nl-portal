@@ -23,16 +23,13 @@ import nl.nlportal.catalogiapi.service.CatalogiApiService
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
 import nl.nlportal.core.koppeling.KoppelingRegister
-import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 
 @AutoConfiguration(after = [KoppelingAutoConfiguration::class])
-@ConditionalOnProperty(prefix = "nl-portal.config", name = ["besluitenapi.enabled", "documentenapis.enabled", "zakenapi.enabled"], havingValue = "true")
 class BesluitenAutoConfiguration {
     /** Laat de gate, de frontend-modulelijst en de modulematrix de permission-flag van de module kennen. */
     @Bean
@@ -41,10 +38,6 @@ class BesluitenAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(BesluitenApiClient::class)
     fun besluitenApiClient(koppelingRegister: KoppelingRegister): BesluitenApiClient = BesluitenApiClient(koppelingRegister)
-
-    /** Aan zonder een tenant met `koppelingen.besluitenapi` weigert het opstarten. */
-    @Bean
-    fun besluitenApiKoppelingControle(directory: TenantDirectory) = BesluitenApiKoppelingControle(directory)
 
     /** De oude `...properties.*` (url, clientId, secret) zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
     @Bean

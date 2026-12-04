@@ -82,20 +82,9 @@ imagePullSecrets:
 
 {{/*
 Checks that cannot be expressed in values.schema.json. Included from the ConfigMap so every render runs them.
-Module dependencies come from site/hosting-en-configuratie/module-dependency-guide.md.
+Dependencies between modules are guarded by the backend itself (ModuleFlag.requires), not by the chart.
 */}}
 {{- define "nl-portal.validate" -}}
-{{- $m := .Values.backend.modules -}}
-{{- $deps := dict "taak" (list "objectenapi") "berichten" (list "objectenapi" "documentenapis") "formulieren" (list "objectenapi") "product" (list "objectenapi") "prefill" (list "objectenapi") "zakenapi" (list "catalogiapi") -}}
-{{- range $module := keys $deps | sortAlpha -}}
-{{- if (index $m $module).enabled -}}
-{{- range $needed := index $deps $module -}}
-{{- if not (index $m $needed).enabled -}}
-{{- fail (printf "backend.modules.%s.enabled needs backend.modules.%s.enabled (see the module dependencies in the chart README)" $module $needed) -}}
-{{- end -}}
-{{- end -}}
-{{- end -}}
-{{- end -}}
 {{- if and (not .Values.tenancy.existingConfigMap) (not .Values.tenancy.tenants) -}}
 {{- fail "tenancy.tenants (tenant files by file name) or tenancy.existingConfigMap is required: the backend does not start without tenant files" -}}
 {{- end -}}

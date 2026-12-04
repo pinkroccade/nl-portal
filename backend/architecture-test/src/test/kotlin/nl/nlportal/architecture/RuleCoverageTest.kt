@@ -29,7 +29,7 @@ class RuleCoverageTest {
             ModuleMapping(":form", "p.form", Layer.FEATURE),
             ModuleMapping(":payment-direct", "p.payment", Layer.FEATURE),
             ModuleMapping(":haalcentraal-brp", "p.hc2", Layer.FEATURE),
-            ModuleMapping(listOf(":app", ":app-dev"), "p.app", Layer.APP),
+            ModuleMapping(listOf(":app"), "p.app", Layer.APP),
         )
 
     private fun classify(

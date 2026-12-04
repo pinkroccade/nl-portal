@@ -21,8 +21,7 @@ import nl.nlportal.openproduct.tenant.OpenProductTenantConfiguratie
 import org.springframework.beans.factory.InitializingBean
 
 /**
- * Weigert het opstarten als de OpenProduct-module aan staat en geen enkele tenant `modules.openproduct` heeft, of als een tenant
- * `modules.openproduct` heeft zonder de koppelingen voor de Producten en Producttypen API: elke aanroep zou dan pas bij het eerste verzoek
+ * Weigert het opstarten als een tenant `modules.openproduct` heeft zonder de koppelingen voor de Producten en Producttypen API: elke aanroep zou dan pas bij het eerste verzoek
  * falen. De melding noemt het OIN en de sleutels in het tenantbestand, nooit een waarde.
  */
 class OpenProductKoppelingControle(
@@ -30,10 +29,6 @@ class OpenProductKoppelingControle(
 ) : InitializingBean {
     override fun afterPropertiesSet() {
         val metOpenProduct = directory.tenants.filter { it.module(OpenProductConfiguratie::class) != null }
-        check(metOpenProduct.isNotEmpty()) {
-            "De OpenProduct-module staat aan (nl-portal.config.openproduct.enabled), maar geen enkele tenant heeft modules.${OpenProductTenantConfiguratie.NAAM} " +
-                "in het tenantbestand. Voeg die toe of zet de module uit."
-        }
         metOpenProduct.forEach { tenant ->
             listOf(OpenProductTenantConfiguratie.KOPPELING, OpenProductTenantConfiguratie.KOPPELING_PRODUCTTYPEN)
                 .firstOrNull { it !in tenant.koppelingen }

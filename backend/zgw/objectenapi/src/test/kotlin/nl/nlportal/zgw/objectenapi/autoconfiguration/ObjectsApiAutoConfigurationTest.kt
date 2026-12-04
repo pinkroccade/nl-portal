@@ -43,24 +43,16 @@ internal class ObjectsApiAutoConfigurationTest {
     private val zonderKoppeling = basis.withBean(TenantDirectory::class.java, { TestTenants.directory(TestTenants.tenant()) })
 
     @Test
-    fun `client en service zijn beschikbaar als de module aan staat`() {
-        metKoppeling.withPropertyValues("nl-portal.config.objectenapi.enabled=true").run { context ->
+    fun `client en service zijn altijd beschikbaar`() {
+        metKoppeling.run { context ->
             assertThat(context).hasSingleBean(ObjectsApiClient::class.java)
             assertThat(context).hasSingleBean(ObjectenApiService::class.java)
         }
     }
 
     @Test
-    fun `er is niets beschikbaar als de module uit staat`() {
-        metKoppeling.run { context ->
-            assertThat(context).doesNotHaveBean(ObjectsApiClient::class.java)
-            assertThat(context).doesNotHaveBean(ObjectenApiService::class.java)
-        }
-    }
-
-    @Test
     fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele`() {
-        metKoppeling.withPropertyValues("nl-portal.config.objectenapi.enabled=true").run { context ->
+        metKoppeling.run { context ->
             val vervallen = context.getBean(VervallenProperties::class.java)
             assertThat(vervallen).isEqualTo(VervallenProperties("objectenapi", "nl-portal.config.objectenapi.properties", "koppelingen.objectenapi"))
             listOf(
@@ -73,30 +65,11 @@ internal class ObjectsApiAutoConfigurationTest {
                 val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
                 assertThat(fout.message).contains("koppelingen.objectenapi").doesNotContain("modules.objectenapi", "http://oud")
             }
-            val schakelaar = StandardEnvironment().apply { propertySources.addFirst(MapPropertySource("nieuw", mapOf("nl-portal.config.objectenapi.enabled" to "true"))) }
-            vervallen.controleer(schakelaar)
         }
     }
 
     @Test
-    fun `aan zonder een tenant met de koppeling objectenapi weigert het opstarten`() {
-        zonderKoppeling.withPropertyValues("nl-portal.config.objectenapi.enabled=true").run { context ->
-            assertThat(context).hasFailed()
-            val melding = generateSequence(context.startupFailure) { it.cause }.map { it.message }.joinToString()
-            assertThat(melding).contains("koppelingen.objectenapi", "nl-portal.config.objectenapi.enabled")
-        }
-    }
-
-    @Test
-    fun `een tenantmap zonder tenants weigert het opstarten ook als de module aan staat`() {
-        basis
-            .withBean(TenantDirectory::class.java, { TestTenants.directory() })
-            .withPropertyValues("nl-portal.config.objectenapi.enabled=true")
-            .run { context -> assertThat(context).hasFailed() }
-    }
-
-    @Test
-    fun `uit zonder een tenant met de koppeling objectenapi start gewoon`() {
+    fun `zonder een tenant met de koppeling objectenapi start gewoon`() {
         zonderKoppeling.run { context -> assertThat(context).hasNotFailed() }
     }
 

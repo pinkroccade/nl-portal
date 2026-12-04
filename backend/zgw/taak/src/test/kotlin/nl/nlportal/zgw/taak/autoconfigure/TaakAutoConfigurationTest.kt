@@ -20,6 +20,7 @@ import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
+import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.form.service.ObjectsApiFormDefinitionService
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.taak.service.TaakService
@@ -43,14 +44,14 @@ internal class TaakAutoConfigurationTest {
             .withConfiguration(AutoConfigurations.of(TaakAutoConfiguration::class.java))
             .withBean(TenantDirectory::class.java, { directory })
             .withBean(ObjectsApiClient::class.java, { mock<ObjectsApiClient>() })
+            .withBean(DocumentenApiService::class.java, { mock<DocumentenApiService>() })
             .withBean(MachtigingsbereikService::class.java, { mock<MachtigingsbereikService>() })
             .withBean(ObjectsApiFormDefinitionService::class.java, { mock<ObjectsApiFormDefinitionService>() })
-            .withPropertyValues("nl-portal.config.objectenapi.enabled=true", "nl-portal.config.taak.enabled=true")
 
     private val volledig = runner(TestTenants.directory(TestTenants.tenant(koppelingen = objectenKoppeling, modules = taakModule)))
 
     @Test
-    fun `de taakservice is beschikbaar als de module aan staat en een tenant modules taak en de koppeling heeft`() {
+    fun `de taakservice is beschikbaar als een tenant modules taak en de koppeling heeft`() {
         volledig.run { context -> assertThat(context).hasSingleBean(TaakService::class.java) }
     }
 
@@ -69,17 +70,6 @@ internal class TaakAutoConfigurationTest {
                 val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
                 assertThat(fout.message).contains("modules.taak").doesNotContain("http://oud")
             }
-            // De schakelaar zelf blijft geldig.
-            val schakelaar = StandardEnvironment().apply { propertySources.addFirst(MapPropertySource("nieuw", mapOf("nl-portal.config.taak.enabled" to "true"))) }
-            vervallen.controleer(schakelaar)
-        }
-    }
-
-    @Test
-    fun `aan zonder een tenant met modules taak weigert het opstarten met een melding naar het tenantbestand`() {
-        runner(TestTenants.directory(TestTenants.tenant(koppelingen = objectenKoppeling))).run { context ->
-            assertThat(context).hasFailed()
-            assertThat(melding(context.startupFailure)).contains("modules.taak", "nl-portal.config.taak.enabled")
         }
     }
 
@@ -90,13 +80,6 @@ internal class TaakAutoConfigurationTest {
             assertThat(context).hasFailed()
             assertThat(melding(context.startupFailure)).contains("00000099000000000002", "koppelingen.objectenapi").doesNotContain("objecttypes")
         }
-    }
-
-    @Test
-    fun `uit zonder modules taak start gewoon`() {
-        ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(TaakAutoConfiguration::class.java))
-            .run { context -> assertThat(context).hasNotFailed().doesNotHaveBean(TaakService::class.java) }
     }
 
     private fun melding(fout: Throwable?) = generateSequence(fout) { it.cause }.map { it.message }.joinToString()

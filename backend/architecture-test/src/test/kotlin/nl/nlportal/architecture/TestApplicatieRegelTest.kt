@@ -25,7 +25,7 @@ import java.nio.file.Path
  * uitsluiting van `BffAutoConfiguration`, niet via `exclude` of `excludeName` op een annotatie en niet via `spring.autoconfigure.exclude`. De
  * `TestApplication` van een module gebruikt `@ModuleTestApplicatie` uit `:bff-authentication-test`, zodat een nieuwe module of
  * migratie geen eigen uitsluiting hoeft toe te voegen. De regel toetst op die uitsluitingen en schrijft niet voor dat elke `TestApplication`
- * de annotatie gebruikt. De uitzonderingen zijn `:app` en `:app-dev` (die draaien de echte login) en de tests van de BFF zelf.
+ * de annotatie gebruikt. De uitzondering is `:app` (dat draait de echte login) en de tests van de BFF zelf.
  */
 class TestApplicatieRegelTest {
     @Test
@@ -39,7 +39,7 @@ class TestApplicatieRegelTest {
 
         val overtreders =
             modules
-                .filter { it.fileName.toString() !in setOf("app", "app-dev", "bff-authentication") }
+                .filter { it.fileName.toString() !in setOf("app", "bff-authentication") }
                 .map { it.resolve("src/test") }
                 .filter { Files.isDirectory(it) }
                 .flatMap { testmap -> uitsluitingen(testmap) }

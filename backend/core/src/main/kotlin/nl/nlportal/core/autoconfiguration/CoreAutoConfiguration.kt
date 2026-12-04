@@ -19,7 +19,6 @@ import nl.nlportal.core.koppeling.ZgwJwtGenerator
 import nl.nlportal.core.featureflag.FeatureContextFactory
 import nl.nlportal.core.featureflag.FeatureGate
 import nl.nlportal.core.frontend.configuration.FrontendConfigurationProperties
-import nl.nlportal.core.frontend.configuration.FrontendModuleConfigurationProperties
 import nl.nlportal.core.frontend.service.FrontendConfigurationService
 import nl.nlportal.core.frontend.web.rest.FrontendConfigurationResource
 import nl.nlportal.core.frontend.web.rest.PingResource
@@ -41,10 +40,7 @@ import org.springframework.context.annotation.Bean
 import tools.jackson.databind.json.JsonMapper
 
 @AutoConfiguration
-@EnableConfigurationProperties(
-    FrontendModuleConfigurationProperties::class,
-    FrontendConfigurationProperties::class,
-)
+@EnableConfigurationProperties(FrontendConfigurationProperties::class)
 class CoreAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(ZgwJwtGenerator::class)
@@ -104,12 +100,10 @@ class CoreAutoConfiguration {
     @ConditionalOnMissingBean(FrontendConfigurationService::class)
     fun frontendConfigurationService(
         frontendConfigurationProperties: FrontendConfigurationProperties,
-        frontendModuleConfigurationProperties: FrontendModuleConfigurationProperties,
         featureGate: FeatureGate,
         moduleGate: ModuleGate,
     ) = FrontendConfigurationService(
         frontendConfigurationProperties = frontendConfigurationProperties,
-        frontendModuleConfigurationProperties = frontendModuleConfigurationProperties,
         featureGate = featureGate,
         moduleGate = moduleGate,
     )

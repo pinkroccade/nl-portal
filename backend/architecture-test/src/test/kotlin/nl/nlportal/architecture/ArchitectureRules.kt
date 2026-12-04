@@ -63,7 +63,7 @@ class ArchitectureRules(
             .dependOnClassesThat(inLayer(Layer.APP))
             .allowEmptyShould(false)
             .because(
-                "[N-CG-5LAGEN] alleen app/app-dev stelt de modules samen; laat gedeelde code niet van app afhangen " +
+                "[N-CG-5LAGEN] alleen app stelt de modules samen; laat gedeelde code niet van app afhangen " +
                     "maar verplaats die naar een lagere laag",
             )
 

@@ -44,15 +44,6 @@ import org.springframework.core.env.StandardEnvironment
 import org.springframework.core.env.SystemEnvironmentPropertySource
 
 internal class OpenProductAutoConfigurationTest {
-    private val schakelaars =
-        arrayOf(
-            "nl-portal.config.openproduct.enabled=true",
-            "nl-portal.config.objectenapi.enabled=true",
-            "nl-portal.config.taak.enabled=true",
-            "nl-portal.config.zakenapi.enabled=true",
-            "nl-portal.config.documentenapis.enabled=true",
-        )
-
     private val basis =
         ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(OpenProductAutoConfiguration::class.java))
@@ -65,7 +56,7 @@ internal class OpenProductAutoConfigurationTest {
 
     @Test
     fun `clients en services zijn beschikbaar`() {
-        metKoppeling.withPropertyValues(*schakelaars).run { context ->
+        metKoppeling.run { context ->
             assertThat(context).hasNotFailed()
             assertThat(context).hasSingleBean(OpenProductClient::class.java)
             assertThat(context).hasSingleBean(OpenProductTypeClient::class.java)
@@ -76,7 +67,7 @@ internal class OpenProductAutoConfigurationTest {
 
     @Test
     fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele`() {
-        metKoppeling.withPropertyValues(*schakelaars).run { context ->
+        metKoppeling.run { context ->
             val vervallen = context.getBean(VervallenProperties::class.java)
             assertThat(vervallen.prefix).isEqualTo("nl-portal.config.openproduct.properties")
             listOf(
@@ -91,32 +82,21 @@ internal class OpenProductAutoConfigurationTest {
                 val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
                 assertThat(fout.message).contains("modules.openproduct").doesNotContain("http://oud")
             }
-            val schakelaarAlleen = StandardEnvironment().apply { propertySources.addFirst(MapPropertySource("nieuw", mapOf("nl-portal.config.openproduct.enabled" to "true"))) }
-            vervallen.controleer(schakelaarAlleen)
-        }
-    }
-
-    @Test
-    fun `aan zonder een tenant met modules openproduct weigert het opstarten`() {
-        zonderConfiguratie.withPropertyValues(*schakelaars).run { context ->
-            assertThat(context).hasFailed()
-            assertThat(melding(context.startupFailure)).contains("modules.openproduct", "nl-portal.config.openproduct.enabled")
         }
     }
 
     @Test
     fun `een tenant met modules openproduct zonder de koppelingen weigert het opstarten`() {
-        zonderKoppeling.withPropertyValues(*schakelaars).run { context ->
+        zonderKoppeling.run { context ->
             assertThat(context).hasFailed()
             assertThat(melding(context.startupFailure)).contains("koppelingen.openproduct", TestTenants.BOSRAND.value)
         }
     }
 
     @Test
-    fun `uit zonder tenantconfiguratie start gewoon`() {
+    fun `zonder tenantconfiguratie start gewoon`() {
         zonderConfiguratie.run { context ->
             assertThat(context).hasNotFailed()
-            assertThat(context).doesNotHaveBean(OpenProductService::class.java)
         }
     }
 

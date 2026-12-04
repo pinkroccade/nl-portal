@@ -22,7 +22,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication
 /**
  * De `@SpringBootApplication` van een moduletest. De test levert zelf een tenant (`TestTenants`); de beveiliging van de
  * applicatie en de login (BFF, ADR 0022) hebben daar geen identity provider en geen clientsleutel. Eén plek in plaats van een
- * uitsluiting per `TestApplication`: een nieuwe module of migratie voegt er geen toe (#551). De tests van `:app` en `:app-dev`
+ * uitsluiting per `TestApplication`: een nieuwe module of migratie voegt er geen toe (#551). De tests van `:app`
  * draaien de echte login en gebruiken gewoon `@SpringBootApplication`.
  */
 @Target(AnnotationTarget.CLASS)

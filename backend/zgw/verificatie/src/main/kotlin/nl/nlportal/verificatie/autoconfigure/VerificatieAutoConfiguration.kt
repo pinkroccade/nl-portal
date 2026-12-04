@@ -24,15 +24,13 @@ import nl.nlportal.verificatie.tenant.VerificatieTenantConfiguratie
 import nl.nlportal.verificatie.service.VerificatieService
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 
 /**
- * De verificatiemodule staat aan met `nl-portal.config.verificatie.enabled=true`. De gegevens per tenant staan in het tenantbestand
- * (`modules.verificatie` en `koppelingen.verificatie`); deze schakelaar is alleen de keuze of de runtime de module aanbiedt.
+ * De verificatiemodule. De gegevens per tenant staan in het tenantbestand
+ * (`modules.verificatie` en `koppelingen.verificatie`); de centrale gate beslist per tenant en per request.
  */
 @AutoConfiguration(after = [KoppelingAutoConfiguration::class])
-@ConditionalOnProperty(prefix = "nl-portal.config", name = ["verificatie.enabled"], havingValue = "true")
 class VerificatieAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(VerificatieService::class)

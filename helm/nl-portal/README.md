@@ -89,17 +89,15 @@ Both pods meet Pod Security "restricted" by default: `runAsNonRoot` with a numer
 
 ## Modules
 
-Every module is off by default. A module needs its tenant configuration (`koppelingen` and `modules` in the tenant file); the
-chart holds the switch and the non-secret settings that are still environment configuration. Render fails on a missing dependency:
+Whether a module is on is not a chart switch. Switch it on per tenant: the flag `permission.<module>.enabled` in `backend.featureFlags`
+(flagd format, default off) plus the `koppelingen` and `modules` of the module in the tenant file. The backend guards the dependencies
+between modules itself (`ModuleFlag.requires`), so the chart no longer checks them. The old `NLPORTAL_CONFIG_<MODULE>_ENABLED` switches
+(`zakenapi`, `catalogiapi`, `documentenapis`, `objectenapi`, `besluitenapi`, `openklant2`, `openproduct`, `haalcentraal-brp`, `kvk`,
+`verificatie`, `taak`, `berichten`) are gone: the chart no longer renders them and the backend refuses to start when one is set, also through
+`backend.extraEnv`.
 
-| Module | Needs |
-|---|---|
-| `taak`, `formulieren`, `product`, `prefill` | `objectenapi` |
-| `berichten` | `objectenapi`, `documentenapis` |
-| `zakenapi` | `catalogiapi` |
-
-`berichten` and `haalcentraal-brp` are switched on with the flags `permission.berichten.enabled` and `permission.haalcentraal-brp.enabled` (default off) in `backend.featureFlags` and `modules.berichten` / `modules.brp` in the tenant
-file; `backend.modules.berichten.enabled` only declares the intent so the dependency check runs.
+`backend.modules` holds only what is still environment configuration: the virus scan (`clamav`, startup wiring) and the object type URLs of
+`formulieren`, `product`, `prefill` and `dmn`.
 
 ## Values
 
@@ -139,22 +137,13 @@ The table is generated from the comments in `values.yaml` by helm-docs (`mise ru
 | backend.keycloakBrokerUrl | string | `""` | Public base URL of Keycloak (KEYCLOAK_BROKER_URL); the issuer of every tenant must fall under it. Required. |
 | backend.logLevel | string | `"INFO"` | LOGLEVEL of the root logger. |
 | backend.management.port | int | `8091` |  |
-| backend.modules.berichten.enabled | bool | `false` |  |
-| backend.modules.besluitenapi.enabled | bool | `false` |  |
-| backend.modules.catalogiapi.enabled | bool | `false` |  |
 | backend.modules.clamav.enabled | bool | `false` |  |
 | backend.modules.clamav.hostname | string | `""` |  |
 | backend.modules.clamav.port | int | `3310` |  |
 | backend.modules.dmn.enabled | bool | `false` |  |
 | backend.modules.dmn.url | string | `""` |  |
-| backend.modules.documentenapis.enabled | bool | `false` |  |
 | backend.modules.formulieren.enabled | bool | `false` |  |
 | backend.modules.formulieren.formDefinitionObjectTypeUrl | string | `""` |  |
-| backend.modules.haalcentraalBrp.enabled | bool | `false` |  |
-| backend.modules.kvk.enabled | bool | `false` |  |
-| backend.modules.objectenapi.enabled | bool | `false` |  |
-| backend.modules.openklant2.enabled | bool | `false` |  |
-| backend.modules.openproduct.enabled | bool | `false` |  |
 | backend.modules.prefill.enabled | bool | `false` |  |
 | backend.modules.prefill.typeUrl | string | `""` |  |
 | backend.modules.product.enabled | bool | `false` |  |
@@ -162,9 +151,6 @@ The table is generated from the comments in `values.yaml` by helm-docs (`mise ru
 | backend.modules.product.productInstantieTypeUrl | string | `""` |  |
 | backend.modules.product.productTypeUrl | string | `""` |  |
 | backend.modules.product.productVerbruiksobjectTypeUrl | string | `""` |  |
-| backend.modules.taak.enabled | bool | `false` |  |
-| backend.modules.verificatie.enabled | bool | `false` |  |
-| backend.modules.zakenapi.enabled | bool | `false` |  |
 | backend.nodeSelector | object | `{}` |  |
 | backend.podAnnotations | object | `{}` |  |
 | backend.podLabels | object | `{}` |  |

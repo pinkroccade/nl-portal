@@ -10,21 +10,6 @@ nl-portal:
                 naam: test
                 product-types:
                     - dee273e9-2aa8-40ae-84b7-cb7da3c075ba
-    config:
-        openproduct:
-            enabled: true
-        catalogiapi:
-            enabled: true
-        besluitenapi:
-            enabled: true
-        zakenapi:
-            enabled: true
-        documentenapis:
-            enabled: true
-        objectenapi:
-            enabled: true
-        taak:
-            enabled: true
 
 logging:
     level:

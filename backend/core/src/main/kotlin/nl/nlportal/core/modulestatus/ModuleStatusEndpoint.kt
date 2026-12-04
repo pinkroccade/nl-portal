@@ -15,7 +15,6 @@
  */
 package nl.nlportal.core.modulestatus
 
-import nl.nlportal.core.frontend.configuration.FrontendModuleConfigurationProperties
 import nl.nlportal.core.modulegate.ModuleGate
 import org.springframework.boot.actuate.endpoint.annotation.Endpoint
 import org.springframework.boot.actuate.endpoint.annotation.ReadOperation
@@ -24,17 +23,16 @@ import org.springframework.boot.actuate.endpoint.annotation.ReadOperation
 @Endpoint(id = "modulestatus")
 class ModuleStatusEndpoint(
     private val registry: ModuleStatusRegistry,
-    private val modules: FrontendModuleConfigurationProperties,
     private val moduleGate: ModuleGate,
 ) {
     /**
      * The status of every module, with for a module on the gate the matrix over all tenants (configured, flag, usable). A module on the gate
-     * counts as on when at least one tenant can use it; the others are on or off by their old `enabled` property.
+     * counts as on when at least one tenant can use it.
      */
     @ReadOperation
     fun modules(): List<ModuleStatus> {
         val matrix = moduleGate.matrix().groupBy { it.module }
-        val aan = modules.config.mapValues { it.value.enabled } + matrix.mapValues { (_, rijen) -> rijen.any { it.bruikbaar } }
+        val aan = matrix.mapValues { (_, rijen) -> rijen.any { it.bruikbaar } }
         return registry.snapshot(aan).map { status ->
             status.copy(tenants = matrix[status.module].orEmpty().map { TenantModuleStatus(it.oin.value, it.geconfigureerd, it.flag, it.bruikbaar) })
         }

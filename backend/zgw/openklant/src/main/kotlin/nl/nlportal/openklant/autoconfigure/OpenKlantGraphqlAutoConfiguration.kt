@@ -26,10 +26,8 @@ import nl.nlportal.openklant.service.OpenKlant2Service
 import nl.nlportal.openklant.tenant.OpenKlantTenantConfiguratie
 import nl.nlportal.verificatie.service.VerificatieService
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 
-@ConditionalOnProperty(prefix = "nl-portal.config", name = ["openklant2.enabled"], havingValue = "true")
 class OpenKlantGraphqlAutoConfiguration {
     /** Laat de gate, de frontend-modulelijst en de modulematrix de permission-flag van de module kennen. */
     @Bean

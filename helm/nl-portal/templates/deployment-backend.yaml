@@ -1,7 +1,6 @@
 {{- $b := .Values.backend -}}
 {{- $ctx := dict "ctx" . "component" "backend" -}}
 {{- $secret := required "backend.existingSecret is required: the chart creates no Secrets (see the secret keys in the chart README)" $b.existingSecret -}}
-{{- $m := $b.modules -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:

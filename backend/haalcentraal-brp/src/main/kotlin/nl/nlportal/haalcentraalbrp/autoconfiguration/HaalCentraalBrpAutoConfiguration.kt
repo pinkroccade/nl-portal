@@ -25,16 +25,13 @@ import nl.nlportal.haalcentraalbrp.tenant.BrpTenantConfiguratie
 import nl.nlportal.haalcentraalbrp.service.HaalCentraalBrpService
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 
 /**
- * De BRP-module staat aan met `nl-portal.config.haalcentraal-brp.enabled=true` (de opstartkeuze, verdwijnt met #162). Per tenant en per request
- * beslist de centrale gate op de permission-flag `permission.haalcentraal-brp.enabled` en de gegevens in het tenantbestand
+ * De BRP-module. Per tenant en per request beslist de centrale gate op de permission-flag `permission.haalcentraal-brp.enabled` en de gegevens in het tenantbestand
  * (`modules.brp` en `koppelingen.brp`).
  */
 @AutoConfiguration(after = [KoppelingAutoConfiguration::class])
-@ConditionalOnProperty(prefix = "nl-portal.config.haalcentraal-brp", name = ["enabled"], havingValue = "true")
 class HaalCentraalBrpAutoConfiguration {
     /** Laat de gate, de frontend-modulelijst en de modulematrix de permission-flag van de module kennen. */
     @Bean

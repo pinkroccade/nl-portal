@@ -8,7 +8,7 @@ resource roept de gate zelf niet aan. Het ontwerp staat in
 module op de centrale gate en het voorbeeld voor de andere.
 
 Alle backendmodules staan op de gate. Een controller zonder `@ModuleEndpoint` is niet bereikbaar en laat de build falen
-(`ModuleGateRegels`). De oude module-properties gaan weg met [#162](https://github.com/pinkroccade/nl-portal/issues/162).
+(`ModuleGateRegels`). De oude module-properties `nl-portal.config.<module>.enabled` bestaan niet meer: de beans van elke module zijn er altijd en de gate beslist per tenant en per request. Staat er nog een oude schakelaar gezet, dan weigert het opstarten met een verwijzing naar de permission-flag (`VervallenSchakelaars`).
 
 ## Wat de gate doet
 
@@ -35,7 +35,7 @@ De gate is eenmalig geregistreerd op de rand van de applicatie:
 
 Het GraphQL-schema verandert niet per tenant: de velden blijven bestaan, ook voor een tenant die de module niet heeft. Introspectie
 staat in `:app` uit (`spring.graphql.schema.introspection.enabled=false`), zodat het schema van een uitgeschakelde module niet te
-ontdekken is. `:app-dev` zet introspectie aan voor de codegen van de frontend.
+ontdekken is. In de dev-omgeving (`backend/app/.env.properties`) staat introspectie aan voor de codegen van de frontend.
 
 ## Deny by default: `@ModuleEndpoint`
 
@@ -123,8 +123,7 @@ geregistreerde module; de tabel staat in de [feature flags-referentie](../../hos
 ## Wat startup-gebonden blijft
 
 De gate werkt per request. Dit blijft bij het opstarten vastliggen en valt buiten de gate: de HTTP-clients, de security filter chain,
-het GraphQL-schema, de property-binding en de configuratie in het tenantbestand. Een module blijft daarnaast afhankelijk van de modules
-waar zijn beans om vragen: berichten heeft nog steeds `documentenapis.enabled` nodig en een Objecten API-bean. Dat verdwijnt met #162.
+het GraphQL-schema, de property-binding en de configuratie in het tenantbestand. De beans van alle modules worden altijd geregistreerd, ook voor een runtime waarin geen enkele tenant de module gebruikt; of een module voor een tenant werkt, beslist alleen de gate. De virusscan (`nl-portal.config.virusscan.clamav.enabled`) is bedrading die bij het opstarten vastligt en blijft een opstartinstelling.
 
 ## Testen
 
@@ -141,4 +140,4 @@ eigen bestand. Een test met twee tenants zet de flag voor één OIN aan (zie `Mo
 3. Voeg `permission.<module>.enabled` toe aan `default.flagd.json` (uit) en aan de flagbestanden van compose en de tenants (aan).
 4. Declareer de vereiste modules met `requires`, schrijf de tests voor aan, uit, een uitgeschakelde afhankelijkheid en een tweede tenant,
    en neem de flag en de afhankelijkheid op in de [feature flags-referentie](../../hosting-en-configuratie/feature-flags.md).
-5. Haal de oude `<module>.enabled`-property uit de autoconfiguratie (#162).
+5. Zet geen `@ConditionalOnProperty` op de autoconfiguratie: de beans van de module zijn er altijd.

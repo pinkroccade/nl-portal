@@ -18,22 +18,18 @@ package nl.nlportal.kvk.autoconfiguration
 import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.modulegate.ModuleFlag
-import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.kvk.KVK_MODULE
 import nl.nlportal.kvk.graphql.KvkQuery
 import nl.nlportal.kvk.service.KvkService
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.context.annotation.Bean
 
 /**
- * De KvK-module staat aan met `nl-portal.config.kvk.enabled=true` (de opstartkeuze, verdwijnt met #162). Per tenant en per request beslist
- * de centrale gate op de permission-flag `permission.kvk.enabled` en de koppeling `kvk` in het tenantbestand (url en sleutel).
+ * De KvK-module. Per tenant en per request beslist de centrale gate op de permission-flag `permission.kvk.enabled` en de koppeling `kvk` in het tenantbestand (url en sleutel).
  */
 @AutoConfiguration(after = [KoppelingAutoConfiguration::class])
-@ConditionalOnProperty(prefix = "nl-portal.config", name = ["kvk.enabled"], havingValue = "true")
 class KvkAutoConfiguration {
     /** Laat de gate, de frontend-modulelijst en de modulematrix de permission-flag van de module kennen. */
     @Bean
@@ -46,13 +42,6 @@ class KvkAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(KvkQuery::class)
     fun kvkQuery(kvkService: KvkService): KvkQuery = KvkQuery(kvkService)
-
-    /**
-     * KvK heeft per gemeente alleen een koppeling, geen `modules.kvk`; daarom kan `ModuleContext` niet toetsen of de module een
-     * koppeling heeft. Deze controle doet dat: aan zonder een tenant met `koppelingen.kvk` weigert het opstarten.
-     */
-    @Bean
-    fun kvkKoppelingControle(directory: TenantDirectory) = KvkKoppelingControle(directory)
 
     /** De oude `...properties.*` (url, apiKey, ssl) zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
     @Bean

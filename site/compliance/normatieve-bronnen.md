@@ -87,7 +87,7 @@ Bron → eis → guardrail of check → bewijs.
 | `N-KEYCLOAK-TOKEN-EXCHANGE` | Standard token exchange V2 als enige pad | Bewust niet toegepast | ArchUnit-regel in `AuthenticatiePadRulesTest`: er is geen token exchange | - | [ADR 0022](../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md), besluit 7: geen token exchange meer |
 | `N-CG-5LAGEN` | Core hangt niet af van een feature-module | Afgedwongen | ArchUnit-regel `ArchitectureRules.coreDoesNotDependOnFeature` | `LayerArchitectureTest` (draait in `./gradlew build`) | - |
 | `N-CG-5LAGEN` | Gedeelde infrastructuur hangt niet af van een feature-module | Afgedwongen | ArchUnit-regel `ArchitectureRules.sharedInfraDoesNotDependOnFeature` | `LayerArchitectureTest` | - |
-| `N-CG-5LAGEN` | Alleen `app` en `app-dev` stellen de modules samen | Afgedwongen | ArchUnit-regel `ArchitectureRules.nothingDependsOnApp` | `LayerArchitectureTest` | - |
+| `N-CG-5LAGEN` | Alleen `app` stelt de modules samen | Afgedwongen | ArchUnit-regel `ArchitectureRules.nothingDependsOnApp` | `LayerArchitectureTest` | - |
 | `N-CG-5LAGEN` | Modules hangen niet cyclisch van elkaar af | Afgedwongen | ArchUnit-regel `ArchitectureRules.cycleFree` | `LayerArchitectureTest` | - |
 
 Aanvullende rijen komen erbij zodra een ticket een bron uitvoert; de overige eisen uit het
