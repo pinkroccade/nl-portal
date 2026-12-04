@@ -15,6 +15,14 @@ management:
             access: read_only
             probes:
                 enabled: true
+            group:
+                # Redis (de sessieopslag, ADR 0022) hoort in readiness: zonder Redis kan niemand inloggen en moet de pod uit de
+                # Service. Niet in liveness: een Redis-storing mag de pods niet laten herstarten. `include` vervangt de standaard,
+                # dus de statussen staan er expliciet bij. `redis` is de indicator van Spring Boot (data-redis, reactief).
+                readiness:
+                    include: readinessState, redis
+                liveness:
+                    include: livenessState
         modulestatus:
             access: read_only
     endpoints:
