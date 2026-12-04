@@ -27,7 +27,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -145,7 +145,8 @@ class OpenProductActieQueryIT(
             .errors()
             .satisfy { errors ->
                 assertEquals(1, errors.size)
-                assertTrue(errors[0].message!!.contains("401 UNAUTHORIZED \"Not authorized\""))
+                assertEquals("ONBEKENDE_FOUT", errors[0].extensions["code"])
+                assertFalse(errors[0].message!!.contains("Not authorized"))
             }
     }
 

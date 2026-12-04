@@ -120,11 +120,6 @@
         },
         {
             "moduleLicense": null,
-            "moduleVersion": "9.*",
-            "moduleName": "com.microsoft.sqlserver:mssql-jdbc"
-        },
-        {
-            "moduleLicense": null,
             "moduleVersion": "3.*",
             "moduleName": "io.github.microutils:kotlin-logging"
         },

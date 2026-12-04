@@ -108,10 +108,10 @@ tests:
   - it: een ongeldige URL wordt door het schema geweigerd
     template: deployment-backend.yaml
     set:
-      backend.modules.dmn.url: geen-url
+      backend.modules.formulieren.formDefinitionObjectTypeUrl: geen-url
     asserts:
       - failedTemplate:
-          errorPattern: "dmn"
+          errorPattern: "formulieren"
   - it: een onbekende module wordt door het schema geweigerd
     template: deployment-backend.yaml
     set:
