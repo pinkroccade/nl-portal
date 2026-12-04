@@ -44,6 +44,7 @@ class DigitaleAdresMutation(
         authentication: PortalAuthentication,
         @Argument digitaleAdresRequest: DigitaleAdresRequest,
     ): DigitaleAdresResponse? {
+        var verificatieDatum: LocalDate? = null
         if (verificatieService != null &&
             verificatieService.vereistVerificatie(DigitaleAdresType.toVerificationType(digitaleAdresRequest.type))
         ) {
@@ -51,13 +52,13 @@ class DigitaleAdresMutation(
             val response = doVerificatie(digitaleAdresRequest)
             if (response != null) return response
 
-            digitaleAdresRequest.verificatieDatum = LocalDate.now()
+            verificatieDatum = LocalDate.now()
         }
 
         val digitaleAdres =
             openklant2Service.createDigitaleAdres(
                 authentication = authentication,
-                digitaleAdres = digitaleAdresRequest.asOpenKlant2DigitaleAdres(),
+                digitaleAdres = digitaleAdresRequest.asOpenKlant2DigitaleAdres(verificatieDatum),
             )
         return digitaleAdres?.let { DigitaleAdresResponse.fromOpenKlant2DigitaleAdres(digitaleAdres, verificatieService) }
     }
@@ -67,24 +68,40 @@ class DigitaleAdresMutation(
         authentication: PortalAuthentication,
         @Argument digitaleAdresRequest: DigitaleAdresRequest,
     ): DigitaleAdresResponse? {
+        var verificatieDatum: LocalDate? = null
         if (verificatieService != null &&
-            verificatieService.vereistVerificatie(DigitaleAdresType.toVerificationType(digitaleAdresRequest.type)) &&
-            digitaleAdresRequest.verificatieDatum == null
+            verificatieService.vereistVerificatie(DigitaleAdresType.toVerificationType(digitaleAdresRequest.type))
         ) {
-            // verificate flow
-            val response = doVerificatie(digitaleAdresRequest)
-            if (response != null) return response
-            digitaleAdresRequest.verificatieDatum = LocalDate.now()
+            // Alleen de bestaande datum uit Open Klant telt, en alleen als waarde en type ongewijzigd zijn; nooit een waarde uit het request.
+            verificatieDatum = bestaandeVerificatieDatum(authentication, digitaleAdresRequest)
+            if (verificatieDatum == null) {
+                // verificate flow
+                val response = doVerificatie(digitaleAdresRequest)
+                if (response != null) return response
+                verificatieDatum = LocalDate.now()
+            }
         }
         val digitaleAdres =
             openklant2Service
                 .updateDigitaleAdresById(
                     authentication = authentication,
-                    digitaleAdres = digitaleAdresRequest.asOpenKlant2DigitaleAdresUpdate(),
+                    digitaleAdres = digitaleAdresRequest.asOpenKlant2DigitaleAdresUpdate(verificatieDatum),
                 )
 
         return digitaleAdres?.let { DigitaleAdresResponse.fromOpenKlant2DigitaleAdres(digitaleAdres, verificatieService) }
     }
+
+    private suspend fun bestaandeVerificatieDatum(
+        authentication: PortalAuthentication,
+        digitaleAdresRequest: DigitaleAdresRequest,
+    ): LocalDate? =
+        openklant2Service
+            .findDigitaleAdressen(authentication)
+            .singleOrNull { it.uuid != null && it.uuid == digitaleAdresRequest.uuid }
+            ?.takeIf {
+                it.adres == digitaleAdresRequest.waarde &&
+                    it.soortDigitaalAdres.equals(digitaleAdresRequest.type.name, ignoreCase = true)
+            }?.verificatieDatum
 
     @MutationMapping
     suspend fun deleteUserDigitaleAdres(

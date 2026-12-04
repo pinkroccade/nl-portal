@@ -32,7 +32,7 @@ De chart maakt geen NetworkPolicy; je base-chart moet de egress van de backend-p
 | Redis | `backend.redis.port` (6379), TLS | altijd |
 | Keycloak (publieke URL en realm) | 443 | altijd, voor de login |
 | Open Zaak (Zaken-, Catalogi-, Documenten-API) | 443 | `zakenapi`, `catalogiapi`, `documentenapis` |
-| Open Object (Objecten API) | 443 | `objectenapi` en de modules die daarop bouwen (`taak`, `berichten`, `formulieren`, `product`, `prefill`) |
+| Open Object (Objecten API) | 443 | `objectenapi` en de modules die daarop bouwen (`taak`, `berichten`, `formulieren`) |
 | Besluiten API | 443 | `besluitenapi` |
 | OpenKlant 2 | 443 | `openklant2` |
 | OpenProduct | 443 | `openproduct` (koppelingen `openproduct` en `openproduct-producttypen` in het tenantbestand; de DMN-engine is de optionele koppeling `openproduct-dmn`) |
@@ -40,7 +40,6 @@ De chart maakt geen NetworkPolicy; je base-chart moet de egress van de backend-p
 | KvK (Handelsregister) | 443 | `kvk` |
 | Verificatiedienst | 443 | `verificatie` |
 | ClamAV | `backend.modules.clamav.port` (3310) | `clamav` |
-| DMN-engine | 443 | `dmn` (`backend.modules.dmn.url`) |
 
 De exacte URL's staan per tenant in het tenantbestand (`koppelingen`); de poorten hierboven zijn de gebruikelijke. Ingress: de frontend en de backend ontvangen verkeer van je
 ingresscontroller; de frontend praat daarnaast alleen met de backend-Service.

@@ -671,7 +671,6 @@ export type DigitaleAdresRequestInput = {
   type: DigitaleAdresType;
   uuid?: InputMaybe<Scalars['UUID']['input']>;
   verificatieCode?: InputMaybe<Scalars['String']['input']>;
-  verificatieDatum?: InputMaybe<Scalars['DateTime']['input']>;
   waarde: Scalars['String']['input'];
 };
 

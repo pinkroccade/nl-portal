@@ -34,7 +34,7 @@ import java.util.UUID
  * `TenantContextMissingException`, `KoppelingConfiguratieException`) bevatten OIN, koppeling- of headernamen en gaan dus
  * niet met hun melding naar de browser: de browser krijgt een vaste melding, een generieke code en een correlatieId. De log
  * noemt de code, het correlatieId, de klassenaam en de melding van de uitzondering (voor de beheerder), nooit de oorzaak
- * (`cause`) of een stacktrace. `UNAUTHENTICATED` (geen identiteit: de sessie is verlopen of ongeldig) laat de frontend de sessie als
+ * (`cause`) of een stacktrace. Elke andere (onbekende) fout krijgt de code `ONBEKENDE_FOUT`, een vaste melding en een correlatieId; alleen daar gaat de volledige uitzondering (met stacktrace) één keer op ERROR naar de log. `UNAUTHENTICATED` (geen identiteit: de sessie is verlopen of ongeldig) laat de frontend de sessie als
  * verlopen behandelen; `/graphql` geeft daarvoor geen HTTP 401 omdat anonieme queries bestaan.
  */
 class GraphQLExceptionHandler : DataFetcherExceptionResolverAdapter() {
@@ -60,7 +60,8 @@ class GraphQLExceptionHandler : DataFetcherExceptionResolverAdapter() {
 
                 is KoppelingConfiguratieException -> intern(ex, "Koppeling is niet beschikbaar", "KOPPELING_FOUT")
 
-                else -> Uitkomst(ex.message, null)
+                // Onbekend: nooit de letterlijke melding naar de browser (kan een URL, query of identificatie bevatten). Vaste melding, code en referentie; de volledige uitzondering gaat één keer op ERROR naar de log.
+                else -> onbekend(ex, env)
             }
         return GraphqlErrorBuilder
             .newError()
@@ -81,6 +82,15 @@ class GraphQLExceptionHandler : DataFetcherExceptionResolverAdapter() {
         return Uitkomst(melding, mapOf("code" to code, "correlatieId" to correlatieId))
     }
 
+    private fun onbekend(
+        ex: Throwable,
+        env: DataFetchingEnvironment,
+    ): Uitkomst {
+        val correlatieId = UUID.randomUUID().toString()
+        log.error(ex) { "Onbekende fout bij een GraphQL-aanroep (ONBEKENDE_FOUT) op pad ${env.executionStepInfo.path}, referentie $correlatieId" }
+        return Uitkomst(ONBEKENDE_FOUT_MELDING, mapOf("code" to "ONBEKENDE_FOUT", "correlatieId" to correlatieId))
+    }
+
     private class Uitkomst(
         val melding: String?,
         val extensions: Map<String, Any>?,
@@ -88,5 +98,6 @@ class GraphQLExceptionHandler : DataFetcherExceptionResolverAdapter() {
 
     private companion object {
         val log = KotlinLogging.logger {}
+        const val ONBEKENDE_FOUT_MELDING = "Er ging iets mis. Probeer het later opnieuw."
     }
 }

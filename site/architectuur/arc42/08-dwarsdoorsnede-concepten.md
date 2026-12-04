@@ -129,9 +129,32 @@ resource-specifieke aanroepen tegen de gedeelde adapter.
 ## 8.3 Generieke foutafhandeling
 
 Een generieke foutpagina is recent toegevoegd (zie `feat: generic error page` in de git-historie).
-**Niet geverifieerd in deze review:** of er ook een generiek, gedeeld patroon bestaat voor
-GraphQL-errors (error codes, client-vertaalbare foutmeldingen) — dit verdient een expliciete check
-voordat nieuwe functionaliteit een eigen ad-hoc foutconventie introduceert.
+
+### GraphQL-foutcodes
+
+`GraphQLExceptionHandler` zet elke fout uit een data fetcher om naar een GraphQL-fout met `extensions.code`.
+De browser krijgt nooit de letterlijke melding van een onbekende fout: die kan een URL, query of
+identificatie bevatten. De vastgelegde codes staan in
+`backend/architecture-test/src/test/resources/foutcodes.snapshot`; `FoutcodesTest` faalt bij een nieuwe,
+verdwenen of hernoemde code.
+
+| Code | Betekenis | Extra velden |
+|---|---|---|
+| `UNAUTHENTICATED` | Geen identiteit: de sessie is verlopen of ongeldig. | |
+| `MODULE_NOT_AVAILABLE` | De module staat uit. | `module` |
+| `ENDPOINT_NIET_GEREGISTREERD` | Het endpoint is niet bij de module-gate geregistreerd. | |
+| `MODULE_NIET_GECONFIGUREERD` | De module is voor de tenant niet ingesteld. | `correlatieId` |
+| `TENANT_ONTBREEKT` | Het verzoek heeft geen tenant. | `correlatieId` |
+| `KOPPELING_FOUT` | Een koppeling is niet beschikbaar of niet goed ingesteld. | `correlatieId` |
+| `ONBEKENDE_FOUT` | Elke fout die de handler niet kent. Vaste melding: "Er ging iets mis. Probeer het later opnieuw." | `correlatieId` |
+
+Het `correlatieId` is een UUID (hetzelfde formaat als dat van `KoppelingException`) en staat ook in de
+logregel van de fout. De beheerder zoekt daarop in de log en vindt tenant (OIN, via de MDC van
+`TenantObservability`), GraphQL-pad en oorzaak. Bij `ONBEKENDE_FOUT` logt de handler de volledige
+uitzondering (met stacktrace) één keer op ERROR; de overige interne fouten krijgen een waarschuwing
+zonder stacktrace. De frontend toont de vaste melding met de referentie; het vertalen van codes naar
+teksten volgt in #712. **Niet geverifieerd:** of er een gedeeld patroon voor REST-fouten bestaat; de
+REST-codes staan wel in de snapshot.
 
 ## 8.4 Internationalisatie
 
