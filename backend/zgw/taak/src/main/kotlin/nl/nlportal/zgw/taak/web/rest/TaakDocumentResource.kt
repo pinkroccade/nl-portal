@@ -79,6 +79,7 @@ class TaakDocumentResource(
                     bufferedContent,
                     sanitizedFilename,
                     documentenApiService.standaardDocumentApi(),
+                    authentication,
                     informatieobjecttype,
                 ),
             )

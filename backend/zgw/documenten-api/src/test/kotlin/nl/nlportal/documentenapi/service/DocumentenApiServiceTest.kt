@@ -273,38 +273,48 @@ class DocumentenApiServiceTest {
         assertThat(bosrandOpenZaak.requestCount).isZero()
     }
 
-    // Seam 1: het BSN gaat alleen naar de koppeling van de eigen tenant
+    // Seam 1: de auteur is een vaste waarde per tenant, nooit het BSN
+
+    private val aanvrager: PortalAuthentication = JwtBuilder().vertegenwoordigdeBsn("999990755").buildAuthentication()
 
     @Test
-    fun `het BSN van een upload gaat alleen naar de koppeling van de eigen tenant`() {
-        bosrandOpenZaak.enqueue(json("/data/post-enkelvoudiginformatieobject-response.json"))
-        wijdeVeldOpenZaak.enqueue(json("/data/post-enkelvoudiginformatieobject-response.json"))
-        val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)), tenant(wijdeVeld, mapOf("openzaak" to wijdeVeldOpenZaak)))
-
-        alsTenant(bosrand, JwtBuilder().vertegenwoordigdeBsn("999990755").buildAuthentication()) {
-            service.uploadDocument("inhoud".toByteArray(), "bestand.txt", "openzaak")
-        }
-
-        assertThat(bosrandOpenZaak.takeRequest().body.readUtf8()).contains("\"auteur\":\"999990755\"")
-        assertThat(wijdeVeldOpenZaak.requestCount).isZero()
-
-        alsTenant(wijdeVeld, JwtBuilder().vertegenwoordigdeBsn("111222333").buildAuthentication()) {
-            service.uploadDocument("inhoud".toByteArray(), "bestand.txt", "openzaak")
-        }
-
-        val verzoek = wijdeVeldOpenZaak.takeRequest().body.readUtf8()
-        assertThat(verzoek).contains("\"auteur\":\"111222333\"").doesNotContain("999990755")
-        assertThat(bosrandOpenZaak.requestCount).isEqualTo(1)
-    }
-
-    @Test
-    fun `een upload gebruikt de rsin en het documenttype van de document-API en de auteur van een kvk-vertegenwoordiger`() {
+    fun `een upload heeft de standaardauteur en het BSN gaat nooit naar de Documenten API`() {
         bosrandOpenZaak.enqueue(json("/data/post-enkelvoudiginformatieobject-response.json"))
         val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)))
 
-        alsTenant(bosrand, JwtBuilder().vertegenwoordigdeKvk("12345678").buildAuthentication()) {
-            service.uploadDocument("inhoud".toByteArray(), "bestand.txt", "openzaak")
-        }
+        alsTenant(bosrand) { service.uploadDocument("inhoud".toByteArray(), "bestand.txt", "openzaak", aanvrager) }
+
+        val body = bosrandOpenZaak.takeRequest().body.readUtf8()
+        assertThat(body).contains("\"auteur\":\"Aanvrager via NL Portal\"").doesNotContain("999990755").doesNotContain("valtimo")
+    }
+
+    @Test
+    fun `de auteur komt per tenant uit de eigen configuratie`() {
+        bosrandOpenZaak.enqueue(json("/data/post-enkelvoudiginformatieobject-response.json"))
+        wijdeVeldOpenZaak.enqueue(json("/data/post-enkelvoudiginformatieobject-response.json"))
+        val service =
+            service(
+                tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)) { it.copy(auteur = "Inwoner via Bosrand") },
+                tenant(wijdeVeld, mapOf("openzaak" to wijdeVeldOpenZaak)),
+            )
+
+        alsTenant(bosrand) { service.uploadDocument("inhoud".toByteArray(), "bestand.txt", "openzaak", aanvrager) }
+        alsTenant(wijdeVeld) { service.uploadDocument("inhoud".toByteArray(), "bestand.txt", "openzaak", aanvrager) }
+
+        val bosrandBody = bosrandOpenZaak.takeRequest().body.readUtf8()
+        val wijdeVeldBody = wijdeVeldOpenZaak.takeRequest().body.readUtf8()
+        assertThat(bosrandBody).contains("\"auteur\":\"Inwoner via Bosrand\"").doesNotContain("999990755")
+        assertThat(wijdeVeldBody).contains("\"auteur\":\"Aanvrager via NL Portal\"").doesNotContain("Bosrand").doesNotContain("999990755")
+    }
+
+    @Test
+    fun `een upload gebruikt de rsin en het documenttype van de document-API en een eigen documenttype wint van de configuratie`() {
+        bosrandOpenZaak.enqueue(json("/data/post-enkelvoudiginformatieobject-response.json"))
+        bosrandOpenZaak.enqueue(json("/data/post-enkelvoudiginformatieobject-response.json"))
+        val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)))
+
+        alsTenant(bosrand) { service.uploadDocument("inhoud".toByteArray(), "bestand.txt", "openzaak", aanvrager) }
+        alsTenant(bosrand) { service.uploadDocument("inhoud".toByteArray(), "bestand.txt", "openzaak", aanvrager, "https://catalogi.example/ander") }
 
         val verzoek = bosrandOpenZaak.takeRequest()
         val body = verzoek.body.readUtf8()
@@ -312,21 +322,10 @@ class DocumentenApiServiceTest {
         assertThat(verzoek.getHeader("Accept")).isEqualTo("application/json")
         assertThat(verzoek.path).isEqualTo("/documenten/api/v1/enkelvoudiginformatieobjecten")
         assertThat(body)
-            .contains("\"auteur\":\"12345678\"")
             .contains("\"bronorganisatie\":\"051845623\"")
             .contains("\"informatieobjecttype\":\"https://catalogi.example/type\"")
             .contains("\"inhoud\":\"aW5ob3Vk\"")
-    }
-
-    @Test
-    fun `een upload zonder ingelogde gebruiker heeft valtimo als auteur en een eigen documenttype wint van de configuratie`() {
-        bosrandOpenZaak.enqueue(json("/data/post-enkelvoudiginformatieobject-response.json"))
-        val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)))
-
-        alsTenant(bosrand) { service.uploadDocument("inhoud".toByteArray(), "bestand.txt", "openzaak", "https://catalogi.example/ander") }
-
-        val body = bosrandOpenZaak.takeRequest().body.readUtf8()
-        assertThat(body).contains("\"auteur\":\"valtimo\"").contains("\"informatieobjecttype\":\"https://catalogi.example/ander\"")
+        assertThat(bosrandOpenZaak.takeRequest().body.readUtf8()).contains("\"informatieobjecttype\":\"https://catalogi.example/ander\"")
     }
 
     @Test
@@ -335,8 +334,8 @@ class DocumentenApiServiceTest {
         val zonderType = tenant(wijdeVeld, mapOf("openzaak" to wijdeVeldOpenZaak)) { it.copy(documentApis = mapOf("openzaak" to DocumentApiConfiguratie(rsin = "051845623"))) }
         val service = service(zonder, zonderType)
 
-        assertThatThrownBy { alsTenant(bosrand) { service.uploadDocument("x".toByteArray(), "b.txt", "openzaak") } }.isInstanceOf(ModuleNotConfiguredException::class.java)
-        assertThatThrownBy { alsTenant(wijdeVeld) { service.uploadDocument("x".toByteArray(), "b.txt", "openzaak") } }.isInstanceOf(ModuleNotConfiguredException::class.java)
+        assertThatThrownBy { alsTenant(bosrand) { service.uploadDocument("x".toByteArray(), "b.txt", "openzaak", aanvrager) } }.isInstanceOf(ModuleNotConfiguredException::class.java)
+        assertThatThrownBy { alsTenant(wijdeVeld) { service.uploadDocument("x".toByteArray(), "b.txt", "openzaak", aanvrager) } }.isInstanceOf(ModuleNotConfiguredException::class.java)
         assertThat(bosrandOpenZaak.requestCount + wijdeVeldOpenZaak.requestCount).isZero()
     }
 
@@ -344,7 +343,7 @@ class DocumentenApiServiceTest {
     fun `een upload naar een onbekende document-API weigert duidelijk`() {
         val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)))
 
-        assertThatThrownBy { alsTenant(bosrand) { service.uploadDocument("x".toByteArray(), "b.txt", "bestaat-niet") } }.isInstanceOf(ModuleNotConfiguredException::class.java)
+        assertThatThrownBy { alsTenant(bosrand) { service.uploadDocument("x".toByteArray(), "b.txt", "bestaat-niet", aanvrager) } }.isInstanceOf(ModuleNotConfiguredException::class.java)
     }
 
     @Test
@@ -353,10 +352,10 @@ class DocumentenApiServiceTest {
         val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)) { it.copy(toegestaneMimeTypes = setOf("text/plain")) })
         val png = DocumentenApiServiceTest::class.java.getResourceAsStream("/logo.png")!!.readBytes()
 
-        assertThatThrownBy { alsTenant(bosrand) { service.uploadDocument(png, "logo.png", "openzaak") } }.isInstanceOf(MimeTypeDeniedException::class.java)
+        assertThatThrownBy { alsTenant(bosrand) { service.uploadDocument(png, "logo.png", "openzaak", aanvrager) } }.isInstanceOf(MimeTypeDeniedException::class.java)
         assertThat(bosrandOpenZaak.requestCount).isZero()
 
-        alsTenant(bosrand) { service.uploadDocument("gewone tekst".toByteArray(), "tekst.txt", "openzaak") }
+        alsTenant(bosrand) { service.uploadDocument("gewone tekst".toByteArray(), "tekst.txt", "openzaak", aanvrager) }
         assertThat(bosrandOpenZaak.requestCount).isEqualTo(1)
     }
 
@@ -439,10 +438,10 @@ class DocumentenApiServiceTest {
         bosrandOpenZaak.enqueue(json("/data/post-enkelvoudiginformatieobject-response.json"))
         val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)) { it.copy(maximaleUploadgrootteBytes = 10) })
 
-        assertThatThrownBy { alsTenant(bosrand) { service.uploadDocument("elf bytes!!".toByteArray(), "b.txt", "openzaak") } }.isInstanceOf(BestandTeGrootException::class.java)
+        assertThatThrownBy { alsTenant(bosrand) { service.uploadDocument("elf bytes!!".toByteArray(), "b.txt", "openzaak", aanvrager) } }.isInstanceOf(BestandTeGrootException::class.java)
         assertThat(bosrandOpenZaak.requestCount).isZero()
 
-        alsTenant(bosrand) { service.uploadDocument("tien bytes".toByteArray(), "b.txt", "openzaak") }
+        alsTenant(bosrand) { service.uploadDocument("tien bytes".toByteArray(), "b.txt", "openzaak", aanvrager) }
         assertThat(bosrandOpenZaak.requestCount).isEqualTo(1)
     }
 
@@ -459,10 +458,10 @@ class DocumentenApiServiceTest {
         val service = service(tenant(bosrand, mapOf("openzaak" to bosrandOpenZaak)))
         val uitvoerbaar = byteArrayOf(0x7f, 'E'.code.toByte(), 'L'.code.toByte(), 'F'.code.toByte(), 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 62, 0)
 
-        assertThatThrownBy { alsTenant(bosrand) { service.uploadDocument(uitvoerbaar, "programma.bin", "openzaak") } }.isInstanceOf(MimeTypeDeniedException::class.java)
+        assertThatThrownBy { alsTenant(bosrand) { service.uploadDocument(uitvoerbaar, "programma.bin", "openzaak", aanvrager) } }.isInstanceOf(MimeTypeDeniedException::class.java)
         assertThat(bosrandOpenZaak.requestCount).isZero()
 
-        alsTenant(bosrand) { service.uploadDocument("gewone tekst".toByteArray(), "tekst.txt", "openzaak") }
+        alsTenant(bosrand) { service.uploadDocument("gewone tekst".toByteArray(), "tekst.txt", "openzaak", aanvrager) }
         assertThat(bosrandOpenZaak.requestCount).isEqualTo(1)
     }
 

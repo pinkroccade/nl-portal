@@ -235,6 +235,10 @@
             "maximaleUploadgrootteBytes" : {
               "type" : "integer"
             },
+            "auteur" : {
+              "type" : "string",
+              "minLength" : 1
+            },
             "vertrouwelijkheidsaanduidingWitlijst" : {
               "type" : "array",
               "items" : {

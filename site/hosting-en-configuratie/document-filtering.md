@@ -45,6 +45,7 @@ Ook uploads worden per tenant begrensd, onder `modules.documenten-api`:
 
 - `maximaleUploadgrootteBytes`: de grootste toegestane upload in bytes. Standaard 10485760 (10 MiB). Een grotere upload geeft HTTP 413 met de code `BESTAND_TE_GROOT`. Waarde nul of lager weigert het opstarten.
 - `toegestaneMimeTypes`: de toegestane mimetypes, vastgesteld op de inhoud van het bestand. Weglaten geeft een standaardlijst (pdf, png, jpeg, platte tekst en gangbare Word- en Excel-formaten). Een lege lijst weigert het opstarten van de tenant: niets toegestaan is een vergissing, geen instelling. Een upload van een ander type geeft HTTP 400 met de code `MIME_TYPE_NIET_TOEGESTAAN`.
+- `auteur`: de auteur die elk geüpload document in de Documenten-API krijgt, voor alle uploads van de tenant gelijk. Optioneel; weglaten geeft `Aanvrager via NL Portal`. Hoogstens 200 tekens (de grens van de Documenten-API); een lege of te lange waarde weigert het opstarten. Het portaal zet nooit het BSN of een andere identificatie van de inwoner in dit veld: de koppeling met de inwoner loopt via de zaak of taak, niet via de auteur. Een upload zonder ingelogde gebruiker bestaat niet en valt dus ook niet terug op een andere auteur.
 
 ### Voorbeeld
 
@@ -67,6 +68,7 @@ modules:
             documenten-api:
                 rsin: "051845623"
                 documentTypeUrl: https://open-zaak.example.nl/catalogi/api/v1/informatieobjecttypen/36e40d95-e411-4884-b08f-e5864ec8167f
+        auteur: Aanvrager via NL Portal
         vertrouwelijkheidsaanduidingWitlijst: [openbaar, beperkt_openbaar, intern, zaakvertrouwelijk]
         statusWitlijst: [definitief, gearchiveerd]
 ```
