@@ -182,6 +182,7 @@ versie in de headers. Een test bewaakt de config (`scripts/nginx-conf.test.mjs`)
 **Bron:** `N-BIO2-1.3` (ISO/IEC 27002:2022 8.9), `N-ASVS-5.0`
 
 **Toetsing:** Reviewpunt: [least functionality](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#least-functionality);
+ArchUnit-regel: `ConfiguratiePropertiesRegels.geenRuntimebredeConfiguratie` (geen runtimebrede `@ConfigurationProperties` in feature-modules, met allowlist en ratchet: elke vermelding heeft reden en ticket, een verouderde vermelding laat de test falen);
 Fitness test: `scripts/nginx-conf.test.mjs` (frontend-nginx: methoden, versie, protocollen, gebruiker en basisimage)
 
 ### P-08 De kern hangt niet af van een module
