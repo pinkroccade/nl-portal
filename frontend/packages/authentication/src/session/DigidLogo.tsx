@@ -14,33 +14,15 @@
  * limitations under the License.
  */
 
+import digidLogo from "./assets/digid-logo.png?inline";
+
 /**
- * PLACEHOLDER voor het DigiD-logo. Logius levert het officiële logo en bepaalt de gebruiksregels; vervang deze SVG door dat
- * bestand zodra het is geleverd. Decoratief: de naam "DigiD" staat al als zichtbare kop, dus de toegankelijke naam is gelijk.
+ * Het DigiD-logo (299 px, getoond op 80 px), aangeleverd door de opdrachtgever. De herkomst (Logius-set) en de gebruiksregels
+ * van Logius zijn nog niet door ons vastgelegd (zie #834). Inline (data-URI), zodat de bibliotheekbuild geen los bestand nodig
+ * heeft; de CSP staat `img-src data:` toe. Decoratief: de naam "DigiD" staat al als zichtbare kop, dus de alt is leeg.
  */
 const DigidLogo = ({ className }: { className?: string }) => (
-  <svg
-    className={className}
-    aria-hidden="true"
-    focusable="false"
-    viewBox="0 0 80 80"
-    width="80"
-    height="80"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <rect width="80" height="80" rx="8" fill="#e17000" />
-    <text
-      x="40"
-      y="48"
-      textAnchor="middle"
-      fontFamily="sans-serif"
-      fontSize="20"
-      fontWeight="700"
-      fill="#fff"
-    >
-      DigiD
-    </text>
-  </svg>
+  <img className={className} src={digidLogo} alt="" width="80" height="80" />
 );
 
 export default DigidLogo;

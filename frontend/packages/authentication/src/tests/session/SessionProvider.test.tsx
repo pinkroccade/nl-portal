@@ -276,7 +276,7 @@ describe("SessionProvider", () => {
 
     const kaart = container.querySelector("section")!;
     expect(kaart.querySelector("h2")?.textContent).toBe("Inloggen met DigiD");
-    expect(kaart.querySelector("header svg")).not.toBeNull();
+    expect(kaart.querySelector("header img")).not.toBeNull();
     expect(kaart.querySelector("header p")?.textContent).toBe(
       "Laat zien wie u bent",
     );
