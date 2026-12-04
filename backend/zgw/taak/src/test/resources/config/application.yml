@@ -11,8 +11,6 @@ nl-portal:
         form:
             properties:
                 form-definition-object-type-url: "http://localhost:8010/api/v1/objecttypes/form-definition-type"
-    machtigingsbereik:
-        resource-url: classpath:machtigingsbereiken.json
 
 spring:
     security:

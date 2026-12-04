@@ -23,11 +23,17 @@ import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.testing.VasteTenantWebFilter
 import nl.nlportal.documentenapi.configuratie.DocumentApiConfiguratie
 import nl.nlportal.documentenapi.configuratie.DocumentenApiConfiguratie
+import nl.nlportal.machtigingsbereik.BereikConfiguratie
+import nl.nlportal.machtigingsbereik.MachtigingsbereikConfiguratie
+import nl.nlportal.machtigingsbereik.MachtigingsbereikTenantConfiguratie
 import nl.nlportal.openproduct.tenant.OpenProductConfiguratie
 import nl.nlportal.zakenapi.client.ZakenApiConfiguratie
 import nl.nlportal.zgw.taak.tenant.TaakConfiguratie
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+
+/** Het bereik-UUID waarmee een bedrijf in de tests alles mag zien (`alleMachtigingenUuid` van de testtenant). */
+const val ALLE_MACHTIGINGEN = "5a5a5a5a-0000-4000-8000-000000000001"
 
 /**
  * Alle ITs van deze module draaien zonder tenantresolutie als tenant Bosrand; de Zaken API van die tenant wijst naar de nepserver op poort 9000
@@ -58,6 +64,19 @@ open class OpenProductTestTenantConfiguratie {
                     modules =
                         mapOf(
                             "zakenapi" to ZakenApiConfiguratie(),
+                            MachtigingsbereikTenantConfiguratie.NAAM to
+                                MachtigingsbereikConfiguratie(
+                                    alleMachtigingenUuid = ALLE_MACHTIGINGEN,
+                                    bereiken =
+                                        listOf(
+                                            BereikConfiguratie(
+                                                "0781d1a1-0644-44fd-802e-96f6b588b472",
+                                                "test",
+                                                zaaktypen = listOf("7d9cd6c2-8147-46f2-9ae9-c67e8213c300"),
+                                                producttypen = listOf("dee273e9-2aa8-40ae-84b7-cb7da3c075ba"),
+                                            ),
+                                        ),
+                                ),
                             "openproduct" to OpenProductConfiguratie(prefillObjectTypeUrl = "http://localhost:8010/api/v1/objecttypes/3e852115-277a-4570-873a-9a64be3aeb34"),
                             "taak" to TaakConfiguratie("http://localhost:8010/api/v1/objecttypes/3e852115-277a-4570-873a-9a64be3aeb35"),
                             "documenten-api" to

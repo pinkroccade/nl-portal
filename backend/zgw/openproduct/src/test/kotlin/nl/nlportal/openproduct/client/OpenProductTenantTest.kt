@@ -16,6 +16,7 @@
 package nl.nlportal.openproduct.client
 
 import kotlinx.coroutines.test.runTest
+import nl.nlportal.machtigingsbereik.Bereik
 import nl.nlportal.machtigingsbereik.MachtigingsbereikService
 import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.core.koppeling.KoppelingException
@@ -73,7 +74,7 @@ class OpenProductTenantTest {
             openProductClient = OpenProductClient(register),
             openProductTypeClient = OpenProductTypeClient(register),
             zakenApiService = mock<ZakenApiService>(),
-            machtigingsbereikService = mock<MachtigingsbereikService>(),
+            machtigingsbereikService = MachtigingsbereikService { Bereik.Onbeperkt },
             documentenApiService = mock<DocumentenApiService>(),
             taakService = mock<TaakService>(),
         )

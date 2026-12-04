@@ -15,25 +15,29 @@
  */
 package nl.nlportal.machtigingsbereik
 
+import nl.nlportal.core.tenancy.TenantDirectory
+import nl.nlportal.core.tenancy.VervallenProperties
 import org.springframework.boot.autoconfigure.AutoConfiguration
-import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
-import org.springframework.core.io.ResourceLoader
 
 /**
- * Registreert de [MachtigingsbereikService] met de configuratie onder `nl-portal.machtigingsbereik`. Het inloggen zelf staat
- * in de BFF (`bff-authentication`).
+ * Registreert [Machtigingsbereik], dat het bereik per tenant uit `modules.machtigingsbereik` leest. Het inloggen zelf staat in de
+ * BFF (`bff-authentication`).
  */
-@EnableConfigurationProperties(MachtigingsbereikConfig::class)
 @AutoConfiguration
 class MachtigingsbereikAutoConfiguration {
+    /** De oude `nl-portal.machtigingsbereik.*` (ook `resource-url`) zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
     @Bean
-    fun machtigingsbereikService(
-        machtigingsbereikConfig: MachtigingsbereikConfig,
-        resourceLoader: ResourceLoader,
-    ): MachtigingsbereikService =
-        MachtigingsbereikService(
-            machtigingsbereikConfig,
-            resourceLoader,
+    fun machtigingsbereikVervallenProperties() =
+        VervallenProperties(
+            MachtigingsbereikTenantConfiguratie.NAAM,
+            "nl-portal.machtigingsbereik",
+            vervanging = "modules.${MachtigingsbereikTenantConfiguratie.NAAM}",
         )
+
+    @Bean
+    fun machtigingsbereik(tenantDirectory: TenantDirectory): Machtigingsbereik = TenantMachtigingsbereik(tenantDirectory)
+
+    @Bean
+    fun machtigingsbereikService(machtigingsbereik: Machtigingsbereik): MachtigingsbereikService = MachtigingsbereikService(machtigingsbereik)
 }

@@ -235,7 +235,7 @@ open class TaakService(
         taakIdentificatie: TaakIdentificatie,
     ): Boolean = taakIdentificatie.type.lowercase() == authentication.identiteit.vertegenwoordigde.soort.code && taakIdentificatie.value == authentication.identiteit.vertegenwoordigde.identificatie
 
-    private fun isAuthorizedForTaak(
+    private suspend fun isAuthorizedForTaak(
         authentication: PortalAuthentication,
         taak: TaakV2,
     ) {
@@ -246,7 +246,7 @@ open class TaakService(
         }
     }
 
-    private fun isAuthorizedForTaak(
+    private suspend fun isAuthorizedForTaak(
         authentication: PortalAuthentication,
         taakObject: ObjectsApiObject<TaakObjectV2>,
     ) {

@@ -39,9 +39,8 @@ modules:
   ":machtigingsbereik":
     omvang: S
     risico: laag
-    toelichting: Afbakening van zaak-, product- en taaktypes per machtigingsbereik; de configuratie is nog een singleton.
-    signalen:
-      config: MachtigingsbereikConfig is een singleton.
+    toelichting: Afbakening van zaak-, product- en taaktypes per machtigingsbereik; het bereik komt per tenant uit modules.machtigingsbereik en een bedrijf zonder bereik ziet niets.
+    signalen: {}
   ":zgw:zaken-api":
     omvang: M
     risico: middel

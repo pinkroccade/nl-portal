@@ -15,200 +15,67 @@
  */
 package nl.nlportal.machtigingsbereik
 
-import io.github.oshai.kotlinlogging.KLogger
-import io.github.oshai.kotlinlogging.KotlinLogging
-import java.util.UUID
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
-import nl.nlportal.portal.authentication.domain.Vertegenwoordigde
-import nl.nlportal.core.util.Mapper
-import org.springframework.core.io.ResourceLoader
-import tools.jackson.core.type.TypeReference
+import java.util.UUID
 
+/**
+ * Tijdelijke laag over [Machtigingsbereik] zodat de aanroepers (zaken-api, taak, openproduct) nog via de oude methoden werken;
+ * stap 2 van #845 migreert ze naar [Machtigingsbereik.voor] en verwijdert deze klasse.
+ *
+ * De methoden zijn `suspend`: het bereik hangt van de tenant uit de coroutinecontext af. Let op: een `null` of lege lijst bij
+ * [zaakTypes], [taakTypes], [productTypes] en [filterAllowedProductTypes] is hier niet meer eenduidig "onbeperkt" (lege lijst =
+ * niets toegestaan); de aanroepers behandelen dat nog als geen filter. Dat is de reden dat ze naar [Bereik] moeten.
+ */
 class MachtigingsbereikService(
-    val machtigingsbereikConfig: MachtigingsbereikConfig,
-    resourceLoader: ResourceLoader,
+    private val machtigingsbereik: Machtigingsbereik,
 ) {
-    var machtigingsbereiken: MutableList<Machtigingsbereik> = mutableListOf()
+    /** `null` bij onbeperkt, anders de toegestane zaaktypen (leeg: niets). */
+    suspend fun zaakTypes(authentication: PortalAuthentication): List<UUID>? = machtigingsbereik.voor(authentication).zaaktypen?.toList()
 
-    init {
-        try {
-            // first load the new machtigingsbereik configurations from the configurations properties
-            machtigingsbereiken.addAll(machtigingsbereikConfig.machtigingsbereikenUitConfiguratie())
+    suspend fun taakTypes(authentication: PortalAuthentication): List<String>? = machtigingsbereik.voor(authentication).taaktypen?.toList()
 
-            // second load the machtigingsbereik from a resource url, to make it backwards compatible
-            if (machtigingsbereikConfig.resourceUrl != null) {
-                val json = resourceLoader.getResource(machtigingsbereikConfig.resourceUrl!!).getContentAsString(Charsets.UTF_8)
-                logger.debug { "Machtigingsbereiken is loaded: $json" }
-                this.machtigingsbereiken.addAll(Mapper.get().readValue(json, object : TypeReference<List<Machtigingsbereik>>() {}))
-            }
-        } catch (ex: Exception) {
-            logger.warn { "Could not load json from ${machtigingsbereikConfig.resourceUrl} with reason ${ex.message}" }
-        }
-    }
+    suspend fun productTypes(authentication: PortalAuthentication): List<UUID>? = machtigingsbereik.voor(authentication).producttypen?.toList()
 
-    fun getMachtigingsbereik(uuid: UUID?): Machtigingsbereik? {
-        if (uuid == null) return null
-        return machtigingsbereiken.find { it.uuid == uuid }
-    }
-
-    fun hasMachtigingsbereik(authentication: PortalAuthentication): Boolean = machtigingsbereikUuids(authentication) != null
-
-    fun zaakTypes(authentication: PortalAuthentication): List<UUID>? {
-        if (!authentication.isBedrijf()) {
-            return null
-        }
-        val zaakTypeList = mutableListOf<UUID>()
-        machtigingsbereikUuids(authentication)?.forEach {
-            getMachtigingsbereik(it)?.let {
-                zaakTypeList.addAll(it.zaakTypes)
-            }
-        }
-
-        return when {
-            zaakTypeList.isEmpty() -> {
-                null
-            }
-
-            else -> {
-                zaakTypeList
-            }
-        }
-    }
-
-    fun taakTypes(authentication: PortalAuthentication): List<String>? {
-        if (!authentication.isBedrijf()) {
-            return null
-        }
-        val taakTypeList = mutableListOf<String>()
-        machtigingsbereikUuids(authentication)?.forEach {
-            getMachtigingsbereik(it)?.let {
-                taakTypeList.addAll(it.taakTypes)
-            }
-        }
-        return when {
-            taakTypeList.isEmpty() -> {
-                null
-            }
-
-            else -> {
-                taakTypeList
-            }
-        }
-    }
-
-    fun productTypes(authentication: PortalAuthentication): List<UUID>? {
-        if (!authentication.isBedrijf()) {
-            return null
-        }
-        val productTypeList = mutableListOf<UUID>()
-        machtigingsbereikUuids(authentication)?.forEach {
-            getMachtigingsbereik(it)?.let {
-                productTypeList.addAll(it.productTypes)
-            }
-        }
-        return when {
-            productTypeList.isEmpty() -> {
-                null
-            }
-
-            else -> {
-                productTypeList
-            }
-        }
-    }
-
-    fun isAllowedZaakType(
+    suspend fun isAllowedZaakType(
         authentication: PortalAuthentication,
         zaakTypeUUID: UUID,
-    ): Boolean {
-        val zaaktypes = zaakTypes(authentication)
-        if (!authentication.isBedrijf() || zaaktypes.isNullOrEmpty()) {
-            return true
-        }
-        return zaaktypes.contains(zaakTypeUUID)
-    }
+    ): Boolean = machtigingsbereik.voor(authentication).staatToeZaaktype(zaakTypeUUID)
 
-    fun isAllowedZaakTypes(
+    /** Waar als minstens één van de zaaktypen is toegestaan. */
+    suspend fun isAllowedZaakTypes(
         authentication: PortalAuthentication,
         zaakTypeUUIDs: List<UUID>,
     ): Boolean {
-        if (!authentication.isBedrijf()) {
-            return true
-        }
-        val zaaktypes = zaakTypes(authentication)
-
-        val allowedZaaktypes = mutableSetOf<UUID>()
-
-        if (!zaaktypes.isNullOrEmpty()) {
-            zaakTypeUUIDs.forEach {
-                if (zaaktypes.contains(it)) {
-                    allowedZaaktypes.add(it)
-                }
-            }
-
-            return allowedZaaktypes.isNotEmpty()
-        }
-
-        return true
+        val bereik = machtigingsbereik.voor(authentication)
+        return bereik.zaaktypen == null || bereik.filterZaaktypen(zaakTypeUUIDs).isNotEmpty()
     }
 
-    fun isAllowedTaakType(
+    suspend fun isAllowedTaakType(
         authentication: PortalAuthentication,
         taakType: String,
-    ): Boolean {
-        val taaktypes = taakTypes(authentication)
-        if (!authentication.isBedrijf() || taaktypes.isNullOrEmpty()) {
-            return true
-        }
+    ): Boolean = machtigingsbereik.voor(authentication).staatToeTaaktype(taakType)
 
-        return taaktypes.contains(taakType)
-    }
-
-    fun isAllowedProductType(
+    suspend fun isAllowedProductType(
         authentication: PortalAuthentication,
         productTypeUUID: UUID,
-    ): Boolean {
-        val productTypes = productTypes(authentication)
-        if (!authentication.isBedrijf() || productTypes.isNullOrEmpty()) {
-            return true
-        }
+    ): Boolean = machtigingsbereik.voor(authentication).staatToeProducttype(productTypeUUID)
 
-        return productTypes.contains(productTypeUUID)
-    }
-
-    fun isAllowedProductTypes(
+    /** Waar als minstens één van de producttypen is toegestaan. */
+    suspend fun isAllowedProductTypes(
         authentication: PortalAuthentication,
         productTypeUUIDs: List<UUID>? = emptyList(),
-    ): Boolean =
-        filterAllowedProductTypes(
-            authentication = authentication,
-            productTypeUUIDs = productTypeUUIDs,
-        ).isNotEmpty()
+    ): Boolean {
+        val bereik = machtigingsbereik.voor(authentication)
+        return bereik.producttypen == null || bereik.filterProducttypen(productTypeUUIDs.orEmpty()).isNotEmpty()
+    }
 
-    fun filterAllowedProductTypes(
+    /** Zonder gevraagde producttypen alle toegestane (bij onbeperkt: geen); anders de gevraagde die zijn toegestaan. */
+    suspend fun filterAllowedProductTypes(
         authentication: PortalAuthentication,
         productTypeUUIDs: List<UUID>?,
     ): List<UUID> {
-        val productTypes = productTypes(authentication)
-        if (!authentication.isBedrijf() || productTypes.isNullOrEmpty()) {
-            return productTypeUUIDs ?: emptyList()
-        }
-
-        if (productTypeUUIDs.isNullOrEmpty()) {
-            return productTypes
-        }
-
-        return productTypeUUIDs.filter { it in productTypes }
-    }
-
-    /** De machtigingsbereik-UUID's van de gebruiker; `null` zonder claim of bij de UUID die alle machtigingen geeft. */
-    private fun machtigingsbereikUuids(authentication: PortalAuthentication): List<UUID>? =
-        authentication.identiteit.machtigingsbereikUuids
-            ?.takeUnless { machtigingsbereikConfig.allMachtigingUuid in it }
-
-    private fun PortalAuthentication.isBedrijf() = identiteit.vertegenwoordigde is Vertegenwoordigde.Bedrijf
-
-    companion object {
-        private val logger: KLogger = KotlinLogging.logger {}
+        val bereik = machtigingsbereik.voor(authentication)
+        val toegestaan = bereik.producttypen ?: return productTypeUUIDs.orEmpty()
+        return if (productTypeUUIDs.isNullOrEmpty()) toegestaan.toList() else bereik.filterProducttypen(productTypeUUIDs)
     }
 }

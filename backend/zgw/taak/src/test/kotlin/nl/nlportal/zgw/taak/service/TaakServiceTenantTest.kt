@@ -16,6 +16,7 @@
 package nl.nlportal.zgw.taak.service
 
 import kotlinx.coroutines.reactor.ReactorContext
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.machtigingsbereik.MachtigingsbereikService
 import nl.nlportal.portal.authentication.test.JwtBuilder
@@ -63,7 +64,7 @@ class TaakServiceTenantTest {
                 modules = mapOf("taak" to TaakConfiguratie(TYPE_WIJDE_VELD)),
             )
         val machtigingen = mock<MachtigingsbereikService>()
-        whenever(machtigingen.isAllowedTaakType(any(), any())).thenReturn(true)
+        runBlocking { whenever(machtigingen.isAllowedTaakType(any(), any())).thenReturn(true) }
         service =
             TaakService(
                 ObjectsApiClient(TestTenants.register(bosrandTenant, wijdeVeldTenant)),

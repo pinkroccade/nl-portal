@@ -16,6 +16,7 @@
 package nl.nlportal.zgw.taak.service
 
 import kotlinx.coroutines.reactor.ReactorContext
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.machtigingsbereik.MachtigingsbereikService
 import nl.nlportal.portal.authentication.test.JwtBuilder
@@ -59,7 +60,7 @@ class TaakServiceTest {
         mockServer.start()
 
         machtigingsbereikService = mock()
-        whenever(machtigingsbereikService.isAllowedTaakType(any(), any())).thenReturn(true)
+        runBlocking { whenever(machtigingsbereikService.isAllowedTaakType(any(), any())).thenReturn(true) }
 
         val tenant = TestTenants.tenant(koppelingen = mapOf("objectenapi" to TestTenants.koppeling(mockServer.url("/").toString().trimEnd('/'))), modules = mapOf("taak" to TaakConfiguratie(OBJECT_TYPE_URL)))
         val objectsApiClient = ObjectsApiClient(TestTenants.register(tenant))
@@ -103,8 +104,6 @@ class TaakServiceTest {
                     "identificatie__type__exact__bsn",
                     "identificatie__value__exact__$BSN",
                     "status__exact__open",
-                    // the mocked machtigingsbereik knows no taak types, which the service still passes on as an empty list
-                    "eigenaar__in__",
                 ),
                 url.dataAttrs(),
             )

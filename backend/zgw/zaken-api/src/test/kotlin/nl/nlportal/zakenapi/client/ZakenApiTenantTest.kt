@@ -231,7 +231,7 @@ class ZakenApiTenantTest {
                     tenant(BOSRAND, bosrandBron, "bosrand", ZakenApiConfiguratie(uitgeslotenZaaktypen = listOf(uitgesloten))),
                     tenant(WIJDE_VELD, wijdeVeldBron, "wijdeveld"),
                 )
-            val machtigingen = mock<MachtigingsbereikService> { on { zaakTypes(any()) } doReturn null }
+            val machtigingen = mock<MachtigingsbereikService> { onBlocking { zaakTypes(any()) } doReturn null }
             val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), machtigingen)
             bosrandBron.enqueue(leeg())
             wijdeVeldBron.enqueue(leeg())
@@ -274,7 +274,7 @@ class ZakenApiTenantTest {
             val uitgesloten = "c2d3e114-bbe4-478d-80de-e8a8c8f8a948"
             val configuratie = ZakenApiConfiguratie(uitgeslotenZaaktypen = listOf(uitgesloten))
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand", configuratie), tenant(WIJDE_VELD, wijdeVeldBron, "wijdeveld", configuratie))
-            val machtigingen = mock<MachtigingsbereikService> { on { zaakTypes(any()) } doReturn null }
+            val machtigingen = mock<MachtigingsbereikService> { onBlocking { zaakTypes(any()) } doReturn null }
             val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), machtigingen)
             bosrandBron.enqueue(leeg())
             wijdeVeldBron.enqueue(leeg())
@@ -293,7 +293,7 @@ class ZakenApiTenantTest {
             val uitgesloten = "c2d3e114-bbe4-478d-80de-e8a8c8f8a948"
             val toegestaan = "5f1c9a3e-2b7d-4c58-9d6a-0e8f4b1a7c33"
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand", ZakenApiConfiguratie(uitgeslotenZaaktypen = listOf(uitgesloten))))
-            val machtigingen = mock<MachtigingsbereikService> { on { isAllowedZaakType(any(), any()) } doReturn true }
+            val machtigingen = mock<MachtigingsbereikService> { onBlocking { isAllowedZaakType(any(), any()) } doReturn true }
             val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), machtigingen)
             val zaakId = UUID.randomUUID()
             val burger = JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()
@@ -468,7 +468,7 @@ class ZakenApiTenantTest {
     fun `een zaaktype-URL zonder UUID telt bij een directe aanvraag als uitgesloten`() =
         runTest {
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand", ZakenApiConfiguratie(uitgeslotenZaaktypen = listOf("c2d3e114-bbe4-478d-80de-e8a8c8f8a948"))))
-            val machtigingen = mock<MachtigingsbereikService> { on { isAllowedZaakType(any(), any()) } doReturn true }
+            val machtigingen = mock<MachtigingsbereikService> { onBlocking { isAllowedZaakType(any(), any()) } doReturn true }
             val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), machtigingen)
             val zaakId = UUID.randomUUID()
             bosrandBron.dispatcher = zaakBron(zaakId, "https://eigen-catalogi.example.nl/catalogi/api/v1/zaaktypen/geen-uuid")
@@ -502,7 +502,7 @@ class ZakenApiTenantTest {
         runTest {
             val uitgesloten = "c2d3e114-bbe4-478d-80de-e8a8c8f8a948"
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand", ZakenApiConfiguratie(uitgeslotenZaaktypen = listOf(uitgesloten))))
-            val machtigingen = mock<MachtigingsbereikService> { on { isAllowedZaakType(any(), any()) } doReturn true }
+            val machtigingen = mock<MachtigingsbereikService> { onBlocking { isAllowedZaakType(any(), any()) } doReturn true }
             val documenten = mock<DocumentenApiService>()
             val service = ZakenApiService(client, documenten, mock<ObjectenApiService>(), machtigingen)
             bosrandBron.dispatcher = zaakBron(UUID.randomUUID(), "https://eigen-catalogi.example.nl/catalogi/api/v1/zaaktypen/$uitgesloten")
@@ -520,7 +520,7 @@ class ZakenApiTenantTest {
     fun `de inhoud van een document buiten de witlijsten van de tenant wordt niet geleverd`() =
         runTest {
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))
-            val machtigingen = mock<MachtigingsbereikService> { on { isAllowedZaakType(any(), any()) } doReturn true }
+            val machtigingen = mock<MachtigingsbereikService> { onBlocking { isAllowedZaakType(any(), any()) } doReturn true }
             val documenten = mock<DocumentenApiService> { onBlocking { getDocumentVoorDownload(any<String>()) } doReturn null }
             val service = ZakenApiService(client, documenten, mock<ObjectenApiService>(), machtigingen)
             bosrandBron.dispatcher = zaakBron(UUID.randomUUID(), "https://eigen-catalogi.example.nl/catalogi/api/v1/zaaktypen/5f1c9a3e-2b7d-4c58-9d6a-0e8f4b1a7c33")
@@ -535,7 +535,7 @@ class ZakenApiTenantTest {
     fun `de inhoud van een document bij een zaaktype waarvoor de gebruiker niet is gemachtigd is niet te downloaden`() =
         runTest {
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))
-            val machtigingen = mock<MachtigingsbereikService> { on { isAllowedZaakType(any(), any()) } doReturn false }
+            val machtigingen = mock<MachtigingsbereikService> { onBlocking { isAllowedZaakType(any(), any()) } doReturn false }
             val documenten = mock<DocumentenApiService>()
             val service = ZakenApiService(client, documenten, mock<ObjectenApiService>(), machtigingen)
             bosrandBron.dispatcher = zaakBron(UUID.randomUUID(), "https://eigen-catalogi.example.nl/catalogi/api/v1/zaaktypen/5f1c9a3e-2b7d-4c58-9d6a-0e8f4b1a7c33")
