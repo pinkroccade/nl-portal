@@ -26,9 +26,8 @@ data class DigitaleAdresRequest(
     val type: DigitaleAdresType,
     val omschrijving: String,
     val verificatieCode: String? = null,
-    var verificatieDatum: LocalDate? = null,
 ) {
-    fun asOpenKlant2DigitaleAdres(): OpenKlant2DigitaleAdres =
+    fun asOpenKlant2DigitaleAdres(verificatieDatum: LocalDate? = null): OpenKlant2DigitaleAdres =
         OpenKlant2DigitaleAdres(
             adres = waarde,
             omschrijving = omschrijving,
@@ -36,7 +35,7 @@ data class DigitaleAdresRequest(
             verificatieDatum = verificatieDatum,
         )
 
-    fun asOpenKlant2DigitaleAdresUpdate(): OpenKlant2DigitaleAdresUpdate =
+    fun asOpenKlant2DigitaleAdresUpdate(verificatieDatum: LocalDate? = null): OpenKlant2DigitaleAdresUpdate =
         OpenKlant2DigitaleAdresUpdate(
             adres = waarde,
             omschrijving = omschrijving,
