@@ -18,14 +18,21 @@ package nl.nlportal.core.tenancy
 import org.springframework.beans.factory.InitializingBean
 import org.springframework.boot.context.properties.bind.Binder
 import org.springframework.core.env.Environment
+import java.net.URI
 
 /**
- * Weigert het opstarten zonder TLS naar Redis zodra een tenant het omgevingstype `productie` of `acceptatie` heeft. Over die
- * verbinding gaan de sessies met de identiteit (#799). Een tenant `test` of `ontwikkeling` mag zonder TLS.
+ * Weigert het opstarten met een onveilige Redis-verbinding zodra een tenant het omgevingstype `productie` of `acceptatie` heeft:
+ * zonder TLS (#799), zonder host of met alleen de lokale standaardhost, en zonder wachtwoord (#841). Over die verbinding gaan de
+ * sessies met de identiteit. Een tenant `test` of `ontwikkeling` mag zonder.
+ *
+ * De applicatieconfiguratie geeft `REDIS_HOST` de standaardwaarde `localhost` en `REDIS_PASSWORD` een lege waarde, zodat lokaal en in
+ * compose niets hoeft. Een ontbrekende `REDIS_HOST` is daarom niet leeg maar loopback; een loopback-host telt hier als ontbrekend,
+ * want een productie- of acceptatiecel heeft Redis niet op dezelfde machine. Host en wachtwoord uit een `spring.data.redis.url`
+ * tellen mee, zoals Spring Boot ze daaruit afleidt (is er een url, dan komen die velden uit de url en tellen de eigenschappen host en password niet mee).
  *
  * Zonder tenants valt niets te weigeren: dan is er geen productie- of acceptatietenant en blijft een lege testomgeving startbaar.
  * Dit wijkt bewust af van de sessiesleutel (#796), die bij nul tenants als ontwikkeling telt; daar is "alles ontwikkeling" de
- * veilige uitkomst, hier is "geen productie of acceptatie" dat. De melding noemt nooit de host of de inloggegevens uit een URL.
+ * veilige uitkomst, hier is "geen productie of acceptatie" dat. De meldingen noemen nooit een host, gebruiker of wachtwoord.
  */
 class RedisTlsGuard(
     private val environment: Environment,
@@ -38,11 +45,36 @@ class RedisTlsGuard(
 
     fun controleer(): List<String> {
         val verplicht = omgevingstypen().filter { it == Omgevingstype.PRODUCTIE || it == Omgevingstype.ACCEPTATIE }.toSet()
-        if (verplicht.isEmpty() || tlsAan()) return emptyList()
-        return listOf(
-            "TLS naar Redis staat uit terwijl een tenant omgevingstype ${verplicht.joinToString { it.waarde }} heeft; " +
-                "zet $SSL op true (REDIS_SSL) en gebruik zo nodig een rediss://-url. Over deze verbinding gaan de sessies",
-        )
+        if (verplicht.isEmpty()) return emptyList()
+        val typen = verplicht.joinToString { it.waarde }
+        val fouten = mutableListOf<String>()
+        if (!tlsAan()) {
+            fouten +=
+                "TLS naar Redis staat uit terwijl een tenant omgevingstype $typen heeft; " +
+                "zet $SSL op true (REDIS_SSL) en gebruik zo nodig een rediss://-url. Over deze verbinding gaan de sessies"
+        }
+        val url = url()
+        val host = if (url != null) url.host else environment.getProperty(HOST)
+        if (host.isNullOrBlank() || loopback(host)) {
+            fouten += "De Redis-host ontbreekt of is de lokale standaard terwijl een tenant omgevingstype $typen heeft; zet REDIS_HOST op de host van de Redis van de cel"
+        }
+        val wachtwoord = if (url != null) url.userInfo?.substringAfter(":", "") else environment.getProperty(PASSWORD)
+        if (wachtwoord.isNullOrBlank()) {
+            fouten += "Het Redis-wachtwoord ontbreekt terwijl een tenant omgevingstype $typen heeft; zet REDIS_PASSWORD op het wachtwoord van de ACL-gebruiker"
+        }
+        return fouten
+    }
+
+    private fun url(): URI? =
+        environment
+            .getProperty(URL)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { runCatching { URI(it) }.getOrNull() }
+
+    private fun loopback(host: String): Boolean {
+        val h = host.trim().removeSurrounding("[", "]").lowercase()
+        return h == "localhost" || h == "::1" || h == "0:0:0:0:0:0:0:1" || h.startsWith("127.")
     }
 
     /**
@@ -63,5 +95,7 @@ class RedisTlsGuard(
         const val SSL = "spring.data.redis.ssl.enabled"
         const val BUNDLE = "spring.data.redis.ssl.bundle"
         const val URL = "spring.data.redis.url"
+        const val HOST = "spring.data.redis.host"
+        const val PASSWORD = "spring.data.redis.password"
     }
 }

@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.mock.env.MockEnvironment
 
 /**
- * Seam: TLS naar Redis. Over die verbinding gaan de sessies met de identiteit; buiten ontwikkeling en test staat TLS dus verplicht aan.
+ * Seam: de Redis-verbinding. Over die verbinding gaan de sessies met de identiteit; buiten ontwikkeling en test staan TLS, een host en een wachtwoord dus verplicht.
  */
 class RedisTlsGuardTest {
     private fun fouten(
@@ -30,11 +30,15 @@ class RedisTlsGuardTest {
         ssl: String? = null,
         url: String? = null,
         bundle: String? = null,
+        host: String? = "redis.intern",
+        wachtwoord: String? = "geheim-wachtwoord",
     ) = RedisTlsGuard(
         MockEnvironment().also { env ->
             ssl?.let { env.setProperty("spring.data.redis.ssl.enabled", it) }
             bundle?.let { env.setProperty("spring.data.redis.ssl.bundle", it) }
             url?.let { env.setProperty("spring.data.redis.url", it) }
+            host?.let { env.setProperty("spring.data.redis.host", it) }
+            wachtwoord?.let { env.setProperty("spring.data.redis.password", it) }
         },
     ) { typen.toList() }.controleer()
 
@@ -53,7 +57,7 @@ class RedisTlsGuardTest {
     @Test
     fun `met TLS aan is elke omgeving goed`() {
         assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "true")).isEmpty()
-        assertThat(fouten(Omgevingstype.ACCEPTATIE, url = "rediss://redis:6379")).isEmpty()
+        assertThat(fouten(Omgevingstype.ACCEPTATIE, url = "rediss://u:w@redis:6379")).isEmpty()
     }
 
     @Test
@@ -72,14 +76,58 @@ class RedisTlsGuardTest {
 
     @Test
     fun `ssl en rediss tellen allebei, dus redis-url met ssl aan en rediss-url met ssl uit zijn toegestaan`() {
-        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "true", url = "redis://redis:6379")).isEmpty()
-        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "false", url = "rediss://redis:6379")).isEmpty()
-        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "false", url = "redis://redis:6379")).hasSize(1)
+        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "true", url = "redis://u:w@redis:6379")).isEmpty()
+        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "false", url = "rediss://u:w@redis:6379")).isEmpty()
+        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "false", url = "redis://u:w@redis:6379")).hasSize(1)
     }
 
     @Test
     fun `een redis-url zonder TLS telt als TLS uit`() {
-        assertThat(fouten(Omgevingstype.PRODUCTIE, url = "redis://gebruiker:geheim@redis:6379")).hasSize(1)
+        assertThat(fouten(Omgevingstype.PRODUCTIE, url = "redis://gebruiker:geheim@redis:6379", host = null, wachtwoord = null)).hasSize(1)
+    }
+
+    @Test
+    fun `productie of acceptatie zonder wachtwoord weigert het opstarten`() {
+        for (type in listOf(Omgevingstype.PRODUCTIE, Omgevingstype.ACCEPTATIE)) {
+            for (leeg in listOf(null, "", "  ")) {
+                assertThat(fouten(type, ssl = "true", wachtwoord = leeg)).describedAs("${type.waarde} [$leeg]").hasSize(1)
+            }
+        }
+    }
+
+    @Test
+    fun `productie of acceptatie zonder host of met alleen de lokale standaard weigert het opstarten`() {
+        for (type in listOf(Omgevingstype.PRODUCTIE, Omgevingstype.ACCEPTATIE)) {
+            for (host in listOf(null, "", "  ", "localhost", "LOCALHOST", "127.0.0.1", "127.1.2.3", "::1", "[::1]")) {
+                assertThat(fouten(type, ssl = "true", host = host)).describedAs("${type.waarde} [$host]").hasSize(1)
+            }
+        }
+    }
+
+    @Test
+    fun `host en wachtwoord uit een url tellen mee`() {
+        assertThat(fouten(Omgevingstype.PRODUCTIE, url = "rediss://nlportal:geheim@redis.intern:6379", host = null, wachtwoord = null)).isEmpty()
+        assertThat(fouten(Omgevingstype.PRODUCTIE, url = "rediss://nlportal@redis.intern:6379", host = null, wachtwoord = null)).hasSize(1)
+        assertThat(fouten(Omgevingstype.PRODUCTIE, url = "rediss://nlportal:geheim@localhost:6379", host = null, wachtwoord = null)).hasSize(1)
+        assertThat(fouten(Omgevingstype.PRODUCTIE, url = "rediss://redis.intern:6379", host = null, wachtwoord = "geheim")).hasSize(1)
+    }
+
+    @Test
+    fun `host en wachtwoord ontbreken beide, elk met een eigen melding`() {
+        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "true", host = null, wachtwoord = null)).hasSize(2)
+        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "false", host = null, wachtwoord = null)).hasSize(3)
+    }
+
+    @Test
+    fun `test en ontwikkeling en nul tenants mogen zonder host en wachtwoord`() {
+        assertThat(fouten(Omgevingstype.TEST, Omgevingstype.ONTWIKKELING, ssl = "false", host = null, wachtwoord = null)).isEmpty()
+        assertThat(fouten(ssl = "false", host = "localhost", wachtwoord = "")).isEmpty()
+    }
+
+    @Test
+    fun `de melding bij een ontbrekend wachtwoord noemt geen waarde`() {
+        val melding = fouten(Omgevingstype.PRODUCTIE, ssl = "true", url = "rediss://beheerder7@redis.intern:6379", host = null, wachtwoord = null).single()
+        assertThat(melding).doesNotContain("redis.intern").doesNotContain("beheerder7").contains("REDIS_PASSWORD")
     }
 
     @Test
