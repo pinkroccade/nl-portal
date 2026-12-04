@@ -122,7 +122,6 @@ class FaalbeleidRegels(
                 "nl.nlportal.haalcentraalbrp.service.HaalCentraalBrpService",
                 "nl.nlportal.kvk.service.KvkService",
                 "nl.nlportal.openklant.service.OpenKlant2Service",
-                "nl.nlportal.openproduct.service.OpenProductFailurePolicyKt",
                 "nl.nlportal.verificatie.service.VerificatieService",
                 "nl.nlportal.zakenapi.client.ZakenApiClient",
                 "nl.nlportal.zgw.objectenapi.client.ObjectsApiClient",
@@ -132,9 +131,6 @@ class FaalbeleidRegels(
             listOf(
                 "nl.nlportal.berichten.service.BerichtenService",
                 "nl.nlportal.openklant.service.OpenKlant2Service",
-                "nl.nlportal.openproduct.service.OpenProductDmnService",
-                "nl.nlportal.openproduct.service.OpenProductPrefillService",
-                "nl.nlportal.openproduct.service.OpenProductService",
                 "nl.nlportal.payment.direct.service.DirectPaymentService",
                 "nl.nlportal.zakenapi.service.ZakenApiService",
                 "nl.nlportal.zgw.taak.service.TaakService",

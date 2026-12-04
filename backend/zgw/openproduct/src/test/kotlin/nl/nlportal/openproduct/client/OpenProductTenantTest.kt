@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import nl.nlportal.machtigingsbereik.Bereik
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.test.JwtBuilder
+import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.tenancy.TenantDefinition
 import nl.nlportal.core.testing.TestTenants.BOSRAND
@@ -117,6 +118,19 @@ class OpenProductTenantTest {
             }
 
             assertThat(bosrandBron.requestCount).isZero()
+        }
+
+    @Test
+    fun `een thema buiten het bereik geeft GeenToegangException`() =
+        runTest {
+            val service = service(Bereik.GEEN)
+            val nu = "2026-01-01T00:00:00Z"
+            val themaBody =
+                """{"uuid":"${UUID.randomUUID()}","naam":"t","aanmaak_datum":"$nu","update_datum":"$nu",""" +
+                    """"producttypen":[{"uuid":"${UUID.randomUUID()}","code":"c","uniforme_product_naam":"u","aanmaak_datum":"$nu","update_datum":"$nu"}]}"""
+            bosrandBron.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(themaBody))
+
+            assertThrows<GeenToegangException> { alsTenant(BOSRAND) { service.getThema(burger, UUID.randomUUID()) } }
         }
 
     @Test

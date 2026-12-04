@@ -16,7 +16,16 @@
 package nl.nlportal.openproduct.service
 
 import kotlinx.coroutines.test.runTest
+import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.koppeling.KoppelingFoutsoort
+import nl.nlportal.core.koppeling.KoppelingProblem
 import nl.nlportal.openproduct.client.OpenProductDmnClient
+import nl.nlportal.openproduct.client.domain.OpenProductDmnRequest
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.verifyNoInteractions
 import nl.nlportal.openproduct.client.domain.OpenProductActie
 import nl.nlportal.openproduct.client.domain.OpenProductActieMappingVariable
 import nl.nlportal.openproduct.client.domain.OpenProductDmnResponse
@@ -153,13 +162,63 @@ class OpenProductDmnServiceTest {
             whenever(openProductService.getProductActies(product.producttype.uuid))
                 .thenReturn(listOf(brokenActie, okActie))
             whenever(openProductDmnClient.getDecision(url = eq(brokenActie.url), dmnRequest = any()))
-                .thenThrow(RuntimeException("Camunda is down for this actie"))
+                .thenThrow(
+                    KoppelingException(
+                        koppeling = "openproduct-dmn",
+                        soort = KoppelingFoutsoort.NETWERK,
+                        problem = KoppelingProblem(title = "De bron is niet bereikbaar", status = 502),
+                    ),
+                )
             whenever(openProductDmnClient.getDecision(url = eq(okActie.url), dmnRequest = any()))
                 .thenReturn(expectedDecision)
 
             val decisions = openProductDmnService.getProductDecision(product)
 
             assertEquals(expectedDecision, decisions)
+        }
+
+    @Test
+    fun `een variabele die niet uit het product te halen is, gaat niet als lege string naar de beslissing`() =
+        runTest {
+            val actie =
+                OpenProductActie(
+                    uuid = UUID.randomUUID(),
+                    naam = "test-actie",
+                    url = "http://localhost/dmn",
+                    mapping =
+                        mapOf(
+                            OpenProductDmnService.ACTIE_MAPPING_KEY_PRODUCT to
+                                listOf(
+                                    OpenProductActieMappingVariable(
+                                        name = "bestaatNiet",
+                                        classType = OpenProductDmnVariableType.STRING,
+                                        regex = "$.bestaat.niet",
+                                        value = null,
+                                    ),
+                                ),
+                        ),
+                )
+            whenever(openProductDmnClient.getDecision(any(), any())).thenReturn(emptyList())
+
+            openProductDmnService.getDecision(testProduct(), actie)
+
+            val verzoek = argumentCaptor<OpenProductDmnRequest>()
+            verify(openProductDmnClient).getDecision(any(), verzoek.capture())
+            assertTrue(
+                verzoek.firstValue.mapping.variables
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun `getActieDecision zonder gevonden product geeft een lege lijst en roept de bron niet aan`() =
+        runTest {
+            whenever(openProductService.getProduct(any(), any())).thenReturn(null)
+
+            val resultaat = openProductDmnService.getActieDecision(mock(), "naam", UUID.randomUUID())
+
+            assertEquals(emptyList<Any>(), resultaat)
+            verifyNoInteractions(openProductDmnClient)
         }
 
     private fun testProduct(): OpenProductProduct {

@@ -18,6 +18,7 @@ package nl.nlportal.openproduct.service
 import com.jayway.jsonpath.JsonPath
 import io.github.oshai.kotlinlogging.KotlinLogging
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
+import nl.nlportal.core.koppeling.lijstZonderMislukteBronnen
 import nl.nlportal.core.util.Mapper
 import nl.nlportal.openproduct.client.OpenProductDmnClient
 import nl.nlportal.openproduct.client.domain.OpenProductActie
@@ -27,8 +28,6 @@ import nl.nlportal.openproduct.client.domain.OpenProductDmnRequestMapping
 import nl.nlportal.openproduct.client.domain.OpenProductDmnResponse
 import nl.nlportal.openproduct.client.domain.OpenProductDmnVariable
 import nl.nlportal.openproduct.client.domain.OpenProductProduct
-import org.springframework.http.HttpStatus
-import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 class OpenProductDmnService(
@@ -47,16 +46,12 @@ class OpenProductDmnService(
         // only get a DMN decision if mapping is not null. In the future we need to check if soort/type = DMN
         val acties = openProductService.getProductActies(product.producttype.uuid).filter { it.mapping != null }
 
-        return mapSkippingFailures(
-            items = acties,
-            logger = logger,
-            describe = { "decision for actie ${it.naam}" },
-        ) { actie ->
+        return lijstZonderMislukteBronnen(items = acties) { actie ->
             getDecision(
                 product = product,
                 actie = actie,
             )
-        }.flatten()
+        }.items.flatten()
     }
 
     /**
@@ -78,7 +73,8 @@ class OpenProductDmnService(
             )
 
         if (product == null) {
-            throw ResponseStatusException(HttpStatus.BAD_REQUEST, NO_PRODUCT_FOUND_BY_ID + productId)
+            logger.warn { NO_PRODUCT_FOUND_BY_ID + productId }
+            return emptyList()
         }
 
         val actie =
@@ -155,11 +151,9 @@ class OpenProductDmnService(
         val variablesMapping = mutableMapOf<String, OpenProductDmnVariable>()
         actieMappingVariables.forEach {
             if (it.regex != null && source != null) {
-                variablesMapping[it.name] =
-                    OpenProductDmnVariable(
-                        findVariableInJson(it.regex, source),
-                        it.classType,
-                    )
+                findVariableInJson(it.regex, source)?.let { waarde ->
+                    variablesMapping[it.name] = OpenProductDmnVariable(waarde, it.classType)
+                }
             }
 
             if (it.value != null) {
@@ -177,14 +171,15 @@ class OpenProductDmnService(
     private fun findVariableInJson(
         regex: String,
         source: String,
-    ): Any {
+    ): Any? {
         try {
             val inputJsonPath = JsonPath.parse(source)
             return inputJsonPath.read<Any>(regex)
         } catch (ex: Exception) {
-            logger.warn { "Problem with parsing variable: ${ex.message}" }
+            // Geen waarde is iets anders dan een lege string: de variabele blijft weg uit het verzoek aan de beslissing.
+            logger.warn { "Variabele niet uit het product te halen (${ex::class.simpleName}), variabele overgeslagen" }
         }
-        return ""
+        return null
     }
 
     companion object {

@@ -20,6 +20,9 @@ import java.util.UUID
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.domain.Vertegenwoordigde
+import nl.nlportal.core.koppeling.GeenToegangException
+import nl.nlportal.core.koppeling.lijstZonderMislukteBronnen
+import nl.nlportal.core.koppeling.nietGevondenAlsNull
 import nl.nlportal.core.util.ZgwUrls
 import nl.nlportal.core.util.ZgwUrls.extractId
 import nl.nlportal.documentenapi.domain.Document
@@ -75,8 +78,6 @@ import nl.nlportal.zgw.taak.domain.TaakObjectV2
 import nl.nlportal.zgw.taak.domain.TaakV2
 import nl.nlportal.zgw.taak.graphql.TaakPageV2
 import nl.nlportal.zgw.taak.service.TaakService
-import org.springframework.http.HttpStatus
-import org.springframework.web.server.ResponseStatusException
 
 @Suppress("UNCHECKED_CAST")
 class OpenProductService(
@@ -219,12 +220,12 @@ class OpenProductService(
         id: UUID,
     ): OpenProductThema? {
         val thema =
-            notFoundAsNull {
+            nietGevondenAlsNull {
                 openProductTypeClient.path<Themas>().get(id = id)
             } ?: return null
 
         if (!machtigingsbereik.voor(authentication).staatEenVanDeProducttypenToe(thema.producttypen.map { it.uuid })) {
-            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied to this thema")
+            throw GeenToegangException()
         }
 
         return thema
@@ -240,7 +241,7 @@ class OpenProductService(
         id: UUID,
     ): List<OpenProductThemaHierarchy> {
         val thema =
-            notFoundAsNull {
+            nietGevondenAlsNull {
                 openProductTypeClient.path<Themas>().get(id = id)
             } ?: return emptyList()
 
@@ -290,7 +291,7 @@ class OpenProductService(
         id: UUID,
         language: String? = null,
     ): OpenProductProductType? =
-        notFoundAsNull {
+        nietGevondenAlsNull {
             openProductTypeClient.path<ProductTypes>().get(
                 id = id,
                 language = language,
@@ -327,7 +328,7 @@ class OpenProductService(
      * @return: actie or null (an upstream not-found becomes null; every other failure propagates)
      */
     suspend fun getActie(id: UUID): OpenProductActie? =
-        notFoundAsNull {
+        nietGevondenAlsNull {
             openProductTypeClient.path<Acties>().get(id = id)
         }
 
@@ -367,7 +368,7 @@ class OpenProductService(
      * @return: bestand or null (an upstream not-found becomes null; every other failure propagates)
      */
     suspend fun getBestand(id: UUID): OpenProductBestand? =
-        notFoundAsNull {
+        nietGevondenAlsNull {
             openProductTypeClient.path<Bestanden>().get(id = id)
         }
 
@@ -407,7 +408,7 @@ class OpenProductService(
      * @return: contact or null (an upstream not-found becomes null; every other failure propagates)
      */
     suspend fun getContact(id: UUID): OpenProductContact? =
-        notFoundAsNull {
+        nietGevondenAlsNull {
             openProductTypeClient.path<Contacten>().get(id = id)
         }
 
@@ -446,7 +447,7 @@ class OpenProductService(
      * @return: locatie or null (an upstream not-found becomes null; every other failure propagates)
      */
     suspend fun getLocatie(id: UUID): OpenProductLocatie? =
-        notFoundAsNull {
+        nietGevondenAlsNull {
             openProductTypeClient.path<Locaties>().get(id = id)
         }
 
@@ -485,7 +486,7 @@ class OpenProductService(
      * @return: organisatie or null (an upstream not-found becomes null; every other failure propagates)
      */
     suspend fun getOrganisatie(id: UUID): OpenProductOrganisatie? =
-        notFoundAsNull {
+        nietGevondenAlsNull {
             openProductTypeClient.path<Organisaties>().get(id = id)
         }
 
@@ -518,7 +519,7 @@ class OpenProductService(
      * @return: prijs or null (an upstream not-found becomes null; every other failure propagates)
      */
     suspend fun getPrijs(id: UUID): OpenProductPrijs? =
-        notFoundAsNull {
+        nietGevondenAlsNull {
             openProductTypeClient.path<Prijzen>().get(id = id)
         }
 
@@ -551,7 +552,7 @@ class OpenProductService(
      * @return: schema or null (an upstream not-found becomes null; every other failure propagates)
      */
     suspend fun getSchema(id: UUID): OpenProductSchema? =
-        notFoundAsNull {
+        nietGevondenAlsNull {
             openProductTypeClient.path<Schemas>().get(id = id)
         }
 
@@ -584,7 +585,7 @@ class OpenProductService(
      * @return: link or null (an upstream not-found becomes null; every other failure propagates)
      */
     suspend fun getLink(id: UUID): OpenProductLink? =
-        notFoundAsNull {
+        nietGevondenAlsNull {
             openProductTypeClient.path<Links>().get(id = id)
         }
 
@@ -594,7 +595,7 @@ class OpenProductService(
      * @return: List of producttype content (an upstream not-found becomes null; every other failure propagates)
      */
     suspend fun getProductTypeContent(productTypeId: UUID): List<OpenProductContentElement>? =
-        notFoundAsNull {
+        nietGevondenAlsNull {
             openProductTypeClient.path<ProductTypes>().get(id = productTypeId)
         }
 
@@ -681,16 +682,16 @@ class OpenProductService(
         id: UUID,
     ): OpenProductProduct? {
         val product =
-            notFoundAsNull {
+            nietGevondenAlsNull {
                 openProductClient.path<Producten>().get(id = id)
             } ?: return null
 
         if (!isAuthorizedForProduct(authentication = authentication, product = product)) {
-            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not authorized")
+            throw GeenToegangException()
         }
 
         if (!machtigingsbereik.voor(authentication).staatToeProducttype(product.producttype.uuid)) {
-            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied to this thema")
+            throw GeenToegangException()
         }
 
         return product
@@ -710,7 +711,7 @@ class OpenProductService(
             getThema(
                 authentication = authentication,
                 id = themaId,
-            ) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not find thema with id: $themaId")
+            ) ?: return emptyList()
 
         return getThemaProducten(
             authentication = authentication,
@@ -931,16 +932,14 @@ class OpenProductService(
         authentication: PortalAuthentication,
         zaken: List<OpenProductUrl>,
     ): List<Zaak> =
-        mapSkippingFailures(
+        lijstZonderMislukteBronnen(
             items = zaken,
-            logger = logger,
-            describe = { "zaak ${it.url}" },
         ) { zaak ->
             zakenApiService.getZaak(
                 authentication = authentication,
                 id = extractId(zaak.url!!),
             )
-        }
+        }.items
 
     /**
      * Get taken of a product
@@ -952,16 +951,14 @@ class OpenProductService(
         authentication: PortalAuthentication,
         taken: List<OpenProductUrl>,
     ): List<TaakV2> =
-        mapSkippingFailures(
+        lijstZonderMislukteBronnen(
             items = taken,
-            logger = logger,
-            describe = { "taak ${it.url}" },
         ) { taak ->
             taakService.getTaakByIdV2(
                 authentication = authentication,
                 id = extractId(taak.url!!),
             )
-        }.distinct()
+        }.items.distinct()
 
     /**
      * Get acties of a product
@@ -998,13 +995,11 @@ class OpenProductService(
         openProductProduct: OpenProductProduct,
     ): List<Document> {
         val documents =
-            mapSkippingFailures(
+            lijstZonderMislukteBronnen(
                 items = openProductProduct.documenten,
-                logger = logger,
-                describe = { "document ${it.url}" },
             ) { documentUrl ->
                 documentenApiService.getDocument(documentUrl.url!!)
-            }
+            }.items
         return documentenApiService.filterDocuments(documents)
     }
 
