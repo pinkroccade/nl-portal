@@ -15,7 +15,8 @@
  */
 package nl.nlportal.openproduct.autoconfigure
 
-import nl.nlportal.machtigingsbereik.MachtigingsbereikService
+import nl.nlportal.machtigingsbereik.Bereik
+import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
@@ -127,7 +128,7 @@ internal class OpenProductAutoConfigurationTest {
         fun documentenApiService(): DocumentenApiService = mock()
 
         @Bean
-        fun machtigingsbereikService(): MachtigingsbereikService = mock()
+        fun machtigingsbereik(): Machtigingsbereik = Machtigingsbereik { Bereik.Onbeperkt }
 
         @Bean
         fun objectsApiClient(): ObjectsApiClient = mock()

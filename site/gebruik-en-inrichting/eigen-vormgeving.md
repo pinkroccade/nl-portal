@@ -35,6 +35,46 @@ Een NL Design System-thema wordt geactiveerd met een class op het root-element. 
 
 Dit staat los van `thema.stijl` hierboven: die injecteert je token-overrides rechtstreeks. Schrijf die overrides op `:root` als je geen benoemd thema gebruikt; `theme-class` is alleen nodig wanneer je CSS onder een thema-class is gescoped.
 
+## Demothema
+
+Voor demo's heeft NL Portal een thema met het merkpalet van PinkRoccade. Het zit in het frontend-image, maar staat standaard uit: zonder activering blijft de vormgeving Rijkshuisstijl.
+
+### Activeren
+
+Het demothema heeft de theme class `pinkroccade-theme`. Zet die met de eigenschap uit de vorige sectie:
+
+```properties
+NLPORTAL_FRONTEND_PROPERTIES_THEMECLASS=pinkroccade-theme
+```
+
+* **Docker Compose** — de demo-overlay zet hem al aan. Start de demo vanuit `docker-compose/` met `docker compose -f compose.yaml -f compose.demo.yaml up -d` en het portaal toont het demothema. Met alleen `compose.yaml` zie je Rijkshuisstijl.
+* **Helm** — zet `themeClass: pinkroccade-theme` onder `backend.frontendProperties`.
+* **Uitzetten** — laat de eigenschap leeg of haal hem weg, herstart de backend en ververs de pagina.
+
+Zo controleer je dat het werkt: in de developer toolbar staat `class="pinkroccade-theme"` op het `<html>`-element, de hoofdtitel is roze en onder de header loopt een blauw-roze kleurverloop.
+
+Het thema staat in `frontend/packages/app/src/styles/pinkroccade-theme.css`. De selector `html.pinkroccade-theme` weegt zwaarder dan `:root`. Het thema wint dus van de standaardtokens, maar ook van overrides die je via `thema.stijl` in het tenantbestand op `:root` zet. Wil je naast het demothema iets bijsturen, schrijf je override dan ook onder `html.pinkroccade-theme`.
+
+### Kleurgebruik
+
+| Kleur | Waarde | Gebruik |
+|---|---|---|
+| Pink | `#E2007A` | Hoofdtitel (h1), huidige pagina in navigatie en paginering, tabindicator |
+| Donkerblauw | `#004A91` | Tussenkoppen, links, knoppen, tabelkoppen, footer |
+| Grijs | `#A4A6A7` | Scheidingslijnen (beschrijvingslijsten), nooit tekst |
+| Lichtgrijs | `#EEEEEE` | Rustige vlakken: tellerbadge, pagina-index |
+| Lichtroze, lichtblauw | `#EC6DD4`, `#53B7ED` | Alleen in de gradiënt |
+| Gradiënt | `#53B7ED` → `#A092E1` → `#EC6DD4` | Smalle strook onder de header (in plaats van de gewone onderlijn), nooit achter tekst |
+
+### Contrast
+
+Het thema voldoet aan WCAG 2.2 niveau AA: tekst haalt minstens 4,5:1, onderdelen van de interface minstens 3:1. Daarvoor zijn twee keuzes gemaakt:
+
+* **Grijs `#A4A6A7`** haalt op wit maar 2,4:1 en is daarom geen tekstkleur. Metadata en ondersteunende tekst, zoals de labels in beschrijvingslijsten en de toelichting bij formuliervelden, gebruiken de afgeleide tint `#5F6162` (6,2:1; de test eist hier minstens 5:1). Scheidingslijnen zijn decoratief en vallen niet onder de 3:1-eis, daar mag het merkgrijs wel.
+* **Pink** haalt op wit 4,7:1. Dat is genoeg voor koppen en accenten, maar pink is niet bedoeld voor lopende tekst.
+
+Donkerblauw haalt op wit 8,8:1, dus witte tekst op knoppen en in de footer is ruim leesbaar. De test `pinkroccade-theme.test.ts` rekent deze contrasten na en faalt zodra een wijziging in het palet onder de grens komt.
+
 ## Design tokens vinden
 
 De makkelijkste manier om te achterhalen met welk design token je een bepaald component kunt instellen is door in de [developer toolbar](https://developer.chrome.com/docs/devtools/overview) met de inspector te kijken.

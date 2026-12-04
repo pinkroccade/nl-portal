@@ -235,6 +235,10 @@
             "maximaleUploadgrootteBytes" : {
               "type" : "integer"
             },
+            "auteur" : {
+              "type" : "string",
+              "minLength" : 1
+            },
             "vertrouwelijkheidsaanduidingWitlijst" : {
               "type" : "array",
               "items" : {
@@ -251,6 +255,55 @@
             }
           },
           "required" : [ "standaardDocumentApi", "documentApis" ],
+          "additionalProperties" : false
+        },
+        "machtigingsbereik" : {
+          "type" : "object",
+          "properties" : {
+            "alleMachtigingenUuid" : {
+              "type" : "string",
+              "minLength" : 1
+            },
+            "bereiken" : {
+              "type" : "array",
+              "items" : {
+                "type" : "object",
+                "properties" : {
+                  "uuid" : {
+                    "type" : "string",
+                    "minLength" : 1
+                  },
+                  "naam" : {
+                    "type" : "string",
+                    "minLength" : 1
+                  },
+                  "zaaktypen" : {
+                    "type" : "array",
+                    "items" : {
+                      "type" : "string",
+                      "minLength" : 1
+                    }
+                  },
+                  "taaktypen" : {
+                    "type" : "array",
+                    "items" : {
+                      "type" : "string",
+                      "minLength" : 1
+                    }
+                  },
+                  "producttypen" : {
+                    "type" : "array",
+                    "items" : {
+                      "type" : "string",
+                      "minLength" : 1
+                    }
+                  }
+                },
+                "required" : [ "uuid", "naam" ],
+                "additionalProperties" : false
+              }
+            }
+          },
           "additionalProperties" : false
         },
         "openklant" : {

@@ -79,11 +79,6 @@ class ConfiguratiePropertiesRegels(
                 allowlist =
                     listOf(
                         Vermelding(
-                            "nl.nlportal.machtigingsbereik.MachtigingsbereikConfig",
-                            "het machtigingsbereik verschilt per gemeente; wordt per tenant en fail-closed (tijdelijk runtimebreed)",
-                            "#845",
-                        ),
-                        Vermelding(
                             "nl.nlportal.documentenapi.client.ClamAVVirusScanConfig",
                             "ClamAV is cel-infrastructuur: de virusscanner is een voorziening van de runtime, geen keuze per tenant",
                             "#866",

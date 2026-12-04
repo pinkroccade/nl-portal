@@ -16,7 +16,8 @@
 package nl.nlportal.openproduct.service
 
 import kotlinx.coroutines.test.runTest
-import nl.nlportal.machtigingsbereik.MachtigingsbereikService
+import nl.nlportal.machtigingsbereik.Bereik
+import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import kotlinx.coroutines.reactor.ReactorContext
@@ -53,9 +54,6 @@ import kotlin.test.assertFailsWith
  */
 class OpenProductServiceTest {
     @Mock
-    private lateinit var machtigingsbereikService: MachtigingsbereikService
-
-    @Mock
     private lateinit var documentenApiService: DocumentenApiService
 
     @Mock
@@ -86,7 +84,7 @@ class OpenProductServiceTest {
                 openProductClient = openProductClient,
                 openProductTypeClient = openProductTypeClient,
                 zakenApiService = zakenApiService,
-                machtigingsbereikService = machtigingsbereikService,
+                machtigingsbereik = Machtigingsbereik { Bereik.Onbeperkt },
                 documentenApiService = documentenApiService,
                 taakService = taakService,
             )

@@ -15,7 +15,7 @@
  */
 package nl.nlportal.openproduct.autoconfigure
 
-import nl.nlportal.machtigingsbereik.MachtigingsbereikService
+import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.core.security.config.HttpSecurityConfigurer
 import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
 import nl.nlportal.core.koppeling.KoppelingRegister
@@ -74,7 +74,7 @@ class OpenProductAutoConfiguration {
         openProductTypeClient: OpenProductTypeClient,
         zakenApiService: ZakenApiService,
         taakService: TaakService,
-        machtigingsbereikService: MachtigingsbereikService,
+        machtigingsbereik: Machtigingsbereik,
         documentenApiService: DocumentenApiService,
     ): OpenProductService =
         OpenProductService(
@@ -82,7 +82,7 @@ class OpenProductAutoConfiguration {
             openProductTypeClient = openProductTypeClient,
             zakenApiService = zakenApiService,
             taakService = taakService,
-            machtigingsbereikService = machtigingsbereikService,
+            machtigingsbereik = machtigingsbereik,
             documentenApiService = documentenApiService,
         )
 

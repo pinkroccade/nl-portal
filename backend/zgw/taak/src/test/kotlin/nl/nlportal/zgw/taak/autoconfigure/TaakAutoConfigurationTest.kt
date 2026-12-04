@@ -15,7 +15,8 @@
  */
 package nl.nlportal.zgw.taak.autoconfigure
 
-import nl.nlportal.machtigingsbereik.MachtigingsbereikService
+import nl.nlportal.machtigingsbereik.Bereik
+import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
@@ -46,7 +47,7 @@ internal class TaakAutoConfigurationTest {
             .withBean(TenantDirectory::class.java, { directory })
             .withBean(ObjectsApiClient::class.java, { mock<ObjectsApiClient>() })
             .withBean(DocumentenApiService::class.java, { mock<DocumentenApiService>() })
-            .withBean(MachtigingsbereikService::class.java, { mock<MachtigingsbereikService>() })
+            .withBean(Machtigingsbereik::class.java, { Machtigingsbereik { Bereik.Onbeperkt } })
             .withBean(ObjectsApiFormDefinitionService::class.java, { mock<ObjectsApiFormDefinitionService>() })
 
     private val volledig = runner(TestTenants.directory(TestTenants.tenant(koppelingen = objectenKoppeling, modules = taakModule)))

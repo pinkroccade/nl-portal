@@ -22,7 +22,9 @@ dependencies {
     api(project(":core"))
     api(project(":portal-authentication"))
 
+    testImplementation(testFixtures(project(":core")))
     testImplementation(TestDependencies.springBootTest)
+    testImplementation(TestDependencies.kotlinCoroutines)
     testImplementation(TestDependencies.kotlinTest)
     testImplementation(project(":portal-authentication-test"))
 }

@@ -1,0 +1,140 @@
+/*
+ * Demothema met het merkpalet van PinkRoccade (#872), alleen voor demo's; Rijkshuisstijl blijft de standaard.
+ * Activeren, kleurgebruik en contrastkeuzes: site/gebruik-en-inrichting/eigen-vormgeving.md (sectie Demothema).
+ * `html.pinkroccade-theme` weegt zwaarder dan `:root`, dus het thema wint ongeacht de laadvolgorde.
+ * Contrast (WCAG 2.2 AA, P-11) wordt bewaakt door pinkroccade-theme.test.ts.
+ */
+html.pinkroccade-theme {
+  /* Merkpalet */
+  --pinkroccade-pink: #e2007a;
+  --pinkroccade-donkerblauw: #004a91;
+  --pinkroccade-grijs: #a4a6a7;
+  --pinkroccade-lichtroze: #ec6dd4;
+  --pinkroccade-lichtblauw: #53b7ed;
+  --pinkroccade-lichtgrijs: #eee;
+  --pinkroccade-lila: #a092e1;
+  --pinkroccade-wit: #fff;
+
+  /* Afgeleid voor contrast */
+  --pinkroccade-donkerblauw-actief: #003a73;
+  --pinkroccade-grijs-tekst: #5f6162;
+  --pinkroccade-gradient: linear-gradient(
+    90deg,
+    var(--pinkroccade-lichtblauw),
+    var(--pinkroccade-lila),
+    var(--pinkroccade-lichtroze)
+  );
+
+  /* Semantisch */
+  --nl-portal-color-primary: var(--pinkroccade-donkerblauw);
+  --nl-portal-color-primary-actief: var(--pinkroccade-donkerblauw-actief);
+  --nl-portal-color-accent: var(--pinkroccade-pink);
+  --nl-portal-color-tekst-ondersteunend: var(--pinkroccade-grijs-tekst);
+  --nl-portal-color-vlak: var(--pinkroccade-lichtgrijs);
+  --nl-portal-color-lijn: var(--pinkroccade-grijs);
+  --nl-portal-color-op-primair: var(--pinkroccade-wit);
+
+  /* Koppen */
+  --utrecht-heading-1-color: var(--nl-portal-color-accent);
+  --utrecht-heading-color: var(--nl-portal-color-primary);
+  --utrecht-heading-2-color: var(--nl-portal-color-primary);
+  --utrecht-heading-3-color: var(--nl-portal-color-primary);
+  --utrecht-heading-4-color: var(--nl-portal-color-primary);
+  --utrecht-heading-5-color: var(--nl-portal-color-primary);
+  --nlportal-heading-5-color: var(--nl-portal-color-primary);
+
+  /* Links */
+  --utrecht-link-color: var(--nl-portal-color-primary);
+  --utrecht-link-visited-color: var(--nl-portal-color-primary);
+  --utrecht-link-hover-color: var(--nl-portal-color-primary-actief);
+  --utrecht-link-focus-color: var(--nl-portal-color-primary-actief);
+  --denhaag-link-color: var(--nl-portal-color-primary);
+  --denhaag-link-hover-color: var(--nl-portal-color-primary-actief);
+  --denhaag-link-focus-color: var(--nl-portal-color-primary-actief);
+
+  /* Knoppen */
+  --utrecht-button-background-color: var(--nl-portal-color-primary);
+  --utrecht-button-hover-background-color: var(
+    --nl-portal-color-primary-actief
+  );
+  --utrecht-button-focus-background-color: var(
+    --nl-portal-color-primary-actief
+  );
+  --utrecht-button-primary-action-color: var(--nl-portal-color-op-primair);
+  --utrecht-button-primary-action-background-color: var(
+    --nl-portal-color-primary
+  );
+  --utrecht-button-primary-action-hover-background-color: var(
+    --nl-portal-color-primary-actief
+  );
+  --utrecht-button-primary-action-focus-background-color: var(
+    --nl-portal-color-primary-actief
+  );
+  --utrecht-button-secondary-action-color: var(--nl-portal-color-primary);
+  --utrecht-button-secondary-action-border-color: var(
+    --nl-portal-color-primary
+  );
+  --utrecht-button-secondary-action-hover-color: var(
+    --nl-portal-color-primary-actief
+  );
+  --utrecht-button-secondary-action-hover-border-color: var(
+    --nl-portal-color-primary-actief
+  );
+  --denhaag-button-primary-action-color: var(--nl-portal-color-op-primair);
+  --denhaag-button-primary-action-background-color: var(
+    --nl-portal-color-primary
+  );
+  --denhaag-button-primary-action-hover-background-color: var(
+    --nl-portal-color-primary-actief
+  );
+  --denhaag-button-secondary-action-color: var(--nl-portal-color-primary);
+  --denhaag-button-secondary-action-border-color: var(
+    --nl-portal-color-primary
+  );
+
+  /* Navigatie: de huidige pagina krijgt het accent */
+  --denhaag-side-navigation-link-active-color: var(--nl-portal-color-accent);
+  --denhaag-side-navigation-link-hover-color: var(--nl-portal-color-primary);
+  --denhaag-pagination-button-current-color: var(--nl-portal-color-accent);
+  --denhaag-pagination-button-hover-color: var(--nl-portal-color-primary);
+  --denhaag-tabs-tab-selected-color: var(--nl-portal-color-primary);
+  --denhaag-tabs-tab-indicator-border-color: var(--nl-portal-color-accent);
+
+  /* Tabellen, badges en vlakken */
+  --utrecht-table-header-cell-color: var(--nl-portal-color-primary);
+  --utrecht-badge-counter-color: var(--nl-portal-color-primary);
+  --utrecht-badge-counter-background-color: var(--nl-portal-color-vlak);
+  --denhaag-page-index-background-color: var(--nl-portal-color-vlak);
+
+  /* Metadata en ondersteunende tekst */
+  --utrecht-data-list-item-key-color: var(
+    --nl-portal-color-tekst-ondersteunend
+  );
+  --utrecht-form-field-description-color: var(
+    --nl-portal-color-tekst-ondersteunend
+  );
+  --denhaag-description-list-color: var(--nl-portal-color-tekst-ondersteunend);
+  --denhaag-case-card-list-context-color: var(
+    --nl-portal-color-tekst-ondersteunend
+  );
+  --denhaag-case-card-list-subtitle-color: var(
+    --nl-portal-color-tekst-ondersteunend
+  );
+
+  /* Scheidingslijnen: decoratief (WCAG 1.4.11 geldt niet), dus het merkgrijs mag */
+  --denhaag-description-list-border-color: var(--nl-portal-color-lijn);
+
+  /* De gradiëntstrook hieronder vervangt de eigen onderlijn van de header */
+  --denhaag-header-border-bottom-width: 0;
+
+  /* Footer */
+  --denhaag-footer-color: var(--nl-portal-color-op-primair);
+  --denhaag-footer-heading-color: var(--nl-portal-color-op-primair);
+  --denhaag-footer-background-color: var(--nl-portal-color-primary);
+}
+
+/* Gradiëntstrook onder de header: decoratief, zonder tekst erop. */
+html.pinkroccade-theme .denhaag-header {
+  border-block-end: 4px solid transparent;
+  border-image: var(--pinkroccade-gradient) 1;
+}

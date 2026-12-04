@@ -41,6 +41,7 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
@@ -95,7 +96,7 @@ class TaakDocumentResourceTest {
             val file = filePart("../../etc/passwd", payload)
             whenever(virusScanService.scan(any<ByteArray>()))
                 .thenReturn(VirusScanResult(VirusScanStatus.OK, emptyMap()))
-            whenever(documentenApiService.uploadDocument(any(), any(), any(), anyOrNull()))
+            whenever(documentenApiService.uploadDocument(any(), any(), any(), any(), anyOrNull()))
                 .thenReturn(stubDocument())
 
             val response = resource.uploadDocument(taakId, file, null, authentication)
@@ -107,6 +108,7 @@ class TaakDocumentResourceTest {
                 bytesCaptor.capture(),
                 filenameCaptor.capture(),
                 any(),
+                eq(authentication),
                 anyOrNull(),
             )
             assertFalse(filenameCaptor.firstValue.contains('/'))
@@ -135,7 +137,7 @@ class TaakDocumentResourceTest {
             val file = filePart("doc.pdf", payload)
             whenever(virusScanService.scan(any<ByteArray>()))
                 .thenReturn(VirusScanResult(VirusScanStatus.OK, emptyMap()))
-            whenever(documentenApiService.uploadDocument(any(), any(), any(), anyOrNull()))
+            whenever(documentenApiService.uploadDocument(any(), any(), any(), any(), anyOrNull()))
                 .thenReturn(stubDocument())
 
             resource.uploadDocument(taakId, file, null, authentication)
@@ -147,6 +149,7 @@ class TaakDocumentResourceTest {
                 uploadCaptor.capture(),
                 any(),
                 any(),
+                any(),
                 anyOrNull(),
             )
             assertSame(scanCaptor.firstValue, uploadCaptor.firstValue)
@@ -154,7 +157,7 @@ class TaakDocumentResourceTest {
 
     private suspend fun uploadMetFout(fout: Throwable): org.springframework.http.ResponseEntity<Any> {
         whenever(virusScanService.scan(any<ByteArray>())).thenReturn(VirusScanResult(VirusScanStatus.OK, emptyMap()))
-        whenever(documentenApiService.uploadDocument(any(), any(), any(), anyOrNull())).thenThrow(fout)
+        whenever(documentenApiService.uploadDocument(any(), any(), any(), any(), anyOrNull())).thenThrow(fout)
         return resource.uploadDocument(UUID.randomUUID(), filePart("doc.pdf", "x".toByteArray()), null, authentication)
     }
 
@@ -175,7 +178,7 @@ class TaakDocumentResourceTest {
             assertEquals(HttpStatus.CONTENT_TOO_LARGE, response.statusCode)
             assertEquals(mapOf("code" to "BESTAND_TE_GROOT"), response.body)
             verifyNoInteractions(virusScanService)
-            verify(documentenApiService, never()).uploadDocument(any(), any(), any(), anyOrNull())
+            verify(documentenApiService, never()).uploadDocument(any(), any(), any(), any(), anyOrNull())
         }
 
     @Test

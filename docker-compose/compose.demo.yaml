@@ -56,3 +56,5 @@ services:
     nl-portal-backend:
         environment:
             NLPORTAL_FEATUREFLAGS_FILE: /etc/nl-portal/flags/nl-portal.demo.flagd.json
+            # Demothema met het merkpalet van PinkRoccade (#872); zonder deze regel toont de demo Rijkshuisstijl.
+            NLPORTAL_FRONTEND_PROPERTIES_THEMECLASS: pinkroccade-theme

@@ -204,7 +204,7 @@ De authenticatiecode staat in drie modules met elk één verantwoordelijkheid, b
 - `bff-authentication` — de BFF zelf (pakket `nl.nlportal.bff`), met `bff-authentication-test` voor `ModuleTestApplicatie`. Alleen `app` en `app-dev` nemen hem op; geen module gebruikt BFF-klassen in `main`.
 - `machtigingsbereik` — de configureerbare afbakening van zaak-, product- en taaktypes per machtiging. Dit is autorisatie van gegevens, geen authenticatie, en kent de machtiging zelf niet.
 
-De vroegere module `zgw/common-ground-authentication` bundelde dit en gaf `:core` en `:portal-authentication` via `api(...)` door aan elf modules die er niets van gebruikten. Modules hangen nu direct af van wat ze gebruiken. De config-prefix `nl-portal.authentication.machtingsdienst` is `nl-portal.machtigingsbereik` geworden, zonder alias, omdat er nog niets live was (#753).
+De vroegere module `zgw/common-ground-authentication` bundelde dit en gaf `:core` en `:portal-authentication` via `api(...)` door aan elf modules die er niets van gebruikten. Modules hangen nu direct af van wat ze gebruiken. De config-prefix `nl-portal.authentication.machtingsdienst` is `nl-portal.machtigingsbereik` geworden, zonder alias, omdat er nog niets live was (#753). Die runtimebrede prefix is inmiddels vervallen: het bereik staat per tenant in `modules.machtigingsbereik` (#845).
 
 ## Gevolgen
 

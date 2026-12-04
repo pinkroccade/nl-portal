@@ -23,10 +23,16 @@ import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.testing.VasteTenantWebFilter
 import nl.nlportal.documentenapi.configuratie.DocumentApiConfiguratie
 import nl.nlportal.documentenapi.configuratie.DocumentenApiConfiguratie
+import nl.nlportal.machtigingsbereik.BereikConfiguratie
+import nl.nlportal.machtigingsbereik.MachtigingsbereikConfiguratie
+import nl.nlportal.machtigingsbereik.MachtigingsbereikTenantConfiguratie
 import nl.nlportal.zgw.taak.tenant.TaakConfiguratie
 import okhttp3.mockwebserver.MockWebServer
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+
+/** Het bereik-UUID waarmee een bedrijf in de tests alles mag zien (`alleMachtigingenUuid` van de testtenant). */
+const val ALLE_MACHTIGINGEN = "5a5a5a5a-0000-4000-8000-000000000001"
 
 /** De nepserver die de Objecten API van de testtenant is; één per JVM, de ITs zetten er per test hun eigen dispatcher op. */
 object ObjectenTestServer {
@@ -58,6 +64,19 @@ open class ObjectenTestTenantConfiguratie {
                 modules =
                     mapOf(
                         "taak" to TaakConfiguratie("http://localhost:8010/api/v1/objecttypes/3e852115-277a-4570-873a-9a64be3aeb35", "http://localhost:8010/api/v1/objecttypes/form-definition-type"),
+                        MachtigingsbereikTenantConfiguratie.NAAM to
+                            MachtigingsbereikConfiguratie(
+                                alleMachtigingenUuid = ALLE_MACHTIGINGEN,
+                                bereiken =
+                                    listOf(
+                                        BereikConfiguratie(
+                                            uuid = "dd95bdee-c493-4757-bae3-fe0a5b5063f8",
+                                            naam = "Uitvoeren WMO-dienstverlening",
+                                            zaaktypen = listOf("dd95bdee-c493-4757-bae3-fe0a5b5063f8"),
+                                            taaktypen = listOf("RMWA", "WMO", "gzac"),
+                                        ),
+                                    ),
+                            ),
                         "documenten-api" to
                             DocumentenApiConfiguratie(
                                 standaardDocumentApi = "documenten-api",

@@ -16,7 +16,8 @@
 package nl.nlportal.zakenapi.autoconfigure
 
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
-import nl.nlportal.machtigingsbereik.MachtigingsbereikService
+import nl.nlportal.machtigingsbereik.Bereik
+import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
 import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.tenancy.GeheimenBron
@@ -54,7 +55,7 @@ class ZakenApiAutoConfigurationTest {
         .withBean(CatalogiApiClient::class.java, { mock() })
         .withBean(DocumentenApiService::class.java, { mock() })
         .withBean(ObjectenApiService::class.java, { mock() })
-        .withBean(MachtigingsbereikService::class.java, { mock() })
+        .withBean(Machtigingsbereik::class.java, { Machtigingsbereik { Bereik.Onbeperkt } })
         .withInitializer { it.environment.propertySources.addFirst(SystemEnvironmentPropertySource(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, omgevingsvariabelen)) }
 
     private fun melding(context: AssertableApplicationContext) = generateSequence(context.startupFailure) { it.cause }.map { it.message }.joinToString()
