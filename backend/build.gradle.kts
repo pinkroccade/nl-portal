@@ -105,21 +105,6 @@ allprojects {
         // A 404 falls through to mavenCentral(); artifact hashes are still checked by gradle/verification-metadata.xml.
         maven(URI("https://maven-central.storage-download.googleapis.com/maven2/"))
         mavenCentral()
-        // The legacy repositories below are only consulted for non-OpenFeature artifacts: the OpenFeature flagd
-        // provider uses dynamic version ranges, and listing those in an unreachable repository fails the build.
-        val legacyRepositories =
-            listOf(
-                "https://repository.jboss.org/nexus/content/repositories/releases",
-                "https://oss.sonatype.org/content/repositories/releases",
-                "https://app.camunda.com/nexus/content/groups/public",
-                "https://s01.oss.sonatype.org/content/groups/staging/",
-                "https://s01.oss.sonatype.org/content/repositories/snapshots/",
-            )
-        legacyRepositories.forEach { url ->
-            maven(URI(url)) {
-                content { excludeGroupByRegex("""dev\.openfeature(\..*)?""") }
-            }
-        }
     }
 }
 
