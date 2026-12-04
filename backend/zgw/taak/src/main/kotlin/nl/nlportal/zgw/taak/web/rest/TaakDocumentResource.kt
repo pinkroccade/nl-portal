@@ -50,6 +50,8 @@ class TaakDocumentResource(
     private val taakService: TaakService,
     private val documentenApiService: DocumentenApiService,
     private val virusScanService: VirusScanService?,
+    /** Of de tenant van dit verzoek een virusscan vereist (productie en acceptatie, #866); dan faalt de upload dicht. */
+    private val scanVerplicht: suspend () -> Boolean = { false },
 ) {
     @PostMapping(
         value = ["/{taakId}/document/content"],
@@ -69,7 +71,14 @@ class TaakDocumentResource(
             // De grens van de tenant geldt al bij het inlezen, zodat een te groot bestand het geheugen niet vult.
             val bufferedContent = bufferFileContent(file, documentenApiService.maximaleUploadgrootteBytes())
 
-            val virusScanResult = virusScanService?.scan(bufferedContent)
+            if (virusScanService == null && scanVerplicht()) return scannerNietBeschikbaar(null)
+            val virusScanResult =
+                try {
+                    virusScanService?.scan(bufferedContent)
+                } catch (e: Exception) {
+                    // Een scanner die niet antwoordt is geen schone scan: de upload gaat niet door (fail-closed).
+                    return scannerNietBeschikbaar(e)
+                }
             if (virusScanResult?.status == VirusScanStatus.VIRUS_FOUND) {
                 return ResponseEntity(virusScanResult, HttpStatus.BAD_REQUEST)
             }
@@ -96,6 +105,11 @@ class TaakDocumentResource(
         } catch (e: KoppelingConfiguratieException) {
             intern(e, "KOPPELING_FOUT")
         }
+    }
+
+    private fun scannerNietBeschikbaar(e: Exception?): ResponseEntity<Any> {
+        log.warn { "Documentupload geweigerd: de virusscan is niet beschikbaar${e?.let { " (${it::class.simpleName})" } ?: ""}" }
+        return ResponseEntity(mapOf("code" to "VIRUSSCAN_NIET_BESCHIKBAAR"), HttpStatus.SERVICE_UNAVAILABLE)
     }
 
     /** Als `GraphQLExceptionHandler.intern`: de melding bevat interne gegevens en gaat alleen de log in, de browser krijgt code en correlatieId. */

@@ -17,6 +17,8 @@ package nl.nlportal.zgw.taak.autoconfigure
 
 import nl.nlportal.machtigingsbereik.MachtigingsbereikService
 import nl.nlportal.core.tenancy.Oin
+import nl.nlportal.core.tenancy.Omgevingstype
+import nl.nlportal.documentenapi.service.VirusScanService
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
@@ -80,6 +82,32 @@ internal class TaakAutoConfigurationTest {
             assertThat(context).hasFailed()
             assertThat(melding(context.startupFailure)).contains("00000099000000000002", "koppelingen.objectenapi").doesNotContain("objecttypes")
         }
+    }
+
+    private fun metOmgeving(type: Omgevingstype) = TestTenants.tenant(koppelingen = objectenKoppeling, modules = taakModule).copy(omgevingstype = type)
+
+    @Test
+    fun `productie of acceptatie met modules taak weigert het opstarten zonder virusscanner, zonder het OIN te verliezen`() {
+        for (type in listOf(Omgevingstype.PRODUCTIE, Omgevingstype.ACCEPTATIE)) {
+            runner(TestTenants.directory(metOmgeving(type))).run { context ->
+                assertThat(context).describedAs(type.waarde).hasFailed()
+                assertThat(melding(context.startupFailure)).contains("virusscan", TestTenants.BOSRAND.value, "nl-portal.config.virusscan.clamav.enabled")
+            }
+        }
+    }
+
+    @Test
+    fun `productie met modules taak en een virusscanner start`() {
+        runner(TestTenants.directory(metOmgeving(Omgevingstype.PRODUCTIE)))
+            .withBean(VirusScanService::class.java, { mock<VirusScanService>() })
+            .run { context -> assertThat(context).hasNotFailed() }
+    }
+
+    @Test
+    fun `productie zonder modules taak start zonder virusscanner, en test met modules taak ook`() {
+        val zonderTaak = TestTenants.tenant().copy(omgevingstype = Omgevingstype.PRODUCTIE)
+        runner(TestTenants.directory(zonderTaak)).run { context -> assertThat(context).hasNotFailed() }
+        runner(TestTenants.directory(metOmgeving(Omgevingstype.TEST))).run { context -> assertThat(context).hasNotFailed() }
     }
 
     private fun melding(fout: Throwable?) = generateSequence(fout) { it.cause }.map { it.message }.joinToString()
