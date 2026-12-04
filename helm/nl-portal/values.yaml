@@ -132,9 +132,6 @@ backend:
       enabled: false
       hostname: ""
       port: 3310
-    formulieren:
-      enabled: false
-      formDefinitionObjectTypeUrl: ""
     product:
       enabled: false
       productTypeUrl: ""

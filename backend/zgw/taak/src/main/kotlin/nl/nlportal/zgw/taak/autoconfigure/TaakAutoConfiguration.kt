@@ -71,7 +71,8 @@ class TaakAutoConfiguration {
     fun taakFormQuery(
         taskService: TaakService,
         objectsApiFormDefinitionService: ObjectsApiFormDefinitionService,
-    ): TaakFormQuery = TaakFormQuery(taskService, objectsApiFormDefinitionService)
+        tenantDirectory: TenantDirectory,
+    ): TaakFormQuery = TaakFormQuery(taskService, objectsApiFormDefinitionService, tenantDirectory)
 
     @Bean
     @ConditionalOnMissingBean(TaakDocumentResource::class)

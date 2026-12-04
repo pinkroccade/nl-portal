@@ -61,7 +61,7 @@ class TaakServiceTest {
         machtigingsbereikService = mock()
         whenever(machtigingsbereikService.isAllowedTaakType(any(), any())).thenReturn(true)
 
-        val tenant = TestTenants.tenant(koppelingen = mapOf("objectenapi" to TestTenants.koppeling(mockServer.url("/").toString().trimEnd('/'))), modules = mapOf("taak" to TaakConfiguratie(OBJECT_TYPE_URL)))
+        val tenant = TestTenants.tenant(koppelingen = mapOf("objectenapi" to TestTenants.koppeling(mockServer.url("/").toString().trimEnd('/'))), modules = mapOf("taak" to TaakConfiguratie(OBJECT_TYPE_URL, "http://localhost:8010/api/v1/objecttypes/form-definition-type")))
         val objectsApiClient = ObjectsApiClient(TestTenants.register(tenant))
         service =
             TaakService(

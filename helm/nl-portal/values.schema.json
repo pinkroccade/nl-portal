@@ -228,14 +228,6 @@
                 "port": { "type": "integer", "minimum": 1, "maximum": 65535 }
               }
             },
-            "formulieren": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "enabled": { "type": "boolean" },
-                "formDefinitionObjectTypeUrl": { "type": "string", "pattern": "^(https?://.+)?$" }
-              }
-            },
             "product": {
               "type": "object",
               "additionalProperties": false,

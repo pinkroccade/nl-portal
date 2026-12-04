@@ -66,9 +66,6 @@ backend:
     dmn:
       enabled: true
       url: https://dmn.example.nl
-    formulieren:
-      enabled: true
-      formDefinitionObjectTypeUrl: https://objecten.example.nl/api/v2/objecttypes/4b5f4fba-0746-11ed-b939-0242ac120002
   extraEnv:
     - name: SPRING_PROFILES_ACTIVE
       value: extra

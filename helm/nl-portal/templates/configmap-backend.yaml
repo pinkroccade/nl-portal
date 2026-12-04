@@ -31,9 +31,6 @@
 {{- $_ = set $env "NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_HOSTNAME" (required "backend.modules.clamav.hostname is required when the module is enabled" $m.clamav.hostname) -}}
 {{- $_ = set $env "NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_PORT" $m.clamav.port -}}
 {{- end -}}
-{{- if and $m.formulieren.enabled $m.formulieren.formDefinitionObjectTypeUrl -}}
-{{- $_ = set $env "NLPORTAL_CONFIG_FORM_PROPERTIES_FORMDEFINITIONOBJECTTYPEURL" $m.formulieren.formDefinitionObjectTypeUrl -}}
-{{- end -}}
 {{- if $m.product.enabled -}}
 {{- $_ = set $env "NLPORTAL_CONFIG_PRODUCT_PROPERTIES_PRODUCTTYPEURL" (required "backend.modules.product.productTypeUrl is required when the module is enabled" $m.product.productTypeUrl) -}}
 {{- $_ = set $env "NLPORTAL_CONFIG_PRODUCT_PROPERTIES_PRODUCTINSTANTIETYPEURL" (required "backend.modules.product.productInstantieTypeUrl is required when the module is enabled" $m.product.productInstantieTypeUrl) -}}

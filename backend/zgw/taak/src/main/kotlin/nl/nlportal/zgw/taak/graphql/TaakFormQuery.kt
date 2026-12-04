@@ -16,11 +16,13 @@
 package nl.nlportal.zgw.taak.graphql
 
 import nl.nlportal.core.modulegate.ModuleEndpoint
+import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.form.graphql.FormDefinition
 import nl.nlportal.form.service.ObjectsApiFormDefinitionService
 import nl.nlportal.zgw.taak.domain.TaakFormulierV2
 import nl.nlportal.zgw.taak.service.TaakService
+import nl.nlportal.zgw.taak.tenant.TaakConfiguratie
 import org.slf4j.LoggerFactory
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.QueryMapping
@@ -34,6 +36,7 @@ import java.util.UUID
 class TaakFormQuery(
     private val taakService: TaakService,
     private val objectsApiFormDefinitionService: ObjectsApiFormDefinitionService,
+    private val tenantDirectory: TenantDirectory,
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -47,8 +50,11 @@ class TaakFormQuery(
         val formulier = task.portaalformulier?.formulier ?: return null
         val formDefUuid = extractUuid(formulier) ?: return null
 
+        // Buiten de try: een ontbrekende tenant of taakconfiguratie faalt gesloten met zijn eigen fout.
+        val verwachtObjectType = tenantDirectory.module<TaakConfiguratie>().formulierObjectTypeUrl
+
         return try {
-            objectsApiFormDefinitionService.getObjectsApiFormDefinitionById(formDefUuid)
+            objectsApiFormDefinitionService.getObjectsApiFormDefinitionById(formDefUuid, verwachtObjectType)
         } catch (ex: RuntimeException) {
             logger.warn("Security: failed to fetch form definition for task {}: {}", taskId, ex.message)
             throw ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not retrieve form definition")

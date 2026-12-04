@@ -98,3 +98,13 @@ tenantbestand. De afhankelijkheidscontrole van de chart (`taak` heeft `objectena
 sleutels uit je values, zet per tenant de flag aan en haal `NLPORTAL_CONFIG_*_ENABLED` uit `backend.extraEnv`. `backend.modules.clamav` (met
 `NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_ENABLED`), `formulieren`, `product`, `prefill` en `dmn` blijven; de chart rendert de werkingsloze
 `NLPORTAL_CONFIG_{PRODUCT,PREFILL,DMN}_ENABLED` niet meer (#162).
+
+## 0.10.0
+
+Let op: PR #858 zet de chart naar 0.9.0; deze wijziging komt daar als minor bovenop (0.10.0).
+
+**Breaking (values):** `backend.modules.formulieren` (`enabled` en `formDefinitionObjectTypeUrl`) is vervallen: het schema weigert de sleutel en de chart rendert
+`NLPORTAL_CONFIG_FORM_PROPERTIES_FORMDEFINITIONOBJECTTYPEURL` niet meer. De backend weigert op te starten zolang die omgevingsvariabele (of
+`nl-portal.config.form.*`) nog staat, ook via `backend.extraEnv`. Het objecttype van de formulierdefinities is nu per tenant: zet
+`modules.taak.formulierObjectTypeUrl` in het tenantbestand (verplicht naast `modules.taak.objectTypeUrl`) en haal `backend.modules.formulieren` uit je values en de
+env-variabele uit `backend.extraEnv`. De typecontrole op formulierdefinities valt niet meer weg bij een lege waarde (#865, #846).

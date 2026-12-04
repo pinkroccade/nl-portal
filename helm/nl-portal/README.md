@@ -97,7 +97,7 @@ between modules itself (`ModuleFlag.requires`), so the chart no longer checks th
 `backend.extraEnv`.
 
 `backend.modules` holds only what is still environment configuration: the virus scan (`clamav`, startup wiring) and the object type URLs of
-`formulieren`, `product`, `prefill` and `dmn`.
+`product`, `prefill` and `dmn`. The object type of the form definitions is no longer chart configuration: it is per tenant, `modules.taak.formulierObjectTypeUrl` in the tenant file.
 
 ## Values
 
@@ -142,8 +142,6 @@ The table is generated from the comments in `values.yaml` by helm-docs (`mise ru
 | backend.modules.clamav.port | int | `3310` |  |
 | backend.modules.dmn.enabled | bool | `false` |  |
 | backend.modules.dmn.url | string | `""` |  |
-| backend.modules.formulieren.enabled | bool | `false` |  |
-| backend.modules.formulieren.formDefinitionObjectTypeUrl | string | `""` |  |
 | backend.modules.prefill.enabled | bool | `false` |  |
 | backend.modules.prefill.typeUrl | string | `""` |  |
 | backend.modules.product.enabled | bool | `false` |  |

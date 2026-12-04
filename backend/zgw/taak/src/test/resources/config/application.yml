@@ -7,10 +7,6 @@ logging:
         reactor.netty.http.client.HttpClient: TRACE
 
 nl-portal:
-    config:
-        form:
-            properties:
-                form-definition-object-type-url: "http://localhost:8010/api/v1/objecttypes/form-definition-type"
     machtigingsbereik:
         resource-url: classpath:machtigingsbereiken.json
 

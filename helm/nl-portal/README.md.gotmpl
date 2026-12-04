@@ -97,7 +97,7 @@ between modules itself (`ModuleFlag.requires`), so the chart no longer checks th
 `backend.extraEnv`.
 
 `backend.modules` holds only what is still environment configuration: the virus scan (`clamav`, startup wiring) and the object type URLs of
-`formulieren`, `product`, `prefill` and `dmn`.
+`product`, `prefill` and `dmn`. The object type of the form definitions is no longer chart configuration: it is per tenant, `modules.taak.formulierObjectTypeUrl` in the tenant file.
 
 ## Values
 

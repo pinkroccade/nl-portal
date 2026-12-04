@@ -59,7 +59,7 @@ open class OpenProductTestTenantConfiguratie {
                         mapOf(
                             "zakenapi" to ZakenApiConfiguratie(),
                             "openproduct" to OpenProductConfiguratie(prefillObjectTypeUrl = "http://localhost:8010/api/v1/objecttypes/3e852115-277a-4570-873a-9a64be3aeb34"),
-                            "taak" to TaakConfiguratie("http://localhost:8010/api/v1/objecttypes/3e852115-277a-4570-873a-9a64be3aeb35"),
+                            "taak" to TaakConfiguratie("http://localhost:8010/api/v1/objecttypes/3e852115-277a-4570-873a-9a64be3aeb35", "http://localhost:8010/api/v1/objecttypes/form-definition-type"),
                             "documenten-api" to
                                 DocumentenApiConfiguratie(
                                     standaardDocumentApi = "documenten-api",

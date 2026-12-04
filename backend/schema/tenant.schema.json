@@ -355,9 +355,13 @@
             "objectTypeUrl" : {
               "type" : "string",
               "minLength" : 1
+            },
+            "formulierObjectTypeUrl" : {
+              "type" : "string",
+              "minLength" : 1
             }
           },
-          "required" : [ "objectTypeUrl" ],
+          "required" : [ "objectTypeUrl", "formulierObjectTypeUrl" ],
           "additionalProperties" : false
         },
         "verificatie" : {
