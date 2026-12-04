@@ -164,7 +164,7 @@ class TaakDocumentResourceTest {
 
             assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.statusCode)
             assertEquals(mapOf("code" to "VIRUSSCAN_NIET_BESCHIKBAAR"), response.body)
-            verify(documentenApiService, never()).uploadDocument(any(), any(), any(), anyOrNull())
+            verify(documentenApiService, never()).uploadDocument(any(), any(), any(), any(), anyOrNull())
         }
 
     @Test
@@ -176,13 +176,13 @@ class TaakDocumentResourceTest {
 
             assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.statusCode)
             assertEquals(mapOf("code" to "VIRUSSCAN_NIET_BESCHIKBAAR"), response.body)
-            verify(documentenApiService, never()).uploadDocument(any(), any(), any(), anyOrNull())
+            verify(documentenApiService, never()).uploadDocument(any(), any(), any(), any(), anyOrNull())
         }
 
     @Test
     fun `waar scannen niet verplicht is (lokaal, test) mag de upload zonder scanner`() =
         runTest {
-            whenever(documentenApiService.uploadDocument(any(), any(), any(), anyOrNull())).thenReturn(stubDocument())
+            whenever(documentenApiService.uploadDocument(any(), any(), any(), any(), anyOrNull())).thenReturn(stubDocument())
 
             val response = zonderScanner(false).uploadDocument(UUID.randomUUID(), filePart("doc.pdf", "x".toByteArray()), null, authentication)
 
