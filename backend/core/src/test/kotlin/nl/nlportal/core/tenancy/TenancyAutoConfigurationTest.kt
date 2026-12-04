@@ -117,16 +117,32 @@ class TenancyAutoConfigurationTest {
     @Test
     fun `met een productietenant weigert de context het opstarten zonder TLS naar Redis en bij ontwikkeling start hij wel`() {
         val directory = "nl-portal.tenancy.directory=$dir"
+        val verbinding = arrayOf("spring.data.redis.host=redis.intern", "spring.data.redis.password=wachtwoord")
         geldigeTenant("productie")
-        runner.withPropertyValues(directory, "spring.data.redis.ssl.enabled=false").run {
+        runner.withPropertyValues(directory, "spring.data.redis.ssl.enabled=false", *verbinding).run {
             assertThat(it).hasFailed()
             assertThat(it.startupFailure).hasStackTraceContaining("TLS naar Redis")
         }
         runner.withPropertyValues(directory).run { assertThat(it).hasFailed() }
-        runner.withPropertyValues(directory, "spring.data.redis.ssl.enabled=true").run { assertThat(it).hasNotFailed() }
+        runner.withPropertyValues(directory, "spring.data.redis.ssl.enabled=true", *verbinding).run { assertThat(it).hasNotFailed() }
 
         geldigeTenant("ontwikkeling")
         runner.withPropertyValues(directory, "spring.data.redis.ssl.enabled=false").run { assertThat(it).hasNotFailed() }
+        runner.withPropertyValues(directory, "spring.data.redis.ssl.enabled=false", "spring.data.redis.host=localhost").run { assertThat(it).hasNotFailed() }
+    }
+
+    @Test
+    fun `met een productietenant weigert de context het opstarten zonder Redis-host of -wachtwoord`() {
+        val directory = "nl-portal.tenancy.directory=$dir"
+        geldigeTenant("productie")
+        runner.withPropertyValues(directory, "spring.data.redis.ssl.enabled=true", "spring.data.redis.host=redis.intern", "spring.data.redis.password=").run {
+            assertThat(it).hasFailed()
+            assertThat(it.startupFailure).hasStackTraceContaining("REDIS_PASSWORD")
+        }
+        runner.withPropertyValues(directory, "spring.data.redis.ssl.enabled=true", "spring.data.redis.host=localhost", "spring.data.redis.password=x").run {
+            assertThat(it).hasFailed()
+            assertThat(it.startupFailure).hasStackTraceContaining("REDIS_HOST")
+        }
     }
 
     @Test

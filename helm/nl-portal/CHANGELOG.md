@@ -105,3 +105,8 @@ sleutels uit je values, zet per tenant de flag aan en haal `NLPORTAL_CONFIG_*_EN
 `NLPORTAL_CONFIG_PREFILL_*` en `NLPORTAL_CONFIG_DMN_*` niet meer, dus de chart zette env-variabelen zonder werking. Het schema weigert de sleutels en de chart rendert die
 variabelen niet meer. Haal de drie blokken uit je values; de producttypen, de prefill en de DMN-engine staan in het tenantbestand (`koppelingen.openproduct*`,
 `modules.openproduct`). `backend.modules.formulieren` blijft: de formuliermodule leest de objecttype-URL nog (#842).
+
+## 0.9.1
+
+Alleen documentatie: een leeg `REDIS_PASSWORD` of een lege `backend.redis.host` laat de backend in een cel voor `productie` of
+`acceptatie` niet starten (#841).

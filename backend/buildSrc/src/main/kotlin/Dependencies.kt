@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 object Dependencies {
-    val everitJsonSchema by lazy { "com.github.erosb:everit-json-schema:${Versions.everitJsonSchema}" }
     val jsonPath by lazy { "com.jayway.jsonpath:json-path:${Versions.jsonPath}" }
     val kotlinCoroutines by lazy { "org.jetbrains.kotlinx:kotlinx-coroutines-core:${Versions.kotlinCoroutines}" }
     val kotlinCoroutinesReactor by lazy { "org.jetbrains.kotlinx:kotlinx-coroutines-reactor:${Versions.kotlinCoroutines}" }
@@ -31,8 +30,6 @@ object Dependencies {
     val openFeatureSdk by lazy { "dev.openfeature:sdk:${Versions.openFeatureSdk}" }
     val openFeatureFlagd by lazy { "dev.openfeature.contrib.providers:flagd:${Versions.openFeatureFlagd}" }
     val kotlinLogging by lazy { "io.github.oshai:kotlin-logging-jvm:${Versions.kotlinLogging}" }
-    val springCloudStream by lazy { "org.springframework.cloud:spring-cloud-stream:${Versions.springCloud}" }
-    val springCloudStreamBinderRabbit by lazy { "org.springframework.cloud:spring-cloud-stream-binder-rabbit:${Versions.springCloud}" }
     val resilience4jCircuitBreaker by lazy { "io.github.resilience4j:resilience4j-circuitbreaker:${Versions.resilience4j}" }
     val resilience4jBulkhead by lazy { "io.github.resilience4j:resilience4j-bulkhead:${Versions.resilience4j}" }
     val resilience4jReactor by lazy { "io.github.resilience4j:resilience4j-reactor:${Versions.resilience4j}" }

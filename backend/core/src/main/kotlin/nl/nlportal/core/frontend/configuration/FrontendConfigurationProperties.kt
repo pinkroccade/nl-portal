@@ -21,13 +21,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties
 
 @ConfigurationProperties(prefix = "nl-portal.frontend", ignoreUnknownFields = true)
 class FrontendConfigurationProperties {
-    var theme: FrontendTheme = FrontendTheme()
     var properties: FrontendProperties = FrontendProperties()
-
-    class FrontendTheme(
-        var style: String? = null,
-        var logo: String? = null,
-    )
 
     @JsonInclude(Include.NON_NULL)
     class FrontendProperties {

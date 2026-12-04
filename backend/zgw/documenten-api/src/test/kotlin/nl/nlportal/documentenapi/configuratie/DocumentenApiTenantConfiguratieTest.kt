@@ -89,6 +89,7 @@ class DocumentenApiTenantConfiguratieTest {
         assertThat(configuratie.documentApis.getValue("archief")).isEqualTo(DocumentApiConfiguratie())
         assertThat(configuratie.toegestaneMimeTypes).containsExactlyInAnyOrderElementsOf(DocumentenApiConfiguratie.STANDAARD_MIME_TYPES).contains("application/pdf")
         assertThat(configuratie.maximaleUploadgrootteBytes).isEqualTo(DocumentenApiConfiguratie.STANDAARD_MAXIMALE_UPLOADGROOTTE_BYTES)
+        assertThat(configuratie.auteur).isEqualTo("Aanvrager via NL Portal")
         assertThat(configuratie.vertrouwelijkheidsaanduidingWitlijst)
             .containsExactly(Vertrouwelijkheid.OPENBAAR, Vertrouwelijkheid.BEPERKT_OPENBAAR, Vertrouwelijkheid.INTERN, Vertrouwelijkheid.ZAAKVERTROUWELIJK)
         assertThat(configuratie.statusWitlijst).containsExactly(DocumentStatus.DEFINITIEF, DocumentStatus.GEARCHIVEERD)
@@ -133,6 +134,44 @@ class DocumentenApiTenantConfiguratieTest {
             assertThat(result.violations.map { v -> v.code }).containsExactly(Code.MODULE_CONFIGURATIE_ONGELDIG)
             assertThat(result.violations.single().pad).isEqualTo("modules.documenten-api.maximaleUploadgrootteBytes")
         }
+    }
+
+    @Test
+    fun `de auteur van uploads is per tenant in te stellen`() {
+        val result = laad("standaardDocumentApi: openzaak\ndocumentApis:\n  openzaak: {}\nauteur: Inwoner via Bosrand")
+
+        assertThat(result.violations).isEmpty()
+        assertThat(
+            result.tenants
+                .single()
+                .requireModule<DocumentenApiConfiguratie>()
+                .auteur,
+        ).isEqualTo("Inwoner via Bosrand")
+    }
+
+    @Test
+    fun `een te lange auteur weigert het opstarten`() {
+        listOf("\"" + "a".repeat(201) + "\"").forEach {
+            val result = laad("standaardDocumentApi: openzaak\ndocumentApis:\n  openzaak: {}\nauteur: $it")
+
+            assertThat(result.violations.map { v -> v.code }).containsExactly(Code.MODULE_CONFIGURATIE_ONGELDIG)
+            assertThat(result.violations.single().pad).isEqualTo("modules.documenten-api.auteur")
+        }
+    }
+
+    @Test
+    fun `een lege auteur weigert het opstarten`() {
+        val result = laad("standaardDocumentApi: openzaak\ndocumentApis:\n  openzaak: {}\nauteur: \"\"")
+
+        assertThat(result.violations).isNotEmpty()
+        assertThat(result.violations.map { it.pad }).allMatch { it.orEmpty().startsWith("modules.documenten-api.auteur") }
+    }
+
+    @Test
+    fun `een auteur van precies 200 tekens is toegestaan`() {
+        val result = laad("standaardDocumentApi: openzaak\ndocumentApis:\n  openzaak: {}\nauteur: \"" + "a".repeat(200) + "\"")
+
+        assertThat(result.violations).isEmpty()
     }
 
     @Test
