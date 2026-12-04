@@ -21,6 +21,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import kotlinx.coroutines.runBlocking
 import nl.nlportal.portal.authentication.test.JwtBuilder
+import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.tenancy.TenantKoppelingAuth
@@ -137,7 +138,7 @@ internal class KvkTenantTest {
     }
 
     @Test
-    fun `een bronfout geeft null, ook als de bron het KvK-nummer in zijn foutbody noemt`() {
+    fun `een bronfout geeft een fout en geen null, ook als de bron het KvK-nummer in zijn foutbody noemt`() {
         serverBosrand.enqueue(
             MockResponse()
                 .setResponseCode(500)
@@ -146,19 +147,43 @@ internal class KvkTenantTest {
         )
         val service = service()
 
-        val resultaat = TestTenants.metTenant(bosrand) { service.getKvkData("90012768") }
+        val fout = assertThrows<KoppelingException> { TestTenants.metTenant(bosrand) { service.getKvkData("90012768") } }
 
-        assertThat(resultaat).isNull()
+        assertThat(fout.message).doesNotContain("90012768")
         assertThat(serverBosrand.requestCount).isEqualTo(1)
     }
 
     @Test
-    fun `een bronfout bij de vestiging laat de hoofdvestiging staan`() {
+    fun `een 404 van de bron geeft null`() {
+        serverBosrand.enqueue(MockResponse().setResponseCode(404))
+        val service = service()
+
+        assertThat(TestTenants.metTenant(bosrand) { service.getKvkData("90012768") }).isNull()
+    }
+
+    @Test
+    fun `een 404 bij de vestiging geeft null`() {
+        serverBosrand.enqueue(MockResponse().setResponseCode(404))
+        val service = service()
+
+        assertThat(TestTenants.metTenant(bosrand) { service.getVestigingsData("990000262129") }).isNull()
+    }
+
+    @Test
+    fun `een bronfout bij de vestiging geeft een fout en geen null`() {
+        serverBosrand.enqueue(MockResponse().setResponseCode(500))
+        val service = service()
+
+        assertThrows<KoppelingException> { TestTenants.metTenant(bosrand) { service.getVestigingsData("990000262129") } }
+    }
+
+    @Test
+    fun `een 404 bij de vestiging laat de hoofdvestiging staan`() {
         serverBosrand.dispatcher =
             object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse =
                     if (request.path?.startsWith("/vestigingsprofielen/") == true) {
-                        MockResponse().setResponseCode(500)
+                        MockResponse().setResponseCode(404)
                     } else {
                         TestHelper.mockResponseFromFile("/data/get-maatschappelijke-activiteiten.json")
                     }
@@ -203,18 +228,6 @@ internal class KvkTenantTest {
 
         assertThat(regels).hasSize(1)
         assertThat(regels.single().formattedMessage).doesNotContain("90012768")
-    }
-
-    @Test
-    fun `een bronfout wordt gelogd met de referentie, zonder KvK-nummer, bronantwoord of stacktrace`() {
-        serverBosrand.enqueue(MockResponse().setResponseCode(500).setBody("""{"detail":"KvK 90012768 niet gevonden"}"""))
-        val service = service()
-
-        val regels = vangLogregels { TestTenants.metTenant(bosrand) { service.getKvkData("90012768") } }
-
-        assertThat(regels).hasSize(1)
-        assertThat(regels.single().formattedMessage).contains("kvk").doesNotContain("90012768", "niet gevonden")
-        assertThat(regels.single().throwableProxy).isNull()
     }
 
     private fun vangLogregels(blok: () -> Unit): List<ILoggingEvent> {

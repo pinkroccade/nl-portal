@@ -119,12 +119,13 @@ class FaalbeleidRegels(
         /** De klassen die nog niet zijn gemigreerd; elk module-ticket haalt zijn klassen weg, de lijst mag alleen korter worden. */
         val CATCH_RATCHET: List<String> =
             listOf(
-                "nl.nlportal.haalcentraalbrp.service.HaalCentraalBrpService",
-                "nl.nlportal.kvk.service.KvkService",
                 "nl.nlportal.openklant.service.OpenKlant2Service",
                 "nl.nlportal.openproduct.service.OpenProductFailurePolicyKt",
+                // Blijft (#881): de mutatie heeft een eigen antwoordcontract (success=false met een vaste tekst, zonder bronfout of adres).
                 "nl.nlportal.verificatie.service.VerificatieService",
+                // Blijft (#881): vangt om de passieve modulestatus vast te leggen en vertaalt 404 en 401 naar ResponseStatusException, waar aanroepers op leunen.
                 "nl.nlportal.zakenapi.client.ZakenApiClient",
+                // Blijft (#881): vertaalt alleen een 404 van getObjectById naar ResponseStatusException (NOT_FOUND); de aanroepers (taak, berichten, openproduct) verwachten die.
                 "nl.nlportal.zgw.objectenapi.client.ObjectsApiClient",
                 "nl.nlportal.zgw.taak.web.rest.TaakDocumentResource",
             )

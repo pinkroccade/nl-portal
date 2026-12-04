@@ -16,9 +16,9 @@
 package nl.nlportal.kvk.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.koppeling.get
+import nl.nlportal.core.koppeling.nietGevondenAlsNull
 import nl.nlportal.kvk.domain.MaatschappelijkeActiviteit
 import nl.nlportal.kvk.domain.Vestiging
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
@@ -29,7 +29,7 @@ import java.nio.charset.StandardCharsets
 /**
  * Bevraagt het Handelsregister via de koppeling `kvk` van de huidige tenant. De tenant volgt uit de context van het request;
  * zonder tenant of zonder die koppeling faalt een aanroep gesloten. Een nummer dat niet de vorm van een KvK- (8 cijfers) of vestigingsnummer
- * (12 cijfers) heeft gaat niet naar de bron en geeft `null`. Alleen een fout van de bron zelf geeft verder `null`.
+ * (12 cijfers) heeft gaat niet naar de bron en geeft `null`. Een 404 van de bron geeft ook `null`; een andere bronfout gaat naar de foutafhandelaar.
  */
 class KvkService(
     private val register: KoppelingRegister,
@@ -55,12 +55,7 @@ class KvkService(
             return null
         }
         val kvkData =
-            try {
-                register.current(KOPPELING).get<MaatschappelijkeActiviteit>("/basisprofielen/${segment(kvkNummer)}")
-            } catch (ex: KoppelingException) {
-                logFout("bedrijfsgegevens", ex)
-                return null
-            }
+            nietGevondenAlsNull { register.current(KOPPELING).get<MaatschappelijkeActiviteit>("/basisprofielen/${segment(kvkNummer)}") } ?: return null
 
         // hoofdvestiging is de vestiging, tenzij het vestigingsnummer van de inlog een andere oplevert
         kvkData.embedded?.vestiging = kvkData.embedded.hoofdvestiging
@@ -76,12 +71,7 @@ class KvkService(
             logOngeldig("vestigingsnummer")
             return null
         }
-        return try {
-            register.current(KOPPELING).get<Vestiging>("/vestigingsprofielen/${segment(vestigingsNummer)}")
-        } catch (ex: KoppelingException) {
-            logFout("vestiging", ex)
-            null
-        }
+        return nietGevondenAlsNull { register.current(KOPPELING).get<Vestiging>("/vestigingsprofielen/${segment(vestigingsNummer)}") }
     }
 
     private fun segment(waarde: String) = UriUtils.encodePathSegment(waarde, StandardCharsets.UTF_8)
@@ -89,14 +79,6 @@ class KvkService(
     // Het nummer zelf komt niet in de log: het hoort bij een bedrijf.
     private fun logOngeldig(soort: String) {
         logger.warn { "KvK-aanroep geweigerd: het $soort heeft een ongeldige vorm, er is niets naar de bron gestuurd" }
-    }
-
-    // Geen bericht, oorzaak of stacktrace: die kunnen het KvK-nummer bevatten. De referentie vindt de aanroep terug.
-    private fun logFout(
-        onderdeel: String,
-        ex: KoppelingException,
-    ) {
-        logger.error { "KvK $onderdeel ophalen mislukt: koppeling '${ex.koppeling}', soort ${ex.soort}, referentie ${ex.correlatieId}" }
     }
 
     companion object {
