@@ -15,6 +15,7 @@
  */
 package nl.nlportal.graphql
 
+import ch.qos.logback.classic.Level
 import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
@@ -38,6 +39,7 @@ import org.mockito.Mockito.`when`
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException
 import org.springframework.security.authentication.BadCredentialsException
 import org.slf4j.LoggerFactory
+import java.util.UUID
 
 class GraphQLExceptionHandlerTest {
     private val env: DataFetchingEnvironment =
@@ -139,6 +141,33 @@ class GraphQLExceptionHandlerTest {
             assertTrue(tekst.contains(correlatieId))
             assertEquals(null, regel.throwableProxy)
             assertFalse(graphqlFout.toSpecification().toString().contains("X-Doelbinding"))
+        } finally {
+            logger.detachAppender(appender)
+        }
+    }
+
+    @Test
+    fun `een onbekende fout toont de browser een vaste melding met ONBEKENDE_FOUT en een correlatieId, en de log bevat de uitzondering met hetzelfde ID`() {
+        val logger = LoggerFactory.getLogger(GraphQLExceptionHandler::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().also { it.start() }
+        logger.addAppender(appender)
+        try {
+            val fout = IllegalStateException("Aanroep https://brp.example/personen?bsn=999993653 mislukt")
+
+            val graphqlFout = GraphQLExceptionHandler().resolveException(fout, env).block()!!.single()
+
+            val correlatieId = graphqlFout.extensions?.get("correlatieId") as String
+            assertEquals("Er ging iets mis. Probeer het later opnieuw.", graphqlFout.message)
+            assertEquals("ONBEKENDE_FOUT", graphqlFout.extensions?.get("code"))
+            assertEquals(correlatieId, UUID.fromString(correlatieId).toString())
+            assertFalse(graphqlFout.toSpecification().toString().contains("999993653"))
+            assertFalse(graphqlFout.toSpecification().toString().contains("brp.example"))
+
+            val regel = appender.list.single()
+            assertEquals(Level.ERROR, regel.level)
+            assertTrue(regel.formattedMessage.contains(correlatieId))
+            assertTrue(regel.formattedMessage.contains("ONBEKENDE_FOUT"))
+            assertEquals(fout.message, regel.throwableProxy.message)
         } finally {
             logger.detachAppender(appender)
         }
