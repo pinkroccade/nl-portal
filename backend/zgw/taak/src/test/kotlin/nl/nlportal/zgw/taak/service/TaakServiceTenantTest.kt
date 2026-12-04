@@ -56,13 +56,13 @@ class TaakServiceTenantTest {
             TestTenants.tenant(
                 TestTenants.BOSRAND,
                 koppelingen = mapOf("objectenapi" to TestTenants.koppeling(basis(bosrand), oin = TestTenants.BOSRAND)),
-                modules = mapOf("taak" to TaakConfiguratie(TYPE_BOSRAND)),
+                modules = mapOf("taak" to TaakConfiguratie(TYPE_BOSRAND, "http://localhost:8010/api/v1/objecttypes/form-definition-type/bosrand")),
             )
         val wijdeVeldTenant =
             TestTenants.tenant(
                 TestTenants.WIJDE_VELD,
                 koppelingen = mapOf("objectenapi" to TestTenants.koppeling(basis(wijdeVeld), oin = TestTenants.WIJDE_VELD)),
-                modules = mapOf("taak" to TaakConfiguratie(TYPE_WIJDE_VELD)),
+                modules = mapOf("taak" to TaakConfiguratie(TYPE_WIJDE_VELD, "http://localhost:8010/api/v1/objecttypes/form-definition-type/wijde-veld")),
             )
         val machtigingen = Machtigingsbereik { Bereik.Onbeperkt }
         service =

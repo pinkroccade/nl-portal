@@ -98,6 +98,13 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "zakenapi"
+  - it: de module formulieren is vervallen en wordt door het schema geweigerd
+    template: deployment-backend.yaml
+    set:
+      backend.modules.formulieren.formDefinitionObjectTypeUrl: https://objecten.example.nl/api/v2/objecttypes/1
+    asserts:
+      - failedTemplate:
+          errorPattern: "formulieren"
   - it: een module met verplichte URL faalt zonder die URL
     template: deployment-backend.yaml
     set:

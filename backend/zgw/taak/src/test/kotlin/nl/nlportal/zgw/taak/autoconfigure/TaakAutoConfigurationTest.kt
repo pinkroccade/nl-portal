@@ -24,6 +24,7 @@ import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.documentenapi.service.DocumentenApiService
+import nl.nlportal.form.autoconfigure.FormAutoConfiguration
 import nl.nlportal.form.service.ObjectsApiFormDefinitionService
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.taak.service.TaakService
@@ -40,7 +41,7 @@ import org.springframework.core.env.SystemEnvironmentPropertySource
 
 internal class TaakAutoConfigurationTest {
     private val objectenKoppeling = mapOf("objectenapi" to TestTenants.koppeling("http://objecten.example"))
-    private val taakModule = mapOf("taak" to TaakConfiguratie("http://objecten.example/api/v2/objecttypes/1"))
+    private val taakModule = mapOf("taak" to TaakConfiguratie("http://objecten.example/api/v2/objecttypes/1", "http://objecten.example/api/v2/objecttypes/2"))
 
     private fun runner(directory: TenantDirectory) =
         ApplicationContextRunner()
@@ -72,6 +73,22 @@ internal class TaakAutoConfigurationTest {
                 val omgeving = StandardEnvironment().apply { propertySources.addFirst(bron(oud)) }
                 val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
                 assertThat(fout.message).contains("modules.taak").doesNotContain("http://oud")
+            }
+        }
+    }
+
+    @Test
+    fun `de oude form-properties zijn vervallen en weigeren het opstarten met een verwijzing naar modules taak`() {
+        run {
+            val vervallen = FormAutoConfiguration().formVervallenProperties()
+            assertThat(vervallen.vervanging).isEqualTo("modules.taak.formulierObjectTypeUrl")
+            listOf(
+                mapOf("nl-portal.config.form.properties.form-definition-object-type-url" to "http://oud"),
+                mapOf("NLPORTAL_CONFIG_FORM_PROPERTIES_FORMDEFINITIONOBJECTTYPEURL" to "http://oud"),
+            ).forEach { oud ->
+                val omgeving = StandardEnvironment().apply { propertySources.addFirst(bron(oud)) }
+                val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
+                assertThat(fout.message).contains("modules.taak.formulierObjectTypeUrl").doesNotContain("http://oud")
             }
         }
     }

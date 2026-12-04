@@ -63,7 +63,7 @@ open class ObjectenTestTenantConfiguratie {
                     ),
                 modules =
                     mapOf(
-                        "taak" to TaakConfiguratie("http://localhost:8010/api/v1/objecttypes/3e852115-277a-4570-873a-9a64be3aeb35"),
+                        "taak" to TaakConfiguratie("http://localhost:8010/api/v1/objecttypes/3e852115-277a-4570-873a-9a64be3aeb35", "http://localhost:8010/api/v1/objecttypes/form-definition-type"),
                         MachtigingsbereikTenantConfiguratie.NAAM to
                             MachtigingsbereikConfiguratie(
                                 alleMachtigingenUuid = ALLE_MACHTIGINGEN,

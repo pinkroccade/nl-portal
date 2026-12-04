@@ -15,33 +15,38 @@
  */
 package nl.nlportal.form.service
 
-import nl.nlportal.form.autoconfigure.FormConfig
 import nl.nlportal.form.domain.ObjectsApiFormIoFormDefinition
 import nl.nlportal.form.graphql.FormDefinition
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
-import org.slf4j.LoggerFactory
 import java.util.UUID
 
+/**
+ * Haalt een formulierdefinitie op uit de Objecten API van de tenant. De aanroeper geeft het objecttype dat deze tenant voor
+ * formulierdefinities gebruikt; het opgehaalde object moet precies dat type hebben, anders wordt het niet teruggegeven.
+ * Zo laat een taak geen willekeurig object als formulier renderen, ook niet als twee tenants dezelfde Objecten API delen.
+ */
 class ObjectsApiFormDefinitionService(
     private val objectenApiService: ObjectenApiService,
-    private val formConfig: FormConfig,
 ) {
-    private val logger = LoggerFactory.getLogger(javaClass)
-
-    suspend fun getObjectsApiFormDefinitionById(objectId: UUID): FormDefinition? {
-        val obj =
-            objectenApiService.getObjectById<ObjectsApiFormIoFormDefinition>(objectId.toString())
-
-        val expected = formConfig.properties.formDefinitionObjectTypeUrl
-        if (expected == null) {
-            logger.debug("formDefinitionObjectTypeUrl not configured — skipping type validation")
-        } else if (obj.type != expected) {
-            throw RuntimeException(
-                "Object type mismatch for form definition fetch. " +
-                    "Expected: $expected, Actual: ${obj.type}, ObjectId: $objectId",
-            )
-        }
-
+    suspend fun getObjectsApiFormDefinitionById(
+        objectId: UUID,
+        verwachtObjectTypeUrl: String,
+    ): FormDefinition {
+        val obj = objectenApiService.getObjectById<ObjectsApiFormIoFormDefinition>(objectId.toString())
+        controleerObjectType(obj.type, verwachtObjectTypeUrl)
         return FormDefinition(obj.record.data.formDefinition)
     }
+
+    companion object {
+        /** Faalt gesloten: ook een lege verwachting of een ontbrekend type is een mismatch. De melding bevat geen object-ID of URL. */
+        fun controleerObjectType(
+            werkelijk: String?,
+            verwacht: String,
+        ) {
+            if (verwacht.isBlank() || werkelijk != verwacht) throw FormDefinitionObjectTypeException()
+        }
+    }
 }
+
+/** Het object is niet van het objecttype dat de tenant voor formulierdefinities heeft ingesteld. De vaste melding noemt geen object-ID of URL. */
+class FormDefinitionObjectTypeException : RuntimeException("Het object is geen formulierdefinitie van het ingestelde objecttype")

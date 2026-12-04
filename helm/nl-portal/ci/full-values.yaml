@@ -54,9 +54,6 @@ backend:
     messageCountPollingInterval: 30000
   modules:
     clamav: {enabled: true, hostname: clamav.example.svc}
-    formulieren:
-      enabled: true
-      formDefinitionObjectTypeUrl: https://objecten.example.nl/api/v2/objecttypes/4b5f4fba-0746-11ed-b939-0242ac120002
   extraEnv:
     - name: SPRING_PROFILES_ACTIVE
       value: extra

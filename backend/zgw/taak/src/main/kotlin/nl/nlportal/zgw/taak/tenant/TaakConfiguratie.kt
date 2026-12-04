@@ -28,6 +28,12 @@ import java.net.URI
 data class TaakConfiguratie(
     /** De URL van het objecttype waarin de taken van deze gemeente staan. */
     @NietErfbaar val objectTypeUrl: String,
+    /**
+     * De URL van het objecttype waarin de formulierdefinities van deze gemeente staan. Verplicht: een formulierdefinitie wordt alleen
+     * getoond als het object van dit type is. Het staat hier, bij de taken, omdat alleen taken formulieren gebruiken (`:form` is een
+     * bibliotheek zonder eigen module of eigen tenantsleutel).
+     */
+    @NietErfbaar val formulierObjectTypeUrl: String,
 )
 
 /** Draagt [TaakConfiguratie] bij aan het tenantbestand (T5-haakpunt). */
@@ -37,11 +43,19 @@ class TaakTenantConfiguratie : TenantModuleConfiguratie<TaakConfiguratie> {
 
     override fun valideer(configuratie: TaakConfiguratie): List<ModuleOvertreding> =
         buildList {
-            val uri = runCatching { URI(configuratie.objectTypeUrl) }.getOrNull()
-            if (uri == null || uri.scheme?.lowercase() !in setOf("http", "https") || uri.host.isNullOrBlank()) {
-                add(ModuleOvertreding("objectTypeUrl", "moet een absolute http(s)-URL zijn"))
-            }
+            controleerUrl("objectTypeUrl", configuratie.objectTypeUrl)
+            controleerUrl("formulierObjectTypeUrl", configuratie.formulierObjectTypeUrl)
         }
+
+    private fun MutableList<ModuleOvertreding>.controleerUrl(
+        pad: String,
+        waarde: String,
+    ) {
+        val uri = runCatching { URI(waarde) }.getOrNull()
+        if (uri == null || uri.scheme?.lowercase() !in setOf("http", "https") || uri.host.isNullOrBlank()) {
+            add(ModuleOvertreding(pad, "moet een absolute http(s)-URL zijn"))
+        }
+    }
 
     /** `modules.taak` zonder de koppeling `objectenapi` weigert het laden van het tenantbestand: de taken lopen via die koppeling. */
     override fun valideer(

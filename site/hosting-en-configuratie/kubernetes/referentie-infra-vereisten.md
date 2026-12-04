@@ -32,7 +32,7 @@ De chart maakt geen NetworkPolicy; je base-chart moet de egress van de backend-p
 | Redis | `backend.redis.port` (6379), TLS | altijd |
 | Keycloak (publieke URL en realm) | 443 | altijd, voor de login |
 | Open Zaak (Zaken-, Catalogi-, Documenten-API) | 443 | `zakenapi`, `catalogiapi`, `documentenapis` |
-| Open Object (Objecten API) | 443 | `objectenapi` en de modules die daarop bouwen (`taak`, `berichten`, `formulieren`) |
+| Open Object (Objecten API) | 443 | `objectenapi` en de modules die daarop bouwen (`taak` (met de formulierdefinities), `berichten`) |
 | Besluiten API | 443 | `besluitenapi` |
 | OpenKlant 2 | 443 | `openklant2` |
 | OpenProduct | 443 | `openproduct` (koppelingen `openproduct` en `openproduct-producttypen` in het tenantbestand; de DMN-engine is de optionele koppeling `openproduct-dmn`) |

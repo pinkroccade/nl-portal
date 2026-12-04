@@ -151,15 +151,18 @@ koppelingen:
 
 ### Taken (`taak`)
 
-De taakmodule is gemigreerd naar `modules.taak` (T18 #517). Per gemeente staat daar alleen het objecttype waarin de taken staan; de taken lopen via de koppeling `objectenapi` van dezelfde tenant. Zonder die koppeling weigert het laden van het tenantbestand `modules.taak`.
+De taakmodule is gemigreerd naar `modules.taak` (T18 #517). Per gemeente staan daar twee objecttypen: `objectTypeUrl` voor de taken en `formulierObjectTypeUrl` voor de formulierdefinities die bij een taak horen. Beide zijn verplicht en moeten een absolute http(s)-URL zijn. De taken lopen via de koppeling `objectenapi` van dezelfde tenant. Zonder die koppeling weigert het laden van het tenantbestand `modules.taak`.
 
 ```yaml
 modules:
     taak:
         objectTypeUrl: https://objecten.bosrand.example/api/v2/objecttypes/b4a617af-6969-45e8-9afd-d51e170716d5
+        formulierObjectTypeUrl: https://objecten.bosrand.example/api/v2/objecttypes/4b5f4fba-0746-11ed-b939-0242ac120002
 ```
 
 De oude properties `nl-portal.config.taak.properties.*` (`object-type-url`) zijn vervallen en weigeren het opstarten zolang ze gezet zijn, ook als omgevingsvariabele (`NLPORTAL_CONFIG_TAAK_PROPERTIES_OBJECTTYPEURL`, en de oudere voorbeeldsleutels `..._TYPEURL` en `..._TYPEURLV2`).
+
+Het objecttype van formulierdefinities (#865, uit #846) is per tenant en wordt altijd gecontroleerd: `getFormDefinitionByTaskId` haalt de formulierdefinitie op en weigert een object dat niet van `modules.taak.formulierObjectTypeUrl` van de eigen tenant is. De controle valt nooit weg (de oude instelling `nl-portal.config.form.properties.form-definition-object-type-url` liet haar bij een lege waarde stil over); de fout die de browser krijgt (`Could not retrieve form definition`) bevat geen object-ID en geen URL. De formulierdefinitie staat in dezelfde Objecten API als de taak, dus per tenant in de koppeling `objectenapi`. De oude properties `nl-portal.config.form.*` (ook als `NLPORTAL_CONFIG_FORM_PROPERTIES_FORMDEFINITIONOBJECTTYPEURL`) zijn vervallen en weigeren het opstarten zolang ze gezet zijn; de Helm-value `backend.modules.formulieren` bestaat niet meer (chart 0.10.0). Het objecttype staat bij de taken en niet in een eigen module omdat alleen de taakmodule formulierdefinities gebruikt; `:form` is een bibliotheek zonder eigen module of permission-flag.
 
 Detail, afronden en het uploaden van een document bij een taak lezen `modules.taak` per aanroep: heeft de tenant die niet, dan falen ze gesloten (`MODULE_NIET_GECONFIGUREERD`, geen verzoek naar de bron). Ze toetsen ook het objecttype: een object met een ander type dan `modules.taak.objectTypeUrl` van de eigen tenant geeft hetzelfde antwoord als een onbekende UUID (404), vóór de eigenaarcontrole, en wordt niet afgerond of beschreven. Zo leest en schrijft een inwoner niet via tenant A een taak van tenant B als beide dezelfde Objecten API gebruiken.
 
