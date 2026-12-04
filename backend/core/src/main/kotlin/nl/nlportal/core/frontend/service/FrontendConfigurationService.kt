@@ -21,17 +21,24 @@ import nl.nlportal.core.featureflag.FeatureGate
 import nl.nlportal.core.featureflag.ToggleType
 import nl.nlportal.core.frontend.configuration.FrontendConfigurationProperties
 import nl.nlportal.core.frontend.domain.FrontendModuleProperties
+import nl.nlportal.core.frontend.domain.FrontendTheme
 import nl.nlportal.core.frontend.domain.FrontendData
 import nl.nlportal.core.frontend.domain.FrontendToggles
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.tenancy.Oin
+import nl.nlportal.core.tenancy.TenantContextMissingException
+import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.util.Mapper
 
 class FrontendConfigurationService(
     private val frontendConfigurationProperties: FrontendConfigurationProperties,
     private val featureGate: FeatureGate,
     private val moduleGate: ModuleGate,
+    tenantDirectory: () -> TenantDirectory,
 ) {
+    /** Pas bij het eerste gebruik opgelost: een context zonder tenancy faalt pas wanneer het thema gevraagd wordt (zoals bij de [ModuleGate]). */
+    private val directory: TenantDirectory by lazy(tenantDirectory)
+
     fun getFrontendData(
         oin: Oin,
         context: EvaluationContext,
@@ -40,8 +47,14 @@ class FrontendConfigurationService(
             modules = getModules(oin),
             toggles = getToggles(context),
             properties = frontendConfigurationProperties.properties,
-            theme = frontendConfigurationProperties.theme,
+            theme = getTheme(oin),
         )
+
+    /** Het thema van de tenant [oin] uit het tenantbestand; een onbekende tenant is een fout, nooit een standaardthema. */
+    private fun getTheme(oin: Oin): FrontendTheme {
+        val thema = (directory.forOin(oin) ?: throw TenantContextMissingException()).thema
+        return FrontendTheme(title = thema.titel, logo = thema.logo, favicon = thema.favicon, style = thema.stijl)
+    }
 
     private fun getToggles(context: EvaluationContext): FrontendToggles {
         fun enabled(flag: FeatureFlag) = featureGate.isEnabled(flag, context)

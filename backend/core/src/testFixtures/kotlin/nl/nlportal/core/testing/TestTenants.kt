@@ -66,18 +66,19 @@ object TestTenants {
         return GeheimenBron { perNaam[it.naam] }
     }
 
-    /** Een tenant met de standaardwaarden van een testomgeving; [domeinen] is standaard `<oin>.example`. */
+    /** Een tenant met de standaardwaarden van een testomgeving; [domeinen] is standaard `<oin>.example` en [thema] heeft alleen een titel. */
     fun tenant(
         oin: Oin = BOSRAND,
         koppelingen: Map<String, TenantKoppeling> = emptyMap(),
         modules: Map<String, Any> = emptyMap(),
         domeinen: List<String> = listOf("${oin.value}.example"),
+        thema: Thema = Thema(titel = "Test"),
     ) = TenantDefinition(
         oin = oin,
         naam = "Gemeente ${oin.value}",
         omgevingstype = Omgevingstype.TEST,
         domeinen = domeinen,
-        thema = Thema(titel = "Test"),
+        thema = thema,
         inlogmiddelen = setOf(Inlogmiddel.GEBRUIKERSNAAM),
         authenticatie = Authenticatie("https://login.example/realms/${oin.value}", "/k-${oin.value}.jwk"),
         minimumNiveau = Betrouwbaarheidsniveau.SUBSTANTIEEL,

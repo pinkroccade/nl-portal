@@ -53,7 +53,7 @@ and documented, and each key name can be overridden under `backend.secretKeys`.
 
 | Key (default name) | Needed when | Meaning |
 |---|---|---|
-| `REDIS_PASSWORD` | always | Password of the Redis ACL user |
+| `REDIS_PASSWORD` | always | Password of the Redis ACL user. An empty value makes the backend refuse to start in a `productie` or `acceptatie` cell (as does an empty `backend.redis.host`) |
 | `REDIS_USERNAME` | optional | ACL user; overrides `backend.redis.username` |
 | `REDIS_SSL` | optional | `true` or `false`; overrides `backend.redis.ssl` |
 | `NLPORTAL_BEHEER_WACHTWOORDHASH` | `backend.beheer.enabled` | Password hash of the management user, with prefix (`{bcrypt}$2a$...`) |

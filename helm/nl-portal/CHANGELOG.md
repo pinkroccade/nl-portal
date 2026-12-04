@@ -106,6 +106,11 @@ sleutels uit je values, zet per tenant de flag aan en haal `NLPORTAL_CONFIG_*_EN
 variabelen niet meer. Haal de drie blokken uit je values; de producttypen, de prefill en de DMN-engine staan in het tenantbestand (`koppelingen.openproduct*`,
 `modules.openproduct`). `backend.modules.formulieren` blijft: de formuliermodule leest de objecttype-URL nog (#842).
 
+## 0.9.1
+
+Alleen documentatie: een leeg `REDIS_PASSWORD` of een lege `backend.redis.host` laat de backend in een cel voor `productie` of
+`acceptatie` niet starten (#841).
+
 ## 0.10.0
 
 **Breaking (values):** `backend.modules.formulieren` (`enabled` en `formDefinitionObjectTypeUrl`) is vervallen: het schema weigert de sleutel en de chart rendert

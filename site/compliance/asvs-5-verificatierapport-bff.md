@@ -47,6 +47,7 @@ lag. Onbekend is niet nul.
 | [#797](https://github.com/pinkroccade/nl-portal/issues/797) | Midden | BSN in de Keycloak-database (NameID, mogelijk sessie-notes) zonder besluit of opschoning; inmiddels verwerkt, zie [de bijwerking](#bijwerking-na-de-toetsing-797) |
 | [#798](https://github.com/pinkroccade/nl-portal/issues/798) | Laag | Logout-token accepteert ook `typ: JWT` of geen `typ` (ASVS 10.5.5) |
 | [#799](https://github.com/pinkroccade/nl-portal/issues/799) | Laag | De runtime start zonder TLS naar Redis, ook in productie |
+| [#841](https://github.com/pinkroccade/nl-portal/issues/841) | Hoog | De runtime start zonder Redis-host of -wachtwoord, ook in productie; opgelost met een weigering in productie en acceptatie |
 | [#800](https://github.com/pinkroccade/nl-portal/issues/800) | Laag | Geen cross-tenant-rapport per release; het PR-artefact verloopt na 14 dagen |
 | [#801](https://github.com/pinkroccade/nl-portal/issues/801) | Laag | Correlatie-ID van beveiligingsevents niet gekoppeld; Keycloak-loginevents staan uit |
 | [#802](https://github.com/pinkroccade/nl-portal/issues/802) | Laag | Navigatiegeschiedenis in `localStorage` blijft na uitloggen staan |
