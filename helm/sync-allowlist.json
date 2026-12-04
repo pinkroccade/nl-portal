@@ -30,14 +30,6 @@
       "reason": "Niet gemodelleerd in de chart; zet via backend.extraEnv."
     },
     {
-      "key": "NLPORTAL_CONFIG_THEME_LOGO",
-      "reason": "Niet gemodelleerd in de chart; zet via backend.extraEnv."
-    },
-    {
-      "key": "NLPORTAL_CONFIG_THEME_STYLE",
-      "reason": "Niet gemodelleerd in de chart; zet via backend.extraEnv."
-    },
-    {
       "key": "NLPORTAL_SECURITY_ENDPOINTS_UNSECURED",
       "reason": "Niet gemodelleerd in de chart; zet via backend.extraEnv."
     },

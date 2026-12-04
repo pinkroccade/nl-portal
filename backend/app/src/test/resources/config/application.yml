@@ -62,9 +62,6 @@ nl-portal:
         prefill:
             properties:
                 type-url: http://localhost:56789/api/v1/objecttypes/00000000-0000-0000-0000-000000000007
-        theme:
-            logo:
-            style:
         features:
             properties:
                 theme-class: "test"
