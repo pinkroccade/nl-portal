@@ -15,6 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { maakClientSleutel } from "./lib/clientsleutel.mjs";
 import { maakDemoBrpData } from "./lib/brp-demo.mjs";
+import { genereerDigidSim, maakSimSleutel, simKoppeling } from "./lib/digid-sim.mjs";
 import { genereerRealm } from "./lib/realm.mjs";
 import { leesTenantbestanden } from "./lib/tenantbestand.mjs";
 
@@ -69,6 +70,8 @@ export const TEMPLATES = [
 // Tenants: waar de tenantbestanden staan en waar het realm en de clientsleutel per tenant terechtkomen (gitignored).
 export const TENANTS_MAP = "docker-compose/imports/tenants";
 export const REALM_UITVOER = (oin) => `docker-compose/.generated/keycloak/${oin}.json`;
+// De DigiD-simulator (#492): een eigen realm in dezelfde Keycloak, alleen als een tenant in ontwikkeling het inlogmiddel digid heeft.
+export const DIGID_SIM_UITVOER = "docker-compose/.generated/keycloak/digid-sim.json";
 export const CLIENTSLEUTEL_UITVOER = (oin) => `docker-compose/.generated/tenants/${oin}/clientsleutel.jwk.json`;
 // De bestaande configuratie en de perf-seed gebruiken voor De Bosrand de realmnaam `nlportal`; elke andere tenant (Het Wijde Veld, #522)
 // krijgt zijn OIN als realmnaam (ADR 0021 besluit 3).
@@ -141,9 +144,12 @@ function write(root, path, content, mode) {
 }
 
 /** Genereert per tenant het realm en het sleutelpaar voor `private_key_jwt`; geeft de geschreven paden terug. */
-export function genereerTenantRealms(root, sleutelMaker = maakClientSleutel, metVerid = false) {
+export function genereerTenantRealms(root, sleutelMaker = maakClientSleutel, metVerid = false, simSleutelMaker = maakSimSleutel) {
   const tenants = leesTenantbestanden(join(root, TENANTS_MAP));
-  return tenants.flatMap((tenant) => {
+  const metSim = (tenant) => tenant.omgevingstype === "ontwikkeling" && tenant.inlogmiddelen.includes("digid");
+  const simTenants = tenants.filter(metSim);
+  const simSleutel = simTenants.length > 0 ? simSleutelMaker() : null;
+  const uitvoer = tenants.flatMap((tenant) => {
     const sleutel = sleutelMaker();
     const metWallet = metVerid && tenant.omgevingstype === "ontwikkeling";
     const realm = genereerRealm({
@@ -151,12 +157,21 @@ export function genereerTenantRealms(root, sleutelMaker = maakClientSleutel, met
       realm: realmNaam(tenant.oin),
       brokerUrl: DEV_BROKER_URL,
       clientSleutels: [sleutel.publiek],
-      idp: metWallet ? { yivi: { broker: "verid" } } : {},
+      idp: { ...(metSim(tenant) ? { digid: simKoppeling({ brokerUrl: DEV_BROKER_URL, sleutel: simSleutel }) } : {}), ...(metWallet ? { yivi: { broker: "verid" } } : {}) },
     });
     write(root, REALM_UITVOER(tenant.oin), `${JSON.stringify(realm, null, 2)}\n`);
     write(root, CLIENTSLEUTEL_UITVOER(tenant.oin), `${JSON.stringify(sleutel.prive, null, 2)}\n`, 0o600);
     return [REALM_UITVOER(tenant.oin), CLIENTSLEUTEL_UITVOER(tenant.oin)];
   });
+  if (simSleutel) {
+    const realms = simTenants.map((tenant) => realmNaam(tenant.oin));
+    const sim = genereerDigidSim({ omgevingstype: "ontwikkeling", brokerUrl: DEV_BROKER_URL, realms, sleutel: simSleutel });
+    // Zonder 0600: keycloak-config-cli leest dit bestand als andere gebruiker; het sleutelpaar is van een lokale nepbron.
+    write(root, DIGID_SIM_UITVOER, `${JSON.stringify(sim, null, 2)}
+`);
+    uitvoer.push(DIGID_SIM_UITVOER);
+  }
+  return uitvoer;
 }
 
 /** Voegt yivi toe aan de `inlogmiddelen: [...]`-regel van een tenantbestand (flow-lijst); faalt als de regel er niet is. */

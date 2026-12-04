@@ -17,7 +17,9 @@ const OIN = "00000099000000000001";
 // ook het tenantbestand en `base.yaml`, niet alleen een kopie ervan.
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const DEMO_TENANTS = leesTenantbestanden(join(REPO, TENANTS_MAP));
-const [DEV] = DEMO_TENANTS;
+// Het demo-tenantbestand heeft ook digid (de lokale simulator, #492); de meeste tests hier gaan over de tenant met alleen het testinlogmiddel.
+const [DEMO] = DEMO_TENANTS;
+const DEV = { ...DEMO, inlogmiddelen: ["gebruikersnaam"] };
 const OTA = { ...DEV, omgevingstype: "test", domeinen: ["mijn.test.example"] };
 const ACC = { oin: OIN, naam: "Gemeente De Bosrand", omgevingstype: "acceptatie", domeinen: ["mijn.debosrand.example"], thema: { titel: "Mijn De Bosrand" }, inlogmiddelen: ["digid", "yivi"], minimumNiveau: "midden" };
 const PRD = { ...ACC, omgevingstype: "productie", inlogmiddelen: ["digid"], minimumNiveau: "substantieel" };
@@ -55,8 +57,10 @@ const NIET_DEV = { acceptatie: ACC, test: OTA, productie: PRD, "productie met wa
 for (const [naam, tenant] of Object.entries(ALLE)) {
   test(`${naam}: de enige client is nl-portal-backend (geen SPA-client, geen m2m-client); accountconsole staat uit`, () => {
     const r = realm(tenant);
-    const aan = r.clients.filter((c) => c.enabled !== false).map((c) => c.clientId);
+    // admin-cli is de ingebouwde client van Keycloak; het template zet hem alleen expliciet zonder directe grants (#488).
+    const aan = r.clients.filter((c) => c.enabled !== false && c.clientId !== "admin-cli").map((c) => c.clientId);
     assert.deepEqual(aan, ["nl-portal-backend"]);
+    assert.equal(client(r, "admin-cli").directAccessGrantsEnabled, false, "admin-cli");
     assert.ok(!(r.clientScopes ?? []).some((sc) => sc.name === "aanvrager"), "de scope aanvrager hoorde bij de token exchange");
     for (const id of ["account", "account-console"]) assert.equal(client(r, id).enabled, false, id);
   });
@@ -554,4 +558,49 @@ test("de SSO-tijden van het realm zijn nooit langer dan de portaaltijden van de 
     assert.equal(r.rememberMe, false, "geen remember-me: dat verlengt de SSO-sessie voorbij het portaal");
     assert.equal(r.offlineSessionMaxLifespan <= maxAbsoluut, true, "ook een offline sessie leeft niet langer dan het portaal");
   }
+});
+
+// Open Formulieren (#495)
+const OF = { domeinen: ["formulieren.hetwijdeveld.example"] };
+
+test("zonder openFormulieren krijgt het realm geen client open-formulieren", () => {
+  assert.equal(client(realm(ACC), "open-formulieren"), undefined);
+});
+
+test("open-formulieren: vertrouwelijk, code flow met PKCE S256, geen directe grants, back-channel-logout met sessie en exacte URI's per tenantdomein", () => {
+  const c = client(realm(ACC, { openFormulieren: OF }), "open-formulieren");
+  assert.equal(c.publicClient, false);
+  assert.equal(c.clientAuthenticatorType, "client-secret");
+  assert.equal(c.secret, "$(env:KEYCLOAK_OPEN_FORMULIEREN_CLIENT_SECRET)", "het geheim komt uit het secret-beheer via kcc-substitutie");
+  assert.equal(c.standardFlowEnabled, true);
+  assert.equal(c.implicitFlowEnabled, false);
+  assert.equal(c.directAccessGrantsEnabled, false);
+  assert.equal(c.serviceAccountsEnabled, false);
+  assert.equal(c.attributes["pkce.code.challenge.method"], "S256");
+  assert.equal(c.attributes["backchannel.logout.url"], "https://formulieren.hetwijdeveld.example/auth/oidc/backchannel-logout/");
+  assert.equal(c.attributes["backchannel.logout.session.required"], "true");
+  assert.deepEqual(c.redirectUris, ["https://formulieren.hetwijdeveld.example/auth/oidc/callback", "https://formulieren.hetwijdeveld.example/auth/oidc/callback/"]);
+  assert.equal(c.attributes["post.logout.redirect.uris"], "https://formulieren.hetwijdeveld.example/");
+  assert.ok(c.redirectUris.every((u) => !u.includes("*")));
+  assert.equal(c.defaultClientScopes.join(), "basic", "geen profile of email");
+});
+
+test("open-formulieren in ontwikkeling gebruikt http op de ontwikkelpoort; meerdere domeinen geven meer redirect-URI's", () => {
+  const c = client(realm(DEMO_TENANTS[0], { openFormulieren: { domeinen: ["of.localhost", "of2.localhost"] } }), "open-formulieren");
+  assert.equal(c.redirectUris.length, 4);
+  assert.ok(c.redirectUris.every((u) => u.startsWith("http://of")));
+  assert.equal(c.attributes["post.logout.redirect.uris"], "http://of.localhost:8000/##http://of2.localhost:8000/");
+});
+
+test("open-formulieren deelt dezelfde vaste IdP-aliassen en realmbrede SSO-tijd; geen IdP-hint-beperking op de client", () => {
+  const r = realm(ACC, { openFormulieren: OF });
+  assert.deepEqual(r.identityProviders.map((i) => i.alias).sort(), ["digid", "yivi"]);
+  assert.ok(r.ssoSessionIdleTimeout <= 900);
+  assert.equal(client(r, "open-formulieren").attributes["kc.idp.hint"], undefined);
+});
+
+test("de generator weigert ongeldige of lege domeinen van Open Formulieren en kcc-substitutie daarin", () => {
+  assert.throws(() => realm(ACC, { openFormulieren: { domeinen: [] } }), /minstens één domein/);
+  assert.throws(() => realm(ACC, { openFormulieren: { domeinen: ["Hoofd.Example"] } }), /Ongeldig domein/);
+  assert.throws(() => realm(ACC, { openFormulieren: { domeinen: ["a.example"], x: "$(env:GEHEIM)" } }), /\$\(/);
 });

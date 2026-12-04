@@ -34,6 +34,13 @@ const MAX_ABSOLUUT = 8 * 60 * 60;
 export const FRONTEND_INTERN_POORT = 8081;
 export const BACKCHANNEL_LOGOUT_PAD = "/api/public/backchannel-logout";
 
+// Open Formulieren (#495): vanaf 4.0 gebruiken alle OIDC-aanbieders het ene callbackpad `/auth/oidc/callback` (release-notes Open Forms 4.0.0). Het pad
+// zonder en met slotstreep staan beide als exacte redirect-URI (geen wildcard). Het back-channel-logoutpad van Open Formulieren is niet uit de documentatie
+// vastgesteld: de waarde is de afspraak met de beheerder van Open Formulieren en staat hier op één plek.
+export const OPEN_FORMULIEREN_CALLBACK_PADEN = ["/auth/oidc/callback", "/auth/oidc/callback/"];
+export const OPEN_FORMULIEREN_BACKCHANNEL_LOGOUT_PAD = "/auth/oidc/backchannel-logout/";
+const OPEN_FORMULIEREN_DEV_POORT = 8000;
+
 /** Inlogmiddelen met een koppeling naar een externe IdP; `gebruikersnaam` heeft een fragment zonder koppeling (de demo-gebruikers komen alleen in ontwikkeling, zie `genereerRealm`). */
 const KOPPELINGEN = { digid: ["singleSignOnServiceUrl", "idpEntityId", "signingCertificate"], yivi: ["authorizationUrl", "tokenUrl", "jwksUrl", "issuer", "clientId"] };
 const URL_VELDEN = { digid: ["singleSignOnServiceUrl", "idpEntityId"], yivi: ["authorizationUrl", "tokenUrl", "jwksUrl", "issuer"] };
@@ -130,9 +137,10 @@ function controleerKoppeling(naam, gegevens, metTls) {
  * @param {string} p.realm naam van het realm
  * @param {string} p.brokerUrl publieke basis-URL van Keycloak, zonder slash
  * @param {object[]} p.clientSleutels publieke JWK's van `nl-portal-backend` (twee tijdens rotatie)
+ * @param {{domeinen: string[]}} [p.openFormulieren] (sub)domeinen van Open Formulieren van de gemeente (DigiD T6); zonder dit krijgt het realm geen client `open-formulieren`
  * @param {object} p.idp koppelingsgegevens per inlogmiddel (`digid`, `yivi`); voor yivi kan `{ broker: "verid" }` volstaan
  */
-export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = {} }) {
+export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = {}, openFormulieren }) {
   const { oin, naam, omgevingstype, domeinen, inlogmiddelen } = tenant;
   if (!Array.isArray(domeinen) || domeinen.length === 0) throw new Error("De tenant heeft minstens één domein nodig");
   const productie = omgevingstype === "productie";
@@ -145,10 +153,15 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
   if (inlogmiddelen.includes("yivi") && yiviViaVerid(idp) && !ontwikkeling) throw new Error("Yivi via Ver.iD is alleen toegestaan in ontwikkeling (vast demo-niveau, geen echt betrouwbaarheidsniveau; zie #529)");
   if (productie && inlogmiddelen.includes("gebruikersnaam")) throw new Error("Gebruikersnaam en wachtwoord zijn niet toegestaan in productie");
   controleerClientSleutels(clientSleutels);
+  const ofDomeinen = openFormulieren?.domeinen ?? [];
+  if (openFormulieren !== undefined && (!Array.isArray(ofDomeinen) || ofDomeinen.length === 0)) throw new Error("Open Formulieren heeft minstens één domein nodig");
+  weigerSubstitutie(openFormulieren, "De gegevens van Open Formulieren");
+  for (const d of ofDomeinen) if (typeof d !== "string" || !DOMEIN.test(d)) throw new Error(`Ongeldig domein voor Open Formulieren ${JSON.stringify(d)}: alleen een hostnaam in kleine letters`);
   for (const middel of inlogmiddelen.filter((m) => m in KOPPELINGEN && !(m === "yivi" && yiviViaVerid(idp)))) controleerKoppeling(middel, idp[middel], !ontwikkeling);
 
   // Ontwikkeling draait de frontend op poort 3000 over http; alle andere omgevingen zitten achter TLS op het gemeentedomein.
   const origins = domeinen.map((d) => (ontwikkeling ? `http://${d}:3000` : `https://${d}`));
+  const ofOrigins = ofDomeinen.map((d) => (ontwikkeling ? `http://${d}:${OPEN_FORMULIEREN_DEV_POORT}` : `https://${d}`));
   const sessie = tenant.sessie ?? {};
   const inactiviteit = sessie.inactiviteit ? duurInSeconden(sessie.inactiviteit) : MAX_INACTIVITEIT;
   const absoluut = sessie.absoluut ? duurInSeconden(sessie.absoluut) : MAX_ABSOLUUT;
@@ -182,6 +195,12 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
     digidBsnKwalificatie: BSN_NAME_QUALIFIER,
     digidBsnToets: ontwikkeling ? "uit" : "aan",
     idp,
+    // Open Formulieren: alleen gevuld als de tenant het heeft; het fragment wordt dan ook toegevoegd. Net als bij de portaal-client loopt de back-channel-URL via het eerste domein.
+    openFormulieren: {
+      redirectUris: ofOrigins.flatMap((o) => OPEN_FORMULIEREN_CALLBACK_PADEN.map((pad) => `${o}${pad}`)),
+      postLogoutRedirectUris: ofOrigins.map((o) => `${o}/`).join("##"),
+      backchannelLogoutUrl: `${ofOrigins[0] ?? ""}${OPEN_FORMULIEREN_BACKCHANNEL_LOGOUT_PAD}`,
+    },
   };
 
   let uit = leesJson("realm.json");
@@ -189,6 +208,7 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
     const fragment = middel === "yivi" && yiviViaVerid(idp) ? "yivi-via-verid" : middel;
     uit = voegSamen(uit, leesJson(`inlogmiddel/${fragment}.json`));
   }
+  if (ofDomeinen.length > 0) uit = voegSamen(uit, leesJson("applicatie/open-formulieren.json"));
   // Testinlogmiddel: de mappers die claims uit gebruikersattributen schrijven (B-M1), in elke omgeving waar het middel aan staat behalve productie.
   if (inlogmiddelen.includes("gebruikersnaam")) uit = voegSamen(uit, leesJson("inlogmiddel/gebruikersnaam.json"));
   // Alleen in ontwikkeling: de demo-gebruikers met vaste wachtwoorden (hashes in Git). Een tenant met een eigen bestand
