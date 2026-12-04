@@ -50,24 +50,9 @@ nl-portal:
         virusscan:
             clamav:
                 enabled: false
-        product:
-            properties:
-                product-type-url: http://localhost:56789/api/v1/objecttypes/00000000-0000-0000-0000-000000000003
-                product-instantie-type-url: http://localhost:56789/api/v1/objecttypes/00000000-0000-0000-0000-000000000004
-                product-details-type-url: http://localhost:56789/api/v1/objecttypes/00000000-0000-0000-0000-000000000005
-                product-verbruiks-object-type-url: http://localhost:56789/api/v1/objecttypes/00000000-0000-0000-0000-000000000006
-        dmn:
-            properties:
-                url: http://localhost:56789
-        prefill:
-            properties:
-                type-url: http://localhost:56789/api/v1/objecttypes/00000000-0000-0000-0000-000000000007
         theme:
             logo:
             style:
         features:
             properties:
                 theme-class: "test"
-            toggles:
-                theme-api-enabled: false
-                message-count-enabled: false
