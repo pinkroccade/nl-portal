@@ -38,8 +38,9 @@
 }
 
 .kaarten {
+  /* auto-fill houdt de kolombreedte vast: één kaart rekt niet op tot de volle breedte (auto-fit doet dat wel). */
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   gap: var(--denhaag-card-group-gap, 1.5rem);
   margin-block: var(--denhaag-card-group-margin-block, 1.25rem);
 }
