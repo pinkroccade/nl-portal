@@ -33,6 +33,12 @@ sealed interface Bereik {
 
     fun staatToeProducttype(producttype: UUID) = producttypen?.contains(producttype) ?: true
 
+    /** Waar als minstens een van de [gevraagde] zaaktypen is toegestaan; onbeperkt staat altijd toe, ook zonder gevraagde typen. */
+    fun staatEenVanDeZaaktypenToe(gevraagde: Collection<UUID>) = zaaktypen == null || gevraagde.any(::staatToeZaaktype)
+
+    /** Waar als minstens een van de [gevraagde] producttypen is toegestaan; onbeperkt staat altijd toe. */
+    fun staatEenVanDeProducttypenToe(gevraagde: Collection<UUID>) = producttypen == null || gevraagde.any(::staatToeProducttype)
+
     /** De [gevraagde] zaaktypen die het bereik toestaat, in de gevraagde volgorde. */
     fun filterZaaktypen(gevraagde: Collection<UUID>): List<UUID> = gevraagde.filter(::staatToeZaaktype)
 

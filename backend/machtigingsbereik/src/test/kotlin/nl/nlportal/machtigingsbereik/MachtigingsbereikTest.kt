@@ -161,23 +161,4 @@ internal class MachtigingsbereikTest {
         runTest {
             assertThrows<TenantContextMissingException> { machtigingsbereik.voor(bedrijf(bereikBosrand)) }
         }
-
-    @Test
-    fun `de oude servicelaag volgt het bereik van de tenant`() =
-        runTest {
-            val service = MachtigingsbereikService(machtigingsbereik)
-
-            TestTenants.alsTenant(BOSRAND) {
-                assertThat(service.zaakTypes(bedrijf(bereikBosrand))).containsExactly(zaaktypeBosrand)
-                assertThat(service.isAllowedZaakType(bedrijf(bereikBosrand), zaaktypeWijdeVeld)).isFalse()
-                assertThat(service.isAllowedZaakTypes(bedrijf(bereikBosrand), listOf(zaaktypeWijdeVeld, zaaktypeBosrand))).isTrue()
-                assertThat(service.isAllowedZaakTypes(bedrijf(), listOf(zaaktypeBosrand))).isFalse()
-                assertThat(service.isAllowedTaakType(bedrijf(bereikBosrand), "toegestaan")).isTrue()
-                assertThat(service.isAllowedProductType(bedrijf(), producttypeBosrand)).isFalse()
-                assertThat(service.isAllowedProductTypes(bedrijf(bereikBosrand), listOf(producttypeBosrand))).isTrue()
-                assertThat(service.filterAllowedProductTypes(bedrijf(bereikBosrand), null)).containsExactly(producttypeBosrand)
-                assertThat(service.filterAllowedProductTypes(burger, listOf(producttypeBosrand))).containsExactly(producttypeBosrand)
-                assertThat(service.zaakTypes(burger)).isNull()
-            }
-        }
 }

@@ -37,7 +37,4 @@ class MachtigingsbereikAutoConfiguration {
 
     @Bean
     fun machtigingsbereik(tenantDirectory: TenantDirectory): Machtigingsbereik = TenantMachtigingsbereik(tenantDirectory)
-
-    @Bean
-    fun machtigingsbereikService(machtigingsbereik: Machtigingsbereik): MachtigingsbereikService = MachtigingsbereikService(machtigingsbereik)
 }

@@ -33,7 +33,7 @@ De backend is Gradle-modules per verantwoordelijkheid (`backend/settings.gradle.
   ([ADR 0022](../../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md) besluit 11). Alleen de
   authenticatiemodule bouwt een identiteit (ArchUnit, `IdentityRules`).
 - **BFF-authenticatie** (`bff-authentication`) — de login zelf ([ADR 0022](../../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md), zie 5.2.1). Alleen `app` neemt de module op; geen andere module gebruikt BFF-klassen.
-- **Machtigingsbereik** (`machtigingsbereik`) — configureerbare afbakening van de zaak-, product- en taaktypes die een gemachtigde namens een bedrijf mag zien; gebruikt door `zaken-api`, `taak` en `openproduct`. NL Portal kent de machtiging zelf niet.
+- **Machtigingsbereik** (`machtigingsbereik`) — afbakening van de zaak-, product- en taaktypes die een gemachtigde namens een bedrijf mag zien. Het bereik staat per tenant in `modules.machtigingsbereik` van het tenantbestand en is deny-by-default: een bedrijf zonder bereik ziet niets, een ongeldige configuratie weigert het laden van het tenantbestand en een burger die voor zichzelf handelt is onbeperkt. `zaken-api`, `taak` en `openproduct` vragen het via `Machtigingsbereik.voor(authenticatie)` en toetsen of filteren met het `Bereik`. NL Portal kent de machtiging zelf niet.
 
 De `case`- en `product`-modules bestaan niet meer ([ADR 0010](../../development/adr/0010-verwijderen-case-module.md); productinformatie loopt via `openproduct`).
 
