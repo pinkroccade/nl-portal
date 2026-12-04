@@ -63,10 +63,10 @@ export const LoginPagina = ({
 }: Props) => {
   const idVoorvoegsel = useId();
   const intl = useIntl();
-  const organisatie = intl.formatMessage({
-    id: "auth.login.organisatie",
-    defaultMessage: "",
-  });
+  // Een lege defaultMessage valt in react-intl terug op de sleutel zelf, dus alleen opvragen als de naam is ingesteld.
+  const organisatie = intl.messages["auth.login.organisatie"]
+    ? intl.formatMessage({ id: "auth.login.organisatie" })
+    : "";
   const loginPad = sessie?.loginPad;
   const middelen = sessie?.inlogmiddelen ?? [];
   const start = (middel: string) =>

@@ -231,6 +231,14 @@ describe("SessionProvider", () => {
     );
   });
 
+  it("toont zonder ingestelde organisatienaam geen berichtsleutel", async () => {
+    await render(Promise.resolve(anoniem(["digid"])));
+
+    expect(container.querySelector("main")?.textContent).not.toContain(
+      "auth.login.organisatie",
+    );
+  });
+
   it("toont een annuleringsmelding bij error=access_denied", async () => {
     window.history.replaceState({}, "", "/?error=access_denied");
 
