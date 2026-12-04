@@ -30,9 +30,10 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertNotNull
 import org.junit.jupiter.api.assertThrows
-import org.springframework.http.HttpStatus
-import org.springframework.web.server.ResponseStatusException
+import nl.nlportal.core.koppeling.GeenToegangException
+import nl.nlportal.core.koppeling.KoppelingException
 
 class OpenKlant2ServiceTest {
     private lateinit var mockServer: MockWebServer
@@ -78,31 +79,53 @@ class OpenKlant2ServiceTest {
             // the scoped search of the other user does not return the digitale adres
             mockServer.enqueue(mockJsonResponse(TestHelper.emptyPage))
 
-            val exception =
-                assertThrows<ResponseStatusException> {
-                    service.deleteDigitaleAdresById(
-                        authentication = JwtBuilder().vertegenwoordigdeBsn(OTHER_BSN).buildAuthentication(),
-                        digitaleAdresId = UUID.fromString(DIGITALE_ADRES_ID),
-                    )
-                }
+            assertThrows<GeenToegangException> {
+                service.deleteDigitaleAdresById(
+                    authentication = JwtBuilder().vertegenwoordigdeBsn(OTHER_BSN).buildAuthentication(),
+                    digitaleAdresId = UUID.fromString(DIGITALE_ADRES_ID),
+                )
+            }
 
-            assertEquals(HttpStatus.UNAUTHORIZED, exception.statusCode)
             // no DELETE request left this service
             assertEquals(1, mockServer.requestCount)
             assertEquals("GET", mockServer.takeRequest().method)
         }
 
     @Test
-    fun `findDigitaleAdressen returns an empty list when the client call fails`() =
+    fun `findDigitaleAdressen geeft een KoppelingException met correlatie-ID als de bron faalt`() =
         runAlsTenant {
             mockServer.enqueue(MockResponse().setResponseCode(500))
 
-            val result =
-                service.findDigitaleAdressen(
-                    JwtBuilder().vertegenwoordigdeBsn(OWNER_BSN).buildAuthentication(),
-                )
+            val fout =
+                assertThrows<KoppelingException> {
+                    service.findDigitaleAdressen(
+                        JwtBuilder().vertegenwoordigdeBsn(OWNER_BSN).buildAuthentication(),
+                    )
+                }
 
-            assertEquals(emptyList<Any>(), result)
+            assertNotNull(fout.correlatieId)
+        }
+
+    @Test
+    fun `een mislukte delete van een digitaal adres geeft een fout in plaats van stil te slagen`() =
+        runAlsTenant {
+            mockServer.enqueue(mockJsonResponse(digitaleAdressenPage))
+            mockServer.enqueue(MockResponse().setResponseCode(500))
+
+            assertThrows<KoppelingException> {
+                service.deleteDigitaleAdresById(
+                    authentication = JwtBuilder().vertegenwoordigdeBsn(OWNER_BSN).buildAuthentication(),
+                    digitaleAdresId = UUID.fromString(DIGITALE_ADRES_ID),
+                )
+            }
+        }
+
+    @Test
+    fun `findDigitalAdres geeft een fout bij een storing van de bron`() =
+        runAlsTenant {
+            mockServer.enqueue(MockResponse().setResponseCode(500))
+
+            assertThrows<KoppelingException> { service.findDigitalAdres(UUID.fromString(DIGITALE_ADRES_ID)) }
         }
 
     @Test

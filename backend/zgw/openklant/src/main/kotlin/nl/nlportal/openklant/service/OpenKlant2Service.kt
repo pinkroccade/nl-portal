@@ -48,9 +48,8 @@ import nl.nlportal.openklant.client.path.KlantContacten
 import nl.nlportal.openklant.client.path.PartijIdentificatoren
 import nl.nlportal.openklant.client.path.Partijen
 import nl.nlportal.openklant.graphql.domain.OnderwerpObjectIndentificatorType
-import org.springframework.http.HttpStatus
-import nl.nlportal.core.koppeling.KoppelingException
-import org.springframework.web.server.ResponseStatusException
+import nl.nlportal.core.koppeling.GeenToegangException
+import nl.nlportal.core.koppeling.nietGevondenAlsNull
 import java.util.UUID
 
 class OpenKlant2Service(
@@ -59,54 +58,28 @@ class OpenKlant2Service(
 ) {
     suspend fun findPartijByAuthentication(authentication: PortalAuthentication): OpenKlant2Partij? {
         val searchVariables = searchVariablesPartij(authentication)
-
-        try {
-            return openKlant2Client.path<Partijen>().get(searchVariables).singleOrNull()
-        } catch (ex: KoppelingException) {
-            logger.warn { "Failed to find Partij: ${ex.soort} (referentie ${ex.correlatieId})" }
-            return null
-        }
+        return openKlant2Client.path<Partijen>().get(searchVariables).singleOrNull()
     }
 
-    suspend fun getPartij(partijId: UUID): OpenKlant2Partij? {
-        try {
-            return openKlant2Client.path<Partijen>().get(partijId)
-        } catch (ex: KoppelingException) {
-            logger.error { "Failed to find Partij: ${ex.soort} (referentie ${ex.correlatieId})" }
-            return null
-        }
-    }
+    suspend fun getPartij(partijId: UUID): OpenKlant2Partij? = nietGevondenAlsNull { openKlant2Client.path<Partijen>().get(partijId) }
 
     suspend fun createPartijWithIdentificator(
         partijIdentificator: OpenKlant2PartijIdentificator,
         partij: OpenKlant2Partij,
     ): OpenKlant2Partij? {
-        val partijResponse =
-            try {
-                openKlant2Client
-                    .path<Partijen>()
-                    .create(partij)
-                    .also {
-                        try {
-                            openKlant2Client
-                                .path<PartijIdentificatoren>()
-                                .create(
-                                    partijIdentificator
-                                        .copy(
-                                            identificeerdePartij = OpenKlant2IdentificeerdePartij(it.uuid!!),
-                                        ),
-                                )
-                        } catch (ex: KoppelingException) {
-                            logger.error { "Failed to create PartijIdentificator: ${ex.soort} (referentie ${ex.correlatieId})" }
-                            openKlant2Client.path<Partijen>().delete(it.uuid!!)
-                            throw ex
-                        }
-                    }
-            } catch (ex: KoppelingException) {
-                logger.error { "Failed to create Partij: ${ex.soort} (referentie ${ex.correlatieId})" }
-                return null
-            }
-        return getPartij(partijResponse.uuid!!)
+        val partijResponse = openKlant2Client.path<Partijen>().create(partij)
+        val partijUuid = partijResponse.uuid!!
+        var identificatorGemaakt = false
+        try {
+            openKlant2Client
+                .path<PartijIdentificatoren>()
+                .create(partijIdentificator.copy(identificeerdePartij = OpenKlant2IdentificeerdePartij(partijUuid)))
+            identificatorGemaakt = true
+        } finally {
+            // Een partij zonder identificator is onvindbaar: draai het aanmaken terug; de oorspronkelijke fout gaat door.
+            if (!identificatorGemaakt) openKlant2Client.path<Partijen>().delete(partijUuid)
+        }
+        return getPartij(partijUuid)
     }
 
     suspend fun createPartijWithIdentificatorFromAuthentication(
@@ -131,7 +104,7 @@ class OpenKlant2Service(
                         OpenKlant2PartijIdentificatorenFilters.PARTIJ_IDENTIFICATOR_CODESOORTOBJECTID to PartijIdentificatorCodeSoort.KVKNUMMER.soort,
                         OpenKlant2PartijIdentificatorenFilters.PARTIJ_IDENTIFICATOR_OBJECTID to authentication.identiteit.vertegenwoordigde.identificatie,
                     ),
-                )?.firstOrNull()
+                ).firstOrNull()
 
             if (partijIdentificatorKvk == null) {
                 // if partij identificator of kvk could not be found, make one including the partij
@@ -167,7 +140,7 @@ class OpenKlant2Service(
         )
     }
 
-    suspend fun findPartijIdentificatorenFromAuthentication(authentication: PortalAuthentication): List<OpenKlant2PartijIdentificator>? {
+    suspend fun findPartijIdentificatorenFromAuthentication(authentication: PortalAuthentication): List<OpenKlant2PartijIdentificator> {
         val searchFilters: List<Pair<OpenKlant2PartijIdentificatorenFilters, Any>> =
             when (val vertegenwoordigde = authentication.identiteit.vertegenwoordigde) {
                 is Vertegenwoordigde.Burger -> {
@@ -197,14 +170,7 @@ class OpenKlant2Service(
 
     suspend fun findPartijIdentificatoren(
         searchFilters: List<Pair<OpenKlant2PartijIdentificatorenFilters, Any>>,
-    ): List<OpenKlant2PartijIdentificator>? {
-        try {
-            return openKlant2Client.path<PartijIdentificatoren>().get(searchFilters)
-        } catch (ex: KoppelingException) {
-            logger.error { "Failed to find Partij Identificatoren: ${ex.soort} (referentie ${ex.correlatieId})" }
-            return null
-        }
-    }
+    ): List<OpenKlant2PartijIdentificator> = openKlant2Client.path<PartijIdentificatoren>().get(searchFilters)
 
     suspend fun findDigitaleAdressen(
         authentication: PortalAuthentication,
@@ -225,15 +191,7 @@ class OpenKlant2Service(
             searchVariables.add(OpenKlant2DigitaleAdressenFilters.ISSTANDAARDADRES to isStandaardAdres)
         }
 
-        val response =
-            try {
-                openKlant2Client.path<DigitaleAdressen>().get(searchVariables)
-            } catch (ex: KoppelingException) {
-                logger.error { "Failed to get Partij with DigitaleAdressen: ${ex.soort} (referentie ${ex.correlatieId})" }
-                return emptyList()
-            }
-
-        return response
+        return openKlant2Client.path<DigitaleAdressen>().get(searchVariables)
     }
 
     suspend fun createDigitaleAdres(
@@ -242,7 +200,7 @@ class OpenKlant2Service(
     ): OpenKlant2DigitaleAdres? {
         var userPartijId =
             findPartijIdentificatorenFromAuthentication(authentication)
-                ?.firstOrNull()
+                .firstOrNull()
                 ?.identificeerdePartij
                 ?.uuid
 
@@ -283,23 +241,7 @@ class OpenKlant2Service(
 
     suspend fun findDigitalAdres(
         uuid: UUID,
-    ): OpenKlant2DigitaleAdres? {
-        try {
-            val digitaleAdresResponse =
-                try {
-                    openKlant2Client
-                        .path<DigitaleAdressen>()
-                        .get(uuid = uuid)
-                } catch (ex: KoppelingException) {
-                    logger.debug { "Failed to find DigitaleAdres: ${ex.soort} (referentie ${ex.correlatieId})" }
-                    return null
-                }
-            return digitaleAdresResponse
-        } catch (ex: KoppelingException) {
-            logger.error { "Failed to find DigitaleAdres for uuid - $uuid: ${ex.soort} (referentie ${ex.correlatieId})" }
-            return null
-        }
-    }
+    ): OpenKlant2DigitaleAdres? = nietGevondenAlsNull { openKlant2Client.path<DigitaleAdressen>().get(uuid = uuid) }
 
     suspend fun updateDigitaleAdresById(
         authentication: PortalAuthentication,
@@ -310,19 +252,7 @@ class OpenKlant2Service(
             logger.debug { "Failed to update DigitaleAdres: No DigitaleAdres exists with provided Id" }
             return null
         }
-        val digitaleAdresResponse =
-            try {
-                openKlant2Client
-                    .path<DigitaleAdressen>()
-                    .patch(
-                        digitaleAdres,
-                    )
-            } catch (ex: KoppelingException) {
-                logger.debug { "Failed to update DigitaleAdres: ${ex.soort} (referentie ${ex.correlatieId})" }
-                return null
-            }
-
-        return digitaleAdresResponse
+        return openKlant2Client.path<DigitaleAdressen>().patch(digitaleAdres)
     }
 
     suspend fun deleteDigitaleAdresById(
@@ -332,19 +262,12 @@ class OpenKlant2Service(
         val userDigitaleAdressen = findDigitaleAdressen(authentication)
 
         if (userDigitaleAdressen.none { it.uuid == digitaleAdresId }) {
-            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied to this digitale adres")
+            throw GeenToegangException()
         }
 
-        try {
-            openKlant2Client
-                .path<DigitaleAdressen>()
-                .delete(digitaleAdresId)
-        } catch (ex: KoppelingException) {
-            logger.error { "Failed to delete DigitaleAdres: ${ex.soort} (referentie ${ex.correlatieId})" }
-            return
-        }
-
-        return
+        openKlant2Client
+            .path<DigitaleAdressen>()
+            .delete(digitaleAdresId)
     }
 
     suspend fun findKlantContacten(
@@ -368,12 +291,7 @@ class OpenKlant2Service(
             searchVariables.add(OpenKlant2KlantcontactenFilters.ONDERWERPOBJECT_ONDERWERPOBJECTIDENTIFICATOR_CODEREGISTER to it)
         }
 
-        return try {
-            openKlant2Client.path<KlantContacten>().get(searchVariables)
-        } catch (ex: KoppelingException) {
-            logger.error { "Failed to get Partij with Klantcontacten: ${ex.soort} (referentie ${ex.correlatieId})" }
-            emptyList()
-        }
+        return openKlant2Client.path<KlantContacten>().get(searchVariables)
     }
 
     private fun createPartijIndicator(authentication: PortalAuthentication): OpenKlant2Identificator =
