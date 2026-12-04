@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { expect, test } from "@playwright/test";
+import { kiesGebruikersnaam } from "../support/inloggen";
 import {
   GEBRUIKER,
   KEYCLOAK,
@@ -69,7 +70,8 @@ for (const tenant of TENANTS) {
     });
 
     await page.goto(`${tenant.origin}/`);
-    // Eén inlogmiddel: de SPA stuurt meteen naar Keycloak, in het realm van deze tenant.
+    // De inlogpagina toont de gebruikersnaam-link; die leidt naar Keycloak, in het realm van deze tenant.
+    await kiesGebruikersnaam(page);
     await expect(page.locator("#username")).toBeVisible();
     expect(
       page.url().startsWith(`${KEYCLOAK}/realms/${tenant.realm}/`),

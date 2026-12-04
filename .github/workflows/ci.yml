@@ -88,6 +88,8 @@ jobs:
                             - 'mise-tasks/keycloak/**'
                             - 'scripts/check-keycloak-version*'
                             - 'scripts/grype-allowlist-check*'
+                            - 'scripts/check-realm-baseline*'
+                            - 'scripts/lib/realm-baseline*'
                             # De integratie- en BFF-logintests (keycloak/integratietest) genereren hun realm met dezelfde scripts als dev:setup.
                             - 'scripts/dev-setup.mjs'
                             - 'scripts/lib/realm.mjs'
@@ -400,6 +402,8 @@ jobs:
                 run: mise run keycloak:test
             -   name: Check that the Dockerfile and the provider build use the same Keycloak version, base image on digest
                 run: mise run keycloak:check-version
+            -   name: Realm baseline (policy as code on the realms of the template and the demo tenants)
+                run: mise run keycloak:realm-baseline
             -   name: Integration test (own image against a real Keycloak with simulated DigiD and wallet)
                 run: mise run keycloak:integration-test
             -   name: Scan the image for known vulnerabilities (SBOM, grype, expiry of the exceptions)

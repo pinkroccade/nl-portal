@@ -26,7 +26,9 @@ export class Browser {
       const naam = pair.slice(0, eq);
       const waarde = pair.slice(eq + 1);
       const attr = (n) => attrs.find((a) => a.toLowerCase().startsWith(`${n}=`))?.slice(n.length + 1);
-      const sleutel = `${hostnaam}|${naam}`;
+      // Per pad een eigen cookie, zoals een echte browser: de realms van één Keycloak (bijvoorbeeld de tenant en de DigiD-simulator) zetten dezelfde cookienamen onder een eigen pad.
+      const pad = attr("path") ?? "/";
+      const sleutel = `${hostnaam}|${naam}|${pad}`;
       if (waarde === "" || /^0$/.test(attr("max-age") ?? "") || (attr("expires") && Date.parse(attr("expires")) < Date.now())) {
         this.cookies.delete(sleutel);
         continue;
@@ -35,7 +37,7 @@ export class Browser {
         hostnaam,
         naam,
         waarde,
-        path: attr("path") ?? "/",
+        path: pad,
         secure: attrs.some((a) => a.toLowerCase() === "secure"),
         httpOnly: attrs.some((a) => a.toLowerCase() === "httponly"),
         sameSite: attr("samesite"),
@@ -45,7 +47,7 @@ export class Browser {
   }
 
   cookie(hostnaam, naam) {
-    return this.cookies.get(`${hostnaam}|${naam}`);
+    return [...this.cookies.values()].find((c) => c.hostnaam === hostnaam && c.naam === naam);
   }
 
   /** Eén verzoek zonder redirect te volgen. `headers` komen bovenop de standaardkoppen van een browser. */

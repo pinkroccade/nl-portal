@@ -29,6 +29,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@gemeente-denhaag/card-authentication": "2.1.7",
+    "@gemeente-denhaag/card-group": "2.1.7",
     "@gemeente-denhaag/modal": "^3.2.0",
     "@utrecht/component-library-react": "15.0.4"
   },
@@ -37,6 +39,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.1",
     "@vitest/coverage-v8": "^4.1.12",
+    "axe-core": "4.14.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-intl": "^10.2.2",

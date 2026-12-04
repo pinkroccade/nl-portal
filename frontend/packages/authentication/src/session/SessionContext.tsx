@@ -18,24 +18,19 @@ import React, {
   useCallback,
   useContext,
   useEffect,
-  useId,
   useMemo,
   useState,
 } from "react";
-import {
-  Alert,
-  Button,
-  Heading1,
-  Heading2,
-  Paragraph,
-} from "@utrecht/component-library-react";
-import { FormattedMessage, useIntl } from "react-intl";
-import stijl from "./LoginPagina.module.css";
 import ProtectedApp from "../components/ProtectedApp";
+import LoginPagina, { type Melding } from "./LoginPagina";
 import {
   haalSessie,
-  loginUrl,
+  INLOG_ROUTE,
+  inlogMelding,
+  inlogRouteUrl,
   logoutViaFormulier,
+  terugkeerPad,
+  type Locatie,
   type SessieStatus,
 } from "./sessie";
 
@@ -62,93 +57,22 @@ export type SessionProviderProps = {
   /** Alleen voor tests. */
   haalStatus?: () => Promise<SessieStatus>;
   navigeer?: (url: string) => void;
+  /** Kop en voet van de publieke inlogpagina; die staat buiten de ingelogde layout. */
+  loginKop?: React.ReactNode;
+  loginVoet?: React.ReactNode;
 };
 
 type Fase = "laden" | "ingelogd" | "anoniem" | "fout";
-type Melding = "mislukt" | "verlopen" | "fout";
 
-const huidigPad = () => window.location.pathname + window.location.search;
-
-const LoginPagina = ({
-  sessie,
-  melding,
-  navigeer,
-}: {
-  sessie?: SessieStatus;
-  melding?: Melding;
-  navigeer: (url: string) => void;
-}) => {
-  const idVoorvoegsel = useId();
-  const intl = useIntl();
-  return (
-    <main className={stijl.pagina}>
-      <header className={stijl.kop}>
-        <Heading1>
-          <FormattedMessage id="auth.login.title" />
-        </Heading1>
-        <Paragraph className={stijl.intro}>
-          <FormattedMessage id="auth.login.intro" defaultMessage=" " />
-        </Paragraph>
-      </header>
-      {melding && (
-        <div className={stijl.melding}>
-          <Alert type="error" role="alert">
-            <FormattedMessage id={`auth.login.${melding}`} />
-          </Alert>
-        </div>
-      )}
-      <div className={stijl.kaarten}>
-        {sessie?.loginPad &&
-          sessie.inlogmiddelen?.map((middel) => {
-            const kopId = `${idVoorvoegsel}-${middel}`;
-            const omschrijving = intl.formatMessage({
-              id: `auth.login.omschrijving.${middel}`,
-              defaultMessage: "",
-            });
-            return (
-              <section
-                key={middel}
-                aria-labelledby={kopId}
-                className={stijl.kaart}
-              >
-                <div className={stijl["kaart-kop"]}>
-                  <Heading2 id={kopId} className={stijl["kaart-titel"]}>
-                    <FormattedMessage
-                      id={`auth.login.kaart.${middel}`}
-                      defaultMessage={middel}
-                    />
-                  </Heading2>
-                </div>
-                <div className={stijl["kaart-inhoud"]}>
-                  {omschrijving && <Paragraph>{omschrijving}</Paragraph>}
-                </div>
-                <div className={stijl["kaart-voet"]}>
-                  <Button
-                    type="button"
-                    appearance="primary-action-button"
-                    className={stijl.knop}
-                    onClick={() =>
-                      navigeer(loginUrl(sessie.loginPad!, middel, huidigPad()))
-                    }
-                  >
-                    <FormattedMessage
-                      id={`auth.login.button.${middel}`}
-                      defaultMessage={middel}
-                    />
-                  </Button>
-                </div>
-              </section>
-            );
-          })}
-      </div>
-    </main>
-  );
-};
+const huidigeLocatie = (): Locatie => ({
+  pathname: window.location.pathname,
+  search: window.location.search,
+});
 
 /**
- * Vervangt de OIDC-afhandeling in de browser: de gebruikersstatus komt uit het sessie-endpoint. Niet ingelogd en een enkel
- * ingeschakeld inlogmiddel: meteen naar de backend. Meerdere middelen, een mislukte login of een verlopen sessie: een melding en
- * een knop per middel (de volwaardige inlogpagina volgt in #485).
+ * Vervangt de OIDC-afhandeling in de browser: de gebruikersstatus komt uit het sessie-endpoint. Wie niet is ingelogd gaat naar de
+ * publieke route `/inloggen` (met de deeplink als `returnTo`) en kiest daar een inlogmiddel; ook met één middel gebeurt dat niet
+ * automatisch, zodat uitloggen op de inlogpagina eindigt. Een verlopen sessie of een fout toont de pagina op de plek zelf.
  */
 export const SessionProvider = ({
   children,
@@ -156,16 +80,36 @@ export const SessionProvider = ({
   idleTimeoutMinutes,
   haalStatus = () => haalSessie(),
   navigeer = (url) => window.location.assign(url),
+  loginKop,
+  loginVoet,
 }: SessionProviderProps) => {
   const [fase, setFase] = useState<Fase>("laden");
   const [sessie, setSessie] = useState<SessieStatus>();
   const [verlopen, setVerlopen] = useState(false);
+  const [locatie, setLocatie] = useState<Locatie>(huidigeLocatie);
 
   useEffect(() => {
     let actief = true;
     haalStatus()
       .then((status) => {
         if (!actief) return;
+        if (status.ingelogd && window.location.pathname === INLOG_ROUTE) {
+          // Een bestaande sessie toont geen inlogpagina: terug naar waar de bezoeker heen wilde.
+          window.history.replaceState(
+            null,
+            "",
+            terugkeerPad(huidigeLocatie()) ?? "/",
+          );
+        }
+        if (!status.ingelogd && window.location.pathname !== INLOG_ROUTE) {
+          // Anoniem: de inlogpagina krijgt een eigen, publieke route met de deeplink als terugkeerdoel.
+          window.history.replaceState(
+            null,
+            "",
+            inlogRouteUrl(huidigeLocatie()),
+          );
+          setLocatie(huidigeLocatie());
+        }
         setSessie(status);
         setFase(status.ingelogd ? "ingelogd" : "anoniem");
       })
@@ -178,18 +122,6 @@ export const SessionProvider = ({
   }, []);
 
   const markeerVerlopen = useCallback(() => setVerlopen(true), []);
-  const mislukt =
-    new URLSearchParams(window.location.search).get("inloggen") === "mislukt";
-  const enkelMiddel =
-    sessie?.loginPad && sessie.inlogmiddelen?.length === 1
-      ? sessie.inlogmiddelen[0]
-      : undefined;
-
-  useEffect(() => {
-    if (fase === "anoniem" && !verlopen && !mislukt && enkelMiddel) {
-      navigeer(loginUrl(sessie!.loginPad!, enkelMiddel, huidigPad()));
-    }
-  }, [fase, verlopen, mislukt, enkelMiddel]);
 
   const waarde = useMemo<SessionContextInterface | undefined>(
     () =>
@@ -205,23 +137,25 @@ export const SessionProvider = ({
     [sessie, markeerVerlopen],
   );
 
+  const melding: Melding | undefined =
+    fase === "fout"
+      ? "fout"
+      : verlopen
+        ? "verlopen"
+        : inlogMelding(locatie.search);
+
   if (fase === "laden") return null;
-  if (fase === "fout")
-    return <LoginPagina melding="fout" sessie={sessie} navigeer={navigeer} />;
-  if (verlopen)
-    return (
-      <LoginPagina melding="verlopen" sessie={sessie} navigeer={navigeer} />
-    );
-  if (fase === "anoniem") {
-    if (!mislukt && enkelMiddel) return null;
+  if (fase === "fout" || verlopen || fase === "anoniem")
     return (
       <LoginPagina
-        melding={mislukt ? "mislukt" : undefined}
+        melding={melding}
         sessie={sessie}
+        terugkeer={terugkeerPad(locatie)}
         navigeer={navigeer}
+        kop={loginKop}
+        voet={loginVoet}
       />
     );
-  }
   if (!waarde) return null;
 
   const idleMinuten =

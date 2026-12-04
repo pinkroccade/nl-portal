@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Realm-baseline (#489): toets de invarianten (geen lokale gebruikers met credentials, geen directe grants, geen wachtwoordflow, koppelingen = inlogmiddelen, registratie uit, geen perf-client, SSO-idle bij DigiD) op de realms uit het template en de demo-tenants. Tegen een draaiende omgeving: KEYCLOAK_ADMIN_TOKEN=... mise run keycloak:realm-baseline -- --url <keycloak> --realm <naam> --tenants <map>"
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+node scripts/check-realm-baseline.mjs "$@"
