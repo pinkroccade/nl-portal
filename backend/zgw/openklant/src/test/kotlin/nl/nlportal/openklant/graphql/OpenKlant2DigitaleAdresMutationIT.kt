@@ -146,7 +146,8 @@ class OpenKlant2DigitaleAdresMutationIT(
                 .errors()
                 .satisfy { errors ->
                     assertEquals(1, errors.size)
-                    assertTrue(errors[0].message!!.contains("Access denied to this digitale adres"))
+                    assertEquals("ONBEKENDE_FOUT", errors[0].extensions["code"])
+                    assertFalse(errors[0].message!!.contains("Access denied"))
                 }
 
             // that the DigitaleAdres still exists is proven by the next test, which deletes it as its owner

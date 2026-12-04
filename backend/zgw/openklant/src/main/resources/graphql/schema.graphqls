@@ -101,7 +101,6 @@ input DigitaleAdresRequestInput {
     uuid: UUID
     waarde: String!
     verificatieCode: String
-    verificatieDatum: DateTime
 }
 
 type DigitaleAdresResponse {

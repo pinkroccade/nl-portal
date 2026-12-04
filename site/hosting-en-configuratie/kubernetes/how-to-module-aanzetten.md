@@ -8,8 +8,7 @@ de geheimen in het Secret. De chart kent geen aan/uit-schakelaar per module meer
 1. **Zet de flag aan** voor de tenant: `permission.<module>.enabled` in `backend.featureFlags` (flagd-formaat, targeting op de OIN van de tenant), bijvoorbeeld
    `permission.taak.enabled`. Een module die een andere nodig heeft, werkt pas als ook die aan staat; zie de [module dependency guide](../module-dependency-guide.md).
 
-2. **Vul de modulegegevens in** als de module ze in de chart wil: `backend.modules.clamav.hostname` voor de virusscan en de objecttype-URL’s van
-   `product`, `prefill` en `dmn`. Welke velden dat zijn, staat in de [values-referentie](./referentie-values.md); de chart weigert een
+2. **Vul de modulegegevens in** als de module ze in de chart wil: `backend.modules.clamav.hostname` voor de virusscan. Welke velden dat zijn, staat in de [values-referentie](./referentie-values.md); de chart weigert een
    ingeschakelde module met een ontbrekende verplichte waarde.
 
 3. **Beschrijf de koppeling in het tenantbestand** (`koppelingen` en `modules`): de URL van de bron, het authenticatietype en de *naam* van het geheim. Zie

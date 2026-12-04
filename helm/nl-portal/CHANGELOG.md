@@ -99,9 +99,14 @@ sleutels uit je values, zet per tenant de flag aan en haal `NLPORTAL_CONFIG_*_EN
 `NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_ENABLED`), `formulieren`, `product`, `prefill` en `dmn` blijven; de chart rendert de werkingsloze
 `NLPORTAL_CONFIG_{PRODUCT,PREFILL,DMN}_ENABLED` niet meer (#162).
 
-## 0.10.0
+## 0.9.0
 
-Let op: PR #858 zet de chart naar 0.9.0; deze wijziging komt daar als minor bovenop (0.10.0).
+**Breaking (values):** `backend.modules.product`, `backend.modules.prefill` en `backend.modules.dmn` zijn vervallen: de backend las `NLPORTAL_CONFIG_PRODUCT_*`,
+`NLPORTAL_CONFIG_PREFILL_*` en `NLPORTAL_CONFIG_DMN_*` niet meer, dus de chart zette env-variabelen zonder werking. Het schema weigert de sleutels en de chart rendert die
+variabelen niet meer. Haal de drie blokken uit je values; de producttypen, de prefill en de DMN-engine staan in het tenantbestand (`koppelingen.openproduct*`,
+`modules.openproduct`). `backend.modules.formulieren` blijft: de formuliermodule leest de objecttype-URL nog (#842).
+
+## 0.10.0
 
 **Breaking (values):** `backend.modules.formulieren` (`enabled` en `formDefinitionObjectTypeUrl`) is vervallen: het schema weigert de sleutel en de chart rendert
 `NLPORTAL_CONFIG_FORM_PROPERTIES_FORMDEFINITIONOBJECTTYPEURL` niet meer. De backend weigert op te starten zolang die omgevingsvariabele (of

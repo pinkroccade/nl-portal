@@ -31,18 +31,6 @@
 {{- $_ = set $env "NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_HOSTNAME" (required "backend.modules.clamav.hostname is required when the module is enabled" $m.clamav.hostname) -}}
 {{- $_ = set $env "NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_PORT" $m.clamav.port -}}
 {{- end -}}
-{{- if $m.product.enabled -}}
-{{- $_ = set $env "NLPORTAL_CONFIG_PRODUCT_PROPERTIES_PRODUCTTYPEURL" (required "backend.modules.product.productTypeUrl is required when the module is enabled" $m.product.productTypeUrl) -}}
-{{- $_ = set $env "NLPORTAL_CONFIG_PRODUCT_PROPERTIES_PRODUCTINSTANTIETYPEURL" (required "backend.modules.product.productInstantieTypeUrl is required when the module is enabled" $m.product.productInstantieTypeUrl) -}}
-{{- $_ = set $env "NLPORTAL_CONFIG_PRODUCT_PROPERTIES_PRODUCTVERBRUIKSOBJECTTYPEURL" (required "backend.modules.product.productVerbruiksobjectTypeUrl is required when the module is enabled" $m.product.productVerbruiksobjectTypeUrl) -}}
-{{- $_ = set $env "NLPORTAL_CONFIG_PRODUCT_PROPERTIES_PRODUCTDETAILSTYPEURL" (required "backend.modules.product.productDetailsTypeUrl is required when the module is enabled" $m.product.productDetailsTypeUrl) -}}
-{{- end -}}
-{{- if $m.prefill.enabled -}}
-{{- $_ = set $env "NLPORTAL_CONFIG_PREFILL_PROPERTIES_TYPEURL" (required "backend.modules.prefill.typeUrl is required when the module is enabled" $m.prefill.typeUrl) -}}
-{{- end -}}
-{{- if $m.dmn.enabled -}}
-{{- $_ = set $env "NLPORTAL_CONFIG_DMN_PROPERTIES_URL" (required "backend.modules.dmn.url is required when the module is enabled" $m.dmn.url) -}}
-{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
