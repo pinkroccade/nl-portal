@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactor.awaitSingleOrNull
+import nl.nlportal.core.tenancy.CorrelatieMdc
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantContext
 import org.springframework.core.ParameterizedTypeReference
@@ -59,6 +60,11 @@ class KoppelingClient internal constructor(
     private val bewaker: KoppelingBewaker,
     private val eigenHeader: String? = null,
 ) {
+    internal fun bindMetrics(
+        registry: io.micrometer.core.instrument.MeterRegistry,
+        oin: Oin,
+    ) = bewaker.bindMetrics(registry, oin)
+
     suspend fun <T : Any> get(
         pad: String,
         type: ParameterizedTypeReference<T>,
@@ -263,7 +269,9 @@ class KoppelingClient internal constructor(
                 val eigen = if (status.is4xxClientError) status.value() else KoppelingFoutsoort.BRON_NIET_CONFORM.status
                 KoppelingException.gesynthetiseerd(naam, KoppelingFoutsoort.BRON_NIET_CONFORM, eigen)
             }
-        logger.warn { "Koppeling '$naam': bron antwoordde ${status.value()} (${fout.soort}, referentie ${fout.correlatieId})" }
+        CorrelatieMdc.metCorrelatieId(fout.correlatieId) {
+            logger.warn { "Koppeling '$naam': bron antwoordde ${status.value()} (${fout.soort}, referentie ${fout.correlatieId})" }
+        }
         return fout
     }
 
@@ -308,7 +316,7 @@ class KoppelingClient internal constructor(
         }
 
     private fun metLog(fout: KoppelingException): KoppelingException {
-        logger.warn { "Koppeling '$naam': ${fout.soort} (referentie ${fout.correlatieId})" }
+        CorrelatieMdc.metCorrelatieId(fout.correlatieId) { logger.warn { "Koppeling '$naam': ${fout.soort} (referentie ${fout.correlatieId})" } }
         return fout
     }
 

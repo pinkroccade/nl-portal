@@ -15,6 +15,7 @@
  */
 package nl.nlportal.core.modulestatus
 
+import nl.nlportal.core.tenancy.Oin
 import java.time.Clock
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
@@ -48,57 +49,90 @@ data class TenantModuleStatus(
     val bruikbaar: Boolean,
 )
 
+/** De stand van een module voor één tenant (de OIN): een storing bij de ene gemeente raakt de stand van de andere niet. */
+data class OinModuleStatus(
+    val oin: String,
+    val status: ModuleState,
+    val reden: Oorzaak?,
+    val apis: List<ApiStatus>,
+)
+
+/**
+ * De stand van een module. [status] is de samenvatting over alle tenants met verkeer: de module is `UP` zodra minstens één tenant hem
+ * kan gebruiken; een storing bij één gemeente meldt de module dus niet voor iedereen verstoord. De stand per tenant staat in [oins].
+ */
 data class ModuleStatus(
     val module: String,
     val status: ModuleState,
     val reden: Oorzaak?,
-    val apis: List<ApiStatus>,
+    val oins: List<OinModuleStatus>,
     /** The module matrix: one row per tenant for a module on the gate; empty for a module that is not (#521). */
     val tenants: List<TenantModuleStatus> = emptyList(),
 )
 
 /**
- * Passieve status per module en API, gevuld uit de laatste echte request-uitkomst (geen eigen polling).
+ * Passieve status per tenant (OIN), module en API, gevuld uit de laatste echte request-uitkomst (geen eigen polling).
  * Een succes wist de actuele storing maar bewaart de laatste fout voor de beheerder.
  */
 class ModuleStatusRegistry(
     private val clock: Clock = Clock.systemUTC(),
 ) {
-    private val apis = ConcurrentHashMap<Pair<String, String>, ApiStatus>()
+    private val apis = ConcurrentHashMap<Triple<String, String, String>, ApiStatus>()
 
     fun recordSuccess(
+        oin: Oin,
         module: String,
         api: String,
     ) {
-        apis.compute(module to api) { _, huidig ->
+        apis.compute(Triple(oin.value, module, api)) { _, huidig ->
             ApiStatus(api, true, clock.instant(), huidig?.laatsteFout)
         }
     }
 
     fun recordFailure(
+        oin: Oin,
         module: String,
         api: String,
         oorzaak: Oorzaak,
     ) {
         val nu = clock.instant()
-        apis[module to api] = ApiStatus(api, false, nu, LaatsteFout(oorzaak, nu))
+        apis[Triple(oin.value, module, api)] = ApiStatus(api, false, nu, LaatsteFout(oorzaak, nu))
     }
 
     /** `enabled`: modulenaam naar aan/uit uit de configuratie; de modulenaam is dezelfde als bij `recordSuccess`/`recordFailure`. */
     fun snapshot(enabled: Map<String, Boolean> = emptyMap()): List<ModuleStatus> {
-        val perModule = apis.entries.groupBy({ it.key.first }, { it.value })
+        val perModule = apis.entries.groupBy({ it.key.second }, { it.key.first to it.value })
         return (enabled.keys + perModule.keys).toSortedSet().map { module ->
-            val lijst = perModule[module].orEmpty().sortedBy { it.api }
-            val reden = lijst.filter { !it.bereikbaar }.mapNotNull { it.laatsteFout?.oorzaak }.minOrNull()
+            val oins =
+                perModule[module]
+                    .orEmpty()
+                    .groupBy({ it.first }, { it.second })
+                    .toSortedMap()
+                    .map { (oin, lijst) -> stand(oin, lijst.sortedBy { it.api }) }
+            val reden = oins.filter { it.status != ModuleState.UP }.mapNotNull { it.reden }.minOrNull()
             val status =
                 when {
                     enabled[module] == false -> ModuleState.DISABLED
-                    lijst.isEmpty() -> ModuleState.UNKNOWN
-                    reden == null -> ModuleState.UP
+                    oins.isEmpty() -> ModuleState.UNKNOWN
+                    oins.any { it.status == ModuleState.UP } -> ModuleState.UP
                     reden == Oorzaak.NOT_CONFIGURED -> ModuleState.NOT_CONFIGURED
                     else -> ModuleState.DEGRADED
                 }
-            ModuleStatus(module, status, reden, lijst)
+            ModuleStatus(module, status, reden.takeIf { status == ModuleState.NOT_CONFIGURED || status == ModuleState.DEGRADED }, oins)
         }
+    }
+
+    private fun stand(
+        oin: String,
+        lijst: List<ApiStatus>,
+    ): OinModuleStatus {
+        val reden = lijst.filter { !it.bereikbaar }.mapNotNull { it.laatsteFout?.oorzaak }.minOrNull()
+        val status =
+            when (reden) {
+                null -> ModuleState.UP
+                Oorzaak.NOT_CONFIGURED -> ModuleState.NOT_CONFIGURED
+                else -> ModuleState.DEGRADED
+            }
+        return OinModuleStatus(oin, status, reden, lijst)
     }
 }

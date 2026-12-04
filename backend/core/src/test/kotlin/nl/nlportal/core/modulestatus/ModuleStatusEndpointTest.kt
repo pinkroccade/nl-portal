@@ -16,6 +16,7 @@
 package nl.nlportal.core.modulestatus
 
 import nl.nlportal.core.modulegate.ModuleFlag
+import nl.nlportal.core.tenancy.Oin
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -68,7 +69,7 @@ class ModuleStatusEndpointTest(
 
     @Test
     fun `beheerder ziet reden en laatste fout zonder foutdetails`() {
-        registry.recordFailure("zaken", "zakenapi", Oorzaak.UNREACHABLE)
+        registry.recordFailure(Oin("00000099000000000001"), "zaken", "zakenapi", Oorzaak.UNREACHABLE)
 
         client
             .get()
@@ -80,7 +81,9 @@ class ModuleStatusEndpointTest(
             .expectBody()
             .jsonPath("$[?(@.module=='zaken')].status")
             .isEqualTo("DEGRADED")
-            .jsonPath("$[?(@.module=='zaken')].apis[0].laatsteFout.oorzaak")
+            .jsonPath("$[?(@.module=='zaken')].oins[0].oin")
+            .isEqualTo("00000099000000000001")
+            .jsonPath("$[?(@.module=='zaken')].oins[0].apis[0].laatsteFout.oorzaak")
             .isEqualTo("UNREACHABLE")
     }
 
