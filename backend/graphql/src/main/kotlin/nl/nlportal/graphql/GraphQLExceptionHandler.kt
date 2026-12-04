@@ -19,6 +19,7 @@ import graphql.GraphQLError
 import graphql.GraphqlErrorBuilder
 import graphql.schema.DataFetchingEnvironment
 import io.github.oshai.kotlinlogging.KotlinLogging
+import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.KoppelingConfiguratieException
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.modulegate.EndpointNietGeregistreerdException
@@ -50,6 +51,9 @@ class GraphQLExceptionHandler : DataFetcherExceptionResolverAdapter() {
 
                 // Foutdetails van een bron gaan niet naar de browser: alleen een generieke code en de referentie voor de log.
                 is KoppelingException -> Uitkomst(ex.message, mapOf("code" to "KOPPELING_FOUT", "correlatieId" to ex.correlatieId))
+
+                // Wel een identiteit maar geen machtiging (403-semantiek): vaste code, geen object of gegevens van de aanvraag.
+                is GeenToegangException -> Uitkomst("Geen toegang", mapOf("code" to "GEEN_TOEGANG"))
 
                 // Geen identiteit (sessie verlopen of ongeldig): de frontend behandelt deze code als verlopen sessie. Nooit de melding van de bron doorgeven.
                 is AuthenticationException -> Uitkomst("Niet geauthenticeerd", mapOf("code" to "UNAUTHENTICATED"))

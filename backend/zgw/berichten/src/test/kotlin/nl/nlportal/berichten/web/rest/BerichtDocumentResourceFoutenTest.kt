@@ -16,6 +16,7 @@
 package nl.nlportal.berichten.web.rest
 
 import nl.nlportal.berichten.service.BerichtenService
+import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.KoppelingConfiguratieException
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.KoppelingFoutsoort
@@ -40,6 +41,14 @@ class BerichtDocumentResourceFoutenTest {
 
         assertThat(response.statusCode).isEqualTo(HttpStatus.BAD_GATEWAY)
         assertThat(response.body).isEqualTo(mapOf("code" to "KOPPELING_FOUT", "correlatieId" to fout.correlatieId))
+    }
+
+    @Test
+    fun `geen toegang is een 403 met GEEN_TOEGANG en zonder melding`() {
+        val response = resource.geenToegang(GeenToegangException())
+
+        assertThat(response.statusCode).isEqualTo(HttpStatus.FORBIDDEN)
+        assertThat(response.body).isEqualTo(mapOf("code" to "GEEN_TOEGANG"))
     }
 
     @Test

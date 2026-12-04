@@ -99,3 +99,24 @@ onschuldige stijlkwestie is:
   wijziging, vandaar deze ADR vóór implementatie.
 - **Uitgevoerd**: zowel de foutbeleid-refactor (PR #26) als de verwijdering van
   `backend/product` (PR #27) zijn gemerged in `main`.
+
+## Aanvulling 2026-12-04: het beleid geldt voor alle modules (#861, epic #844)
+
+Het faalbeleid van deze ADR is niet specifiek voor OpenProduct. Elke module die een bron aanroept volgt het, via
+twee helpers in `core/koppeling` (`KoppelingFaalbeleid.kt`):
+
+- `nietGevondenAlsNull`: alleen een 404 van de bron is een legitiem "niet gevonden" en geeft `null`; elke andere fout
+  (4xx, 5xx, netwerk, onbruikbaar antwoord) gaat door naar de foutafhandelaar. Dit is punt 2 en 6 hierboven, nu in core.
+- `lijstZonderMislukteBronnen`: de benoemde uitzondering van punt 5. Een mislukte bron (`KoppelingException`) slaat alleen dat
+  item over; `CancellationException` en elke andere fout gaan door. Het overslaan is gemarkeerd in de uitkomst
+  (`overgeslagen`, `isOnvolledig`), zodat de aanroeper een onvolledige lijst kan tonen als onvolledig. De log noemt koppeling,
+  soort en correlatieId, nooit de inhoud van de fout.
+
+Daarnaast vervangt `GeenToegangException` (core) de `ResponseStatusException` met 401 of 403 in een service: de handler
+maakt er GraphQL `GEEN_TOEGANG` of REST 403 van (403-semantiek: de identiteit is bekend, de machtiging ontbreekt).
+
+Punt 4 (geen nieuw exception-type) is achterhaald door ADR 0002: bronfouten zijn sinds de `KoppelingClient` een
+`KoppelingException`. Twee ArchUnit-regels (`FaalbeleidRegels`) bewaken het beleid: geen `catch` van `KoppelingException`
+buiten core, en geen `ResponseStatusException` in een service. Klassen die nog niet zijn gemigreerd staan op een
+ratchet-lijst in die regels; elk module-ticket haalt zijn klassen weg en de lijst mag alleen korter worden. OpenProduct gaat in
+zijn eigen ticket over op de core-helpers.
