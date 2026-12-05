@@ -212,7 +212,7 @@ Portaal-interne zaakafhandeling - case-definities, case-instanties en indienen v
 <a id="capability-betalen-ogone-direct"></a>
 ### Betalen (Ogone direct) (`betalen-ogone-direct`)
 
-Burger betaalt direct via Ogone/Worldline; de PSP meldt de uitkomst via een postsale-webhook.
+Burger betaalt direct via Ogone/Worldline; de PSP meldt de uitkomst via een postsale-webhook. Niet voor productie: betalen gaat voorlopig niet mee naar productie; de frontend verbergt de betaalknop zolang de module payment-direct voor de tenant uit staat.
 
 - **Status:** `actief`
 - **Bewijs:** doDirectPayment/getDirectPaymentStatus gebruikt in UI; webhook wordt door PSP aangeroepen (niet door frontend, verwacht).

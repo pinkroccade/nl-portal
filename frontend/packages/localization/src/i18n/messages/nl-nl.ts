@@ -261,6 +261,8 @@ export const NL_NL_MESSAGES: Messages = {
     "tasksList.empty": "Er zijn geen openstaande taken.",
     "task.portaalformulier.button": "Informatie geven",
     "task.ogonebetaling.button": "Betalen",
+    "task.ogonebetaling.niet-beschikbaar":
+      "Betalen is op dit moment niet beschikbaar.",
     "task.fetchError": "Er ging iets niet goed, probeer het later opnieuw.",
     "task.completeTitle": "Taak is afgerond",
     "task.completeDescription": "De taak is succesvol voltooid.",
