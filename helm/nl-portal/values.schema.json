@@ -215,6 +215,7 @@
               "type": "object",
               "additionalProperties": {
                 "type": "object",
+                "additionalProperties": false,
                 "required": ["state", "variants", "defaultVariant"],
                 "properties": {
                   "state": { "enum": ["ENABLED", "DISABLED"] },

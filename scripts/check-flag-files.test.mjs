@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { flagProblemen, flagStates, trackedFlagFiles } from "./check-flag-files.mjs";
+import { flagKeys, flagProblemen, flagStates, trackedFlagFiles } from "./check-flag-files.mjs";
 
 const geldig = {
   flags: { "permission.x.enabled": { state: "ENABLED", variants: { on: true, off: false }, defaultVariant: "off" } },
@@ -59,4 +59,24 @@ test("de flagbestanden van de repo zelf zijn geldig", () => {
   for (const b of bestanden) {
     assert.deepEqual(flagProblemen(JSON.parse(readFileSync(b, "utf8"))), [], b);
   }
+});
+
+test("een typefout in een flagsleutel (targetting) wordt geweigerd", () => {
+  const p = flagProblemen(met({ targetting: { if: [true, "on", "off"] } })).join("\n");
+  assert.match(p, /permission\.x\.enabled.*targetting/);
+});
+
+test("een onbekende topsleutel wordt geweigerd, de bekende niet", () => {
+  assert.match(flagProblemen({ ...geldig, vlaggen: {} }).join("\n"), /vlaggen/);
+  assert.deepEqual(flagProblemen({ ...geldig, $schema: "x", $evaluators: {}, metadata: {} }), []);
+});
+
+test("de toegestane sleutels komen uit het chart-schema, zodat script en chart niet uiteenlopen", () => {
+  const schema = JSON.parse(
+    readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "helm", "nl-portal", "values.schema.json"), "utf8"),
+  );
+  const ff = schema.properties.backend.properties.featureFlags;
+  assert.deepEqual(flagKeys().top.sort(), Object.keys(ff.properties).sort());
+  assert.deepEqual(flagKeys().flag.sort(), Object.keys(ff.properties.flags.additionalProperties.properties).sort());
+  assert.equal(ff.properties.flags.additionalProperties.additionalProperties, false);
 });

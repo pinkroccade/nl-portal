@@ -141,25 +141,19 @@ Let op de terugval: de frontend krijgt via `backend.trustedProxies` ook de adres
 **Wijzigen:** niets in de bestaande values. Een nieuw frontend-image is nodig voor de werking; de ConfigMap-checksum herstart de frontend-pods.
 **Opruimen:** niets.
 
-## 0.11.1
+## 0.12.0
 
 De terugval van `frontend.trustedProxies` op `backend.trustedProxies` blijft, maar is nu zichtbaar: `NOTES.txt` (bij `helm install` en `helm upgrade`) waarschuwt als
-`frontend.trustedProxies` leeg is en `backend.trustedProxies` een blok breder dan één adres bevat (alles behalve een los adres, `/32` of `/128`). Het podnetwerk in dat blok
+`frontend.trustedProxies` leeg is en `backend.trustedProxies` een blok breder dan één adres bevat (alles behalve een los adres, IPv4 `/32` of IPv6 `/128`). Het podnetwerk in dat blok
 kan dan `X-Forwarded-For`, `Forwarded` en `X-Forwarded-Host` zetten. De waarschuwing laat de uitrol slagen en wijzigt geen resource (geen herstart van pods) (#906).
-
-**Toevoegen:** niets in de values; alleen de waarschuwing in `NOTES.txt`.
-**Wijzigen:** niets. Wil je de waarschuwing weg: zet een eigen `frontend.trustedProxies` met alleen de adressen van de ingress (bijvoorbeeld `[10.1.2.3]`), of beperk het verkeer naar
-de pods met een NetworkPolicy en laat de waarschuwing bewust staan.
-**Opruimen:** niets.
-
-## 0.12.0
 
 Een kapot flagbestand liet de rollout slagen: de pod startte en werd ready, de provider logde `Invalid flag configuration` en de flag telde als afwezig (een ops-flag viel dan stil
 terug op zijn standaard in de code). De chart weigert dat nu bij het renderen (`helm template`, `helm install`, `helm upgrade`), dus vóór de uitrol (#630). Bewust geen readiness die
 faalt: die zou bij een noodrem juist de rollout blokkeren.
 
-**Toevoegen:** niets in de values. Het schema van `backend.featureFlags` kent nu het flagd-formaat: `flags` (per flag verplicht `state` ENABLED of DISABLED, een niet-lege `variants` en een
-`defaultVariant`), `targeting`, `metadata`, `$schema` en `$evaluators`. De chart controleert ook dat `defaultVariant` in `variants` staat.
-**Wijzigen:** `backend.featureFlags` met een andere topsleutel dan hierboven, of een flag met een ongeldige `state`, zonder `variants` of `defaultVariant`, of met een `defaultVariant` die niet in
+**Toevoegen:** niets in de values voor de waarschuwing in `NOTES.txt`. Het schema van `backend.featureFlags` kent nu het flagd-formaat: `flags` (per flag verplicht `state` ENABLED of DISABLED, een niet-lege `variants` en een
+`defaultVariant`; verder alleen `targeting` en `metadata`), `metadata`, `$schema` en `$evaluators`. De chart controleert ook dat `defaultVariant` in `variants` staat.
+**Wijzigen:** `backend.featureFlags` met een andere topsleutel dan hierboven, of een flag met een onbekende sleutel (bijvoorbeeld de typefout `targetting`), een ongeldige `state`, zonder `variants` of `defaultVariant`, of met een `defaultVariant` die niet in
 `variants` staat, rendert niet meer en geeft een foutmelding met de naam van de flag. Pas je flagbestand aan; `defaultVariant: null` (flagd laat de code-default bepalen) wordt ook geweigerd.
+Wil je de waarschuwing in `NOTES.txt` weg: zet een eigen `frontend.trustedProxies` met alleen de adressen van de ingress (bijvoorbeeld `[10.1.2.3]`), of beperk het verkeer naar de pods met een NetworkPolicy en laat de waarschuwing bewust staan.
 **Opruimen:** niets.

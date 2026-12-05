@@ -178,6 +178,22 @@ tests:
     asserts:
       - notMatchRegexRaw:
           pattern: "WAARSCHUWING"
+  - it: waarschuwt voor een IPv6-blok /32 (breed, geen enkel adres) (#906)
+    template: NOTES.txt
+    set:
+      backend.trustedProxies: ["2001:db8::/32"]
+    asserts:
+      - matchRegexRaw:
+          pattern: "WAARSCHUWING: frontend.trustedProxies is leeg"
+      - matchRegexRaw:
+          pattern: "2001:db8::/32"
+  - it: waarschuwt voor een IPv4-blok /31 (twee adressen) (#906)
+    template: NOTES.txt
+    set:
+      backend.trustedProxies: ["10.1.2.0/31"]
+    asserts:
+      - matchRegexRaw:
+          pattern: "WAARSCHUWING: frontend.trustedProxies is leeg"
   - it: waarschuwt niet als frontend.trustedProxies zelf is gezet (geen terugval) (#906)
     template: NOTES.txt
     set:

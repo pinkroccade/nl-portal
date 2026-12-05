@@ -17,6 +17,13 @@ export function flagStates() {
   return schema.properties.backend.properties.featureFlags.properties.flags.additionalProperties.properties.state.enum;
 }
 
+/** Toegestane sleutels op topniveau en per flag, uit het flagdeel van values.schema.json. */
+export function flagKeys() {
+  const schema = JSON.parse(readFileSync(join(ROOT, "helm", "nl-portal", "values.schema.json"), "utf8"));
+  const ff = schema.properties.backend.properties.featureFlags;
+  return { top: Object.keys(ff.properties), flag: Object.keys(ff.properties.flags.additionalProperties.properties) };
+}
+
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
 /** Problemen (leesbare regels) van een geparsed flagbestand; leeg betekent geldig. */
@@ -24,11 +31,22 @@ export function flagProblemen(bestand) {
   if (!isObject(bestand)) return ["het flagbestand moet een JSON-object zijn"];
   if (!isObject(bestand.flags)) return ['het flagbestand mist het object "flags"'];
   const states = flagStates();
+  const toegestaan = flagKeys();
   const problemen = [];
+  for (const sleutel of Object.keys(bestand)) {
+    if (!toegestaan.top.includes(sleutel)) {
+      problemen.push(`onbekende sleutel "${sleutel}" op topniveau, kies uit ${toegestaan.top.join(", ")}`);
+    }
+  }
   for (const [naam, flag] of Object.entries(bestand.flags)) {
     if (!isObject(flag)) {
       problemen.push(`${naam}: een flag moet een object zijn`);
       continue;
+    }
+    for (const sleutel of Object.keys(flag)) {
+      if (!toegestaan.flag.includes(sleutel)) {
+        problemen.push(`${naam}: onbekende sleutel "${sleutel}", kies uit ${toegestaan.flag.join(", ")}`);
+      }
     }
     if (!states.includes(flag.state)) {
       problemen.push(`${naam}: state ${JSON.stringify(flag.state)} is ongeldig, kies uit ${states.join(", ")}`);

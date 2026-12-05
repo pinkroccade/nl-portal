@@ -51,7 +51,7 @@ tests:
               defaultVariant: "on"
     asserts:
       - failedTemplate:
-          errorPattern: "state"
+          errorPattern: "featureFlags/flags/.*/state"
   - it: een flag zonder variants wordt geweigerd
     template: deployment-backend.yaml
     set:
@@ -63,7 +63,7 @@ tests:
               defaultVariant: "on"
     asserts:
       - failedTemplate:
-          errorPattern: "variants"
+          errorPattern: "featureFlags/flags/[^']*': missing property 'variants'"
   - it: een flag met lege variants wordt geweigerd
     template: deployment-backend.yaml
     set:
@@ -76,7 +76,7 @@ tests:
               defaultVariant: "on"
     asserts:
       - failedTemplate:
-          errorPattern: "variants"
+          errorPattern: "featureFlags/flags/.*/variants"
   - it: een flag zonder state wordt geweigerd
     template: deployment-backend.yaml
     set:
@@ -88,7 +88,7 @@ tests:
               defaultVariant: "on"
     asserts:
       - failedTemplate:
-          errorPattern: "state"
+          errorPattern: "featureFlags/flags/[^']*': missing property 'state'"
   - it: een flag zonder defaultVariant wordt geweigerd
     template: deployment-backend.yaml
     set:
@@ -100,7 +100,7 @@ tests:
               variants: {"on": true, "off": false}
     asserts:
       - failedTemplate:
-          errorPattern: "defaultVariant"
+          errorPattern: "featureFlags/flags/[^']*': missing property 'defaultVariant'"
   - it: een defaultVariant die niet in variants staat wordt geweigerd met de naam van de flag
     template: deployment-backend.yaml
     set:
@@ -123,3 +123,17 @@ tests:
     asserts:
       - failedTemplate:
           errorPattern: "vlaggen"
+  - it: een typefout in een flagsleutel (targetting) wordt geweigerd
+    template: deployment-backend.yaml
+    set:
+      backend:
+        featureFlags:
+          flags:
+            permission.documentenapis.enabled:
+              state: ENABLED
+              variants: {"on": true, "off": false}
+              defaultVariant: "on"
+              targetting: {"if": [true, "on", "off"]}
+    asserts:
+      - failedTemplate:
+          errorPattern: "featureFlags/flags/[^']*': additional properties 'targetting' not allowed"
