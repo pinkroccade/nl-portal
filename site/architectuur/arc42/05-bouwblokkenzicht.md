@@ -104,7 +104,7 @@ ingangen (GraphQL-operaties, REST-endpoints, event-listeners) het bereikbaar is.
 | [Berichten ontvangen](#capability-berichten-ontvangen) | `actief` | `backend/zgw/berichten`, `backend/zgw/documenten-api`, `backend/zgw/objectenapi` | 4 |
 | [Taken afhandelen](#capability-taken-afhandelen) | `actief` | `backend/zgw/taak`, `backend/zgw/documenten-api`, `backend/zgw/objectenapi`, `backend/form` | 5 |
 | [Eigen zaken (case-definities)](#capability-eigen-zaken-case) | `verwijderd` | `backend/case` | 0 |
-| [Betalen (Ogone direct)](#capability-betalen-ogone-direct) | `actief` | `backend/payment-direct` | 3 |
+| [Betalen (Ogone direct)](#capability-betalen-ogone-direct) | `in-ontwikkeling` | `backend/payment-direct` | 3 |
 | [Persoonsgegevens (BRP)](#capability-persoonsgegevens-brp) | `actief` | `backend/haalcentraal-brp` | 1 |
 | [Bedrijfsgegevens (Handelsregister)](#capability-bedrijfsgegevens-hr) | `actief` | `backend/kvk` | 1 |
 | [Contactgegevens beheren](#capability-contactgegevens-beheren) | `actief` | `backend/zgw/openklant`, `backend/zgw/verificatie` | 4 |
@@ -214,15 +214,15 @@ Portaal-interne zaakafhandeling - case-definities, case-instanties en indienen v
 
 Burger betaalt direct via Ogone/Worldline; de PSP meldt de uitkomst via een postsale-webhook. Niet voor productie: betalen gaat voorlopig niet mee naar productie; de frontend verbergt de betaalknop zolang de module payment-direct voor de tenant uit staat.
 
-- **Status:** `actief`
+- **Status:** `in-ontwikkeling`
 - **Bewijs:** doDirectPayment/getDirectPaymentStatus gebruikt in UI; webhook wordt door PSP aangeroepen (niet door frontend, verwacht).
 - **Modules:** `backend/payment-direct`
 
 | Type | Ingang | Frontend gebruikt | Status | Voorwaarde |
 |---|---|---|---|---|
-| graphql-mutation | `doDirectPayment` | ja | `actief` |  |
-| graphql-query | `getDirectPaymentStatus` | ja | `actief` |  |
-| rest | `POST /api/public/payment/direct/postsale` | nee | `actief` |  |
+| graphql-mutation | `doDirectPayment` | ja | `in-ontwikkeling` |  |
+| graphql-query | `getDirectPaymentStatus` | ja | `in-ontwikkeling` |  |
+| rest | `POST /api/public/payment/direct/postsale` | nee | `in-ontwikkeling` |  |
 
 <a id="capability-persoonsgegevens-brp"></a>
 ### Persoonsgegevens (BRP) (`persoonsgegevens-brp`)

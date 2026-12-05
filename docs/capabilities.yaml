@@ -94,7 +94,7 @@ capabilities:
   - id: betalen-ogone-direct
     naam: Betalen (Ogone direct)
     beschrijving: "Burger betaalt direct via Ogone/Worldline; de PSP meldt de uitkomst via een postsale-webhook. Niet voor productie: betalen gaat voorlopig niet mee naar productie; de frontend verbergt de betaalknop zolang de module payment-direct voor de tenant uit staat."
-    status: actief
+    status: in-ontwikkeling
     bewijs: doDirectPayment/getDirectPaymentStatus gebruikt in UI; webhook wordt door PSP aangeroepen (niet door frontend, verwacht).
     modules: [backend/payment-direct]
     signalen: {in_assembly: true, tests: true, laatste_commit: 2026-10-05, commits_12m: 15, deprecated_markers: false}
