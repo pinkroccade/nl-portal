@@ -31,18 +31,8 @@
       "klantnummer": ""
     }
   ],
-  "documenten": [
-    {
-      "url": "http://localhost:9000/enkelvoudiginformatieobjecten/095be615-a8ad-4c33-8e9c-c7612fbf6c9f"
-    },
-    {
-      "url": "http://localhost:9001/enkelvoudiginformatieobjecten/f977e33f-16ae-4e55-9328-eab97bb8297d"
-    }
-  ],
+  "documenten": [],
   "zaken": [
-    {
-      "url": "http://localhost:8001/zaken/api/v1/zaken/703af290-abe0-418c-b9c3-10a65e662789"
-    },
     {
       "url": "http://localhost:8001/zaken/api/v1/zaken/703af290-abe0-418c-b9c3-10a65e662788"
     }
@@ -50,9 +40,6 @@
   "taken": [
     {
       "url": "http://localhost:8010/api/v2/objects/4b5f4fba-0746-11ed-b939-0242ac120023"
-    },
-    {
-      "url": "http://localhost:8010/api/v2/objects/29ce0eea-2125-4446-9945-f109ec6bd906"
     }
   ],
   "status": "actief",

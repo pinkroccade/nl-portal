@@ -38,8 +38,8 @@ Na deze PR:
 ## Geraakte bouwblokken
 
 `backend/zgw/openproduct` (`service/OpenProductService.kt`, `service/OpenProductDmnService.kt`,
-`service/OpenProductPrefillService.kt`, plus een nieuwe interne helper, bijv.
-`service/OpenProductFailurePolicy.kt`). Geen publieke-interfacewijziging van buiten de module: de
+`service/OpenProductPrefillService.kt`, met het faalbeleid uit `core.koppeling` (`KoppelingFaalbeleid.kt`;
+de eigen helper `OpenProductFailurePolicy.kt` is vervallen, #864). Geen publieke-interfacewijziging van buiten de module: de
 GraphQL-schema-vorm blijft gelijk, alleen het foutpad verandert van "stil" naar "zichtbaar".
 
 ## Nieuwe externe integratie?

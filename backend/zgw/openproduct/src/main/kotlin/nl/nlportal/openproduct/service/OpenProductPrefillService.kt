@@ -38,8 +38,6 @@ import nl.nlportal.openproduct.tenant.OpenProductTenantConfiguratie
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.objectenapi.domain.CreateObjectsApiObjectRequest
 import nl.nlportal.zgw.objectenapi.domain.CreateObjectsApiObjectRequestRecord
-import org.springframework.http.HttpStatus
-import org.springframework.web.server.ResponseStatusException
 import tools.jackson.databind.node.ObjectNode
 
 class OpenProductPrefillService(
@@ -60,7 +58,7 @@ class OpenProductPrefillService(
             )
 
         if (product == null) {
-            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Product kan niet gevonden worden voor $productId")
+            throw IllegalArgumentException("Product kan niet gevonden worden voor $productId")
         }
 
         // get the actie
@@ -78,7 +76,7 @@ class OpenProductPrefillService(
                 ).results
 
         if (acties.isEmpty()) {
-            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Prefill actie kan niet gevonden worden voor$naam")
+            throw IllegalArgumentException("Prefill actie kan niet gevonden worden voor $naam")
         }
 
         val prefillData = mutableMapOf<String, Any>()
