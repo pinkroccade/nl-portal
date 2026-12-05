@@ -70,6 +70,15 @@ class VervallenPropertiesTest {
     }
 
     @Test
+    fun `een sleutel precies op de prefix telt als gezet`() {
+        val environment = MockEnvironment().withProperty(prefix, "x")
+
+        val fout = assertThrows<IllegalStateException> { vervallen.controleer(environment) }
+
+        assertThat(fout.message).contains("'$prefix'")
+    }
+
+    @Test
     fun `een sleutel die alleen met dezelfde letters begint telt niet als gezet`() {
         val environment = MockEnvironment().withProperty("$prefix-extra.sleutel", "x")
 

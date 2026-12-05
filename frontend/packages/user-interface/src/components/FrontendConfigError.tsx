@@ -20,6 +20,7 @@ import { Button } from "@gemeente-denhaag/button";
 import { Page } from "@gemeente-denhaag/page";
 import { ResponsiveContent } from "@gemeente-denhaag/responsive-content";
 import PageGrid from "./PageGrid";
+import styles from "./FrontendConfigError.module.scss";
 
 interface Props {
   onRetry: () => void;
@@ -42,17 +43,15 @@ const FrontendConfigError = ({ onRetry }: Props) => {
           aria-labelledby="frontend-config-error-title"
         >
           <PageGrid variant="small">
-            <div role="alert">
-              <PageGrid variant="small">
-                <Heading level={1} id="frontend-config-error-title">
-                  {intl.formatMessage({ id: "frontendConfigError.title" })}
-                </Heading>
-                <Paragraph>
-                  {intl.formatMessage({
-                    id: "frontendConfigError.description",
-                  })}
-                </Paragraph>
-              </PageGrid>
+            <div role="alert" className={styles.alert}>
+              <Heading level={1} id="frontend-config-error-title">
+                {intl.formatMessage({ id: "frontendConfigError.title" })}
+              </Heading>
+              <Paragraph>
+                {intl.formatMessage({
+                  id: "frontendConfigError.description",
+                })}
+              </Paragraph>
             </div>
             <div>
               <Button onClick={onRetry}>

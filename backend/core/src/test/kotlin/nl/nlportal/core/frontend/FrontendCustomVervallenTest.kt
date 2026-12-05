@@ -62,6 +62,34 @@ class FrontendCustomVervallenTest {
     }
 
     @Test
+    fun `dezelfde tekst in een beschrijving telt niet als de vervallen flag`() {
+        val bestand = Files.createTempFile("vlaggen", ".flagd.json")
+        Files.writeString(bestand, """{"flags":{"andere.flag":{"state":"ENABLED","variants":{"aan":true},"defaultVariant":"aan","metadata":{"vervangt":"ops.frontend.custom-toggles"}}}}""")
+
+        FeatureFlagAutoConfiguration.controleerVervallenFlags(bestand.toString())
+    }
+
+    @Test
+    fun `een ongeldig JSON-bestand geeft een duidelijke melding`() {
+        val bestand = Files.createTempFile("vlaggen", ".flagd.json")
+        Files.writeString(bestand, "{ dit is geen json")
+
+        val fout = assertThrows<IllegalStateException> { FeatureFlagAutoConfiguration.controleerVervallenFlags(bestand.toString()) }
+
+        assertThat(fout.message).contains("flagbestand", "geen geldige JSON")
+    }
+
+    @Test
+    fun `een bestand met ongeldige UTF-8 geeft een duidelijke melding`() {
+        val bestand = Files.createTempFile("vlaggen", ".flagd.json")
+        Files.write(bestand, byteArrayOf(0x7B, 0xC3.toByte(), 0x28, 0x7D))
+
+        val fout = assertThrows<IllegalStateException> { FeatureFlagAutoConfiguration.controleerVervallenFlags(bestand.toString()) }
+
+        assertThat(fout.message).contains("flagbestand", "geen geldige JSON")
+    }
+
+    @Test
     fun `het meegeleverde flagbestand bevat de vervallen flag niet`() {
         FeatureFlagAutoConfiguration.controleerVervallenFlags(FeatureFlagAutoConfiguration.bundledFlagFile())
     }
