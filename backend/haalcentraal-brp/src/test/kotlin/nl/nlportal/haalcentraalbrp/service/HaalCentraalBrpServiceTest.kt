@@ -16,6 +16,7 @@
 package nl.nlportal.haalcentraalbrp.service
 
 import nl.nlportal.portal.authentication.test.JwtBuilder
+import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.haalcentraalbrp.tenant.BrpConfiguratie
 import okhttp3.mockwebserver.MockResponse
@@ -24,6 +25,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 
 internal class HaalCentraalBrpServiceTest {
     private lateinit var server: MockWebServer
@@ -121,11 +123,27 @@ internal class HaalCentraalBrpServiceTest {
         }
 
     @Test
-    fun `getBewoningen geeft null als de API faalt`() =
+    fun `getBewoningen geeft null bij een 404 van de bron`() =
+        TestTenants.metTenant<Unit> {
+            server.enqueue(MockResponse().setResponseCode(404))
+
+            assertThat(service.getBewoningen(burger, "0226010000038820")).isNull()
+        }
+
+    @Test
+    fun `getBewoningen geeft een fout als de bron faalt`() =
         TestTenants.metTenant<Unit> {
             server.enqueue(MockResponse().setResponseCode(500))
 
-            assertThat(service.getBewoningen(burger, "0226010000038820")).isNull()
+            assertThrows<KoppelingException> { service.getBewoningen(burger, "0226010000038820") }
+        }
+
+    @Test
+    fun `getBewonersAantal geeft een fout als de bron faalt`() =
+        TestTenants.metTenant<Unit> {
+            server.enqueue(MockResponse().setResponseCode(503))
+
+            assertThrows<KoppelingException> { service.getBewonersAantal(burger, "0226010000038820") }
         }
 
     @Test

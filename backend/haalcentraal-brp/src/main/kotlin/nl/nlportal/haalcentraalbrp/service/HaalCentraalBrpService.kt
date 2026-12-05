@@ -18,8 +18,8 @@ package nl.nlportal.haalcentraalbrp.service
 import io.github.oshai.kotlinlogging.KotlinLogging
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.domain.Vertegenwoordigde
-import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.KoppelingRegister
+import nl.nlportal.core.koppeling.nietGevondenAlsNull
 import nl.nlportal.core.koppeling.post
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.util.ModuleNotConfiguredException
@@ -64,7 +64,7 @@ class HaalCentraalBrpService(
 
     /**
      * De bewoningen van een adres. Zonder `modules.brp` voor de tenant faalt dit gesloten (zoals [getPersoon]); alleen een ontbrekende
-     * bewoningskoppeling (optioneel, `koppelingen.brp-bewoning`) of een bronfout geeft `null`.
+     * bewoningskoppeling (optioneel, `koppelingen.brp-bewoning`) of een 404 van de bron geeft `null`; een andere bronfout gaat naar de foutafhandelaar.
      */
     suspend fun getBewoningen(
         authentication: PortalAuthentication,
@@ -96,26 +96,24 @@ class HaalCentraalBrpService(
             logger.warn { "Authentication is not supported" }
             return null
         }
-        val client =
-            try {
-                register.current(BrpTenantConfiguratie.MODULE, BrpTenantConfiguratie.BEWONING)
-            } catch (ex: ModuleNotConfiguredException) {
-                // De bewoningskoppeling is optioneel: zonder die koppeling zijn er geen bewoningen (zoals vroeger zonder bewoningApiUrl).
-                logger.warn { "Bewoningen ophalen kan niet: koppeling '${BrpTenantConfiguratie.BEWONING}' is voor deze tenant niet ingesteld" }
-                return null
-            }
+        // De client hoort bij één tenant en wordt niet in een lambda bewaard: de aanroep haalt hem zelf op.
+        try {
+            register.current(BrpTenantConfiguratie.MODULE, BrpTenantConfiguratie.BEWONING)
+        } catch (ex: ModuleNotConfiguredException) {
+            // De bewoningskoppeling is optioneel: zonder die koppeling zijn er geen bewoningen (zoals vroeger zonder bewoningApiUrl).
+            logger.warn { "Bewoningen ophalen kan niet: koppeling '${BrpTenantConfiguratie.BEWONING}' is voor deze tenant niet ingesteld" }
+            return null
+        }
         val request =
             BewoningenApiRequest(
                 type = "BewoningMetPeildatum",
                 peildatum = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd")),
                 adresseerbaarObjectIdentificatie = adresseerbaarObjectIdentificatie,
             )
-        return try {
-            client.post<BewoningenApiRequest, BewoningenApiResponse>("/bewoningen", request, configuratie.aanvullendeHeaders)
-        } catch (ex: KoppelingException) {
-            // Geen stacktrace of oorzaak: die kunnen het BSN bevatten. De referentie vindt de aanroep terug.
-            logger.error { "Bewoningen ophalen mislukt: koppeling '${ex.koppeling}', soort ${ex.soort}, referentie ${ex.correlatieId}" }
-            null
+        return nietGevondenAlsNull {
+            register
+                .current(BrpTenantConfiguratie.MODULE, BrpTenantConfiguratie.BEWONING)
+                .post<BewoningenApiRequest, BewoningenApiResponse>("/bewoningen", request, configuratie.aanvullendeHeaders)
         }
     }
 
