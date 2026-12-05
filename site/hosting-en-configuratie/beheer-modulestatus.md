@@ -1,6 +1,6 @@
 # Beheerpoort: modulestatus
 
-Het beheerendpoint `GET /actuator/modulestatus` toont per module en API of de koppeling werkt, de reden en de laatste fout. De publieke `/api/public/frontend` toont dit bewust niet.
+Het beheerendpoint `GET /actuator/modulestatus` toont per module, tenant (OIN) en API of de koppeling werkt, de reden en de laatste fout. De publieke `/api/public/frontend` toont dit bewust niet.
 
 ## Wat het toont
 
@@ -8,11 +8,21 @@ De status is passief: hij komt uit de laatste echte request-uitkomst, er is geen
 
 | Veld | Betekenis |
 |---|---|
-| `status` | `UP`, `DEGRADED` (API onbereikbaar), `NOT_CONFIGURED` (configuratie ontbreekt), `UNKNOWN` (aangezet, nog geen verkeer) of `DISABLED` (uitgezet in de configuratie, geen storing) |
+| `status` | Samenvatting over alle tenants met verkeer: `UP` zodra minstens één gemeente de module kan gebruiken, dus een storing bij één gemeente meldt de module niet voor iedereen als verstoord. Waarden: `UP`, `DEGRADED` (API onbereikbaar), `NOT_CONFIGURED` (configuratie ontbreekt), `UNKNOWN` (aangezet, nog geen verkeer) of `DISABLED` (uitgezet in de configuratie, geen storing) |
 | `reden` | `UNREACHABLE` of `NOT_CONFIGURED`; leeg bij `UP` |
-| `apis[]` | per API: `bereikbaar`, `laatstGecontroleerd`, `laatsteFout` (oorzaakcode en tijdstip) |
+| `oins[]` | de stand per tenant: `oin`, `status`, `reden` en `apis[]` |
+| `oins[].apis[]` | per API: `bereikbaar`, `laatstGecontroleerd`, `laatsteFout` (oorzaakcode en tijdstip) |
+
+Een gemeente meldt een storing? Zoek haar OIN in `oins[]`: daar staat haar eigen stand, los van andere gemeenten.
 
 Er staan nooit URL's, foutmeldingen, stacktraces of geheimen in. Een herstelde API wordt weer `bereikbaar`; de laatste fout blijft zichtbaar.
+
+## Zoeken op OIN en correlatie-ID
+
+Meldingen komen meestal via de gemeente binnen, dus logs en metrics zijn per OIN te vinden. De OIN is een openbaar organisatienummer, geen persoonsgegeven; het aantal waarden is het aantal tenants van de cel.
+
+- **Logs.** De console schrijft JSON in ECS-formaat (lokaal geeft het Spring-profiel `tekstlog` gewone tekst). Elke logregel binnen een request heeft het veld `oin`; de logregel van een fout heeft daarnaast `correlatieId`. Een gebruiker ziet dat correlatie-ID in de foutmelding (GraphQL-extensie `correlatieId`, of "referentie ..." in de tekst). Zoek in je logplatform op `correlatieId:"<id>"` voor die ene fout, of op `oin:"<oin>"` voor alles van die gemeente. De logniveaus van `io.lettuce`, `reactor.netty` en Spring Security staan vast op INFO, ook bij `LOGLEVEL=DEBUG`, zodat debuglogs geen cookies, tokens of BSN's bevatten.
+- **Metrics.** Op de beheerpoort (`/actuator/metrics`) dragen de volgende metrics het label `oin`: `http.server.requests`, `http.client.requests` (uitgaande aanroepen naar bronnen) en per koppeling `nlportal.koppeling.circuitbreaker.state` (0 gesloten, 1 half open, 2 open), `nlportal.koppeling.circuitbreaker.failure.rate` en `nlportal.koppeling.bulkhead.available.calls`, die ook het label `koppeling` dragen. Andere tenant- of gebruikersgegevens zijn nooit een label. Het exporteren naar een metricssysteem volgt in #670.
 
 ## Beveiliging
 

@@ -18,10 +18,13 @@ package nl.nlportal.zgw.taak.autoconfigure
 import nl.nlportal.machtigingsbereik.Bereik
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.core.tenancy.Oin
+import nl.nlportal.core.tenancy.Omgevingstype
+import nl.nlportal.documentenapi.service.VirusScanService
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.documentenapi.service.DocumentenApiService
+import nl.nlportal.form.autoconfigure.FormAutoConfiguration
 import nl.nlportal.form.service.ObjectsApiFormDefinitionService
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.taak.service.TaakService
@@ -38,7 +41,7 @@ import org.springframework.core.env.SystemEnvironmentPropertySource
 
 internal class TaakAutoConfigurationTest {
     private val objectenKoppeling = mapOf("objectenapi" to TestTenants.koppeling("http://objecten.example"))
-    private val taakModule = mapOf("taak" to TaakConfiguratie("http://objecten.example/api/v2/objecttypes/1"))
+    private val taakModule = mapOf("taak" to TaakConfiguratie("http://objecten.example/api/v2/objecttypes/1", "http://objecten.example/api/v2/objecttypes/2"))
 
     private fun runner(directory: TenantDirectory) =
         ApplicationContextRunner()
@@ -75,12 +78,54 @@ internal class TaakAutoConfigurationTest {
     }
 
     @Test
+    fun `de oude form-properties zijn vervallen en weigeren het opstarten met een verwijzing naar modules taak`() {
+        run {
+            val vervallen = FormAutoConfiguration().formVervallenProperties()
+            assertThat(vervallen.vervanging).isEqualTo("modules.taak.formulierObjectTypeUrl")
+            listOf(
+                mapOf("nl-portal.config.form.properties.form-definition-object-type-url" to "http://oud"),
+                mapOf("NLPORTAL_CONFIG_FORM_PROPERTIES_FORMDEFINITIONOBJECTTYPEURL" to "http://oud"),
+            ).forEach { oud ->
+                val omgeving = StandardEnvironment().apply { propertySources.addFirst(bron(oud)) }
+                val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
+                assertThat(fout.message).contains("modules.taak.formulierObjectTypeUrl").doesNotContain("http://oud")
+            }
+        }
+    }
+
+    @Test
     fun `een tenant met modules taak maar zonder koppeling objectenapi weigert het opstarten met het OIN, zonder waarde`() {
         val oin = Oin("00000099000000000002")
         runner(TestTenants.directory(TestTenants.tenant(oin = oin, modules = taakModule))).run { context ->
             assertThat(context).hasFailed()
             assertThat(melding(context.startupFailure)).contains("00000099000000000002", "koppelingen.objectenapi").doesNotContain("objecttypes")
         }
+    }
+
+    private fun metOmgeving(type: Omgevingstype) = TestTenants.tenant(koppelingen = objectenKoppeling, modules = taakModule).copy(omgevingstype = type)
+
+    @Test
+    fun `productie of acceptatie met modules taak weigert het opstarten zonder virusscanner, zonder het OIN te verliezen`() {
+        for (type in listOf(Omgevingstype.PRODUCTIE, Omgevingstype.ACCEPTATIE)) {
+            runner(TestTenants.directory(metOmgeving(type))).run { context ->
+                assertThat(context).describedAs(type.waarde).hasFailed()
+                assertThat(melding(context.startupFailure)).contains("virusscan", TestTenants.BOSRAND.value, "nl-portal.config.virusscan.clamav.enabled")
+            }
+        }
+    }
+
+    @Test
+    fun `productie met modules taak en een virusscanner start`() {
+        runner(TestTenants.directory(metOmgeving(Omgevingstype.PRODUCTIE)))
+            .withBean(VirusScanService::class.java, { mock<VirusScanService>() })
+            .run { context -> assertThat(context).hasNotFailed() }
+    }
+
+    @Test
+    fun `productie zonder modules taak start zonder virusscanner, en test met modules taak ook`() {
+        val zonderTaak = TestTenants.tenant().copy(omgevingstype = Omgevingstype.PRODUCTIE)
+        runner(TestTenants.directory(zonderTaak)).run { context -> assertThat(context).hasNotFailed() }
+        runner(TestTenants.directory(metOmgeving(Omgevingstype.TEST))).run { context -> assertThat(context).hasNotFailed() }
     }
 
     private fun melding(fout: Throwable?) = generateSequence(fout) { it.cause }.map { it.message }.joinToString()

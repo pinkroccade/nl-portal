@@ -31,6 +31,8 @@ Een tutorial, how-to's (installeren, secrets, modules, upgraden), de referentie 
 
 De functionele modules van de backend (onder andere Zaken API, Catalogi API, Documenten APIs, Open Object, OpenKlant 2, HaalCentraal BRP (`haalcentraal-brp`) en Handelsregister (`kvk`, als omgevingsvariabele `NLPORTAL_CONFIG_KVK_ENABLED`), Berichten, Taak, Prefill, DMN, OpenProduct, betalingen en virusscan) worden per module aangezet met een enable-vlag. Alle modules staan standaard uit.
 
+**Wanneer is ClamAV verplicht?** Alleen voor functionaliteit waarmee documenten worden geüpload, en dat is nu alleen de taakmodule (bijlagen bij een externe taak). Heeft een tenant met `modules.taak` het omgevingstype `productie` of `acceptatie`, dan weigert de backend te starten zonder virusscan (`NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_ENABLED=true` en de host in `NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_HOSTNAME`; in de Helm-chart `backend.modules.clamav`). Een upload zonder bereikbare scanner wordt daar geweigerd met een 503 (`VIRUSSCAN_NIET_BESCHIKBAAR`). Zonder taakmodule, of in de omgevingstypen `ontwikkeling` en `test`, is ClamAV optioneel.
+
 Elke module die nog niet naar het tenantbestand is gemigreerd heeft daarnaast eigen properties die met hetzelfde patroon worden gezet: `NLPORTAL_CONFIG_<MODULE>_PROPERTIES_<PROPERTY>`. De Zaken API is gemigreerd: zij heeft alleen nog de enable-vlag, en haar URL, authenticatie en overige gegevens staan per tenant in het [tenantbestand](tenantbestand-flag-en-secret-store.md):
 
 ```shell

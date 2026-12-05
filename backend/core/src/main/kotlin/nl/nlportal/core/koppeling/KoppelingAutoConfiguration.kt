@@ -15,6 +15,7 @@
  */
 package nl.nlportal.core.koppeling
 
+import io.micrometer.core.instrument.binder.MeterBinder
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.OmgevingGeheimenBron
 import nl.nlportal.core.tenancy.TenancyAutoConfiguration
@@ -38,6 +39,14 @@ import org.springframework.web.reactive.function.client.WebClient
 @AutoConfiguration(after = [TenancyAutoConfiguration::class])
 @EnableConfigurationProperties(KoppelingenProperties::class, KoppelingResilienceInstellingen::class)
 class KoppelingAutoConfiguration {
+    /** Publiceert de breaker- en limietmetrics van het register met de tags `oin` en `koppeling`; de export zelf volgt in #670. */
+    @Bean
+    fun tenantClientObservationConvention() = TenantClientRequestObservationConvention()
+
+    @Bean
+    @ConditionalOnBean(KoppelingRegister::class)
+    fun koppelingMetrics(register: KoppelingRegister) = MeterBinder { register.bindMetrics(it) }
+
     @Bean
     @ConditionalOnBean(TenantDirectory::class)
     fun koppelingRegister(

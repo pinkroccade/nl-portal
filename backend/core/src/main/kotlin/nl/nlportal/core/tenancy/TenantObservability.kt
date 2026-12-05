@@ -73,3 +73,17 @@ object OinMdcBridge {
         oin: Oin,
     ): Context = context.put(CONTEXT_SLEUTEL, oin.value)
 }
+
+/**
+ * Zet het correlatie-ID van een fout als MDC-veld `correlatieId` om de logregel van die fout, naast de `oin` uit [OinMdcBridge]. Zo
+ * vindt een beheerder de regel op het ID dat de gebruiker in de melding ziet, en op de gemeente waar de melding van komt. De waarde
+ * staat alleen tijdens [blok]; schrijf de logregel daarbinnen (synchroon, op dezelfde thread).
+ */
+object CorrelatieMdc {
+    const val MDC_SLEUTEL = "correlatieId"
+
+    fun <T> metCorrelatieId(
+        correlatieId: String,
+        blok: () -> T,
+    ): T = MDC.putCloseable(MDC_SLEUTEL, correlatieId).use { blok() }
+}

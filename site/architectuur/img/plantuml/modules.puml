@@ -12,7 +12,7 @@ package "gedeelde infrastructuur" {
 }
 package "functionaliteit" {
   [:bff-authentication / :bff-authentication-test\n<size:10>omvang L, risico hoog, tenancy: anoniem</size>] as bff_authentication #F4B6B6
-  [:form\n<size:10>omvang S, risico laag, tenancy: config</size>] as form #CFE8CF
+  [:form\n<size:10>omvang S, risico laag</size>] as form #CFE8CF
   [:haalcentraal-brp\n<size:10>omvang S, risico laag</size>] as haalcentraal_brp #CFE8CF
   [:kvk\n<size:10>omvang S, risico laag</size>] as kvk #CFE8CF
   [:payment-direct\n<size:10>omvang M, risico middel, tenancy: anoniem</size>] as payment_direct #FBE3A6
@@ -41,6 +41,7 @@ note as tenancy_rules
 end note
 bff_authentication --> core #grey
 bff_authentication --> portal_authentication #grey
+form --> core #grey
 form --> zgw_objectenapi #green : bewaakt
 graphql --> core #grey
 haalcentraal_brp --> core #grey

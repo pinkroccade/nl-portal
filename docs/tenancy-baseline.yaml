@@ -106,9 +106,8 @@ modules:
   ":form":
     omvang: S
     risico: laag
-    toelichting: Objecttype-URL per tenant.
-    signalen:
-      config: FormConfig is een singleton.
+    toelichting: Gemigreerd (#865); het objecttype van formulierdefinities is tenantconfiguratie (modules.taak.formulierObjectTypeUrl) en wordt altijd gecontroleerd.
+    signalen: {}
   ":payment-direct":
     omvang: M
     risico: middel

@@ -79,11 +79,6 @@ class ConfiguratiePropertiesRegels(
                 allowlist =
                     listOf(
                         Vermelding(
-                            "nl.nlportal.form.autoconfigure.FormConfig",
-                            "het objecttype van formulierdefinities verschilt per gemeente; wordt per tenant (tijdelijk runtimebreed)",
-                            "#865",
-                        ),
-                        Vermelding(
                             "nl.nlportal.documentenapi.client.ClamAVVirusScanConfig",
                             "ClamAV is cel-infrastructuur: de virusscanner is een voorziening van de runtime, geen keuze per tenant",
                             "#866",

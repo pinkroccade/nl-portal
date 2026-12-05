@@ -16,6 +16,7 @@
 package nl.nlportal.openklant.service
 
 import java.util.UUID
+import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.openklant.TestHelper
 import nl.nlportal.openklant.openKlantService
@@ -38,6 +39,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNotNull
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.assertThrows
 
 /**
@@ -64,16 +66,15 @@ class OpenKlant2ServicePartijTest {
     }
 
     @Test
-    fun `findPartijByAuthentication returns null when the client call fails`() =
+    fun `findPartijByAuthentication geeft een fout als de bron faalt`() =
         runAlsTenant {
             mockServer.enqueue(MockResponse().setResponseCode(500))
 
-            val partij =
+            assertThrows<KoppelingException> {
                 service.findPartijByAuthentication(
                     JwtBuilder().vertegenwoordigdeBsn(BSN).buildAuthentication(),
                 )
-
-            assertNull(partij)
+            }
         }
 
     @Test
@@ -92,11 +93,19 @@ class OpenKlant2ServicePartijTest {
         }
 
     @Test
-    fun `getPartij returns null when the client call fails`() =
+    fun `getPartij geeft null bij een 404 van de bron`() =
         runAlsTenant {
             mockServer.enqueue(MockResponse().setResponseCode(404))
 
             assertNull(service.getPartij(UUID.fromString(PARTIJ_ID)))
+        }
+
+    @Test
+    fun `getPartij geeft een fout bij een storing van de bron`() =
+        runAlsTenant {
+            mockServer.enqueue(MockResponse().setResponseCode(500))
+
+            assertThrows<KoppelingException> { service.getPartij(UUID.fromString(PARTIJ_ID)) }
         }
 
     @Test
@@ -109,13 +118,12 @@ class OpenKlant2ServicePartijTest {
             // ...so the Partij must be deleted again.
             mockServer.enqueue(MockResponse().setResponseCode(204))
 
-            val result =
+            assertThrows<KoppelingException> {
                 service.createPartijWithIdentificator(
                     partijIdentificator = somePartijIdentificator(),
                     partij = somePartij(),
                 )
-
-            assertNull(result)
+            }
             assertEquals(3, mockServer.requestCount)
             mockServer.takeRequest() // create partij
             mockServer.takeRequest() // failed create identificator

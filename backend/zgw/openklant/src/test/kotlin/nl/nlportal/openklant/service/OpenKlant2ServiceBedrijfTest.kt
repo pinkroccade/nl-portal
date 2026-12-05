@@ -33,7 +33,8 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
+import nl.nlportal.core.koppeling.KoppelingException
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -288,7 +289,7 @@ class OpenKlant2ServiceBedrijfTest {
             mockServer.enqueue(mockJsonResponse(emptyPage))
             mockServer.enqueue(MockResponse().setResponseCode(500))
 
-            assertNull(service.createDigitaleAdres(bedrijfZonderVestiging, digitaalAdres()))
+            assertThrows<KoppelingException> { service.createDigitaleAdres(bedrijfZonderVestiging, digitaalAdres()) }
         }
 
     private fun HttpUrl.queryStartingWith(prefix: String): Map<String, String> =

@@ -15,8 +15,11 @@
  */
 package nl.nlportal.core.modulestatus
 
+import nl.nlportal.core.tenancy.Oin
+import nl.nlportal.core.tenancy.TenantContext
 import nl.nlportal.core.util.ModuleNotConfiguredException
 import org.springframework.web.reactive.function.client.ExchangeFilterFunction
+import reactor.core.publisher.Mono
 
 /**
  * WebClient-filter dat de uitkomst van elke echte aanroep als passieve status vastlegt. Zet hem als eerste
@@ -28,19 +31,25 @@ fun ModuleStatusRegistry.webClientFilter(
     api: String,
 ): ExchangeFilterFunction =
     ExchangeFilterFunction { request, next ->
-        next
-            .exchange(request)
-            .doOnNext { response ->
-                if (response.statusCode().is5xxServerError) {
-                    recordFailure(module, api, Oorzaak.UNREACHABLE)
-                } else {
-                    recordSuccess(module, api)
-                }
-            }.doOnError { recordFailure(module, api, oorzaakVan(it)) }
+        Mono.deferContextual { context ->
+            // Zonder tenant in de context (geen request van een gemeente) is er geen stand om vast te leggen.
+            val oin = TenantContext.van(context)
+            next
+                .exchange(request)
+                .doOnNext { response ->
+                    if (oin == null) return@doOnNext
+                    if (response.statusCode().is5xxServerError) {
+                        recordFailure(oin, module, api, Oorzaak.UNREACHABLE)
+                    } else {
+                        recordSuccess(oin, module, api)
+                    }
+                }.doOnError { if (oin != null) recordFailure(oin, module, api, oorzaakVan(it)) }
+        }
     }
 
 /** Voert [block] uit en legt een ontbrekende configuratie vast als `NOT_CONFIGURED` voordat de fout doorgaat. */
 fun <T> ModuleStatusRegistry.bewaakConfiguratie(
+    oin: Oin,
     module: String,
     api: String,
     block: () -> T,
@@ -48,7 +57,7 @@ fun <T> ModuleStatusRegistry.bewaakConfiguratie(
     try {
         block()
     } catch (e: ModuleNotConfiguredException) {
-        recordFailure(module, api, Oorzaak.NOT_CONFIGURED)
+        recordFailure(oin, module, api, Oorzaak.NOT_CONFIGURED)
         throw e
     }
 
