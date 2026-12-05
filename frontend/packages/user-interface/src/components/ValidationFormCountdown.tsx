@@ -28,11 +28,15 @@ const ValidationFormCountdown = ({
 
   useEffect(() => {
     start();
+    // Bewust één keer bij het tonen: start is bij elke render een nieuwe functie, en de teller mag niet opnieuw beginnen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     if (timeLeft > 0) return;
     onComplete();
+    // Bewust alleen op timeLeft: onComplete is een nieuwe functie bij elke render van de ouder, en de afloop mag niet opnieuw worden gemeld zolang de teller op nul staat.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeLeft]);
 
   if (timeLeft === 0) return null;

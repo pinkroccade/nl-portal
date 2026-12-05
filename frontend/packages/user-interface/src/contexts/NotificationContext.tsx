@@ -82,7 +82,7 @@ export const NotificationProvider = ({
         },
       });
     }
-  }, [location.pathname]);
+  }, [location.pathname, location.state?.notification]);
 
   return (
     <NotificationContext.Provider value={{ state, dispatch }}>

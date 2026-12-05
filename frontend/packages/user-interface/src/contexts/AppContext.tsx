@@ -103,7 +103,7 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
     );
 
     updateNavigationItems(newNavigationItems);
-  }, [themesData, initNavigationItems, themes]);
+  }, [themesData, initNavigationItems, themes, updateNavigationItems]);
 
   const { refetch: refetchMessages, data: messagesData } = useQuery(
     GetUnopenedBerichtenCountDocument,
@@ -133,7 +133,7 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
     if (loading || !firstLoad) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFirstLoad(false);
-  }, [loading]);
+  }, [loading, firstLoad]);
 
   if (loading || firstLoad) return <FullscreenSkeleton />;
 

@@ -12,7 +12,7 @@ import { browserPlatformConfig } from "./eslint-rules/browser-platform.mjs";
 
 const reactRule = {
   "react/react-in-jsx-scope": "off",
-  "react-hooks/exhaustive-deps": "off",
+  "react-hooks/exhaustive-deps": "error",
 };
 
 export default [

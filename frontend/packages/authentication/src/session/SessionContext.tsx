@@ -119,6 +119,8 @@ export const SessionProvider = ({
     return () => {
       actief = false;
     };
+    // Bewust één keer bij het laden: haalStatus heeft een standaardwaarde die elke render een nieuwe functie is, en de sessiestatus ophalen bij elke render zou het sessie-endpoint blijven aanroepen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const markeerVerlopen = useCallback(() => setVerlopen(true), []);
