@@ -42,12 +42,18 @@ const FrontendConfigError = ({ onRetry }: Props) => {
           aria-labelledby="frontend-config-error-title"
         >
           <PageGrid variant="small">
-            <Heading level={1} id="frontend-config-error-title">
-              {intl.formatMessage({ id: "frontendConfigError.title" })}
-            </Heading>
-            <Paragraph>
-              {intl.formatMessage({ id: "frontendConfigError.description" })}
-            </Paragraph>
+            <div role="alert">
+              <PageGrid variant="small">
+                <Heading level={1} id="frontend-config-error-title">
+                  {intl.formatMessage({ id: "frontendConfigError.title" })}
+                </Heading>
+                <Paragraph>
+                  {intl.formatMessage({
+                    id: "frontendConfigError.description",
+                  })}
+                </Paragraph>
+              </PageGrid>
+            </div>
             <div>
               <Button onClick={onRetry}>
                 {intl.formatMessage({ id: "frontendConfigError.retry" })}

@@ -95,6 +95,18 @@ describe("FrontendConfigProvider", () => {
     expect(screen.queryByText("portaalinhoud")).not.toBeInTheDocument();
   }, 20_000);
 
+  it("kondigt het foutscherm aan als melding zodat een schermlezer het hoort", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new Error("Network error"))),
+    );
+
+    renderProvider();
+
+    const melding = await screen.findByRole("alert", {}, { timeout: 10_000 });
+    expect(melding).toHaveTextContent(/portal cannot be loaded/i);
+  }, 20_000);
+
   it("haalt de configuratie opnieuw op als de gebruiker het opnieuw probeert", async () => {
     // De helper doet drie pogingen per ophaling; alle drie moeten mislukken
     // voordat het foutscherm verschijnt. Daarna slaagt de herhaling.
