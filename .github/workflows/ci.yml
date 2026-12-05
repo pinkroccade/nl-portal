@@ -641,6 +641,26 @@ jobs:
                     export DOCS_NOT_NEEDED
                     mise run helm:docs-touched
 
+    # Waarschuwt (tot 1.0.0) als de upgrade-notities ontbreken: Toevoegen/Wijzigen/Opruimen in de chart-changelog en requiredChartVersion
+    # in de release-notes van een app-versie (#869). Bewust geen onderdeel van ci-required zolang hij alleen waarschuwt.
+    upgrade-notes:
+        needs: changes
+        if: ${{ github.event_name == 'pull_request' }}
+        runs-on: ubuntu-latest
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+                    fetch-depth: 0
+            -   name: Set up mise
+                uses: ./.github/actions/setup-mise
+                with:
+                    install: false
+            -   name: Check the upgrade notes
+                env:
+                    DOCS_BASE_REF: origin/${{ github.base_ref }}
+                run: mise run helm:upgrade-notes-check
+
     ci-required:
         needs: [changes, validate, test-scripts, java-version-consistent, mise-shell-consistent, copyright-headers, capabilities-docs-fresh, compliance-register-consistent, docs-site, workflows-lint, helm-chart, helm-chart-version, helm-image-be-build, helm-image-fe-build, helm-chart-install, chart-docs-touched, keycloak, keycloak-stack, e2e-tenants]
         if: always()

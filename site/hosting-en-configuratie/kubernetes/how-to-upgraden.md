@@ -2,6 +2,24 @@
 
 *Diátaxis: how-to.*
 
+## Wanneer neem je een nieuwe chart over?
+
+- **App-release met config-wijziging** (nieuwe env-variabele, flag, secret of tenantveld): de release-notes noemen een `requiredChartVersion`. Neem minimaal die chartversie over bij de uitrol van die app-versie. Een chart die te oud is, hoort te falen in je pipeline (`helm lint --strict` tegen het schema van die versie).
+- **Alleen een chartwijziging** (hardening, labels): neem hem op je vaste onderhoudsritme over.
+- Lees altijd de changelog van elke chartversie tussen je huidige en de nieuwe versie, niet alleen de laatste.
+
+## Wat doe je per upgrade?
+
+Elke chartversie die de values of het schema wijzigt, en elke app-release, heeft drie labels: **Toevoegen:**, **Wijzigen:** en **Opruimen:**. Het schema weigert verwijderde sleutels, dus een vergeten opruimstap in je values valt bij `helm lint --strict` op. Wat buiten de values valt (secrets in Vault, gateway-regels en clientcertificaten, Keycloak-clients en redirect-URI's, verlopen flags) controleert geen tool: de notitie zegt wie het doet. Het app-team levert de lijst, het cloud team voert hem uit en vinkt hem af in het upgrade-ticket.
+
+## Volgorde over omgevingen
+
+1. Rol de upgrade eerst uit op test of acceptatie. Controleer `helm lint --strict` en `GET /actuator/modulestatus`.
+2. Rol daarna uit naar productie.
+3. Voer een *Opruimen*-punt dat iets intrekt (secret, client, gateway-regel) in productie pas uit nadat de nieuwe versie daar draait. Zo blijft een rollback naar de vorige versie mogelijk.
+
+## Stappen
+
 1. Lees de wijzigingen van de nieuwe chartversie in de [CHANGELOG](https://github.com/pinkroccade/nl-portal/blob/main/helm/nl-portal/CHANGELOG.md) en de appversie in de release-notes.
 2. Verifieer de handtekening van de nieuwe versie ([de handtekening verifiëren](./how-to-handtekening-verifieren.md)).
 3. De chart gebruikt standaard de `appVersion` (de laatst gepromoveerde release) als image-tag, dus een nieuwe chartversie rolt die release uit. Zet voor een vaste uitrol een `image.digest`, of voor een build vóór de release `image.tag: <versie>-<sha>`; beide in je eigen values, zonder nieuwe chart.

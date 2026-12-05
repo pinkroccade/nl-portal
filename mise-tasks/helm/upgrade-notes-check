@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#MISE description="Waarschuw (UPGRADE_NOTES_STRICT=true: faal) als een PR values of schema wijzigt zonder Toevoegen/Wijzigen/Opruimen in de chart-changelog, of een app-release-note zonder requiredChartVersion (bestandenlijst op stdin of via git diff tegen DOCS_BASE_REF)"
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+
+if [ -t 0 ]; then
+    : "${DOCS_BASE_REF:?Zet DOCS_BASE_REF (bijvoorbeeld origin/main) of geef de gewijzigde bestanden op stdin}"
+    git diff --name-only "$DOCS_BASE_REF"...HEAD | node scripts/check-upgrade-notes.mjs
+else
+    node scripts/check-upgrade-notes.mjs
+fi
