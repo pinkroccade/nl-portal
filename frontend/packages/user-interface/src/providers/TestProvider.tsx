@@ -21,7 +21,7 @@ import {
 import { MockedResponse } from "@apollo/client/testing";
 import { MockedProvider } from "@apollo/client/testing/react";
 import { Outlet, RouteObject } from "react-router";
-import { Paths } from "../interfaces/paths";
+import { Paths, definePaths } from "../interfaces/paths";
 import { NotificationProvider } from "../contexts/NotificationContext";
 import { AppProvider } from "../contexts/AppContext";
 import { FrontendConfigProvider } from "../contexts/FrontendConfigContext";
@@ -40,7 +40,7 @@ import PageMetaData from "../components/PageMetaData";
 import { UserProvider } from "../contexts/UserContext";
 import { Themes } from "../interfaces/themes";
 
-export const testPaths: Paths = {
+export const testPaths = definePaths({
   noMatch: "/404",
   overview: "/",
   cases: "/zaken",
@@ -53,12 +53,24 @@ export const testPaths: Paths = {
   themeOverview: (type = ":type") => `/${type}`,
   themeList: (type = ":type", productTypeSlug = ":productTypeSlug") =>
     `/${type}/${productTypeSlug}`,
-  themeDetails: (type = ":type", id = ":id") => `/${type}/${id}`,
-  themeHistory: (type = ":type", id = ":id") => `/${type}/${id}/geschiedenis`,
-  themeMutate: (type = ":type", id = ":id") => `/${type}/${id}/wijzig`,
+  themeDetails: (
+    type = ":type",
+    productTypeSlug = ":productTypeSlug",
+    id = ":id",
+  ) => `/${type}/${productTypeSlug}/${id}`,
+  themeHistory: (
+    type = ":type",
+    productTypeSlug = ":productTypeSlug",
+    id = ":id",
+  ) => `/${type}/${productTypeSlug}/${id}/geschiedenis`,
+  themeMutate: (
+    type = ":type",
+    productTypeSlug = ":productTypeSlug",
+    id = ":id",
+  ) => `/${type}/${productTypeSlug}/${id}/wijzig`,
   account: "/account",
   changeContactInfo: (type = ":type") => `/account/wijzig/${type}`,
-};
+});
 
 export const testNavigationItems: NavigationItem[][] = [
   [

@@ -13,9 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { Paths } from "@nl-portal/nl-portal-user-interface";
+import { definePaths } from "@nl-portal/nl-portal-user-interface";
 
-export const paths: Paths = {
+export const paths = definePaths({
   noMatch: "/pagina-niet-gevonden",
   overview: "/",
   cases: "/zaken",
@@ -28,9 +28,21 @@ export const paths: Paths = {
   themeOverview: (slug = ":slug") => `/${slug}`,
   themeList: (slug = ":slug", productTypeSlug = ":productTypeSlug") =>
     `/${slug}/${productTypeSlug}/lijst`,
-  themeDetails: (slug = ":slug", id = ":id") => `/${slug}/${id}`,
-  themeHistory: (slug = ":slug", id = ":id") => `/${slug}/${id}/geschiedenis`,
-  themeMutate: (slug = ":slug", id = ":id") => `/${slug}/${id}/wijzigen`,
+  themeDetails: (
+    slug = ":slug",
+    productTypeSlug = ":productTypeSlug",
+    id = ":id",
+  ) => `/${slug}/${productTypeSlug}/${id}`,
+  themeHistory: (
+    slug = ":slug",
+    productTypeSlug = ":productTypeSlug",
+    id = ":id",
+  ) => `/${slug}/${productTypeSlug}/${id}/geschiedenis`,
+  themeMutate: (
+    slug = ":slug",
+    productTypeSlug = ":productTypeSlug",
+    id = ":id",
+  ) => `/${slug}/${productTypeSlug}/${id}/wijzigen`,
   account: "/account",
   changeContactInfo: (type = ":type") => `/account/wijzig/${type}`,
-};
+});
