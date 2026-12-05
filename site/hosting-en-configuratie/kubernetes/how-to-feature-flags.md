@@ -43,6 +43,11 @@ Wat de chart ervan maakt:
 Zonder `backend.featureFlags` maakt de chart geen ConfigMap en geldt het meegeleverde bestand: alles uit. Een flag die in je bestand ontbreekt, is uit; een
 permission-flag valt bij twijfel altijd terug op uit.
 
+Een kapot flagbestand laat de uitrol niet ongemerkt slagen (chart 0.12.0): de chart weigert te renderen bij een `state` die geen `ENABLED` of `DISABLED` is, een flag zonder of met lege `variants`, een flag zonder `defaultVariant`
+en een `defaultVariant` die niet in `variants` staat, met de naam van de flag in de melding. Zonder die controle start de pod, wordt hij ready en negeert de provider de flag met alleen een `WARN Invalid flag configuration` in de log.
+De controle zit bewust in de render en niet in de readiness: een readiness die faalt zou bij een noodrem juist de rollout blokkeren (#630). Een metric of alert op die logregel hoort bij #174. De flagbestanden in deze repo
+bewaakt `mise run flags:check` met dezelfde regels.
+
 Eén release bedient één of meer tenants; het flagbestand van de release bevat per tenant de targeting op de OIN.
 
 ## Een wijziging uitrollen

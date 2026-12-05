@@ -1,0 +1,125 @@
+suite: flagbestand (backend.featureFlags) wordt bij het renderen gevalideerd (#630)
+# Een kapot flagbestand liet de rollout slagen: de provider logt "Invalid flag configuration" en de flag telt als afwezig.
+# Schema (state, variants, defaultVariant aanwezig) en template (defaultVariant staat in variants) weigeren dat nu vóór de uitrol.
+templates:
+  - configmap-backend.yaml
+  - deployment-backend.yaml
+values:
+  - ../ci/minimal-values.yaml
+tests:
+  - it: een geldig flagbestand wordt gerenderd
+    template: configmap-backend.yaml
+    documentSelector:
+      path: metadata.name
+      value: rel-nl-portal-flags
+    release:
+      name: rel
+    set:
+      backend:
+        featureFlags:
+          flags:
+            permission.documentenapis.enabled:
+              state: ENABLED
+              variants: {"on": true, "off": false}
+              defaultVariant: "on"
+              targeting: {"if": [{"in": [{"var": "tenant"}, ["00000099000000000001"]]}, "on", "off"]}
+    asserts:
+      - exists:
+          path: data["nl-portal.flagd.json"]
+  - it: een uitgeschakelde flag (state DISABLED) is geldig
+    template: deployment-backend.yaml
+    set:
+      backend:
+        featureFlags:
+          flags:
+            ops.iets.enabled:
+              state: DISABLED
+              variants: {"on": true, "off": false}
+              defaultVariant: "off"
+    asserts:
+      - isKind:
+          of: Deployment
+  - it: state BAD wordt geweigerd
+    template: deployment-backend.yaml
+    set:
+      backend:
+        featureFlags:
+          flags:
+            permission.documentenapis.enabled:
+              state: BAD
+              variants: {"on": true, "off": false}
+              defaultVariant: "on"
+    asserts:
+      - failedTemplate:
+          errorPattern: "state"
+  - it: een flag zonder variants wordt geweigerd
+    template: deployment-backend.yaml
+    set:
+      backend:
+        featureFlags:
+          flags:
+            permission.documentenapis.enabled:
+              state: ENABLED
+              defaultVariant: "on"
+    asserts:
+      - failedTemplate:
+          errorPattern: "variants"
+  - it: een flag met lege variants wordt geweigerd
+    template: deployment-backend.yaml
+    set:
+      backend:
+        featureFlags:
+          flags:
+            permission.documentenapis.enabled:
+              state: ENABLED
+              variants: {}
+              defaultVariant: "on"
+    asserts:
+      - failedTemplate:
+          errorPattern: "variants"
+  - it: een flag zonder state wordt geweigerd
+    template: deployment-backend.yaml
+    set:
+      backend:
+        featureFlags:
+          flags:
+            permission.documentenapis.enabled:
+              variants: {"on": true, "off": false}
+              defaultVariant: "on"
+    asserts:
+      - failedTemplate:
+          errorPattern: "state"
+  - it: een flag zonder defaultVariant wordt geweigerd
+    template: deployment-backend.yaml
+    set:
+      backend:
+        featureFlags:
+          flags:
+            permission.documentenapis.enabled:
+              state: ENABLED
+              variants: {"on": true, "off": false}
+    asserts:
+      - failedTemplate:
+          errorPattern: "defaultVariant"
+  - it: een defaultVariant die niet in variants staat wordt geweigerd met de naam van de flag
+    template: deployment-backend.yaml
+    set:
+      backend:
+        featureFlags:
+          flags:
+            permission.documentenapis.enabled:
+              state: ENABLED
+              variants: {"on": true, "off": false}
+              defaultVariant: aan
+    asserts:
+      - failedTemplate:
+          errorPattern: "permission.documentenapis.enabled.*defaultVariant.*aan"
+  - it: een flagbestand zonder sleutel flags wordt geweigerd
+    template: deployment-backend.yaml
+    set:
+      backend:
+        featureFlags:
+          vlaggen: {}
+    asserts:
+      - failedTemplate:
+          errorPattern: "vlaggen"
