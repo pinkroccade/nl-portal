@@ -21,7 +21,7 @@ import org.springframework.boot.context.properties.source.ConfigurationPropertyS
 import org.springframework.core.env.Environment
 
 /**
- * Meldt dat de oude properties van een gemigreerde module zijn vervallen: staat er onder [prefix] nog iets (als property, in een
+ * Meldt dat de oude properties van een gemigreerde module zijn vervallen: staat er onder [prefix] (of op [prefix] zelf) nog iets (als property, in een
  * yml of als omgevingsvariabele, in elke schrijfwijze) dan weigert het opstarten, zodat een beheerder niet denkt dat een oude
  * doelbinding of sleutel nog geldt. De module registreert een bean van dit type met haar oude prefix, bijvoorbeeld
  * `VervallenProperties("brp", "nl-portal.config.haalcentraal-brp.properties")`; core controleert alle beans bij het opstarten.
@@ -43,6 +43,6 @@ data class VervallenProperties(
     private fun isGezet(environment: Environment): Boolean {
         val naam = ConfigurationPropertyName.of(prefix)
         val bronnen = ConfigurationPropertySources.get(environment)
-        return bronnen.any { it.containsDescendantOf(naam) == ConfigurationPropertyState.PRESENT }
+        return bronnen.any { it.containsDescendantOf(naam) == ConfigurationPropertyState.PRESENT || it.getConfigurationProperty(naam) != null }
     }
 }

@@ -115,6 +115,10 @@ class CoreAutoConfiguration {
     @Bean
     fun frontendThemaVervallenProperties() = VervallenProperties("frontend-thema", "nl-portal.frontend.theme", "het onderdeel `thema` (titel, logo, favicon, stijl) in het tenantbestand")
 
+    /** De vrije objectwaarde `properties.custom` is vervallen (#713); een nog gezette sleutel weigert het opstarten in plaats van stil genegeerd te worden. */
+    @Bean
+    fun frontendCustomVervallenProperties() = VervallenProperties("frontend-custom", "nl-portal.frontend.properties.custom", "geen vervanger: flags zijn alleen aan of uit (ADR 0020 en 0021)")
+
     @Bean
     @ConditionalOnMissingBean(FrontendConfigurationResource::class)
     fun frontendConfigurationResource(
