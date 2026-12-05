@@ -87,7 +87,7 @@ class DirectPaymentTenantTest {
 
         val antwoord = TestTenants.metTenant(bosrand) { service.doDirectPayment(verzoek) }
 
-        assertThat(antwoord.redirectUrl).startsWith("https://payment.preprod.direct.worldline-solutions.com/hostedcheckout/")
+        assertThat(antwoord.redirectUrl).startsWith("https://payment.direct.ecom.preprod.worldline-solutions.com/hostedcheckout/")
         assertThat(wijdeVeldBron.requestCount).isZero()
         val aanroep = bosrandBron.takeRequest()
         assertThat(aanroep.method).isEqualTo("POST")

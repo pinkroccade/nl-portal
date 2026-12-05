@@ -19,10 +19,10 @@ data class DirectPaymentWebhookRequest(
     val merchantId: String,
     val id: String,
     val type: String,
-    val payment: OgoneDirectPayment,
+    val payment: DirectPaymentWebhookPayment,
 )
 
-data class OgoneDirectPayment(
+data class DirectPaymentWebhookPayment(
     val status: String,
     val statusOutput: DirectPaymentStatusOutput,
     val paymentOutput: DirectPaymentOutput,

@@ -23,7 +23,7 @@ dependencies {
     api(project(":graphql"))
     api(project(":portal-authentication"))
     api(project(":zgw:taak"))
-    api("com.worldline-solutions:onlinepayments-sdk-java:6.4.0")
+    api(Dependencies.onlinePaymentsSdk)
 
     implementation(Dependencies.kotlinCoroutines)
     implementation(Dependencies.kotlinCoroutinesReactor)

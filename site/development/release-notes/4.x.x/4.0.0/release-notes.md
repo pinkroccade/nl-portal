@@ -43,6 +43,7 @@ NL-Portal is samengevoegd tot een monorepo met een enkele, gedeelde versie voor 
 ## Removals
 
 * (Ogone) payment has been removed, use instead the Direct payment.
+* De Direct-betaalmodule leest de Ogone-restanten `shaOutParameters` en `webhookHeaders` niet meer; zet je ze nog in de configuratie, dan worden ze genegeerd. Gebruik voor de provider de `*.ecom.*`-basis-URL's (`https://payment.direct.ecom.worldline-solutions.com`, preprod `https://payment.direct.ecom.preprod.worldline-solutions.com`); de oude URL's blijven nog minstens zes maanden bij Worldline werken. De Worldline-SDK (`onlinepayments-sdk-java`) is bijgewerkt naar 11.1.0.
 * De query `getGemachtigdeV2` (type `GemachtigdeV2`) is verwijderd, samen met het gemachtigde-deel van `UserContext` in de frontend.
 * De publieke GraphQL-ingangen voor partij (`findUserPartij`, `getUserPartij`, `createUserPartij`, `updateUserPartij`) en verificatie (`verificatieConfig`, `createVerificatie`, `verifyVerificatie`) zijn verwijderd. De verificatieservice blijft bestaan voor `createUserDigitaleAdres` en `updateUserDigitaleAdres`.
 
