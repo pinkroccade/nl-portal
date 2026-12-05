@@ -10,6 +10,7 @@ templates:
   - deployment-frontend.yaml
   - serviceaccount.yaml
   - ingress.yaml
+  - NOTES.txt
 values:
   - ../ci/minimal-values.yaml
 tests:
@@ -150,3 +151,43 @@ tests:
       - equal:
           path: data.NL_PORTAL_FRONTEND_TRUSTED_PROXIES
           value: "10.0.0.0/8,192.168.1.5,fd00::/16"
+  - it: waarschuwt in NOTES.txt als frontend.trustedProxies de terugval op een breed backend.trustedProxies volgt (#906)
+    template: NOTES.txt
+    set:
+      backend.trustedProxies: [10.0.0.0/8]
+    asserts:
+      - matchRegexRaw:
+          pattern: "WAARSCHUWING: frontend.trustedProxies is leeg"
+      - matchRegexRaw:
+          pattern: "10.0.0.0/8"
+      - matchRegexRaw:
+          pattern: "NetworkPolicy"
+  - it: waarschuwt ook voor een IPv6-blok in de terugval (#906)
+    template: NOTES.txt
+    set:
+      backend.trustedProxies: ["192.168.1.5", "fd00::/16"]
+    asserts:
+      - matchRegexRaw:
+          pattern: "WAARSCHUWING: frontend.trustedProxies is leeg"
+      - matchRegexRaw:
+          pattern: "fd00::/16"
+  - it: waarschuwt niet als de terugval alleen enkele adressen erft (ingress is één proxy) (#906)
+    template: NOTES.txt
+    set:
+      backend.trustedProxies: [192.168.1.5, 10.1.2.3/32, "fd00::1/128"]
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "WAARSCHUWING"
+  - it: waarschuwt niet als frontend.trustedProxies zelf is gezet (geen terugval) (#906)
+    template: NOTES.txt
+    set:
+      backend.trustedProxies: [10.0.0.0/8]
+      frontend.trustedProxies: [10.1.2.3]
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "WAARSCHUWING"
+  - it: waarschuwt niet zonder backend.trustedProxies (niets geerfd) (#906)
+    template: NOTES.txt
+    asserts:
+      - notMatchRegexRaw:
+          pattern: "WAARSCHUWING"
