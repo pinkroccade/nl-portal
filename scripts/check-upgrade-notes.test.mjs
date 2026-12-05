@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { huidigeSectie, controleer, SECTIE_LABELS } from "./check-upgrade-notes.mjs";
+import { sectieVan, controleer, isStrikt } from "./check-upgrade-notes.mjs";
 
 const changelog = [
   "# Changelog",
@@ -18,13 +18,13 @@ const changelog = [
   "**Opruimen:** haal `backend.modules.formulieren` uit je values.",
 ].join("\n");
 
-test("huidigeSectie geeft de tekst van de sectie van de opgegeven chartversie", () => {
-  assert.match(huidigeSectie(changelog, "0.10.0"), /Opruimen/);
-  assert.doesNotMatch(huidigeSectie(changelog, "0.9.1"), /Opruimen/);
+test("sectieVan geeft de tekst van de sectie van de opgegeven chartversie", () => {
+  assert.match(sectieVan(changelog, "0.10.0"), /Opruimen/);
+  assert.doesNotMatch(sectieVan(changelog, "0.9.1"), /Opruimen/);
 });
 
-test("huidigeSectie geeft null als de versie niet in de changelog staat", () => {
-  assert.equal(huidigeSectie(changelog, "0.11.0"), null);
+test("sectieVan geeft null als de versie niet in de changelog staat", () => {
+  assert.equal(sectieVan(changelog, "0.11.0"), null);
 });
 
 test("een wijziging van values of schema vraagt alle drie de labels in de sectie van de chartversie", () => {
@@ -54,7 +54,7 @@ test("een gewijzigde app-release-note noemt requiredChartVersion", () => {
   const pad = "site/development/release-notes/4.x.x/4.1.0/release-notes.md";
   const zonder = controleer({ files: [pad], changelog, chartVersion: "0.10.0", releaseNotes: { [pad]: "# NL-Portal 4.1.0" } });
   assert.match(zonder.problemen[0], /requiredChartVersion/);
-  const met = controleer({ files: [pad], changelog, chartVersion: "0.10.0", releaseNotes: { [pad]: "requiredChartVersion: 0.10.0" } });
+  const met = controleer({ files: [pad], changelog, chartVersion: "0.10.0", releaseNotes: { [pad]: "requiredChartVersion: 0.10.0 (minimaal)" } });
   assert.deepEqual(met.problemen, []);
 });
 
@@ -64,6 +64,15 @@ test("het sjabloon van de release-notes valt buiten de controle", () => {
   assert.deepEqual(problemen, []);
 });
 
-test("SECTIE_LABELS bevat de drie kopjes in vaste volgorde", () => {
-  assert.deepEqual(SECTIE_LABELS, ["Toevoegen", "Wijzigen", "Opruimen"]);
+test("de placeholder uit het sjabloon telt niet als requiredChartVersion", () => {
+  const pad = "site/development/release-notes/4.x.x/4.1.0/release-notes.md";
+  const { problemen } = controleer({ files: [pad], changelog, chartVersion: "0.10.0", releaseNotes: { [pad]: "requiredChartVersion: x.y.z" } });
+  assert.match(problemen[0], /requiredChartVersion/);
+});
+
+test("de check faalt vanaf chart 1.0.0 of met de override, en waarschuwt daarvoor", () => {
+  assert.equal(isStrikt("0.10.1", undefined), false);
+  assert.equal(isStrikt("0.10.1", "true"), true);
+  assert.equal(isStrikt("1.0.0", undefined), true);
+  assert.equal(isStrikt("2.3.1", "false"), true);
 });

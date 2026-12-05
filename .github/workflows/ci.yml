@@ -642,10 +642,11 @@ jobs:
                     mise run helm:docs-touched
 
     # Waarschuwt (tot 1.0.0) als de upgrade-notities ontbreken: Toevoegen/Wijzigen/Opruimen in de chart-changelog en requiredChartVersion
-    # in de release-notes van een app-versie (#869). Bewust geen onderdeel van ci-required zolang hij alleen waarschuwt.
+    # in de release-notes van een app-versie (#869, P-15: het cloud team weet wat het moet toevoegen en opruimen). Alleen op een PR die de chart of
+    # de docs raakt. Geen onderdeel van ci-required zolang hij waarschuwt; vanaf chart 1.0.0 faalt de check, voeg hem dan toe aan `needs` van ci-required.
     upgrade-notes:
         needs: changes
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' && (needs.changes.outputs.helm == 'true' || needs.changes.outputs.docs == 'true') }}
         runs-on: ubuntu-latest
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -10,7 +10,7 @@
 
 ## Wat doe je per upgrade?
 
-Elke chartversie die de values of het schema wijzigt, en elke app-release, heeft drie labels: **Toevoegen:**, **Wijzigen:** en **Opruimen:**. Het schema weigert verwijderde sleutels, dus een vergeten opruimstap in je values valt bij `helm lint --strict` op. Wat buiten de values valt (secrets in Vault, gateway-regels en clientcertificaten, Keycloak-clients en redirect-URI's, verlopen flags) controleert geen tool: de notitie zegt wie het doet. Het app-team levert de lijst, het cloud team voert hem uit en vinkt hem af in het upgrade-ticket.
+Elke chartversie die de values of het schema wijzigt, en elke app-release, heeft drie labels: **Toevoegen:**, **Wijzigen:** en **Opruimen:**. Het schema weigert verwijderde sleutels in de geschematiseerde delen van de values (bijvoorbeeld `backend.modules.*` en `backend.featureFlagContext`), dus een vergeten opruimstap valt daar bij `helm lint --strict` op. Sleutels onder open objecten, zoals `backend.extraEnv`, weigert het schema niet: de notitie noemt ze expliciet. Wat buiten de values valt (secrets in Vault, gateway-regels en clientcertificaten, Keycloak-clients en redirect-URI's, verlopen flags) controleert geen tool: de notitie zegt wie het doet. Het app-team levert de lijst, het cloud team voert hem uit en vinkt hem af in het upgrade-ticket.
 
 ## Volgorde over omgevingen
 

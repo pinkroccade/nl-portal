@@ -184,3 +184,10 @@ tests:
       - equal:
           path: data.NLPORTAL_FRONTEND_PROPERTIES_MESSAGECOUNTPOLLINGINTERVAL
           value: "30000"
+  - it: de verwijderde sleutel featureFlagContext.tenant wordt door het schema geweigerd (#869, #521)
+    template: deployment-backend.yaml
+    set:
+      backend.featureFlagContext.tenant: gemeente-a
+    asserts:
+      - failedTemplate:
+          errorPattern: "tenant"

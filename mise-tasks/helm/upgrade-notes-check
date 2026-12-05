@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
-#MISE description="Waarschuw (UPGRADE_NOTES_STRICT=true: faal) als een PR values of schema wijzigt zonder Toevoegen/Wijzigen/Opruimen in de chart-changelog, of een app-release-note zonder requiredChartVersion (bestandenlijst op stdin of via git diff tegen DOCS_BASE_REF)"
+#MISE description="Waarschuw (UPGRADE_NOTES_STRICT=true: faal) als een PR values of schema wijzigt zonder Toevoegen/Wijzigen/Opruimen in de chart-changelog, of een app-release-note zonder requiredChartVersion (git diff tegen DOCS_BASE_REF, of de bestandenlijst op stdin)"
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
 
-if [ -t 0 ]; then
-    : "${DOCS_BASE_REF:?Zet DOCS_BASE_REF (bijvoorbeeld origin/main) of geef de gewijzigde bestanden op stdin}"
+# DOCS_BASE_REF gaat voor: in CI is stdin geen terminal maar ook geen bestandenlijst.
+if [ -n "${DOCS_BASE_REF:-}" ]; then
     git diff --name-only "$DOCS_BASE_REF"...HEAD | node scripts/check-upgrade-notes.mjs
+elif [ -t 0 ]; then
+    echo "Zet DOCS_BASE_REF (bijvoorbeeld origin/main) of geef de gewijzigde bestanden op stdin" >&2
+    exit 2
 else
     node scripts/check-upgrade-notes.mjs
 fi
