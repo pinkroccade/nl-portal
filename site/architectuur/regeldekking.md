@@ -10,8 +10,8 @@ veroudert niet: een test faalt als het gecommitte diagram niet meer klopt met de
 
 ![Frontend: packages en regeldekking](./img/plantuml/frontend.svg)
 
-ESLint bewaakt in de frontend drie dingen, alle in `frontend/eslint-rules/package-boundaries.mjs`: _hoe_ een package
-een ander importeert (via de publieke API, nooit via een intern pad), _welke richting_ een import mag hebben
+ESLint bewaakt in de frontend drie dingen, alle in `frontend/eslint-rules/package-boundaries.mjs`: *hoe* een package
+een ander importeert (via de publieke API, nooit via een intern pad), *welke richting* een import mag hebben
 (`app` boven `user-interface` boven `api` boven `authentication`; `localization` is een blad en een library
 importeert `app` nooit) en dat cycli tussen bronbestanden verboden zijn (`import/no-cycle`, ook voor TypeScript). De toegestane richting staat in
 `frontend/eslint-rules/package-direction.mjs`; het diagram leest die lijst, dus een pijl in een toegestane richting is
@@ -33,22 +33,22 @@ zonder regel daar, of een regel voor een package die niet meer bestaat, laat de 
 
 **Pijlen** (afhankelijkheden tussen modules):
 
-| Pijl                       | Betekenis                                                                                                                        |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| grijs                      | Toegestaan: de afhankelijkheid wijst naar een lagere laag, zoals bedoeld.                                                        |
-| groen, "bewaakt"           | Beide modules vallen onder de cyclusregel (alle `zgw`-modules en `form`); een wederzijdse afhankelijkheid wordt gevangen.        |
-| oranje gestippeld, "gat"   | Geen enkele regel bewaakt deze afhankelijkheid: de richting kan omslaan of er kan een cyclus ontstaan zonder dat een test faalt. |
-| rood gestreept, "verboden" | Een regel verbiedt deze afhankelijkheid. Komt hij voor, dan faalt de build.                                                      |
+| Pijl | Betekenis |
+| --- | --- |
+| grijs | Toegestaan: de afhankelijkheid wijst naar een lagere laag, zoals bedoeld. |
+| groen, "bewaakt" | Beide modules vallen onder de cyclusregel (alle `zgw`-modules en `form`); een wederzijdse afhankelijkheid wordt gevangen. |
+| oranje gestippeld, "gat" | Geen enkele regel bewaakt deze afhankelijkheid: de richting kan omslaan of er kan een cyclus ontstaan zonder dat een test faalt. |
+| rood gestreept, "verboden" | Een regel verbiedt deze afhankelijkheid. Komt hij voor, dan faalt de build. |
 
 **Modules**: onder de naam staan omvang (S/M/L) en risico van de multitenancy-migratie, met de vulkleur als
 risico (rood hoog, geel middel, groen laag), plus de gedetecteerde signalen:
 
-| Signaal     | Betekenis                                                                                                       |
-| ----------- | --------------------------------------------------------------------------------------------------------------- |
-| `config`    | Een `@ConfigurationProperties`-singleton wordt buiten de autoconfig gebruikt; per tenant is een register nodig. |
-| `webclient` | De module bouwt zelf een `WebClient`; hij hoort in de gedeelde client van de tenant.                            |
-| `globaal`   | JVM-globale toestand (`ThreadLocal`, `InMemorySecretKeyStore`, `OpenFeatureAPI`, `GlobalScope`).                |
-| `anoniem`   | Een REST-endpoint onder `/api/public`: zonder token komt de tenant alleen uit het host-domein.                  |
+| Signaal | Betekenis |
+| --- | --- |
+| `config` | Een `@ConfigurationProperties`-singleton wordt buiten de autoconfig gebruikt; per tenant is een register nodig. |
+| `webclient` | De module bouwt zelf een `WebClient`; hij hoort in de gedeelde client van de tenant. |
+| `globaal` | JVM-globale toestand (`ThreadLocal`, `InMemorySecretKeyStore`, `OpenFeatureAPI`, `GlobalScope`). |
+| `anoniem` | Een REST-endpoint onder `/api/public`: zonder token komt de tenant alleen uit het host-domein. |
 
 De knoop `tenancy-seam` in de kern is de nog niet gebouwde tenancy-laag (`TenantContext`, `TenantRegistry`). De
 notitie eronder toont de vijf regels die het multitenancy-onderzoek (#146) voorstelt. Een regel staat als
@@ -57,12 +57,12 @@ notitie eronder toont de vijf regels die het multitenancy-onderzoek (#146) voors
 
 ## Hoe houd je het actueel
 
-| Taak                                  | Wat                                                                                                         |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `mise run arch:diagram`               | Genereert `modules.puml` (backend) en `frontend.puml` uit de code, onder `site/architectuur/img/plantuml/`. |
-| `mise run arch:diagram:render`        | Rendert beide `.puml`-bestanden naar `.svg` (Docker, `plantuml/plantuml`).                                  |
-| `mise run arch-check`                 | Draait de ArchUnit-tests, inclusief de controle dat het backend-diagram en de baseline actueel zijn.        |
-| `node --test "scripts/**/*.test.mjs"` | De scripttests (ook in CI), inclusief de controle dat het frontend-diagram en zijn baseline actueel zijn.   |
+| Taak | Wat |
+| --- | --- |
+| `mise run arch:diagram` | Genereert `modules.puml` (backend) en `frontend.puml` uit de code, onder `site/architectuur/img/plantuml/`. |
+| `mise run arch:diagram:render` | Rendert beide `.puml`-bestanden naar `.svg` (Docker, `plantuml/plantuml`). |
+| `mise run arch-check` | Draait de ArchUnit-tests, inclusief de controle dat het backend-diagram en de baseline actueel zijn. |
+| `node --test "scripts/**/*.test.mjs"` | De scripttests (ook in CI), inclusief de controle dat het frontend-diagram en zijn baseline actueel zijn. |
 
 Commit na een wijziging het `.puml` en de `.svg` samen.
 
