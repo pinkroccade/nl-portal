@@ -19,6 +19,7 @@ import { IntlProvider } from "react-intl";
 import FormIoUploader, {
   PortalFileUpload,
 } from "../../components/formio/FormIoUploader";
+import { itIsAccessible } from "../axe";
 
 describe("FormIoUploader", () => {
   it("is truthy", () => {
@@ -65,6 +66,18 @@ describe("PortalFileUpload", () => {
         />
       </IntlProvider>,
     );
+
+  itIsAccessible(() => (
+    <IntlProvider locale="nl" messages={{}} onError={() => {}}>
+      <PortalFileUpload
+        id="upload"
+        context={{ zaak: { id: "z1" } }}
+        onChange={onChange}
+        informatieobjecttype="/type/{{ zaak.id }}"
+        taakId="taak-1"
+      />
+    </IntlProvider>
+  ));
 
   const kiesBestand = (container: HTMLElement) => {
     const invoer = container.querySelector(

@@ -170,7 +170,7 @@ export const PortalFileUpload = ({
               <FormattedMessage id="formio.fileUpload.error" />
             </Paragraph>
           }
-          title=""
+          title={intl.formatMessage({ id: "form.error.title" })}
           variant="error"
         />
       )}

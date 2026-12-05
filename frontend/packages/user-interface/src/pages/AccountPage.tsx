@@ -92,7 +92,7 @@ const AccountPage = () => {
           {(!openKlantAvailable || !contactDataAvailable) && (
             <Notification
               variant="error"
-              title=""
+              title={intl.formatMessage({ id: "form.error.title" })}
               text={intl.formatMessage({ id: "account.noDataAvailable" })}
               closable={false}
             />
@@ -229,7 +229,7 @@ const AccountPage = () => {
           {(!openKlantAvailable || !contactDataAvailable) && (
             <Notification
               variant="error"
-              title=""
+              title={intl.formatMessage({ id: "form.error.title" })}
               text={intl.formatMessage({ id: "account.noDataAvailable" })}
               closable={false}
             />
