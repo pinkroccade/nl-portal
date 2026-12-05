@@ -186,7 +186,7 @@ Een profiel dat een eigen API-sleutel heeft, noemt een eigen koppeling in `koppe
 ```yaml
 koppelingen:
     payment-direct:
-        url: https://payment.preprod.direct.worldline-solutions.com
+        url: https://payment.direct.ecom.preprod.worldline-solutions.com
         auth:
             type: gcs-v1-hmac
             clientId: <API-sleutel-ID>

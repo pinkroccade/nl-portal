@@ -105,7 +105,7 @@ koppelingen:
     #         secret: 00000099000000000001.openproduct-dmn-secret
     # Betalen via Worldline Direct (optioneel): haal de commentaartekens weg, ook bij modules hieronder, en zet de geheimen in backend.env.
     # payment-direct:
-    #     url: https://payment.preprod.direct.worldline-solutions.com
+    #     url: https://payment.direct.ecom.preprod.worldline-solutions.com
     #     auth:
     #         type: gcs-v1-hmac
     #         clientId: <API-sleutel-ID van de provider>
