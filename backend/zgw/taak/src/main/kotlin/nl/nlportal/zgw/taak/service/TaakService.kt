@@ -15,7 +15,7 @@
  */
 package nl.nlportal.zgw.taak.service
 
-import io.github.oshai.kotlinlogging.KotlinLogging
+import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.util.Mapper
@@ -76,28 +76,17 @@ open class TaakService(
         status: TaakStatus? = null,
         title: String? = null,
     ): TaakPageV2 {
-        // Buiten de try: een ontbrekende tenant of taakconfiguratie faalt gesloten en is geen lege pagina.
         val objectTypeUrl = tenantDirectory.module<TaakConfiguratie>().objectTypeUrl
-        try {
-            return getTakenResultPageV2<TaakObjectV2>(
-                pageNumber,
-                pageSize,
-                authentication,
-                zaakUUID,
-                objectTypeUrl,
-                status,
-                title,
-            ).let { TaakPageV2.fromResultPage(pageNumber, pageSize, it) }
-        } catch (ex: Exception) {
-            // Bewust: een bronfout geeft een lege pagina (bestaand gedrag). Geen ex.message of antwoordbody loggen: die kunnen een BSN of URL bevatten.
-            logger.info { "Something went wrong with getTakenV2: ${ex::class.simpleName}" }
-            return TaakPageV2(
-                number = pageNumber,
-                size = pageSize,
-                content = listOf(),
-                totalElements = 0,
-            )
-        }
+        // Een bronfout gaat door naar de foutafhandelaar (KOPPELING_FOUT met correlatie-ID): een storing is geen lege pagina.
+        return getTakenResultPageV2<TaakObjectV2>(
+            pageNumber,
+            pageSize,
+            authentication,
+            zaakUUID,
+            objectTypeUrl,
+            status,
+            title,
+        ).let { TaakPageV2.fromResultPage(pageNumber, pageSize, it) }
     }
 
     suspend fun getTaakByIdV2(
@@ -244,7 +233,7 @@ open class TaakService(
         // do validation if the user is authenticated for this task
         val isAuthorized = isAuthorizedForTaak(authentication, taak.identificatie)
         if (!isAuthorized || !machtigingsbereik.voor(authentication).staatToeTaaktype(taak.eigenaar)) {
-            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied to this taak")
+            throw GeenToegangException()
         }
     }
 
@@ -255,11 +244,7 @@ open class TaakService(
         // do validation if the user is authenticated for this task
         val isAuthorized = isAuthorizedForTaak(authentication, taakObject.record.data.identificatie)
         if (!isAuthorized || !machtigingsbereik.voor(authentication).staatToeTaaktype(taakObject.record.data.eigenaar)) {
-            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied to this taak")
+            throw GeenToegangException()
         }
-    }
-
-    companion object {
-        val logger = KotlinLogging.logger {}
     }
 }

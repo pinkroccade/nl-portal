@@ -18,6 +18,7 @@ package nl.nlportal.zgw.taak.web.rest
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
+import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.KoppelingConfiguratieException
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.KoppelingFoutsoort
@@ -73,19 +74,16 @@ class TaakDocumentResourceTest {
     }
 
     @Test
-    fun `throws 401 when user does not own taak`() {
+    fun `geen toegang tot de taak laat de upload doorvallen naar de foutafhandelaar`() {
         val taakId = UUID.randomUUID()
         val file = filePart("hello.pdf", "hello".toByteArray())
         runBlocking {
-            whenever(taakService.getTaakByIdV2(taakId, authentication))
-                .thenThrow(ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied to this taak"))
+            whenever(taakService.getTaakByIdV2(taakId, authentication)).thenThrow(GeenToegangException())
         }
 
-        val ex =
-            assertThrows(ResponseStatusException::class.java) {
-                runBlocking { resource.uploadDocument(taakId, file, null, authentication) }
-            }
-        assertEquals(HttpStatus.UNAUTHORIZED, ex.statusCode)
+        assertThrows(GeenToegangException::class.java) {
+            runBlocking { resource.uploadDocument(taakId, file, null, authentication) }
+        }
     }
 
     @Test
@@ -225,45 +223,46 @@ class TaakDocumentResourceTest {
         }
 
     @Test
-    fun `een storing van de koppeling is een 502 met KOPPELING_FOUT en het correlatieId`() =
-        runTest {
-            val fout = KoppelingException("documenten-api", KoppelingFoutsoort.NETWERK, KoppelingProblem(title = "netwerk", status = 502))
+    fun `een storing van de koppeling is een 502 met KOPPELING_FOUT en het correlatieId`() {
+        val fout = KoppelingException("documenten-api", KoppelingFoutsoort.NETWERK, KoppelingProblem(title = "netwerk", status = 502))
 
-            val response = uploadMetFout(fout)
+        val response = resource.koppelingFout(fout)
 
-            assertEquals(HttpStatus.BAD_GATEWAY, response.statusCode)
-            assertEquals(mapOf("code" to "KOPPELING_FOUT", "correlatieId" to fout.correlatieId), response.body)
-        }
-
-    @Test
-    fun `een tenant zonder module is een 500 met een vaste code zonder configuratiepad`() =
-        runTest {
-            whenever(documentenApiService.standaardDocumentApi()).thenThrow(ModuleNotConfiguredException("documenten-api", "standaardDocumentApi"))
-            whenever(virusScanService.scan(any<ByteArray>())).thenReturn(VirusScanResult(VirusScanStatus.OK, emptyMap()))
-
-            val response = resource.uploadDocument(UUID.randomUUID(), filePart("doc.pdf", "x".toByteArray()), null, authentication)
-
-            assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.statusCode)
-            assertInterneFout(response.body, "MODULE_NIET_GECONFIGUREERD")
-        }
+        assertEquals(HttpStatus.BAD_GATEWAY, response.statusCode)
+        assertEquals(mapOf("code" to "KOPPELING_FOUT", "correlatieId" to fout.correlatieId), response.body)
+    }
 
     @Test
-    fun `zonder tenant is het een 500 met de code TENANT_ONTBREEKT`() =
-        runTest {
-            val response = uploadMetFout(TenantContextMissingException())
+    fun `geen toegang is een 403 met GEEN_TOEGANG en zonder melding`() {
+        val response = resource.geenToegang(GeenToegangException())
 
-            assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.statusCode)
-            assertInterneFout(response.body, "TENANT_ONTBREEKT")
-        }
+        assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
+        assertEquals(mapOf("code" to "GEEN_TOEGANG"), response.body)
+    }
 
     @Test
-    fun `een configuratiefout van de koppeling is een 500 met KOPPELING_FOUT zonder de melding`() =
-        runTest {
-            val response = uploadMetFout(KoppelingConfiguratieException("verboden header Authorization bij koppeling geheim-pad"))
+    fun `een tenant zonder module is een 500 met een vaste code zonder configuratiepad`() {
+        val response = resource.moduleNietGeconfigureerd(ModuleNotConfiguredException("documenten-api", "geheim-pad"))
 
-            assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.statusCode)
-            assertInterneFout(response.body, "KOPPELING_FOUT")
-        }
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.statusCode)
+        assertInterneFout(response.body, "MODULE_NIET_GECONFIGUREERD")
+    }
+
+    @Test
+    fun `zonder tenant is het een 500 met de code TENANT_ONTBREEKT`() {
+        val response = resource.tenantOntbreekt(TenantContextMissingException())
+
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.statusCode)
+        assertInterneFout(response.body, "TENANT_ONTBREEKT")
+    }
+
+    @Test
+    fun `een configuratiefout van de koppeling is een 500 met KOPPELING_FOUT zonder de melding`() {
+        val response = resource.koppelingConfiguratieFout(KoppelingConfiguratieException("verboden header Authorization bij koppeling geheim-pad"))
+
+        assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.statusCode)
+        assertInterneFout(response.body, "KOPPELING_FOUT")
+    }
 
     private fun assertInterneFout(
         body: Any?,

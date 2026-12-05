@@ -219,6 +219,19 @@ internal class TaakQueryV2IT(
             .document(getTaakByIdPayloadV2Bedrijf)
             .execute()
             .errors()
+            .expect { it.extensions["code"] == "GEEN_TOEGANG" }
+            .verify()
+    }
+
+    @Test
+    @WithBurgerUser("569312865")
+    fun `een storing van de Objecten API komt als KOPPELING_FOUT met een correlatieId bij de frontend`() {
+        httpGraphQlTester
+            .document(getTakenPayloadV2)
+            .execute()
+            .errors()
+            .expect { it.extensions["code"] == "KOPPELING_FOUT" && !(it.extensions["correlatieId"] as? String).isNullOrBlank() }
+            .verify()
     }
 
     fun setupMockObjectsApiServer() {

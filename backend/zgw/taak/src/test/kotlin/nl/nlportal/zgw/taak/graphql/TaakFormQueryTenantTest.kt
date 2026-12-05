@@ -37,7 +37,6 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import org.springframework.web.server.ResponseStatusException
 import tools.jackson.databind.node.JsonNodeFactory
 import java.util.UUID
 
@@ -89,7 +88,7 @@ class TaakFormQueryTenantTest {
             taakMetFormulier()
             whenever(formService.getObjectsApiFormDefinitionById(any(), any())).thenThrow(FormDefinitionObjectTypeException())
 
-            val fout = assertThrows<ResponseStatusException> { query(bosrand).getFormDefinitionByTaskId(taakId, burger()) }
+            val fout = assertThrows<FormDefinitionObjectTypeException> { query(bosrand).getFormDefinitionByTaskId(taakId, burger()) }
 
             assertThat(fout.message).doesNotContain(formulierId.toString(), taakId.toString(), "http")
         }
