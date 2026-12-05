@@ -77,3 +77,59 @@ test("CLI: ontbrekende build geeft een duidelijke fout", () => {
     );
   });
 });
+
+test("beoordeel faalt op een gemeten package zonder bestanden: een lege build is geen 0 kB", () => {
+  const { ok, regels } = beoordeel({ ui: { gzipBytes: 0, bestanden: [] } }, { ui: { maxGzipKb: 10 } });
+  assert.equal(ok, false);
+  assert.match(regels.join("\n"), /geen .*bestanden/);
+});
+
+test("CLI: een bestaande maar lege dist is een fout", () => {
+  withRepo({ "frontend/dist/.gitkeep": "", "frontend/bundelbudget.json": budget(50) }, (root) => {
+    assert.throws(
+      () => execFileSync("node", [SCRIPT, "--root", root], { stdio: "pipe" }),
+      (fout) => fout.status === 1 && /geen .*bestanden/.test(String(fout.stderr)),
+    );
+  });
+});
+
+test("CLI: een workspace-package zonder budgetregel laat de check falen", () => {
+  withRepo(
+    {
+      "frontend/dist/index.js": grootJs,
+      "frontend/bundelbudget.json": budget(50),
+      "frontend/packages/nieuw/package.json": JSON.stringify({ name: "@nl-portal/nieuw" }),
+    },
+    (root) => {
+      assert.throws(
+        () => execFileSync("node", [SCRIPT, "--root", root], { stdio: "pipe" }),
+        (fout) => fout.status === 1 && /nieuw.*geen budget/.test(String(fout.stderr)),
+      );
+    },
+  );
+});
+
+test("CLI: een workspace-package met een budgetregel of een gemotiveerde uitzondering slaagt", () => {
+  const budgetten = JSON.stringify({
+    packages: {
+      ui: { dir: "dist", maxGzipKb: 50 },
+      e2e: { uitgezonderd: "testpackage zonder bundel" },
+    },
+  });
+  withRepo(
+    {
+      "frontend/dist/index.js": grootJs,
+      "frontend/bundelbudget.json": budgetten,
+      "frontend/packages/ui/package.json": JSON.stringify({ name: "ui" }),
+      "frontend/packages/e2e/package.json": JSON.stringify({ name: "e2e" }),
+    },
+    (root) => {
+      execFileSync("node", [SCRIPT, "--root", root], { stdio: "pipe" });
+    },
+  );
+});
+
+test("de overschrijdingsmelding waarschuwt dat een library haar geexternaliseerde dependencies niet meetelt", () => {
+  const { regels } = beoordeel({ ui: { gzipBytes: 12 * KB, bestanden: ["index.js"] } }, { ui: { maxGzipKb: 10 } });
+  assert.match(regels.join("\n"), /externe dependencies|geexternaliseerd|geëxternaliseerd/);
+});

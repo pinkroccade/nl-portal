@@ -1,15 +1,27 @@
 {
   "packages": {
-    "api": { "dir": "packages/api/dist", "maxGzipKb": 15 },
+    "api": {
+      "dir": "packages/api/dist",
+      "maxGzipKb": 15
+    },
     "authentication": {
       "dir": "packages/authentication/dist",
       "maxGzipKb": 11
     },
-    "localization": { "dir": "packages/localization/dist", "maxGzipKb": 10.5 },
+    "localization": {
+      "dir": "packages/localization/dist",
+      "maxGzipKb": 10.5
+    },
     "user-interface": {
       "dir": "packages/user-interface/dist",
       "maxGzipKb": 36
     },
-    "app": { "dir": "packages/app/build", "maxGzipKb": 1090 }
+    "app": {
+      "dir": "packages/app/build",
+      "maxGzipKb": 1090
+    },
+    "e2e": {
+      "uitgezonderd": "Playwright-testpackage: levert geen bundel op"
+    }
   }
 }
