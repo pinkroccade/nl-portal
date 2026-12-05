@@ -125,3 +125,18 @@ Alleen documentatie: elke chartversie die `values.yaml` of het schema wijzigt, k
 flags, met voorbeeldwaarde), **Wijzigen:** (hernoemd of van betekenis veranderd) en **Opruimen:** (wat het cloud team moet verwijderen, ook buiten de values:
 secrets in Vault, gateway-regels, Keycloak-clients en redirect-URI's, verlopen flags). Schrijf "niets" als er niets te doen is. De controle
 `mise run helm:upgrade-notes-check` waarschuwt als een label ontbreekt (#869).
+
+## 0.11.0
+
+Via de frontend-nginx (quickstart, of een uitrol zonder de backendpaden op de Ingress) telt de login-limiet het adres van de burger, niet dat van de ingresscontroller.
+De nginx las tot nu toe nooit de keten uit `X-Forwarded-For` en stuurde het adres van de verbinding door (#812).
+
+**Toevoegen:** `frontend.trustedProxies` (lijst van IP's of CIDR-blokken van de ingress vóór de frontend-nginx, bijvoorbeeld `[10.0.0.0/8]`). De chart zet er
+`NL_PORTAL_FRONTEND_TRUSTED_PROXIES` mee; leeg volgt `backend.trustedProxies`, dus met een Ingress en `backend.trustedProxies` hoef je niets te zetten.
+Loopt het verkeer voor `/graphql`, `/api`, `/oauth2`, `/login` of `/logout` door de frontend-nginx, zet dan ook het podnetwerk van de frontend (het adres waar de backend de
+nginx vandaan ziet) in `backend.trustedProxies`: de backend leest `X-Forwarded-For` alleen van zijn vertrouwde proxy's.
+De chart weigert te renderen als `frontend.trustedProxies` (of de terugval) iets bevat wat de frontend-nginx weigert: een hostnaam, of een te breed blok (prefix onder /8 voor IPv4, onder /16 voor IPv6).
+Let op de terugval: de frontend krijgt via `backend.trustedProxies` ook de adressen die de backend vertrouwt, en omgekeerd vertrouwt de backend daardoor het podnetwerk van de frontend. Dat podnetwerk kan dan ook
+`X-Forwarded-For`, `Forwarded` en `X-Forwarded-Host` zetten. Beperk het met een NetworkPolicy, of zet een eigen `frontend.trustedProxies` met alleen de adressen van de ingress.
+**Wijzigen:** niets in de bestaande values. Een nieuw frontend-image is nodig voor de werking; de ConfigMap-checksum herstart de frontend-pods.
+**Opruimen:** niets.

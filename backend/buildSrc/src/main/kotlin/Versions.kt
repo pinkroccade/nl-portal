@@ -22,6 +22,7 @@ object Versions {
     const val apacheCommons = "3.20.0"
     const val commonsIo = "2.21.0"
     const val commonsCodec = "1.22.0"
+    const val onlinePaymentsSdk = "11.1.0" // Worldline Direct SDK (payment-direct)
     const val graphqlJavaScalars = "24.0"
     const val kotlinLogging = "7.0.13"
     const val openFeatureSdk = "1.23.0"

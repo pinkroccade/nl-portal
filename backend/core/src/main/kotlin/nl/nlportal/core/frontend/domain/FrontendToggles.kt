@@ -25,6 +25,4 @@ data class FrontendToggles(
     val casesContactMomentsEnabled: Boolean = false,
     val overviewIntroEnabled: Boolean = false,
     val overviewMaintenanceAlertEnabled: Boolean = false,
-    /** Free-form custom toggles as a JSON object string, for example `{"betaBanner":true}`. */
-    val custom: String = "{}",
 )

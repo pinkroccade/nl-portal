@@ -198,6 +198,13 @@ frontend:
   autoIdleSessionLogout: true
   # -- IDLE_TIMEOUT_MINUTES; empty follows the tenant file.
   idleTimeoutMinutes: ""
+  # -- IP addresses or CIDR blocks of the ingress in front of the frontend nginx (NL_PORTAL_FRONTEND_TRUSTED_PROXIES). From these addresses nginx reads
+  # the citizen address from X-Forwarded-For and passes it on, so the login rate limit counts the citizen instead of the ingress. Empty follows
+  # backend.trustedProxies. The backend only reads that header from its trusted proxies: when routes run through this nginx, also list the
+  # pod network of the frontend in backend.trustedProxies. Only IP addresses or CIDR blocks (no hostnames, at least /8 for IPv4 and /16 for IPv6): the
+  # chart refuses to render otherwise. Via the fallback the frontend pod network is trusted by the backend as well: prefer a separate
+  # frontend.trustedProxies with only the ingress, and a NetworkPolicy.
+  trustedProxies: []
   extraEnv: []
   service:
     type: ClusterIP

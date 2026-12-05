@@ -22,8 +22,8 @@ import { LoginKop } from "../../components/LoginKader";
 
 const featuresResponse = {
   theme: { logo: "https://gemeente-a.nl/logo.svg", style: ".a{color:red}" },
-  properties: { custom: "{}", themeClass: "gemeente-a" },
-  toggles: { custom: "{}", openProductEnabled: false },
+  properties: { themeClass: "gemeente-a" },
+  toggles: { openProductEnabled: false },
 };
 
 const okRespons = () =>

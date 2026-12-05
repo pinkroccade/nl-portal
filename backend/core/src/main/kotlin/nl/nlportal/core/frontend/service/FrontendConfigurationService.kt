@@ -28,7 +28,6 @@ import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.util.Mapper
 
 class FrontendConfigurationService(
     private val frontendConfigurationProperties: FrontendConfigurationProperties,
@@ -67,7 +66,6 @@ class FrontendConfigurationService(
             casesContactMomentsEnabled = enabled(CASES_CONTACT_MOMENTS),
             overviewIntroEnabled = enabled(OVERVIEW_INTRO),
             overviewMaintenanceAlertEnabled = enabled(OVERVIEW_MAINTENANCE_ALERT),
-            custom = Mapper.get().writeValueAsString(featureGate.booleanMap(CUSTOM_TOGGLES_KEY, context)),
         )
     }
 
@@ -85,6 +83,5 @@ class FrontendConfigurationService(
         val CASES_CONTACT_MOMENTS = frontendFlag("cases-contact-moments")
         val OVERVIEW_INTRO = frontendFlag("overview-intro")
         val OVERVIEW_MAINTENANCE_ALERT = frontendFlag("overview-maintenance-alert")
-        const val CUSTOM_TOGGLES_KEY = "ops.frontend.custom-toggles"
     }
 }

@@ -108,7 +108,6 @@ maar de afdwinging zit in de backend.
 |---|---|---|
 | BSN onversleuteld in de Redis-sessie; de AES-GCM uit ADR 0022 is niet gebouwd | Wie Redis kan lezen, leest BSN's. Mitigaties: ACL, TLS, geen persistentie, TTL. Vóór de eerste productie-uitrol op te lossen of als restrisico te aanvaarden | [#796](https://github.com/pinkroccade/nl-portal/issues/796) |
 | BSN in de Keycloak-database (NameID en sessienotities) | Workflow `bsn-opruimen` verwijdert het burgeraccount na de bewaartermijn (standaard 24 uur, effectief tot ~36 uur); back-ups niet gedekt; zie [Keycloak configuratie](../../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database) | [#797](https://github.com/pinkroccade/nl-portal/issues/797) |
-| Login-limiet per IP achter de ingress | Bij een lege `trusted-proxies` ziet de backend het adres van de ingress: alle burgers delen één teller. Zet `NL_PORTAL_TRUSTED_PROXIES` op de ingress | [#795](https://github.com/pinkroccade/nl-portal/issues/795) |
 | WebKit in de CI-stack | De login in WebKit is niet bewezen zolang de stack geen https spreekt | [#788](https://github.com/pinkroccade/nl-portal/issues/788) |
 | Menu verbergt items nog niet per module | De e2e-suite toetst de bron van het menu (modulelijst); de DOM-toets staat op `test.fixme` | [#666](https://github.com/pinkroccade/nl-portal/issues/666) |
 | Geen alarmregel op het Redis-geheugen | De backend levert de gauge, de alarmregel is platforminrichting. Bij `noeviction` vallen logins uit als Redis vol zit | [#785](https://github.com/pinkroccade/nl-portal/issues/785) |
@@ -217,7 +216,7 @@ via een rolling update wordt uitgerold, niet via hot reload; een andere OpenFeat
   een gebruiksgeval voor targeting per burger vraagt een eigen besluit (ADR 0020).
 - **Frontend**: de uitkomst voor de frontend komt via `GET /api/public/frontend`; de browser praat
   nooit met een flag-systeem.
-- **Nu flag-gedreven**: alle frontend-toggles (`ops.frontend.*`), de vrije custom-toggles en de module
+- **Nu flag-gedreven**: alle frontend-toggles (`ops.frontend.*`) en de module
   berichten (permission-flag `permission.berichten.enabled`). Eén centrale `ModuleGate` (module `core`) beslist per request
   en per tenant: een GraphQL-instrumentation (`:graphql`) en een REST-WebFilter (`core`) laten elk endpoint dat bij de gate is
   geregistreerd (`@ModuleEndpoint`) door de gate lopen, een endpoint zonder registratie weigert (deny by default), en een

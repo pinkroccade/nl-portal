@@ -15,7 +15,7 @@
  */
 package nl.nlportal.payment.direct.constants
 
-enum class DirectPaymentState(
+enum class DirectPaymentStatusCode(
     val status: Int,
 ) {
     FAILED(1),
