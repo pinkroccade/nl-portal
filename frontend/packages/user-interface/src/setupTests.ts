@@ -25,7 +25,7 @@ import { vi } from "vitest";
 // de test niet laat falen op de standaard 1000 ms (#562).
 configure({ asyncUtilTimeout: 10_000 });
 
-// Stub the backend features endpoint (GET /api/public/features) that AppProvider
+// Stub the backend features endpoint (GET /api/public/features) that FrontendConfigProvider
 // fetches on mount. Contact moments are enabled and the current-cases preview
 // length is set; every other feature stays off so message/product/theme queries
 // remain skipped in tests.

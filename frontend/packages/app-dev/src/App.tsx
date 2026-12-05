@@ -23,6 +23,7 @@ import { LocalizationProvider } from "@nl-portal/nl-portal-localization";
 import { ApiProvider } from "@nl-portal/nl-portal-api";
 import {
   AppProvider,
+  FrontendConfigProvider,
   NotificationProvider,
   UserProvider,
 } from "@nl-portal/nl-portal-user-interface";
@@ -38,27 +39,29 @@ const App = () => {
   return (
     <div>
       <LocalizationProvider customMessages={CUSTOM_MESSAGES}>
-        <SessionProvider
-          autoIdleSessionLogout={config.AUTO_IDLE_SESSION_LOGOUT !== "false"}
-          idleTimeoutMinutes={
-            config.IDLE_TIMEOUT_MINUTES
-              ? Number(config.IDLE_TIMEOUT_MINUTES)
-              : undefined
-          }
-        >
-          <ApiProvider
-            graphqlUri={config.GRAPHQL_URI}
-            restUri={config.REST_URI}
+        <FrontendConfigProvider restUri={config.REST_URI}>
+          <SessionProvider
+            autoIdleSessionLogout={config.AUTO_IDLE_SESSION_LOGOUT !== "false"}
+            idleTimeoutMinutes={
+              config.IDLE_TIMEOUT_MINUTES
+                ? Number(config.IDLE_TIMEOUT_MINUTES)
+                : undefined
+            }
           >
-            <NotificationProvider>
-              <UserProvider>
-                <AppProvider>
-                  <CustomLayout />
-                </AppProvider>
-              </UserProvider>
-            </NotificationProvider>
-          </ApiProvider>
-        </SessionProvider>
+            <ApiProvider
+              graphqlUri={config.GRAPHQL_URI}
+              restUri={config.REST_URI}
+            >
+              <NotificationProvider>
+                <UserProvider>
+                  <AppProvider>
+                    <CustomLayout />
+                  </AppProvider>
+                </UserProvider>
+              </NotificationProvider>
+            </ApiProvider>
+          </SessionProvider>
+        </FrontendConfigProvider>
       </LocalizationProvider>
       <ScrollRestoration />
     </div>

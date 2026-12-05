@@ -17,19 +17,22 @@ import type { ReactNode } from "react";
 import { Header } from "@gemeente-denhaag/header";
 import { Footer } from "@gemeente-denhaag/footer";
 import { useIntl } from "react-intl";
+import { useFrontendConfig } from "../contexts/FrontendConfigContext";
 
 /**
  * Kop en voet voor de publieke inlogpagina, volgens de Den Haag-componenten (Header, en Footer met alleen de juridische
  * links). De pagina staat buiten de router en buiten de ingelogde layout: de kop heeft daarom geen kruimelpad, taalkeuze of
- * gebruikersmenu, en het logo is een gewone link naar de startpagina.
+ * gebruikersmenu, en het logo is een gewone link naar de startpagina. Het logo van de tenant (uit de frontendconfiguratie)
+ * gaat voor; `logo` is de terugval als de tenant er geen heeft.
  */
 export const LoginKop = ({ logo }: { logo: ReactNode }) => {
   const intl = useIntl();
+  const tenantLogo = useFrontendConfig().features?.theme.logo;
   return (
     <Header
       logo={{
         href: "/",
-        children: logo,
+        children: tenantLogo ? <img src={tenantLogo} alt="" /> : logo,
         "aria-label": intl.formatMessage({ id: "app.appName" }),
       }}
     />

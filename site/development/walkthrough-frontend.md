@@ -15,7 +15,7 @@ accountgegevens toont. Ze bevat **geen bedrijfslogica en praat met één ding**:
 enkele REST-aanroepen (`/api/...`), allemaal same-origin. Ze praat nooit zelf met ZGW-bronnen
 ([arc42 4.2](../architectuur/arc42/04-oplossingsstrategie.md)).
 
-Welke functies zichtbaar zijn, komt uit de backend: bij het opstarten haalt `AppProvider` de
+Welke functies zichtbaar zijn, komt uit de backend: bij het opstarten haalt `FrontendConfigProvider` (boven `SessionProvider`, zodat ook de inlogpagina het tenantthema heeft) de
 frontend-configuratie (feature-toggles, thema, logo) op. De frontend verbergt dus wat een tenant niet mag; de
 echte afdwinging blijft in de backend ([ADR 0026](./adr/0026-least-functionality-in-een-gedeelde-runtime.md)).
 Die ophaling loopt via `loadAndApplyFrontendConfig` (`user-interface/src/utils/frontend-config.ts`):
@@ -71,7 +71,7 @@ gedeelde logica. `user-interface` leunt op `api`; `api` leunt op `authentication
 `public/config.js`, in de container gegenereerd uit `config.template.js`) en rendert `RouterProvider` met
 routes en menu. `App.tsx` nest de providers, van buiten naar binnen:
 
-`LocalizationProvider` → `SessionProvider` → `ApiProvider` → `NotificationProvider` → `UserProvider` →
+`LocalizationProvider` → `FrontendConfigProvider` → `SessionProvider` → `ApiProvider` → `NotificationProvider` → `UserProvider` →
 `AppProvider` → `CustomLayout`
 
 Wie een pagina, route of menu-item toevoegt, doet dat in `app/src/constants/` (`routes`, `menu-items`) en
