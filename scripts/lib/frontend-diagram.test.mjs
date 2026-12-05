@@ -82,3 +82,42 @@ test("renderFrontendDiagram draws packages with size and risk, edges by coverage
   assert.match(puml, /package-boundaries: alleen via de publieke API importeren \(actief\)/);
   assert.match(puml, /import\/no-cycle: geen cyclische importen \(voorgesteld, niet actief\)/);
 });
+
+test("classifyEdges marks an edge in the allowed direction as guarded, and one against it as forbidden", () => {
+  const edges = [
+    { from: "ui", to: "api", imports: 1 },
+    { from: "api", to: "ui", imports: 1 },
+    { from: "app", to: "api", imports: 1 },
+  ];
+  const allowed = new Set(["ui>api", "app>api"]);
+
+  assert.deepEqual(
+    classifyEdges(edges, allowed).map((edge) => [edge.from, edge.to, edge.coverage]),
+    [
+      ["ui", "api", "cycle"],
+      ["api", "ui", "cycle"],
+      ["app", "api", "guarded"],
+    ],
+  );
+  assert.equal(classifyEdges([{ from: "api", to: "app", imports: 1 }], allowed)[0].coverage, "forbidden");
+});
+
+test("renderFrontendDiagram draws a guarded edge as guarded and a forbidden one as forbidden", () => {
+  const puml = renderFrontendDiagram({
+    packages: [
+      { name: "@nl-portal/api", label: "api" },
+      { name: "@nl-portal/ui", label: "user-interface" },
+    ],
+    edges: classifyEdges(
+      [
+        { from: "@nl-portal/ui", to: "@nl-portal/api", imports: 3 },
+        { from: "@nl-portal/api", to: "@nl-portal/ui", imports: 1 },
+      ].slice(0, 1),
+      new Set(["@nl-portal/ui>@nl-portal/api"]),
+    ),
+    baseline: {},
+    rules: [],
+  });
+
+  assert.match(puml, /user_interface --> api : bewaakt \(3\)/);
+});

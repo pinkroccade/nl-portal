@@ -63,6 +63,10 @@ frontend/packages/
 
 Afhankelijkheid: `app` importeert de vier bibliotheken als `workspace:*`; die bevatten zelf geen
 gedeelde logica. `user-interface` leunt op `api`; `api` leunt op `authentication` voor de CSRF-header.
+ESLint bewaakt die richting (`app` → `user-interface` → `api` → `authentication`; `localization` is een blad;
+een library importeert `app` nooit) en verbiedt cycli (`import/no-cycle`). De toegestane lijst staat in
+`frontend/eslint-rules/package-direction.mjs`; een nieuwe afhankelijkheid vraagt een wijziging daar, met een test in
+`package-boundaries.test.ts`, en alleen als de architectuur zelf verandert.
 
 ### De opstartketen
 
@@ -116,7 +120,10 @@ Details van de backendkant staan in [arc42 8.1](../architectuur/arc42/08-dwarsdo
 - Een gemeente past de stijl runtime aan zonder code: logo en token-CSS via backend-configuratie, en een
   thema-class op `<html>`. Zie [Eigen vormgeving](../gebruik-en-inrichting/eigen-vormgeving.md).
 - Nieuwe stijl hoort dus in tokens, niet als harde kleur of maat in een component, anders is hij niet per
-  tenant aan te passen.
+  tenant aan te passen. Stylelint dwingt dat af voor `*.module.css` en `*.module.scss`: geen hexkleur
+  (`color-no-hex`) en geen harde lengte, lettergewicht of kleurfunctie voor spacing, lettergrootte,
+  hoekafronding en kleur. Gebruik een token (bijvoorbeeld `var(--denhaag-size-200)` of
+  `var(--denhaag-font-weight-bold)`). De bestanden die de tokens zelf definiëren zijn uitgezonderd.
 
 ## 7. Teksten en meertaligheid
 
