@@ -153,10 +153,13 @@ In `frontend/`: `pnpm install`, dan `pnpm dev` (de app op poort 3000; bibliothek
 ## Open punten
 
 1. **Datalaag in `user-interface`:** pagina's roepen Apollo rechtstreeks aan en herhalen laad- en
-   foutafhandeling ([arc42 5.3](../architectuur/arc42/05-bouwblokkenzicht.md), review-kandidaten 3-6). Er is
-   geen besluit of een gedeelde data-fetching-laag komt.
-2. **Foutafhandeling van GraphQL:** niet vastgelegd hoe de frontend foutcodes uit de backend vertaalt naar
-   meldingen ([arc42 8.3](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)).
+   foutafhandeling ([arc42 5.3](../architectuur/arc42/05-bouwblokkenzicht.md), review-kandidaten 3-6).
+   [ADR 0028](./adr/0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md) besluit tot één `useModuleQuery` en één
+   generieke lijstcomponent; de bouw volgt na #665 en #666 (#712), tot dan blijft dit zo.
+2. **Foutafhandeling van GraphQL:** de frontend vertaalt de foutcodes uit de backend nog niet naar meldingen
+   ([arc42 8.3](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)). ADR 0028 legt vast dat een `errorLink` ze
+   vertaalt naar vier uitkomsten (module niet beschikbaar, koppelingsfout met referentienummer, sessie verlopen,
+   onverwacht); gebouwd na #665 en #666.
 3. **Uitbreidbaarheid voor gemeenten:** wat een gemeente mag aanpassen (tokens, teksten, logo) is beschreven;
    wat ze aan pagina's en routes mogen toevoegen zonder fork is dat niet.
 4. **WCAG-niveau:** P-11 noemt AA als eis en AAA als streven; het is niet vastgelegd welke pagina's AAA
