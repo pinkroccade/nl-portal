@@ -19,8 +19,10 @@ management:
                 # Redis (de sessieopslag, ADR 0022) hoort in readiness: zonder Redis kan niemand inloggen en moet de pod uit de
                 # Service. Niet in liveness: een Redis-storing mag de pods niet laten herstarten. `include` vervangt de standaard,
                 # dus de statussen staan er expliciet bij. `redis` is de indicator van Spring Boot (data-redis, reactief).
+                # `clamav` (documenten-api, #887) is alleen UP of DOWN als de virusscan verplicht is (taak in productie of acceptatie) en
+                # blijft anders UP; bestaat de indicator niet (ClamAV uit), dan telt hij niet mee.
                 readiness:
-                    include: readinessState, redis
+                    include: readinessState, redis, clamav
                 liveness:
                     include: livenessState
         modulestatus:

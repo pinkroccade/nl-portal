@@ -24,6 +24,7 @@ import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.documentenapi.service.VirusScanService
+import nl.nlportal.documentenapi.service.VirusscanVerplichting
 import nl.nlportal.form.service.ObjectsApiFormDefinitionService
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.taak.TAAK_MODULE
@@ -32,6 +33,7 @@ import nl.nlportal.zgw.taak.graphql.TaakMutationV2
 import nl.nlportal.zgw.taak.graphql.TaakQueryV2
 import nl.nlportal.zgw.taak.security.config.TaakDocumentResourceHttpSecurityConfigurer
 import nl.nlportal.zgw.taak.service.TaakService
+import nl.nlportal.zgw.taak.tenant.TaakConfiguratie
 import nl.nlportal.zgw.taak.tenant.TaakTenantConfiguratie
 import nl.nlportal.zgw.taak.web.rest.TaakDocumentResource
 import org.springframework.beans.factory.ObjectProvider
@@ -51,6 +53,13 @@ class TaakAutoConfiguration {
         directory: TenantDirectory,
         virusScanService: ObjectProvider<VirusScanService>,
     ) = TaakConfiguratieControle(directory) { virusScanService.getIfAvailable() != null }
+
+    /**
+     * De virusscan is verplicht zodra een tenant met `modules.taak` productie of acceptatie is (#866); de readiness-probe
+     * neemt ClamAV dan mee (#887).
+     */
+    @Bean
+    fun taakVirusscanVerplichting(directory: TenantDirectory) = VirusscanVerplichting { directory.tenants.any { it.module(TaakConfiguratie::class) != null && it.omgevingstype.vereistVirusscan() } }
 
     /** De oude `...properties.*` (objecttype-URL) zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
     @Bean

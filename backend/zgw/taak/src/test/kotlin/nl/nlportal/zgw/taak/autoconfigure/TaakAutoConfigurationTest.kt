@@ -20,6 +20,7 @@ import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.Omgevingstype
 import nl.nlportal.documentenapi.service.VirusScanService
+import nl.nlportal.documentenapi.service.VirusscanVerplichting
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
@@ -126,6 +127,22 @@ internal class TaakAutoConfigurationTest {
         val zonderTaak = TestTenants.tenant().copy(omgevingstype = Omgevingstype.PRODUCTIE)
         runner(TestTenants.directory(zonderTaak)).run { context -> assertThat(context).hasNotFailed() }
         runner(TestTenants.directory(metOmgeving(Omgevingstype.TEST))).run { context -> assertThat(context).hasNotFailed() }
+    }
+
+    @Test
+    fun `de virusscan is verplicht voor productie en acceptatie met modules taak, en nergens anders`() {
+        for (type in Omgevingstype.entries) {
+            runner(TestTenants.directory(metOmgeving(type)))
+                .withBean(VirusScanService::class.java, { mock<VirusScanService>() })
+                .run { context ->
+                    val verwacht = type == Omgevingstype.PRODUCTIE || type == Omgevingstype.ACCEPTATIE
+                    assertThat(context.getBean(VirusscanVerplichting::class.java).verplicht()).describedAs(type.waarde).isEqualTo(verwacht)
+                }
+        }
+        val zonderTaak = TestTenants.tenant().copy(omgevingstype = Omgevingstype.PRODUCTIE)
+        runner(TestTenants.directory(zonderTaak)).run { context ->
+            assertThat(context.getBean(VirusscanVerplichting::class.java).verplicht()).isFalse()
+        }
     }
 
     private fun melding(fout: Throwable?) = generateSequence(fout) { it.cause }.map { it.message }.joinToString()
