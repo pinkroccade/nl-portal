@@ -118,3 +118,10 @@ Alleen documentatie: een leeg `REDIS_PASSWORD` of een lege `backend.redis.host` 
 `nl-portal.config.form.*`) nog staat, ook via `backend.extraEnv`. Het objecttype van de formulierdefinities is nu per tenant: zet
 `modules.taak.formulierObjectTypeUrl` in het tenantbestand (verplicht naast `modules.taak.objectTypeUrl`) en haal `backend.modules.formulieren` uit je values en de
 env-variabele uit `backend.extraEnv`. De typecontrole op formulierdefinities valt niet meer weg bij een lege waarde (#865, #846).
+
+## 0.10.1
+
+Alleen documentatie: elke chartversie die `values.yaml` of het schema wijzigt, krijgt in deze changelog drie labels: **Toevoegen:** (nieuwe sleutels, secrets en
+flags, met voorbeeldwaarde), **Wijzigen:** (hernoemd of van betekenis veranderd) en **Opruimen:** (wat het cloud team moet verwijderen, ook buiten de values:
+secrets in Vault, gateway-regels, Keycloak-clients en redirect-URI's, verlopen flags). Schrijf "niets" als er niets te doen is. De controle
+`mise run helm:upgrade-notes-check` waarschuwt als een label ontbreekt (#869).
