@@ -145,7 +145,7 @@ class OpenProductActieQueryIT(
             .errors()
             .satisfy { errors ->
                 assertEquals(1, errors.size)
-                assertEquals("ONBEKENDE_FOUT", errors[0].extensions["code"])
+                assertEquals("GEEN_TOEGANG", errors[0].extensions["code"])
                 assertFalse(errors[0].message!!.contains("Not authorized"))
             }
     }

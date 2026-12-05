@@ -22,6 +22,8 @@ import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import kotlinx.coroutines.reactor.ReactorContext
 import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.koppeling.KoppelingFoutsoort
+import nl.nlportal.core.koppeling.KoppelingProblem
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.openproduct.openProductGeheimen
 import nl.nlportal.openproduct.openProductTestTenant
@@ -155,7 +157,7 @@ class OpenProductServiceTest {
 
             whenever(zakenApiService.getZaak(id = eq(okZaakId), authentication = any())).thenReturn(zaak)
             whenever(zakenApiService.getZaak(id = eq(brokenZaakId), authentication = any()))
-                .thenThrow(RuntimeException("upstream is down"))
+                .thenThrow(bronStoring())
 
             val result =
                 openProductService.getProductZaken(
@@ -169,4 +171,27 @@ class OpenProductServiceTest {
 
             assertEquals(listOf(zaak), result)
         }
+
+    @Test
+    fun `getProductZaken - an error that is not a source failure propagates`() =
+        runTest(ReactorContext(TestTenants.tenantContext())) {
+            val authentication = JwtBuilder().vertegenwoordigdeBsn("123456789").buildAuthentication()
+            val zaakId = UUID.randomUUID()
+            whenever(zakenApiService.getZaak(id = eq(zaakId), authentication = any()))
+                .thenThrow(IllegalStateException("programmeerfout"))
+
+            assertFailsWith<IllegalStateException> {
+                openProductService.getProductZaken(
+                    authentication = authentication,
+                    zaken = listOf(OpenProductUrl(url = "http://localhost/zaken/$zaakId")),
+                )
+            }
+        }
+
+    private fun bronStoring() =
+        KoppelingException(
+            koppeling = "zaken-api",
+            soort = KoppelingFoutsoort.NETWERK,
+            problem = KoppelingProblem(title = "De bron is niet bereikbaar", status = 502),
+        )
 }
