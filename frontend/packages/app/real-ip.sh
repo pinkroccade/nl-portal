@@ -5,6 +5,8 @@
 # X-Forwarded-For (van rechts naar links, het eerste onvertrouwde adres) en is $remote_addr die client. Leeg: geen proxy vertrouwd en
 # telt het adres van de verbinding, zodat een client X-Forwarded-For nooit kan vervalsen.
 set -eu
+# Geen globbing: een waarde als * of ?/ in de lijst blijft letterlijk en wordt door de controle hieronder geweigerd.
+set -f
 
 doelmap="${NGINX_CONF_DIR:-/etc/nginx/conf.d}"
 bestand="$doelmap/00-real-ip.conf"
@@ -23,9 +25,23 @@ for adres in $lijst; do
   case "$adres" in
     *[!0-9a-fA-F:./]*) echo "[NL Portal] Ongeldig adres in NL_PORTAL_FRONTEND_TRUSTED_PROXIES: $adres" >&2; exit 1 ;;
   esac
-  # Een prefix van alleen nullen (/0, /00) vertrouwt elk adres: dan zou een client zijn eigen X-Forwarded-For bepalen.
+  # Te brede blokken vertrouwen vrijwel elk adres, en dan bepaalt een client zijn eigen X-Forwarded-For. De ondergrens is /8 voor IPv4 en /16 voor
+  # IPv6: ruim genoeg voor een podnetwerk of ingress-subnet (10.0.0.0/8 is het grootste privéblok) en sluit de brede blokken (/0 tot /7, /0 tot /15) uit.
   case "$adres" in
-    */*) [ -n "$(printf '%s' "${adres#*/}" | tr -d 0)" ] || { echo "[NL Portal] $adres vertrouwt elk adres; noem de adressen van de ingress" >&2; exit 1; } ;;
+    */*)
+      prefix=$(printf '%s' "${adres#*/}" | sed 's/^0*//')
+      prefix="${prefix:-0}"
+      case "$prefix" in
+        *[!0-9]*) echo "[NL Portal] Ongeldige prefix in $adres" >&2; exit 1 ;;
+      esac
+      case "$adres" in
+        *:*) minimaal=16; maximaal=128 ;;
+        *) minimaal=8; maximaal=32 ;;
+      esac
+      if [ "${#prefix}" -gt 3 ] || [ "$prefix" -lt "$minimaal" ] || [ "$prefix" -gt "$maximaal" ]; then
+        echo "[NL Portal] $adres is te breed of ongeldig (prefix /$minimaal tot /$maximaal); noem de adressen van de ingress" >&2
+        exit 1
+      fi ;;
   esac
   regels="${regels}set_real_ip_from $adres;
 "

@@ -152,15 +152,35 @@ test("zonder vertrouwde proxy's schrijft real-ip.sh niets: het adres van de verb
 });
 
 test("elke vertrouwde proxy wordt een set_real_ip_from en nginx leest de client rechts-naar-links uit X-Forwarded-For", () => {
-  const r = draaiRealIp("10.0.0.0/8, 192.168.1.5,fd00::/8");
+  const r = draaiRealIp("10.0.0.0/8, 192.168.1.5,fd00::/16");
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(r.conf.trim().split("\n"), [
     "set_real_ip_from 10.0.0.0/8;",
     "set_real_ip_from 192.168.1.5;",
-    "set_real_ip_from fd00::/8;",
+    "set_real_ip_from fd00::/16;",
     "real_ip_header X-Forwarded-For;",
     "real_ip_recursive on;",
   ]);
+});
+
+test("real-ip.sh weigert te brede prefixen (onder /8 voor IPv4, onder /16 voor IPv6) en een prefix buiten het bereik", () => {
+  for (const breed of ["0.0.0.0/0", "10.0.0.0/7", "128.0.0.0/1", "10.0.0.0/08x", "::/0", "fd00::/8", "fd00::/15", "10.0.0.0/33", "fd00::/129", "10.0.0.0/"]) {
+    const r = draaiRealIp(breed);
+    assert.notEqual(r.status, 0, breed);
+    assert.equal(r.conf, null, breed);
+  }
+});
+
+test("real-ip.sh accepteert de grenswaarden /8, /32, /16 en /128", () => {
+  const r = draaiRealIp("10.0.0.0/8,192.168.1.5/32,fd00::/16,fd00::1/128");
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.conf.split("\n").filter((l) => l.startsWith("set_real_ip_from")).length, 4);
+});
+
+test("real-ip.sh globt niet: een * in de lijst wordt geweigerd en niet uitgebreid naar bestandsnamen", () => {
+  const r = draaiRealIp("*");
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /Ongeldig adres in NL_PORTAL_FRONTEND_TRUSTED_PROXIES: */);
 });
 
 test("real-ip.sh weigert een waarde die nginx-config zou injecteren of elk adres zou vertrouwen", () => {
@@ -178,7 +198,7 @@ test("de proxy-locations geven $remote_addr door als enige X-Forwarded-For: na r
   }
 });
 
-test("het image installeert real-ip.sh vóór de envsubst-stappen en kent de variabele met een lege standaard", () => {
+test("het image installeert real-ip.sh als 25-stap (na 20-envsubst-on-templates, vóór de eigen 40-stap) en kent de variabele met een lege standaard", () => {
   assert.match(dockerfile, /^COPY --chown=101:101 --chmod=\+x packages\/app\/real-ip\.sh \/docker-entrypoint\.d\/25-real-ip\.sh$/m);
   assert.match(dockerfile, /^ENV NL_PORTAL_FRONTEND_TRUSTED_PROXIES=""$/m);
 });

@@ -2,6 +2,7 @@ suite: ingress
 templates:
   - configmap-backend.yaml
   - configmap-frontend.yaml
+  - deployment-frontend.yaml
   - configmap-tenants.yaml
   - service-backend.yaml
   - service-frontend.yaml
@@ -120,3 +121,32 @@ tests:
     asserts:
       - notExists:
           path: data.NL_PORTAL_FRONTEND_TRUSTED_PROXIES
+  - it: faalt als de terugval op backend.trustedProxies een hostnaam bevat die de frontend-nginx weigert (geen crashende frontend, #812)
+    template: deployment-frontend.yaml
+    set:
+      backend.trustedProxies: [ingress.example.nl]
+    asserts:
+      - failedTemplate:
+          errorPattern: "geen hostnamen"
+  - it: faalt bij een te brede prefix in frontend.trustedProxies (#812)
+    template: deployment-frontend.yaml
+    set:
+      frontend.trustedProxies: [0.0.0.0/0]
+    asserts:
+      - failedTemplate:
+          errorPattern: "prefix moet tussen /8 en /32"
+  - it: faalt bij een te brede IPv6-prefix in frontend.trustedProxies (#812)
+    template: deployment-frontend.yaml
+    set:
+      frontend.trustedProxies: ["fd00::/8"]
+    asserts:
+      - failedTemplate:
+          errorPattern: "prefix moet tussen /16 en /128"
+  - it: accepteert IPv4- en IPv6-blokken binnen de grenzen (#812)
+    template: configmap-frontend.yaml
+    set:
+      frontend.trustedProxies: [10.0.0.0/8, 192.168.1.5, "fd00::/16"]
+    asserts:
+      - equal:
+          path: data.NL_PORTAL_FRONTEND_TRUSTED_PROXIES
+          value: "10.0.0.0/8,192.168.1.5,fd00::/16"
