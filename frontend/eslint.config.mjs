@@ -49,7 +49,7 @@ export default [
       },
     },
     rules: {
-      ...jsxA11yPlugin.configs.recommended.rules,
+      ...jsxA11yPlugin.configs.strict.rules,
       ...reactPlugin.configs.recommended.rules,
       ...hooksPlugin.configs.recommended.rules,
       ...reactRule,
@@ -73,7 +73,7 @@ export default [
       },
     },
     rules: {
-      ...jsxA11yPlugin.configs.recommended.rules,
+      ...jsxA11yPlugin.configs.strict.rules,
       ...reactPlugin.configs.recommended.rules,
       ...hooksPlugin.configs.recommended.rules,
       ...typescriptPlugin.configs.recommended.rules,
