@@ -1,0 +1,95 @@
+/*
+ * Copyright 2026 PinkRoccade Local Government B.V.
+ *
+ * Licensed under EUPL, Version 1.2 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { IntlProvider } from "react-intl";
+import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
+import { MockedProvider } from "@apollo/client/testing/react";
+import { TaakSoort, TaakV2 } from "@nl-portal/nl-portal-api";
+import { LocaleContext } from "@nl-portal/nl-portal-localization";
+import Task from "../../components/Task";
+import AppContext from "../../contexts/AppContext";
+
+const messages = {
+  "task.ogonebetaling.button": "Betalen",
+  "task.ogonebetaling.niet-beschikbaar":
+    "Betalen is op dit moment niet beschikbaar.",
+};
+
+const betaalTaak = {
+  id: "taak-1",
+  titel: "Leges betalen",
+  soort: TaakSoort.Ogonebetaling,
+  koppeling: { value: null, registratie: "ZAAK" },
+  ogonebetaling: {
+    bedrag: 12.5,
+    pspid: "psp",
+    betaalkenmerk: "kenmerk",
+  },
+} as unknown as TaakV2;
+
+const renderTaak = (modules: unknown) => {
+  const paths = { task: (id: string) => `/taken/${id}` };
+  const router = createMemoryRouter([
+    {
+      path: "/",
+      element: <Outlet context={{ paths }} />,
+      children: [{ index: true, element: <Task task={betaalTaak} /> }],
+    },
+  ]);
+
+  return render(
+    <MockedProvider>
+      <IntlProvider locale="nl" messages={messages} onError={() => {}}>
+        <LocaleContext.Provider
+          value={{
+            currentLocale: "nl-NL",
+            supportedLocales: ["nl-NL"],
+            hrefLang: "nl",
+            setCurrentLocale: () => {},
+          }}
+        >
+          <AppContext.Provider value={{ features: { modules } } as never}>
+            <RouterProvider router={router} />
+          </AppContext.Provider>
+        </LocaleContext.Provider>
+      </IntlProvider>
+    </MockedProvider>,
+  );
+};
+
+describe("Task met een betaling", () => {
+  it("toont de betaalknop als de module payment-direct aan staat", () => {
+    renderTaak({ "payment-direct": { enabled: true } });
+
+    expect(screen.getByRole("button", { name: "Betalen" })).toBeTruthy();
+  });
+
+  it("toont een neutrale tekst in plaats van de knop als de module uit staat", () => {
+    renderTaak({ "payment-direct": { enabled: false } });
+
+    expect(screen.queryByRole("button", { name: "Betalen" })).toBeNull();
+    expect(
+      screen.getByText("Betalen is op dit moment niet beschikbaar."),
+    ).toBeTruthy();
+  });
+
+  it("verbergt de knop ook als de modulelijst de module niet noemt", () => {
+    renderTaak({});
+
+    expect(screen.queryByRole("button", { name: "Betalen" })).toBeNull();
+  });
+});

@@ -259,6 +259,8 @@ export const EN_GB_MESSAGES: Messages = {
       "The action item is successfully completed.",
     "task.portaalformulier.button": "Provide information",
     "task.ogonebetaling.button": "Pay",
+    "task.ogonebetaling.niet-beschikbaar":
+      "Paying is not available at the moment.",
     "task.fetchError": "There was an error, try again later.",
     "task.completeTitle": "Action item completed",
     "task.completeDescription": "The action item is successfully completed.",

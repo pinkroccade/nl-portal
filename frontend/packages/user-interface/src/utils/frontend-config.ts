@@ -13,6 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/** Of een module voor de tenant aan staat (`modules` in `GET /api/public/frontend`). */
+export interface FrontendModule {
+  enabled: boolean;
+}
+
 export interface Features {
   theme: {
     logo: string;
@@ -34,6 +39,8 @@ export interface Features {
     overviewMaintenanceAlertTitleNl: string;
     themeClass: string;
   };
+  /** Ontbreekt een module in de lijst, dan geldt hij als uit (fail-closed). */
+  modules?: Record<string, FrontendModule>;
   toggles: {
     casesContactMomentsEnabled: boolean;
     casesPartialSearchEnabled: boolean;
