@@ -21,8 +21,7 @@ import java.net.Socket
 
 /**
  * Stuurt het `PING`-commando van clamd (`zPING`, nul-afgesloten) en verwacht `PONG`. Met een eigen connect- en
- * leestimeout, zodat een hangende ClamAV de readiness-probe niet laat vastlopen: de timeout hoort onder de
- * `timeoutSeconds` van de probe te blijven.
+ * leestimeout, zodat een hangende ClamAV het health-endpoint niet laat vastlopen.
  */
 class ClamAVPing(
     private val host: String,

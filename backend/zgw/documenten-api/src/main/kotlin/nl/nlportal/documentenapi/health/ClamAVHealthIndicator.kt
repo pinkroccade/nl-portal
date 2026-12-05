@@ -19,8 +19,8 @@ import org.springframework.boot.health.contributor.AbstractHealthIndicator
 import org.springframework.boot.health.contributor.Health
 
 /**
- * Readiness-indicator `clamav` (#887). Telt alleen mee als de virusscan verplicht is ([vereist]): zonder verplichte scan
- * is `UP` het antwoord zonder ClamAV te bevragen, zodat een storing daar de readiness niet raakt. De uitkomst bevat
+ * Health-indicator `clamav` (#887), niet in readiness. Telt alleen mee als de virusscan verplicht is ([vereist]): zonder verplichte
+ * scan is `UP` het antwoord zonder ClamAV te bevragen, zodat een storing daar geen melding geeft. De uitkomst bevat
  * geen host, poort of foutdetail.
  */
 class ClamAVHealthIndicator(

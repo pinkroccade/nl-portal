@@ -55,8 +55,8 @@ class TaakAutoConfiguration {
     ) = TaakConfiguratieControle(directory) { virusScanService.getIfAvailable() != null }
 
     /**
-     * De virusscan is verplicht zodra een tenant met `modules.taak` productie of acceptatie is (#866); de readiness-probe
-     * neemt ClamAV dan mee (#887).
+     * De virusscan is verplicht zodra een tenant met `modules.taak` productie of acceptatie is (#866); de health-indicator
+     * van ClamAV meldt een storing dan (#887).
      */
     @Bean
     fun taakVirusscanVerplichting(directory: TenantDirectory) = VirusscanVerplichting { directory.tenants.any { it.module(TaakConfiguratie::class) != null && it.omgevingstype.vereistVirusscan() } }

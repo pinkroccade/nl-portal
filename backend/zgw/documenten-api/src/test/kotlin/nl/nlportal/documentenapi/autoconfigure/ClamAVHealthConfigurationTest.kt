@@ -24,12 +24,12 @@ import org.springframework.boot.health.contributor.Status
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import java.net.ServerSocket
 
-internal class ClamAVReadinessConfigurationTest {
+internal class ClamAVHealthConfigurationTest {
     private val onbereikbaarePoort = ServerSocket(0).use { it.localPort }
 
     private val runner =
         ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(ClamAVReadinessConfiguration::class.java))
+            .withConfiguration(AutoConfigurations.of(ClamAVHealthConfiguration::class.java))
             .withPropertyValues(
                 "nl-portal.config.virusscan.clamav.enabled=true",
                 "nl-portal.config.virusscan.clamav.properties.host-name=localhost",
@@ -37,7 +37,7 @@ internal class ClamAVReadinessConfigurationTest {
             )
 
     @Test
-    fun `de indicator heet clamav, zodat de readiness-groep hem kan opnemen`() {
+    fun `de indicator heet clamav, zodat hij los op te vragen is via het health-endpoint`() {
         runner.run { context -> assertThat(context.getBeansOfType(HealthIndicator::class.java)).containsKey("clamavHealthIndicator") }
     }
 
@@ -59,9 +59,9 @@ internal class ClamAVReadinessConfigurationTest {
     }
 
     @Test
-    fun `zonder ClamAV bestaat de indicator wel, zodat de readiness-groep geldig blijft, en is UP`() {
+    fun `zonder ClamAV bestaat de indicator wel en is UP`() {
         ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(ClamAVReadinessConfiguration::class.java))
+            .withConfiguration(AutoConfigurations.of(ClamAVHealthConfiguration::class.java))
             .withBean(VirusscanVerplichting::class.java, { VirusscanVerplichting { true } })
             .run { context ->
                 assertThat(context.getBean("clamavHealthIndicator", HealthIndicator::class.java).health()?.status).isEqualTo(Status.UP)

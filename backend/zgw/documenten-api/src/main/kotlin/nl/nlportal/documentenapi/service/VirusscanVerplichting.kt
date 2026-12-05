@@ -17,7 +17,7 @@ package nl.nlportal.documentenapi.service
 
 /**
  * Of uploads in deze omgeving alleen met virusscan worden aangenomen (#866). De module die uploads aanneemt levert deze
- * bean; de readiness-indicator van ClamAV (#887) telt alleen mee als het antwoord `true` is. Zonder bean is de scan niet
+ * bean; de health-indicator van ClamAV (#887) telt alleen mee als het antwoord `true` is. Zonder bean is de scan niet
  * verplicht.
  */
 fun interface VirusscanVerplichting {

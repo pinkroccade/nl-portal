@@ -59,8 +59,9 @@ class ShippedConfigurationTest {
     @Test
     fun `readiness bevat Redis en liveness niet, zodat een Redis-storing geen herstart veroorzaakt`() {
         val env = omgeving()
-        assertThat(env.getProperty("management.endpoint.health.group.readiness.include")).isEqualTo("readinessState, redis, clamav")
+        assertThat(env.getProperty("management.endpoint.health.group.readiness.include")).isEqualTo("readinessState, redis")
         assertThat(env.getProperty("management.endpoint.health.group.liveness.include")).isEqualTo("livenessState")
+        assertThat(env.getProperty("management.endpoint.health.group.virusscan.include")).isEqualTo("clamav")
         assertThat(env.getProperty("management.endpoint.health.show-details")).isNull()
     }
 }

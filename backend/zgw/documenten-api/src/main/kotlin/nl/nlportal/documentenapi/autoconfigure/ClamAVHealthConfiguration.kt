@@ -26,13 +26,13 @@ import org.springframework.boot.health.contributor.HealthIndicator
 import org.springframework.context.annotation.Bean
 
 /**
- * De readiness-groep noemt `clamav` altijd (#887) en Spring Boot weigert een groep met een onbekende indicator, dus de
- * indicator bestaat ook zonder ClamAV. Hij is alleen DOWN bij een ClamAV die aan staat, verplicht is (zie
- * [VirusscanVerplichting]) en niet antwoordt; in elk ander geval is hij UP en raakt hij de readiness niet.
+ * De health-groep `virusscan` noemt `clamav` altijd (#887) en Spring Boot weigert een groep met een onbekende indicator, dus de
+ * indicator bestaat ook zonder ClamAV. Hij is alleen DOWN bij een ClamAV die aan staat, verplicht is (zie [VirusscanVerplichting]) en niet antwoordt; in elk ander geval is hij UP.
+ * Hij staat bewust niet in de readiness-groep: alleen uploads hangen van ClamAV af, niet het hele portaal.
  */
 @AutoConfiguration
 @EnableConfigurationProperties(ClamAVVirusScanConfig::class)
-class ClamAVReadinessConfiguration {
+class ClamAVHealthConfiguration {
     @Bean
     fun clamavHealthIndicator(
         config: ClamAVVirusScanConfig,

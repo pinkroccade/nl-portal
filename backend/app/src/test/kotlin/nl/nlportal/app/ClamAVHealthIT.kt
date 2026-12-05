@@ -36,21 +36,21 @@ private const val CLAMAV_AAN = "nl-portal.config.virusscan.clamav.enabled=true"
 private const val CLAMAV_HOST = "nl-portal.config.virusscan.clamav.properties.host-name=localhost"
 private const val CLAMAV_POORT = "nl-portal.config.virusscan.clamav.properties.port=1"
 
-/** Een gezonde Redis, zodat alleen ClamAV de readiness bepaalt. */
+/** Een gezonde Redis, zodat alleen ClamAV de health bepaalt. */
 @TestConfiguration
 class GezondeRedisVoorClamAV {
     @Bean
     fun redisHealthIndicator(): ReactiveHealthIndicator = ReactiveHealthIndicator { Mono.just(Health.up().build()) }
 }
 
-/** Verplichte virusscan met onbereikbare ClamAV: readiness is `503`, liveness blijft `UP` (#887). */
+/** Verplichte virusscan met onbereikbare ClamAV: `clamav` is `DOWN`, maar readiness en liveness blijven `UP` (#887). */
 @SpringBootTest(
-    classes = [TestApplication::class, GezondeRedisVoorClamAV::class, ClamAVReadinessVerplichtIT.Verplicht::class],
+    classes = [TestApplication::class, GezondeRedisVoorClamAV::class, ClamAVHealthVerplichtIT.Verplicht::class],
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = [SHIPPED, SLEUTELMAP, TENANTS, BROKER, "management.health.redis.enabled=true", CLAMAV_AAN, CLAMAV_HOST, CLAMAV_POORT],
 )
 @Tag("integration")
-class ClamAVReadinessVerplichtIT(
+class ClamAVHealthVerplichtIT(
     @LocalManagementPort private val managementPort: Int,
 ) {
     @TestConfiguration
@@ -62,13 +62,19 @@ class ClamAVReadinessVerplichtIT(
     private val client get() = WebTestClient.bindToServer().baseUrl("http://localhost:$managementPort").build()
 
     @Test
-    fun `met verplichte virusscan en ClamAV onbereikbaar is readiness niet UP en blijft liveness UP`() {
+    fun `met verplichte virusscan en ClamAV onbereikbaar is de groep virusscan DOWN en blijven readiness en liveness UP`() {
+        client
+            .get()
+            .uri("/actuator/health/virusscan")
+            .exchange()
+            .expectStatus()
+            .isEqualTo(503)
         client
             .get()
             .uri("/actuator/health/readiness")
             .exchange()
             .expectStatus()
-            .isEqualTo(503)
+            .isOk
         client
             .get()
             .uri("/actuator/health/liveness")
@@ -78,23 +84,23 @@ class ClamAVReadinessVerplichtIT(
     }
 }
 
-/** Zonder verplichte virusscan raakt een onbereikbare ClamAV de readiness niet (#887). */
+/** Zonder verplichte virusscan is een onbereikbare ClamAV geen storing (#887). */
 @SpringBootTest(
     classes = [TestApplication::class, GezondeRedisVoorClamAV::class],
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
     properties = [SHIPPED, SLEUTELMAP, TENANTS, BROKER, "management.health.redis.enabled=true", CLAMAV_AAN, CLAMAV_HOST, CLAMAV_POORT],
 )
 @Tag("integration")
-class ClamAVReadinessNietVerplichtIT(
+class ClamAVHealthNietVerplichtIT(
     @LocalManagementPort private val managementPort: Int,
 ) {
     private val client get() = WebTestClient.bindToServer().baseUrl("http://localhost:$managementPort").build()
 
     @Test
-    fun `zonder verplichte virusscan is readiness UP bij onbereikbare ClamAV`() {
+    fun `zonder verplichte virusscan is de groep virusscan UP bij onbereikbare ClamAV`() {
         client
             .get()
-            .uri("/actuator/health/readiness")
+            .uri("/actuator/health/virusscan")
             .exchange()
             .expectStatus()
             .isOk
