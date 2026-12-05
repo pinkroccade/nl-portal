@@ -17,6 +17,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ESLint, Linter } from "eslint";
+import typescriptParser from "@typescript-eslint/parser";
 import { afterAll, describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs module without type declarations
 import { packageBoundariesConfig } from "./package-boundaries.mjs";
@@ -124,34 +125,74 @@ describe("import cycles (import/no-cycle)", () => {
   const root = mkdtempSync(join(tmpdir(), "no-cycle-"));
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 
+  // De TypeScript-parser staat in de echte config (eslint.config.mjs); hier
+  // zetten we hem er zelf voor, zodat de test de resolverinstellingen van
+  // packageBoundariesConfig toetst zoals ze in de echte config draaien.
+  const typescriptConfig = {
+    files: ["**/*.ts", "**/*.tsx"],
+    languageOptions: { parser: typescriptParser },
+  };
+
   async function lintFiles(files: Record<string, string>) {
     rmSync(join(root, "packages"), { recursive: true, force: true });
     for (const [name, content] of Object.entries(files)) {
-      const path = join(root, "packages/app/src", name);
+      const path = join(root, "packages", name);
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, content);
     }
     const eslint = new ESLint({
       cwd: root,
       overrideConfigFile: true,
-      overrideConfig: packageBoundariesConfig,
+      overrideConfig: [typescriptConfig, ...packageBoundariesConfig],
     });
-    const results = await eslint.lintFiles(["packages/app/src/**/*.js"]);
+    const results = await eslint.lintFiles(["packages/**/*.{js,ts,tsx}"]);
     return results.flatMap((r) => r.messages.map((m) => m.ruleId));
   }
 
   it("rejects two modules that import each other", async () => {
     const ruleIds = await lintFiles({
-      "a.js": "import { b } from './b.js';\nexport const a = b;\n",
-      "b.js": "import { a } from './a.js';\nexport const b = a;\n",
+      "app/src/a.js": "import { b } from './b.js';\nexport const a = b;\n",
+      "app/src/b.js": "import { a } from './a.js';\nexport const b = a;\n",
     });
     expect(ruleIds).toContain("import/no-cycle");
   });
 
+  it("rejects a TypeScript cycle with extensionless imports", async () => {
+    const ruleIds = await lintFiles({
+      "app/src/a.ts": "import { b } from './b';\nexport const a = b;\n",
+      "app/src/b.ts": "import { a } from './a';\nexport const b = a;\n",
+    });
+    expect(ruleIds).toContain("import/no-cycle");
+  });
+
+  it("rejects a TSX cycle with extensionless imports", async () => {
+    const ruleIds = await lintFiles({
+      "app/src/A.tsx": "import { B } from './B';\nexport const A = B;\n",
+      "app/src/B.tsx": "import { A } from './A';\nexport const B = A;\n",
+    });
+    expect(ruleIds).toContain("import/no-cycle");
+  });
+
+  it("rejects a cycle that runs through an index file", async () => {
+    const ruleIds = await lintFiles({
+      "app/src/x/index.ts": "export * from './y';\n",
+      "app/src/x/y.ts": "import { x } from '.';\nexport const y = x;\n",
+    });
+    expect(ruleIds).toContain("import/no-cycle");
+  });
+
+  it("allows TypeScript modules without a cycle", async () => {
+    const ruleIds = await lintFiles({
+      "app/src/e.ts": "import { f } from './f';\nexport const e = f;\n",
+      "app/src/f.ts": "export const f = 1;\n",
+    });
+    expect(ruleIds).not.toContain("import/no-cycle");
+  });
+
   it("allows modules without a cycle", async () => {
     const ruleIds = await lintFiles({
-      "c.js": "import { d } from './d.js';\nexport const c = d;\n",
-      "d.js": "export const d = 1;\n",
+      "app/src/c.js": "import { d } from './d.js';\nexport const c = d;\n",
+      "app/src/d.js": "export const d = 1;\n",
     });
     expect(ruleIds).not.toContain("import/no-cycle");
   });

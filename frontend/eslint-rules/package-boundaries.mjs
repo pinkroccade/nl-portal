@@ -123,6 +123,22 @@ export const packageBoundariesConfig = [
     ],
     plugins: { import: importPlugin },
     languageOptions: { sourceType: "module", ecmaVersion: "latest" },
+    settings: {
+      // Zonder deze instellingen vindt de standaard node-resolver (die al
+      // meekomt met eslint-plugin-import, dus geen extra dependency) alleen
+      // .js-bestanden: './b' vindt dan geen b.ts en import/no-cycle ziet geen
+      // enkele TypeScript-cyclus.
+      "import/resolver": {
+        node: { extensions: [".js", ".jsx", ".mjs", ".ts", ".tsx"] },
+      },
+      "import/extensions": [".js", ".jsx", ".mjs", ".ts", ".tsx"],
+      // In flat config kent eslint-plugin-import de parser van de config niet:
+      // zonder dit parst het doelbestand van een import met espree, dat
+      // TypeScript-syntaxis niet leest, en mist de regel de cyclus.
+      "import/parsers": {
+        "@typescript-eslint/parser": [".ts", ".tsx"],
+      },
+    },
     rules: {
       "import/no-internal-modules": [
         "error",

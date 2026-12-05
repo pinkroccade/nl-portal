@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 import React, {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -22,6 +21,7 @@ import React, {
   useState,
 } from "react";
 import ProtectedApp from "../components/ProtectedApp";
+import SessionContext, { type SessionContextInterface } from "./sessieContext";
 import LoginPagina, { type Melding } from "./LoginPagina";
 import {
   haalSessie,
@@ -34,18 +34,7 @@ import {
   type SessieStatus,
 } from "./sessie";
 
-export type SessionContextInterface = {
-  sessie: SessieStatus;
-  isCompany: boolean;
-  isProxy: boolean;
-  /** De backend gaf 401: de sessie is verlopen. De provider toont dan de melding en een weg terug naar inloggen. */
-  markeerVerlopen: () => void;
-  logout: () => void;
-};
-
-const SessionContext = createContext<SessionContextInterface>(
-  {} as SessionContextInterface,
-);
+export type { SessionContextInterface };
 
 export const useSession = () => useContext(SessionContext);
 

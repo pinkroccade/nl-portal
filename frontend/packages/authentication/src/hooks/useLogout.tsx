@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { useContext } from "react";
-import SessionContext from "../session/SessionContext";
+import SessionContext from "../session/sessieContext";
 
 /** Uitloggen: een `POST` met CSRF-token die de portaalsessie en de Keycloak-sessie beëindigt. */
 const useLogout = () => {
