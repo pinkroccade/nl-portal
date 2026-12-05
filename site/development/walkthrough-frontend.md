@@ -132,6 +132,8 @@ van de app toe (`app/src/i18n/custom-messages`). Componenten gebruiken `intl.for
 `<FormattedMessage>`; paginatitels gebruiken `pageTitles.<sleutel>`. Een gemeente kan teksten overschrijven
 via de custom messages.
 
+Twee controles bewaken dit. Lint (`react/jsx-no-literals`, `eslint-rules/gebruikerstekst.mjs`) weigert letterlijke tekst in JSX buiten tests; een bewust letterlijke waarde schrijf je als expressie (`{"NL Portal"}`). De test `packages/localization/src/tests/i18n/sleutelpariteit.test.ts` faalt als `nl-nl` en `en-gb` niet dezelfde sleutels hebben of een vertaling leeg is. Letterlijke tekst in een prop (`placeholder`, `aria-label`) vangt lint niet: dat blijft reviewpunt.
+
 ## 8. Voorbeeld: een pagina volgen
 
 `CasesPage` (`user-interface/src/pages/CasesPage.tsx`) als referentie:

@@ -9,6 +9,7 @@ import prettierConfig from "eslint-config-prettier";
 import { packageBoundariesConfig } from "./eslint-rules/package-boundaries.mjs";
 import { copyrightHeaderConfig } from "./eslint-rules/copyright-header.mjs";
 import { browserPlatformConfig } from "./eslint-rules/browser-platform.mjs";
+import { gebruikerstekstConfig } from "./eslint-rules/gebruikerstekst.mjs";
 
 const reactRule = {
   "react/react-in-jsx-scope": "off",
@@ -92,6 +93,8 @@ export default [
   // Browserplatform-poort (geen kale fetch/XMLHttpRequest, geen browseropslag),
   // see eslint-rules/browser-platform.mjs
   ...browserPlatformConfig,
+  // Geen letterlijke gebruikerstekst in JSX, see eslint-rules/gebruikerstekst.mjs
+  ...gebruikerstekstConfig,
   // Copyright headers (ADR 0015), see eslint-rules/copyright-header.mjs
   ...copyrightHeaderConfig(),
   prettierConfig,
