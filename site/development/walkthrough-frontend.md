@@ -153,10 +153,12 @@ Het vervolg van deze flow aan backendkant staat in de
 ```shell
 mise run frontend:test    # vitest, workspace-breed
 mise run frontend:lint    # ESLint en Stylelint
-mise run frontend:check   # CI-poort: bouwen, typecheck, Prettier
+mise run frontend:check   # CI-poort: bouwen, lint, typecheck, test, Prettier, bundelbudget
 ```
 
 Toegankelijkheid in tests: `itIsAccessible(() => <MijnComponent />)` uit `src/tests/axe.tsx` registreert één test die de gerenderde UI door axe haalt en faalt bij elke overtreding (WCAG-regels en best practices). Contrast (`color-contrast`) en kopvolgorde (`heading-order`) staan uit: jsdom kent geen kleuren, en de Alert van het ontwerpsysteem rendert een vaste h4. Contrast en kopniveaus blijven reviewpunt (P-11). Geef een nieuw component of pagina één zo'n regel in zijn testbestand.
+
+Bundelbudget: `mise run frontend:bundelbudget` (onderdeel van `frontend:check`) toetst de gzip-grootte per package aan `frontend/bundelbudget.json` en toont de huidige maat. Bij een overschrijding noemt de melding het package en de toename; een nieuwe runtime-dependency is meestal de oorzaak. Verhogen van een budget doe je in dezelfde PR, met reden.
 
 In `frontend/`: `pnpm install`, dan `pnpm dev` (de app op poort 3000; bibliotheken in watch-modus). Er moet een backend en Keycloak draaien (`mise run dev:diensten`). Zie
 [frontend/README.md](https://github.com/pinkroccade/nl-portal/blob/main/frontend/README.md).
