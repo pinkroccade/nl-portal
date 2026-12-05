@@ -50,6 +50,7 @@ COPY --chown=101:101 --from=build /workspace/packages/app/build /usr/share/nginx
 
 # nginx config template + entrypoint (static source, mode-independent — copied from context)
 COPY --chown=101:101 packages/app/conf/nginx.conf /etc/nginx/templates/nginx.conf.template
+COPY --chown=101:101 --chmod=+x packages/app/real-ip.sh /docker-entrypoint.d/25-real-ip.sh
 COPY --chown=101:101 --chmod=+x packages/app/entrypoint.sh /docker-entrypoint.d/40-envsubst-config.sh
 
 # Numeriek, zodat Kubernetes runAsNonRoot het kan verifiëren zonder /etc/passwd te raadplegen.
@@ -58,6 +59,10 @@ USER 101
 # Waar de nginx /graphql, /api, /oauth2, /login en /logout naartoe stuurt (host:poort). Standaard de sidecar-backend op localhost;
 # op Kubernetes wijst de Helm-chart het naar de backend-Service. De envsubst-stap van de basisimage vult het in de template in.
 ENV NL_PORTAL_BACKEND_UPSTREAM=localhost:8080
+
+# IP's of CIDR-blokken (komma-gescheiden) van de ingress vóór deze nginx; leeg vertrouwt niemand. 25-real-ip.sh maakt er set_real_ip_from
+# van, zodat de backend het adres van de burger in X-Forwarded-For ziet (login-limiet, #812).
+ENV NL_PORTAL_FRONTEND_TRUSTED_PROXIES=""
 
 EXPOSE 8081
 

@@ -98,3 +98,25 @@ tests:
     asserts:
       - hasDocuments:
           count: 1
+  - it: zet de vertrouwde proxy's van de frontend-nginx uit backend.trustedProxies als frontend.trustedProxies leeg is (#812)
+    template: configmap-frontend.yaml
+    set:
+      backend.trustedProxies: [10.0.0.0/8, 192.168.1.5]
+    asserts:
+      - equal:
+          path: data.NL_PORTAL_FRONTEND_TRUSTED_PROXIES
+          value: "10.0.0.0/8,192.168.1.5"
+  - it: laat frontend.trustedProxies voorgaan op backend.trustedProxies (#812)
+    template: configmap-frontend.yaml
+    set:
+      backend.trustedProxies: [10.0.0.0/8]
+      frontend.trustedProxies: [172.16.0.0/12]
+    asserts:
+      - equal:
+          path: data.NL_PORTAL_FRONTEND_TRUSTED_PROXIES
+          value: "172.16.0.0/12"
+  - it: zet NL_PORTAL_FRONTEND_TRUSTED_PROXIES niet zonder vertrouwde proxy's (de nginx telt dan het adres van de verbinding, #812)
+    template: configmap-frontend.yaml
+    asserts:
+      - notExists:
+          path: data.NL_PORTAL_FRONTEND_TRUSTED_PROXIES

@@ -1,4 +1,6 @@
 {{- $f := .Values.frontend -}}
+{{- /* De ingress vóór de frontend-nginx is dezelfde als die vóór de backend: leeg volgt backend.trustedProxies (#812). */ -}}
+{{- $trusted := default .Values.backend.trustedProxies $f.trustedProxies -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -10,4 +12,7 @@ data:
   GRAPHQL_URI: {{ $f.graphqlUri | quote }}
   IDLE_TIMEOUT_MINUTES: {{ $f.idleTimeoutMinutes | toString | quote }}
   NL_PORTAL_BACKEND_UPSTREAM: {{ printf "%s:%v" (include "nl-portal.componentName" (dict "ctx" . "component" "backend")) .Values.backend.service.port | quote }}
+  {{- if $trusted }}
+  NL_PORTAL_FRONTEND_TRUSTED_PROXIES: {{ join "," $trusted | quote }}
+  {{- end }}
   REST_URI: {{ $f.restUri | quote }}
