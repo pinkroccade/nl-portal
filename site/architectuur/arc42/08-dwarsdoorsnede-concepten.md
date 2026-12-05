@@ -217,7 +217,7 @@ via een rolling update wordt uitgerold, niet via hot reload; een andere OpenFeat
   een gebruiksgeval voor targeting per burger vraagt een eigen besluit (ADR 0020).
 - **Frontend**: de uitkomst voor de frontend komt via `GET /api/public/frontend`; de browser praat
   nooit met een flag-systeem.
-- **Nu flag-gedreven**: alle frontend-toggles (`ops.frontend.*`), de vrije custom-toggles en de module
+- **Nu flag-gedreven**: alle frontend-toggles (`ops.frontend.*`) en de module
   berichten (permission-flag `permission.berichten.enabled`). Eén centrale `ModuleGate` (module `core`) beslist per request
   en per tenant: een GraphQL-instrumentation (`:graphql`) en een REST-WebFilter (`core`) laten elk endpoint dat bij de gate is
   geregistreerd (`@ModuleEndpoint`) door de gate lopen, een endpoint zonder registratie weigert (deny by default), en een

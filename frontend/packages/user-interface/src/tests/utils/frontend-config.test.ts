@@ -21,8 +21,8 @@ import {
 
 const featuresResponse = {
   theme: { logo: "logo.svg", style: ".x{}" },
-  properties: { custom: '{"a":1}', themeClass: "gemeente-thema" },
-  toggles: { custom: '{"b":true}', openProductEnabled: false },
+  properties: { themeClass: "gemeente-thema" },
+  toggles: { openProductEnabled: false },
 };
 
 const okRespons = () =>
@@ -45,13 +45,12 @@ afterEach(() => {
 });
 
 describe("loadFrontendConfig", () => {
-  it("ontleedt de custom-velden van properties en toggles", async () => {
+  it("geeft de respons van de backend ongewijzigd door", async () => {
     stubFetch(() => Promise.resolve(okRespons()));
 
     const features = await loadFrontendConfig("/api", snelleOpties);
 
-    expect(features.properties.custom).toEqual({ a: 1 });
-    expect(features.toggles.custom).toEqual({ b: true });
+    expect(features).toEqual(featuresResponse);
   });
 
   it("probeert het opnieuw na een mislukte poging en slaagt alsnog", async () => {
