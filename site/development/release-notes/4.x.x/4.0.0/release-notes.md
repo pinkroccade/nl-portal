@@ -33,6 +33,7 @@ NL-Portal is samengevoegd tot een monorepo met een enkele, gedeelde versie voor 
 * **Frontend-platform bijgewerkt**: React 19, Vite 8, TypeScript 5.9. Bouwen vereist Node 24 en pnpm 11.
 * **Haalcentraal HR: In de graphql response is hoofdvestiging gewijzigd naar vestiging. Dit zorgt ook voor ondersteuning voor als je ingelogd bent voor vestiging en je dus het correct adres krijgt 
 * **Modules hernoemd en opgeschoond (#399).** `haalcentraal2` heet nu `haalcentraal-brp` (pakket `nl.nlportal.haalcentraalbrp`, property `nl-portal.config.haalcentraal-brp`, env `NLPORTAL_CONFIG_HAALCENTRAALBRP_*`). `haalcentraal-hr` heet nu `kvk` (pakket `nl.nlportal.kvk`, `HandelsregisterClient` is `KvkClient`, property `nl-portal.config.kvk`, env `NLPORTAL_CONFIG_KVK_*`); de oude sleutels `haalcentraal.hr` en `haalcentraalhr` vervallen. `haalcentraal-brp` hangt niet meer af van `kvk`.
+* **`GET /api/public/frontend` zonder `custom` (#713).** Het veld `custom` is uit `toggles` en `properties` verdwenen: de vrije objectflags vielen buiten de flagstandaard (flags zijn alleen aan of uit) en geen enkele frontendregel las ze. Een eigen frontend die `toggles.custom` of `properties.custom` leest, krijgt het veld niet meer. De instelling `nl-portal.frontend.properties.custom` en de flag `ops.frontend.custom-toggles` worden genegeerd; verwijder ze uit je configuratie.
 
 
 ## Deprecations

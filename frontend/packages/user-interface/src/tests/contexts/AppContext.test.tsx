@@ -25,8 +25,8 @@ import RouterContext, {
 
 const featuresResponse = {
   theme: { logo: "", style: "" },
-  properties: { custom: "{}", themeClass: "" },
-  toggles: { custom: "{}", openProductEnabled: false },
+  properties: { themeClass: "" },
+  toggles: { openProductEnabled: false },
 };
 
 const okRespons = () =>

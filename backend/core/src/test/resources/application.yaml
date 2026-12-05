@@ -16,16 +16,6 @@ nl-portal:
       overview-maintenance-alert-title-nl: waarschuwings onderwerp
       overview-current-cases-preview-length: 4
       overview-current-tasks-preview-length: 4
-      custom: '{
-  "pwikProSiteId": "f25a2e8a-bae1-423c-8478-fee59040da63",
-  "pwikProAccountAddress": "http://pwikpro.com",
-  "enableKtoDiv": true,
-  "emandateActive": true,
-  "arcgisUrlWithPlaceholder": "arcgis url",
-  "enableMessages": true,
-  "otelEnvironment": "DEV",
-  "otelEnabled": true
-  }'
 
 ---
 spring:
