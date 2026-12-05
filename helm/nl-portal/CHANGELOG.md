@@ -110,3 +110,11 @@ variabelen niet meer. Haal de drie blokken uit je values; de producttypen, de pr
 
 Alleen documentatie: een leeg `REDIS_PASSWORD` of een lege `backend.redis.host` laat de backend in een cel voor `productie` of
 `acceptatie` niet starten (#841).
+
+## 0.10.0
+
+**Breaking (values):** `backend.modules.formulieren` (`enabled` en `formDefinitionObjectTypeUrl`) is vervallen: het schema weigert de sleutel en de chart rendert
+`NLPORTAL_CONFIG_FORM_PROPERTIES_FORMDEFINITIONOBJECTTYPEURL` niet meer. De backend weigert op te starten zolang die omgevingsvariabele (of
+`nl-portal.config.form.*`) nog staat, ook via `backend.extraEnv`. Het objecttype van de formulierdefinities is nu per tenant: zet
+`modules.taak.formulierObjectTypeUrl` in het tenantbestand (verplicht naast `modules.taak.objectTypeUrl`) en haal `backend.modules.formulieren` uit je values en de
+env-variabele uit `backend.extraEnv`. De typecontrole op formulierdefinities valt niet meer weg bij een lege waarde (#865, #846).

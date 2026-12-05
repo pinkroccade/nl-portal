@@ -58,6 +58,11 @@ spring:
 logging:
     level:
         root: ${LOGLEVEL:INFO}
+        # Vast op INFO, ook bij LOGLEVEL=DEBUG: op DEBUG loggen deze bibliotheken cookies, tokens en BSN's uit requests en sessies.
+        io.lettuce: INFO
+        reactor.netty: INFO
+        org.springframework.security: INFO
+        org.springframework.security.oauth2: INFO
 
 nl-portal:
     # De vaste basismap van de clientsleutels van de tenants (bestandsmount van de secret store): per tenant een map met de OIN als naam.
@@ -78,3 +83,15 @@ nl-portal:
     security:
         endpoints:
             unsecured: /api/public/**
+
+---
+# JSON in ECS-formaat op de console: de MDC-velden `oin` en `correlatieId` worden velden van het logrecord, zodat logs per gemeente
+# en per melding te filteren zijn. Lokaal geeft het profiel `tekstlog` gewone tekst.
+spring:
+    config:
+        activate:
+            on-profile: "!tekstlog"
+logging:
+    structured:
+        format:
+            console: ecs

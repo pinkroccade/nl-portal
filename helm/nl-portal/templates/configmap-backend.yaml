@@ -31,9 +31,6 @@
 {{- $_ = set $env "NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_HOSTNAME" (required "backend.modules.clamav.hostname is required when the module is enabled" $m.clamav.hostname) -}}
 {{- $_ = set $env "NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_PORT" $m.clamav.port -}}
 {{- end -}}
-{{- if and $m.formulieren.enabled $m.formulieren.formDefinitionObjectTypeUrl -}}
-{{- $_ = set $env "NLPORTAL_CONFIG_FORM_PROPERTIES_FORMDEFINITIONOBJECTTYPEURL" $m.formulieren.formDefinitionObjectTypeUrl -}}
-{{- end -}}
 apiVersion: v1
 kind: ConfigMap
 metadata:

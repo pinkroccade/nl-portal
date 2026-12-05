@@ -119,7 +119,6 @@ class FaalbeleidRegels(
         /** De klassen die nog niet zijn gemigreerd; elk module-ticket haalt zijn klassen weg, de lijst mag alleen korter worden. */
         val CATCH_RATCHET: List<String> =
             listOf(
-                "nl.nlportal.openklant.service.OpenKlant2Service",
                 "nl.nlportal.openproduct.service.OpenProductFailurePolicyKt",
                 // Blijft (#881): de mutatie heeft een eigen antwoordcontract (success=false met een vaste tekst, zonder bronfout of adres).
                 "nl.nlportal.verificatie.service.VerificatieService",
@@ -132,7 +131,6 @@ class FaalbeleidRegels(
         val STATUS_RATCHET: List<String> =
             listOf(
                 "nl.nlportal.berichten.service.BerichtenService",
-                "nl.nlportal.openklant.service.OpenKlant2Service",
                 "nl.nlportal.openproduct.service.OpenProductDmnService",
                 "nl.nlportal.openproduct.service.OpenProductPrefillService",
                 "nl.nlportal.openproduct.service.OpenProductService",

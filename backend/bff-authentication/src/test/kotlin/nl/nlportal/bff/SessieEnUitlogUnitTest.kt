@@ -51,6 +51,7 @@ data class ZakenApiConfiguratieVoorTest(
 
 data class TaakConfiguratieVoorTest(
     val objectTypeUrl: String,
+    val formulierObjectTypeUrl: String,
 )
 
 data class OpenProductConfiguratieVoorTest(

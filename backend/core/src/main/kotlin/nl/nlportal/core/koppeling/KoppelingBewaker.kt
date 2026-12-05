@@ -23,6 +23,10 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig
 import io.github.resilience4j.reactor.bulkhead.operator.BulkheadOperator
 import io.github.resilience4j.reactor.circuitbreaker.operator.CircuitBreakerOperator
+import io.micrometer.core.instrument.Gauge
+import io.micrometer.core.instrument.MeterRegistry
+import io.micrometer.core.instrument.Tags
+import nl.nlportal.core.tenancy.Oin
 import org.springframework.boot.context.properties.ConfigurationProperties
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
@@ -91,6 +95,32 @@ internal class KoppelingBewaker(
                 .build(),
         )
 
+    /**
+     * Legt de stand van de limieten en de circuit breaker vast als gauges met de tags `oin` en `koppeling`, zodat een storing
+     * per gemeente en koppeling te vinden is. De OIN is een openbaar organisatienummer; het aantal waarden is het aantal tenants.
+     */
+    fun bindMetrics(
+        registry: MeterRegistry,
+        oin: Oin,
+    ) {
+        val tags = Tags.of(OIN_TAG, oin.value, KOPPELING_TAG, koppeling)
+        Gauge.builder("nlportal.koppeling.circuitbreaker.state", circuitBreaker) { staatWaarde(it.state) }.tags(tags).register(registry)
+        Gauge.builder("nlportal.koppeling.circuitbreaker.failure.rate", circuitBreaker) { it.metrics.failureRate.toDouble() }.tags(tags).register(registry)
+        Gauge.builder("nlportal.koppeling.bulkhead.available.calls", bulkhead) { it.metrics.availableConcurrentCalls.toDouble() }.tags(tags).register(registry)
+        Gauge
+            .builder("nlportal.koppeling.bulkhead.available.calls", stroomBulkhead) { it.metrics.availableConcurrentCalls.toDouble() }
+            .tags(tags.and("soort", "stroom"))
+            .register(registry)
+    }
+
+    private fun staatWaarde(staat: CircuitBreaker.State): Double =
+        when (staat) {
+            CircuitBreaker.State.CLOSED -> 0.0
+            CircuitBreaker.State.HALF_OPEN -> 1.0
+            CircuitBreaker.State.OPEN -> 2.0
+            else -> 3.0
+        }
+
     fun <T : Any> beschermd(aanroep: Mono<T>): Mono<T> =
         aanroep
             .transformDeferred(BulkheadOperator.of(bulkhead))
@@ -129,6 +159,9 @@ internal class KoppelingBewaker(
                 }
         }
 }
+
+internal const val OIN_TAG = "oin"
+internal const val KOPPELING_TAG = "koppeling"
 
 /** Het moment waarop een stroom zijn eerste respons kreeg; daarna oordeelt de circuit breaker niet meer. */
 internal fun interface StroomFase {

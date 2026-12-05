@@ -24,6 +24,7 @@ import nl.nlportal.core.koppeling.KoppelingConfiguratieException
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.modulegate.EndpointNietGeregistreerdException
 import nl.nlportal.core.modulegate.ModuleNotAvailableException
+import nl.nlportal.core.tenancy.CorrelatieMdc
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.util.ModuleNotConfiguredException
 import org.springframework.graphql.execution.DataFetcherExceptionResolverAdapter
@@ -82,7 +83,7 @@ class GraphQLExceptionHandler : DataFetcherExceptionResolverAdapter() {
         code: String,
     ): Uitkomst {
         val correlatieId = UUID.randomUUID().toString()
-        log.warn { "Interne fout bij een GraphQL-aanroep ($code, ${ex::class.simpleName}: ${ex.message}), referentie $correlatieId" }
+        CorrelatieMdc.metCorrelatieId(correlatieId) { log.warn { "Interne fout bij een GraphQL-aanroep ($code, ${ex::class.simpleName}: ${ex.message}), referentie $correlatieId" } }
         return Uitkomst(melding, mapOf("code" to code, "correlatieId" to correlatieId))
     }
 
@@ -91,7 +92,7 @@ class GraphQLExceptionHandler : DataFetcherExceptionResolverAdapter() {
         env: DataFetchingEnvironment,
     ): Uitkomst {
         val correlatieId = UUID.randomUUID().toString()
-        log.error(ex) { "Onbekende fout bij een GraphQL-aanroep (ONBEKENDE_FOUT) op pad ${env.executionStepInfo.path}, referentie $correlatieId" }
+        CorrelatieMdc.metCorrelatieId(correlatieId) { log.error(ex) { "Onbekende fout bij een GraphQL-aanroep (ONBEKENDE_FOUT) op pad ${env.executionStepInfo.path}, referentie $correlatieId" } }
         return Uitkomst(ONBEKENDE_FOUT_MELDING, mapOf("code" to "ONBEKENDE_FOUT", "correlatieId" to correlatieId))
     }
 

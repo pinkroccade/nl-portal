@@ -25,6 +25,8 @@ dependencies {
 
     implementation(Dependencies.kotlinCoroutines)
     implementation(Dependencies.kotlinCoroutinesReactor)
+
+    testImplementation(TestDependencies.springBootTest)
 }
 
 val jar: Jar by tasks

@@ -15,20 +15,23 @@
  */
 package nl.nlportal.form.autoconfigure
 
+import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.form.service.ObjectsApiFormDefinitionService
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
-import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 
 @AutoConfiguration
-@EnableConfigurationProperties(FormConfig::class)
 class FormAutoConfiguration {
+    /**
+     * `nl-portal.config.form.*` (het objecttype van formulierdefinities) is vervallen: het staat nu per tenant in
+     * `modules.taak.formulierObjectTypeUrl`. Staat de oude instelling nog gezet, dan weigert core het opstarten.
+     */
+    @Bean
+    fun formVervallenProperties() = VervallenProperties("taak", "nl-portal.config.form", vervanging = "modules.taak.formulierObjectTypeUrl")
+
     @Bean
     @ConditionalOnMissingBean(ObjectsApiFormDefinitionService::class)
-    fun objectsApiFormDefinitionService(
-        objectenApiService: ObjectenApiService,
-        formConfig: FormConfig,
-    ): ObjectsApiFormDefinitionService = ObjectsApiFormDefinitionService(objectenApiService, formConfig)
+    fun objectsApiFormDefinitionService(objectenApiService: ObjectenApiService): ObjectsApiFormDefinitionService = ObjectsApiFormDefinitionService(objectenApiService)
 }

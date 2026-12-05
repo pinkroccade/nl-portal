@@ -15,6 +15,7 @@
  */
 package nl.nlportal.core.modulestatus
 
+import nl.nlportal.core.tenancy.Oin
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -23,6 +24,9 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class ModuleStatusRegistryTest {
+    private val A = Oin("00000099000000000001")
+    private val B = Oin("00000099000000000002")
+
     private var nu = Instant.parse("2026-11-11T10:00:00Z")
     private val clock =
         object : Clock() {
@@ -41,7 +45,7 @@ class ModuleStatusRegistryTest {
 
     @Test
     fun `module met alleen bereikbare API's is UP`() {
-        registry.recordSuccess("zaken", "zakenapi")
+        registry.recordSuccess(A, "zaken", "zakenapi")
 
         val status = registry.snapshot().single()
 
@@ -51,20 +55,27 @@ class ModuleStatusRegistryTest {
 
     @Test
     fun `onbereikbare API maakt de module DEGRADED met reden en laatste fout`() {
-        registry.recordSuccess("zaken", "zakenapi")
-        registry.recordFailure("zaken", "documentenapi", Oorzaak.UNREACHABLE)
+        registry.recordSuccess(A, "zaken", "zakenapi")
+        registry.recordFailure(A, "zaken", "documentenapi", Oorzaak.UNREACHABLE)
 
         val status = registry.snapshot().single()
 
         assertEquals(ModuleState.DEGRADED, status.status)
         assertEquals(Oorzaak.UNREACHABLE, status.reden)
-        assertEquals(LaatsteFout(Oorzaak.UNREACHABLE, nu), status.apis.single { it.api == "documentenapi" }.laatsteFout)
+        assertEquals(
+            LaatsteFout(Oorzaak.UNREACHABLE, nu),
+            status.oins
+                .single()
+                .apis
+                .single { it.api == "documentenapi" }
+                .laatsteFout,
+        )
     }
 
     @Test
     fun `niet geconfigureerd weegt zwaarder dan onbereikbaar`() {
-        registry.recordFailure("zaken", "a", Oorzaak.UNREACHABLE)
-        registry.recordFailure("zaken", "b", Oorzaak.NOT_CONFIGURED)
+        registry.recordFailure(A, "zaken", "a", Oorzaak.UNREACHABLE)
+        registry.recordFailure(A, "zaken", "b", Oorzaak.NOT_CONFIGURED)
 
         val status = registry.snapshot().single()
 
@@ -74,14 +85,16 @@ class ModuleStatusRegistryTest {
 
     @Test
     fun `herstel zet de API weer op bereikbaar maar bewaart de laatste fout`() {
-        registry.recordFailure("zaken", "zakenapi", Oorzaak.UNREACHABLE)
+        registry.recordFailure(A, "zaken", "zakenapi", Oorzaak.UNREACHABLE)
         val storing = nu
         nu = nu.plusSeconds(60)
-        registry.recordSuccess("zaken", "zakenapi")
+        registry.recordSuccess(A, "zaken", "zakenapi")
 
         val api =
             registry
                 .snapshot()
+                .single()
+                .oins
                 .single()
                 .apis
                 .single()
@@ -98,27 +111,35 @@ class ModuleStatusRegistryTest {
 
         assertEquals(ModuleState.UNKNOWN, status.status)
         assertNull(status.reden)
-        assertEquals(emptyList<ApiStatus>(), status.apis)
+        assertEquals(emptyList<OinModuleStatus>(), status.oins)
     }
 
     @Test
     fun `modules en API's staan gesorteerd`() {
-        listOf("h", "g", "f", "e", "d", "c").forEach { registry.recordSuccess("zaken", it) }
-        registry.recordSuccess("zaken", "b")
-        registry.recordSuccess("zaken", "a")
-        registry.recordSuccess("berichten", "x")
+        listOf("h", "g", "f", "e", "d", "c").forEach { registry.recordSuccess(A, "zaken", it) }
+        registry.recordSuccess(A, "zaken", "b")
+        registry.recordSuccess(A, "zaken", "a")
+        registry.recordSuccess(A, "berichten", "x")
 
         val snapshot = registry.snapshot(mapOf("taak" to true))
 
         assertEquals(listOf("berichten", "taak", "zaken"), snapshot.map { it.module })
-        assertEquals(listOf("a", "b", "c", "d", "e", "f", "g", "h"), snapshot.last().apis.map { it.api })
+        assertEquals(
+            listOf("a", "b", "c", "d", "e", "f", "g", "h"),
+            snapshot
+                .last()
+                .oins
+                .single()
+                .apis
+                .map { it.api },
+        )
     }
 
     @Test
     fun `een herstelde API telt niet meer mee voor de reden`() {
-        registry.recordFailure("zaken", "a", Oorzaak.NOT_CONFIGURED)
-        registry.recordFailure("zaken", "b", Oorzaak.UNREACHABLE)
-        registry.recordSuccess("zaken", "a")
+        registry.recordFailure(A, "zaken", "a", Oorzaak.NOT_CONFIGURED)
+        registry.recordFailure(A, "zaken", "b", Oorzaak.UNREACHABLE)
+        registry.recordSuccess(A, "zaken", "a")
 
         val status = registry.snapshot().single()
 
@@ -128,8 +149,8 @@ class ModuleStatusRegistryTest {
 
     @Test
     fun `een succes na een fout wist de reden en zet de module op UP`() {
-        registry.recordFailure("zaken", "a", Oorzaak.UNREACHABLE)
-        registry.recordSuccess("zaken", "a")
+        registry.recordFailure(A, "zaken", "a", Oorzaak.UNREACHABLE)
+        registry.recordSuccess(A, "zaken", "a")
 
         val status = registry.snapshot().single()
 
@@ -139,7 +160,7 @@ class ModuleStatusRegistryTest {
 
     @Test
     fun `uitgezette module is DISABLED, ook met eerdere storing`() {
-        registry.recordFailure("zaken", "a", Oorzaak.UNREACHABLE)
+        registry.recordFailure(A, "zaken", "a", Oorzaak.UNREACHABLE)
 
         val status = registry.snapshot(mapOf("zaken" to false, "taak" to false)).first { it.module == "zaken" }
 
@@ -150,5 +171,25 @@ class ModuleStatusRegistryTest {
     fun `module uit de configuratie met aan-vlag zonder verkeer is geen DISABLED`() {
         assertEquals(ModuleState.UNKNOWN, registry.snapshot(mapOf("taak" to true)).single().status)
         assertEquals(ModuleState.DISABLED, registry.snapshot(mapOf("taak" to false)).single().status)
+    }
+
+    @Test
+    fun `een storing bij tenant A laat de stand van tenant B werkend en de module UP`() {
+        registry.recordFailure(A, "zaken", "zakenapi", Oorzaak.UNREACHABLE)
+        registry.recordSuccess(B, "zaken", "zakenapi")
+
+        val status = registry.snapshot().single()
+
+        assertEquals(ModuleState.UP, status.status)
+        assertEquals(ModuleState.DEGRADED, status.oins.single { it.oin == A.value }.status)
+        assertEquals(ModuleState.UP, status.oins.single { it.oin == B.value }.status)
+    }
+
+    @Test
+    fun `de module is DEGRADED als alle tenants met verkeer gestoord zijn`() {
+        registry.recordFailure(A, "zaken", "zakenapi", Oorzaak.UNREACHABLE)
+        registry.recordFailure(B, "zaken", "zakenapi", Oorzaak.UNREACHABLE)
+
+        assertEquals(ModuleState.DEGRADED, registry.snapshot().single().status)
     }
 }
