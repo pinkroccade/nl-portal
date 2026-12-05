@@ -24,6 +24,7 @@ import { Outlet, RouteObject } from "react-router";
 import { Paths } from "../interfaces/paths";
 import { NotificationProvider } from "../contexts/NotificationContext";
 import { AppProvider } from "../contexts/AppContext";
+import { FrontendConfigProvider } from "../contexts/FrontendConfigContext";
 import { RouterProvider } from "../contexts/RouterContext";
 import { NavigationItem } from "../interfaces/navigation-item";
 import {
@@ -130,10 +131,12 @@ const TestContent = ({
         <LocalizationProvider>
           <NotificationProvider>
             <UserProvider>
-              <AppProvider>
-                <PageMetaData />
-                <Outlet context={{ paths, themes }} />
-              </AppProvider>
+              <FrontendConfigProvider restUri="">
+                <AppProvider>
+                  <PageMetaData />
+                  <Outlet context={{ paths, themes }} />
+                </AppProvider>
+              </FrontendConfigProvider>
             </UserProvider>
           </NotificationProvider>
         </LocalizationProvider>

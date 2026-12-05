@@ -15,17 +15,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
-import { MockedProvider } from "@apollo/client/testing/react";
+import { IntlProvider } from "react-intl";
 import { MockWrapper } from "@nl-portal/nl-portal-localization";
-import { AppProvider } from "../../contexts/AppContext";
-import RouterContext, {
-  RouterContextInterface,
-} from "../../contexts/RouterContext";
+import { FrontendConfigProvider } from "../../contexts/FrontendConfigContext";
+import { LoginKop } from "../../components/LoginKader";
 
 const featuresResponse = {
-  theme: { logo: "", style: "" },
-  properties: { custom: "{}", themeClass: "" },
+  theme: { logo: "https://gemeente-a.nl/logo.svg", style: ".a{color:red}" },
+  properties: { custom: "{}", themeClass: "gemeente-a" },
   toggles: { custom: "{}", openProductEnabled: false },
 };
 
@@ -36,28 +33,14 @@ const okRespons = () =>
     json: () => Promise.resolve(structuredClone(featuresResponse)),
   }) as unknown as Response;
 
-const routerWaarde = {
-  routes: [],
-  initNavigationItems: [],
-  navigationItems: [],
-  updateRoutes: () => {},
-  updateNavigationItems: () => {},
-} as RouterContextInterface;
-
-const renderAppProvider = () =>
+const renderProvider = (kind: React.ReactNode = "portaalinhoud") =>
   render(
-    <MemoryRouter>
-      <MockedProvider mocks={[]}>
-        <MockWrapper>
-          <RouterContext.Provider value={routerWaarde}>
-            <AppProvider>portaalinhoud</AppProvider>
-          </RouterContext.Provider>
-        </MockWrapper>
-      </MockedProvider>
-    </MemoryRouter>,
+    <MockWrapper>
+      <FrontendConfigProvider restUri="/api">{kind}</FrontendConfigProvider>
+    </MockWrapper>,
   );
 
-describe("AppProvider bij een mislukte configuratie-ophaling", () => {
+describe("FrontendConfigProvider", () => {
   beforeEach(() => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -65,6 +48,30 @@ describe("AppProvider bij een mislukte configuratie-ophaling", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    document.getElementById("nl-portal-frontend-theme")?.remove();
+    document.documentElement.classList.remove("gemeente-a");
+  });
+
+  it("past het tenantthema toe en toont de logo van de tenant in de inlogkop, vóór er een sessie is", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(okRespons()));
+    vi.stubGlobal("fetch", fetchMock);
+
+    renderProvider(
+      <IntlProvider locale="nl" messages={{ "app.appName": "Portaal" }}>
+        <LoginKop logo={<img src="standaard.svg" alt="standaard" />} />
+      </IntlProvider>,
+    );
+
+    await waitFor(() => {
+      expect(document.querySelector("header img")?.getAttribute("src")).toBe(
+        "https://gemeente-a.nl/logo.svg",
+      );
+    });
+    expect(
+      document.getElementById("nl-portal-frontend-theme")?.textContent,
+    ).toBe(".a{color:red}");
+    expect(document.documentElement).toHaveClass("gemeente-a");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("toont een foutscherm met een herhaalmogelijkheid in plaats van een eeuwig skelet", async () => {
@@ -73,7 +80,7 @@ describe("AppProvider bij een mislukte configuratie-ophaling", () => {
       vi.fn(() => Promise.reject(new Error("Network error"))),
     );
 
-    renderAppProvider();
+    renderProvider();
 
     expect(
       await screen.findByRole(
@@ -100,7 +107,7 @@ describe("AppProvider bij een mislukte configuratie-ophaling", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    renderAppProvider();
+    renderProvider();
 
     const knop = await screen.findByRole(
       "button",

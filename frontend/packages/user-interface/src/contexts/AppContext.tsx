@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 import {
-  ApiContext,
   GetOpenProductHoofdThemasByProductenDocument,
   GetOpenProductHoofdThemasByProductenQuery,
   GetUnopenedBerichtenCountDocument,
@@ -27,15 +26,14 @@ import {
   useEffect,
   useMemo,
   useState,
-  useTransition,
 } from "react";
 import { useLocation, useNavigationType } from "react-router";
 import { stringToSlug } from "../utils/string-to-slug";
 import RouterContext from "./RouterContext";
 import UserContext from "./UserContext";
 import FullscreenSkeleton from "../components/FullscreenSkeleton";
-import FrontendConfigError from "../components/FrontendConfigError";
-import { Features, loadAndApplyFrontendConfig } from "../utils/frontend-config";
+import { Features } from "../utils/frontend-config";
+import { useFrontendConfig } from "./FrontendConfigContext";
 
 type Themes =
   GetOpenProductHoofdThemasByProductenQuery["getOpenProductHoofdThemasByProducten"];
@@ -59,11 +57,7 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
   const location = useLocation();
   const navType = useNavigationType();
   const [firstLoad, setFirstLoad] = useState(true);
-  const { restUri } = useContext(ApiContext);
-  const [features, setFeatures] = useState<Features | undefined>(undefined);
-  const [loadingConfig, startTransition] = useTransition();
-  const [configFout, setConfigFout] = useState(false);
-  const [configPoging, setConfigPoging] = useState(0);
+  const { features } = useFrontendConfig();
   const { initNavigationItems, updateNavigationItems } =
     useContext(RouterContext);
   const { isLoading: loadingUser } = useContext(UserContext);
@@ -83,26 +77,6 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
 
     return newHistory;
   }, [location.pathname, location.key, navType]);
-
-  useEffect(() => {
-    if (features) return;
-    startTransition(async () => {
-      try {
-        setFeatures(await loadAndApplyFrontendConfig(restUri));
-      } catch (err) {
-        // De helper heeft hier al met time-out en backoff gewacht. Lukt het dan
-        // nog niet, dan is een foutscherm met een herhaalknop eerlijker dan een
-        // skelet dat nooit verdwijnt.
-        console.error("Failed to load features:", err);
-        setConfigFout(true);
-      }
-    });
-  }, [features, restUri, startTransition, configPoging]);
-
-  const probeerConfigOpnieuw = () => {
-    setConfigFout(false);
-    setConfigPoging((poging) => poging + 1);
-  };
 
   const {
     loading: loadingThemes,
@@ -148,7 +122,7 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
     [messagesData],
   );
 
-  const loading = loadingConfig || loadingThemes || loadingUser;
+  const loading = loadingThemes || loadingUser;
 
   useEffect(() => {
     // eslint-disable-next-line no-restricted-properties -- zie hierboven: alleen paden voor de terug-link.
@@ -160,8 +134,6 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFirstLoad(false);
   }, [loading]);
-
-  if (configFout) return <FrontendConfigError onRetry={probeerConfigOpnieuw} />;
 
   if (loading || firstLoad) return <FullscreenSkeleton />;
 
