@@ -27,7 +27,9 @@ import nl.nlportal.openklant.tenant.OpenKlantConfiguratie
 import nl.nlportal.openklant.OPENKLANT_TEST_TOKEN
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import nl.nlportal.core.koppeling.KoppelingException
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -117,14 +119,12 @@ class OpenKlantTenantTest {
         }
 
     @Test
-    fun `een bron die faalt geeft geen partij en lekt geen antwoord van een andere tenant`() =
+    fun `een bron die faalt geeft een fout en lekt geen antwoord van een andere tenant`() =
         runAlsTenant {
             val service = service()
             bosrandBron.enqueue(MockResponse().setResponseCode(500))
 
-            val partij = alsTenant(BOSRAND) { service.findPartijByAuthentication(burger) }
-
-            assertThat(partij).isNull()
+            assertThrows<KoppelingException> { alsTenant(BOSRAND) { service.findPartijByAuthentication(burger) } }
             assertThat(wijdeVeldBron.requestCount).isZero()
         }
 }

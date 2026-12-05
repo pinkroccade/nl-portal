@@ -121,7 +121,6 @@ class FaalbeleidRegels(
             listOf(
                 "nl.nlportal.haalcentraalbrp.service.HaalCentraalBrpService",
                 "nl.nlportal.kvk.service.KvkService",
-                "nl.nlportal.openklant.service.OpenKlant2Service",
                 "nl.nlportal.openproduct.service.OpenProductFailurePolicyKt",
                 "nl.nlportal.verificatie.service.VerificatieService",
                 "nl.nlportal.zakenapi.client.ZakenApiClient",
@@ -131,7 +130,6 @@ class FaalbeleidRegels(
         val STATUS_RATCHET: List<String> =
             listOf(
                 "nl.nlportal.berichten.service.BerichtenService",
-                "nl.nlportal.openklant.service.OpenKlant2Service",
                 "nl.nlportal.openproduct.service.OpenProductDmnService",
                 "nl.nlportal.openproduct.service.OpenProductPrefillService",
                 "nl.nlportal.openproduct.service.OpenProductService",
