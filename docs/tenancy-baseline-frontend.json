@@ -32,11 +32,6 @@
       "risico": "middel",
       "toelichting": "config.js, CSP, titel, favicon en manifest per tenant, gegenereerd uit één tenantbestand; nginx map op host."
     },
-    "nl-portal-app-dev": {
-      "omvang": "S",
-      "risico": "laag",
-      "toelichting": "Alleen lokale ontwikkeling; volgt de app."
-    },
     "nl-portal-e2e": {
       "omvang": "S",
       "risico": "laag",
