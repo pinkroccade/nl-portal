@@ -26,6 +26,7 @@ dependencies {
     api(project(":portal-authentication"))
 
     implementation(Dependencies.springBootStarter)
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation(Dependencies.clamAv)
     implementation(Dependencies.tikaCore)
 
