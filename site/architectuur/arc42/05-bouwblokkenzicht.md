@@ -70,7 +70,7 @@ pnpm-workspacepakketten (`frontend/pnpm-workspace.yaml`):
 - **`@nl-portal/nl-portal-authentication`** — sessiebeheer aan SPA-zijde: `SessionProvider` (vraagt `GET /api/public/sessie`), de inlogpagina met een kaart per inlogmiddel, de inactiviteitstimer en uitloggen. Geen OIDC-bibliotheek en geen tokens in de browser.
 - **`@nl-portal/nl-portal-localization`** — vertalingen/locale-afhandeling.
 
-Beide frontend-apps (`app`, de shippable productievorm, en `app-dev`, de ontwikkel-sandbox) importeren deze
+De frontend-app (`app`) importeert deze
 vier pakketten als `workspace:*`-dependency; zij bevatten zelf geen gedeelde logica.
 
 **Observatie uit de architectuurreview**: binnen `user-interface` ontbreekt een data-fetching-module

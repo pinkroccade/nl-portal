@@ -33,21 +33,13 @@ From `frontend/`:
 
 ```shell
 pnpm install   # install all workspace dependencies
-pnpm dev       # build the libraries in watch mode and serve the DEV app on :3000
+pnpm dev       # build the libraries in watch mode and serve the app on :3000
 ```
 
-There are two app packages: `nl-portal-app` (the shippable app) and `nl-portal-app-dev` (a
-developer-only sandbox that carries work-in-progress demos and is never published, see
-[packages/app-dev](./packages/app-dev/README.md)). The root scripts default to the dev app; add the
-`app:` prefix for the stable app:
+There is one app package, `nl-portal-app` ([packages/app](./packages/app)); `pnpm dev`, `pnpm build`
+and `pnpm preview` drive it.
 
-| Dev app (default) | Stable app         |
-| ----------------- | ------------------ |
-| `pnpm dev`        | `pnpm app:dev`     |
-| `pnpm build`      | `pnpm app:build`   |
-| `pnpm preview`    | `pnpm app:preview` |
-
-Each `dev` script runs its package's dependencies' dev scripts in parallel: the libraries build in watch
+The `dev` script runs the app package's dependencies' dev scripts in parallel: the libraries build in watch
 mode (via `vite build --watch`) and the app waits for them, then starts its vite dev server. For a
 one-off build of every package instead, use `pnpm -r build` (this is what CI runs).
 
@@ -73,11 +65,11 @@ GraphQL endpoint (the backend) to be reachable.
 
 ## PWA assets
 
-Both app packages ship PWA icons and splash screens in `public/pwa`, generated from
-`src/assets/pwa-logo.svg`. The output is committed (56 files per package), so installing and
+The app package ships PWA icons and splash screens in `public/pwa`, generated from
+`src/assets/pwa-logo.svg`. The output is committed (56 files), so installing and
 building never regenerate it.
 
-Regenerate only after changing the source logo, from `packages/app` or `packages/app-dev`:
+Regenerate only after changing the source logo, from `packages/app`:
 
 ```shell
 pnpm generate-pwa-assets
@@ -89,7 +81,6 @@ Chromium, while a normal `pnpm install` stays free of the puppeteer tree.
 
 The run also rewrites the icon and splash-screen `<head>` links in `index.html` and the `icons`
 entries in `public/manifest.json`, so review those two files in the diff alongside the images.
-Run it in both app packages so the shippable app and the dev app stay in sync.
 
 ## Consuming the libraries
 

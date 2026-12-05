@@ -37,7 +37,7 @@ Gebruik ze voor:
 - **Lokaal ontwikkelen en demonstreren** met de demo (`docker compose -f compose.yaml -f compose.demo.yaml up -d`)
   of losse profielen: je hebt direct zaken, taken, klanten en producten om tegenaan te werken.
 - **Handmatig testen** van de portal met de demogebruiker (bijvoorbeeld BSN `999993847`, zie
-  `frontend/packages/app-dev/README.md`).
+  [docker-compose/README.md](https://github.com/pinkroccade/nl-portal/blob/main/docker-compose/README.md)).
 - **Performancetests**: de perf-stack start dezelfde fixtures, zie hieronder.
 
 Niet voor:

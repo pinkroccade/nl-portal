@@ -59,10 +59,9 @@ frontend/packages/
   localization/    vertalingen en i18n-provider
   user-interface/  pagina's, componenten, contexten, routing-provider (het grootste pakket)
   app/             de te leveren app: samenstelling, routes, menu, thema-tokens, config
-  app-dev/         developer-sandbox met work-in-progress, nooit gepubliceerd
 ```
 
-Afhankelijkheid: `app` en `app-dev` importeren de vier bibliotheken als `workspace:*`; die bevatten zelf geen
+Afhankelijkheid: `app` importeert de vier bibliotheken als `workspace:*`; die bevatten zelf geen
 gedeelde logica. `user-interface` leunt op `api`; `api` leunt op `authentication` voor de CSRF-header.
 
 ### De opstartketen
@@ -148,8 +147,7 @@ mise run frontend:lint    # ESLint en Stylelint
 mise run frontend:check   # CI-poort: bouwen, typecheck, Prettier
 ```
 
-In `frontend/`: `pnpm install`, dan `pnpm dev` (dev-app op poort 3000; bibliotheken in watch-modus) of
-`pnpm app:dev` voor de shippable app. Er moet een backend en Keycloak draaien (`mise run dev:diensten`). Zie
+In `frontend/`: `pnpm install`, dan `pnpm dev` (de app op poort 3000; bibliotheken in watch-modus). Er moet een backend en Keycloak draaien (`mise run dev:diensten`). Zie
 [frontend/README.md](https://github.com/pinkroccade/nl-portal/blob/main/frontend/README.md).
 
 ## Open punten
@@ -160,8 +158,7 @@ In `frontend/`: `pnpm install`, dan `pnpm dev` (dev-app op poort 3000; bibliothe
 2. **Foutafhandeling van GraphQL:** niet vastgelegd hoe de frontend foutcodes uit de backend vertaalt naar
    meldingen ([arc42 8.3](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)).
 3. **Uitbreidbaarheid voor gemeenten:** wat een gemeente mag aanpassen (tokens, teksten, logo) is beschreven;
-   wat ze aan pagina's en routes mogen toevoegen zonder fork is dat niet (de `app-dev`-sandbox is bedoeld voor
-   ontwikkeling, niet als extensiepunt).
+   wat ze aan pagina's en routes mogen toevoegen zonder fork is dat niet.
 4. **WCAG-niveau:** P-11 noemt AA als eis en AAA als streven; het is niet vastgelegd welke pagina's AAA
    moeten halen.
 5. **Productiestatus van de eigen inlogpagina:** de inlogpagina met een kaart per inlogmiddel is net gebouwd
