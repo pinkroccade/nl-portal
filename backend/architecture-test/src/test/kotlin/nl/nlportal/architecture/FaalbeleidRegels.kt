@@ -125,13 +125,13 @@ class FaalbeleidRegels(
                 "nl.nlportal.zakenapi.client.ZakenApiClient",
                 // Blijft (#881): vertaalt alleen een 404 van getObjectById naar ResponseStatusException (NOT_FOUND); de aanroepers (taak, berichten, openproduct) verwachten die.
                 "nl.nlportal.zgw.objectenapi.client.ObjectsApiClient",
-                "nl.nlportal.zgw.taak.web.rest.TaakDocumentResource",
             )
         val STATUS_RATCHET: List<String> =
             listOf(
                 "nl.nlportal.berichten.service.BerichtenService",
                 "nl.nlportal.payment.direct.service.DirectPaymentService",
                 "nl.nlportal.zakenapi.service.ZakenApiService",
+                // Blijft (#863): een niet-gevonden taak (404 van ObjectsApiClient, of een object van een ander objecttype) en een niet-open taak zijn nog een ResponseStatusException; het gaat weg zodra objectenapi een domeinfout geeft.
                 "nl.nlportal.zgw.taak.service.TaakService",
             )
 

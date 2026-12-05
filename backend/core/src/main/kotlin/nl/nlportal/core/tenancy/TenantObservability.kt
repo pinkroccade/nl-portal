@@ -82,7 +82,8 @@ object OinMdcBridge {
 object CorrelatieMdc {
     const val MDC_SLEUTEL = "correlatieId"
 
-    fun <T> metCorrelatieId(
+    // inline: de logregel komt in de aanroeper terecht, zonder lambda die Unit teruggeeft (een gelijkwaardige pitest-mutant).
+    inline fun <T> metCorrelatieId(
         correlatieId: String,
         blok: () -> T,
     ): T = MDC.putCloseable(MDC_SLEUTEL, correlatieId).use { blok() }

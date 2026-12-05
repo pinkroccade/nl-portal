@@ -26,9 +26,7 @@ import nl.nlportal.zgw.taak.tenant.TaakConfiguratie
 import org.slf4j.LoggerFactory
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.QueryMapping
-import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Controller
-import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 @ModuleEndpoint("taak")
@@ -50,15 +48,10 @@ class TaakFormQuery(
         val formulier = task.portaalformulier?.formulier ?: return null
         val formDefUuid = extractUuid(formulier) ?: return null
 
-        // Buiten de try: een ontbrekende tenant of taakconfiguratie faalt gesloten met zijn eigen fout.
         val verwachtObjectType = tenantDirectory.module<TaakConfiguratie>().formulierObjectTypeUrl
 
-        return try {
-            objectsApiFormDefinitionService.getObjectsApiFormDefinitionById(formDefUuid, verwachtObjectType)
-        } catch (ex: RuntimeException) {
-            logger.warn("Security: failed to fetch form definition for task {}: {}", taskId, ex.message)
-            throw ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not retrieve form definition")
-        }
+        // Een storing van de bron gaat door naar de foutafhandelaar (KOPPELING_FOUT met correlatie-ID); geen eigen 500.
+        return objectsApiFormDefinitionService.getObjectsApiFormDefinitionById(formDefUuid, verwachtObjectType)
     }
 
     private fun extractUuid(formulier: TaakFormulierV2): UUID? =

@@ -21,6 +21,7 @@ import kotlinx.coroutines.test.runTest
 import nl.nlportal.machtigingsbereik.Bereik
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.test.JwtBuilder
+import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.KoppelingFoutsoort
 import nl.nlportal.core.testing.TestTenants
@@ -78,16 +79,11 @@ class TaakServiceTest {
     }
 
     @Test
-    fun `getTakenV2 returns an empty page when the Objects API fails`() =
+    fun `getTakenV2 geeft een storing van de Objecten API door als KoppelingException`() =
         runTest(ReactorContext(TestTenants.tenantContext())) {
             mockServer.enqueue(MockResponse().setResponseCode(500))
 
-            val page = service.getTakenV2(1, 10, burger())
-
-            assertEquals(0, page.content.size)
-            assertEquals(0, page.totalElements)
-            assertEquals(1, page.number)
-            assertEquals(10, page.size)
+            assertThrows<KoppelingException> { service.getTakenV2(1, 10, burger()) }
         }
 
     @Test
@@ -174,7 +170,7 @@ class TaakServiceTest {
         runTest(ReactorContext(TestTenants.tenantContext())) {
             mockServer.enqueue(mockJsonResponse(taakJson()))
 
-            assertStatus(HttpStatus.UNAUTHORIZED) {
+            assertThrows<GeenToegangException> {
                 service.getTaakByIdV2(UUID.fromString(TAAK_ID), burger("999999999"))
             }
         }
@@ -185,7 +181,7 @@ class TaakServiceTest {
             bereik = Bereik.GEEN
             mockServer.enqueue(mockJsonResponse(taakJson()))
 
-            assertStatus(HttpStatus.UNAUTHORIZED) {
+            assertThrows<GeenToegangException> {
                 service.getTaakByIdV2(UUID.fromString(TAAK_ID), burger())
             }
         }
@@ -248,7 +244,7 @@ class TaakServiceTest {
         runTest(ReactorContext(TestTenants.tenantContext())) {
             mockServer.enqueue(mockJsonResponse(taakJson()))
 
-            assertStatus(HttpStatus.UNAUTHORIZED) {
+            assertThrows<GeenToegangException> {
                 service.submitTaakV2(UUID.fromString(TAAK_ID), mapOf("a" to "b"), burger("999999999"))
             }
             assertEquals(1, mockServer.requestCount)

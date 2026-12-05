@@ -18,10 +18,7 @@ package nl.nlportal.zgw.taak.web.rest
 import nl.nlportal.core.modulegate.ModuleEndpoint
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.reactive.awaitSingle
-import nl.nlportal.core.koppeling.KoppelingConfiguratieException
-import nl.nlportal.core.koppeling.KoppelingException
-import nl.nlportal.core.tenancy.TenantContextMissingException
-import nl.nlportal.core.util.ModuleNotConfiguredException
+import nl.nlportal.core.koppeling.RestFaalbeleid
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.documentenapi.domain.VirusScanStatus
 import nl.nlportal.documentenapi.exceptions.BestandTeGrootException
@@ -52,7 +49,9 @@ class TaakDocumentResource(
     private val virusScanService: VirusScanService?,
     /** Of de tenant van dit verzoek een virusscan vereist (productie en acceptatie, #866); dan faalt de upload dicht. */
     private val scanVerplicht: suspend () -> Boolean = { false },
-) {
+) : RestFaalbeleid() {
+    override val foutContext = "een documentupload"
+
     @PostMapping(
         value = ["/{taakId}/document/content"],
         consumes = [MediaType.MULTIPART_FORM_DATA_VALUE],
@@ -96,31 +95,12 @@ class TaakDocumentResource(
             ResponseEntity(mapOf("code" to "BESTAND_TE_GROOT"), HttpStatus.CONTENT_TOO_LARGE)
         } catch (e: MimeTypeDeniedException) {
             ResponseEntity(mapOf("code" to "MIME_TYPE_NIET_TOEGESTAAN"), HttpStatus.BAD_REQUEST)
-        } catch (e: KoppelingException) {
-            // Geen e.message naar de browser: alleen dezelfde code en sleutel als GraphQL, zodat de beheerder de log vindt.
-            ResponseEntity(mapOf("code" to "KOPPELING_FOUT", "correlatieId" to e.correlatieId), HttpStatus.BAD_GATEWAY)
-        } catch (e: ModuleNotConfiguredException) {
-            intern(e, "MODULE_NIET_GECONFIGUREERD")
-        } catch (e: TenantContextMissingException) {
-            intern(e, "TENANT_ONTBREEKT")
-        } catch (e: KoppelingConfiguratieException) {
-            intern(e, "KOPPELING_FOUT")
         }
     }
 
     private fun scannerNietBeschikbaar(e: Exception?): ResponseEntity<Any> {
         log.warn { "Documentupload geweigerd: de virusscan is niet beschikbaar${e?.let { " (${it::class.simpleName})" } ?: ""}" }
         return ResponseEntity(mapOf("code" to "VIRUSSCAN_NIET_BESCHIKBAAR"), HttpStatus.SERVICE_UNAVAILABLE)
-    }
-
-    /** Als `GraphQLExceptionHandler.intern`: de melding bevat interne gegevens en gaat alleen de log in, de browser krijgt code en correlatieId. */
-    private fun intern(
-        e: Throwable,
-        code: String,
-    ): ResponseEntity<Any> {
-        val correlatieId = UUID.randomUUID().toString()
-        log.warn { "Interne fout bij een documentupload ($code, ${e::class.simpleName}: ${e.message}), referentie $correlatieId" }
-        return ResponseEntity(mapOf("code" to code, "correlatieId" to correlatieId), HttpStatus.INTERNAL_SERVER_ERROR)
     }
 
     private suspend fun bufferFileContent(
