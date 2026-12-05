@@ -40,6 +40,5 @@ class FrontendConfigurationProperties {
         var overviewMaintenanceAlertTextEn: String? = null
         var overviewCurrentCasesPreviewLength: Int? = null
         var overviewCurrentTasksPreviewLength: Int? = null
-        var custom: String? = null
     }
 }

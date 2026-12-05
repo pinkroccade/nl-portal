@@ -53,6 +53,20 @@ De Ingress staat standaard uit, zodat je base-chart de routing kan regelen. Zet 
 Bouw je de routing zelf, doe dan hetzelfde. Zet in beide gevallen het adres of de CIDR van de Ingress in `backend.trustedProxies`: de chart weigert te renderen als de Ingress aanstaat
 en de lijst leeg is. Zonder die lijst telt de backend voor de login-limiet het adres van de ingresscontroller en delen alle burgers van een tenant één teller (#795).
 
+### Verkeer via de frontend-nginx
+
+Lopen `/graphql`, `/api`, `/oauth2`, `/login` of `/logout` door de frontend-nginx (de quickstart, of een uitrol zonder die paden op de Ingress), dan zit er een tweede hop tussen de burger en de backend. Twee dingen moeten kloppen, anders telt de login-limiet het adres van de ingress of van de nginx:
+
+1. De nginx moet de ingress vertrouwen: `frontend.trustedProxies` (leeg volgt `backend.trustedProxies`) wordt `NL_PORTAL_FRONTEND_TRUSTED_PROXIES`, en `25-real-ip.sh` in het image maakt er `set_real_ip_from` van met `real_ip_header X-Forwarded-For` en `real_ip_recursive on`. De nginx stuurt dan het adres van de burger als enige `X-Forwarded-For` door; een door de client meegestuurde keten gaat nooit door. Leeg betekent: niemand vertrouwd, dus het adres van de verbinding.
+2. De backend moet de nginx vertrouwen: zet het podnetwerk van de frontend in `backend.trustedProxies`, want de backend leest `X-Forwarded-For` alleen van zijn vertrouwde proxy's. Dat vertrouwen geldt ook voor `Forwarded` en `X-Forwarded-Host`; de nginx overschrijft ze, maar een andere pod in dat netwerk kan ze zelf zetten. Beperk het blok dus tot de frontend-pods als je netwerk dat toelaat.
+
+Een leeg `frontend.trustedProxies` volgt `backend.trustedProxies`. Daardoor vertrouwt de frontend-nginx dezelfde adressen als de backend, en dat is alleen juist als de ingress daar de enige is. Zet bij twijfel een eigen
+`frontend.trustedProxies` met alleen de ingress en beperk het verkeer naar de backend met een NetworkPolicy. De chart weigert hostnamen en te brede blokken (onder /8 voor IPv4, onder /16 voor IPv6) bij het renderen.
+
+**Verificatie.** De unit-taak (`mise run test`) toetst `real-ip.sh` en de config zonder nginx. Het gedrag met de echte nginx van het image (de versie uit de `FROM`-regel van `frontend/Dockerfile`) bewijst
+`mise run frontend:nginx-real-ip-integratie` (vereist Docker): met een vertrouwde proxy ziet de server het adres van de burger, een meegestuurde keten telt niet, en zonder vertrouwde proxy is `X-Forwarded-For` niet te vervalsen.
+Dat de backend-login-limiet dit adres daarna telt, volgt uit `backend.trustedProxies` en is niet apart met een echte ingress getoetst.
+
 ## Herstarten bij wijziging
 
 Pods herstarten bij een wijziging van de omgevings-ConfigMap, de tenantbestanden en de feature flags (checksum-annotaties) en bij een nieuwe `backend.secretVersion`.

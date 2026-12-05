@@ -41,14 +41,12 @@ class FrontendFeatureFlagTest(
         await().atMost(Duration.ofSeconds(10)).untilAsserted {
             val toggles = frontendToggles()
             TOGGLE_FLAGS.keys.forEach { assertEquals(false, toggles.requiredAt("/$it").booleanValue(), it) }
-            assertEquals("{}", toggles.requiredAt("/custom").stringValue())
         }
 
         writeFlagFile(enabled = true)
         await().atMost(Duration.ofSeconds(10)).untilAsserted {
             val toggles = frontendToggles()
             TOGGLE_FLAGS.keys.forEach { assertEquals(true, toggles.requiredAt("/$it").booleanValue(), it) }
-            assertEquals(mapOf("betaBanner" to true), Mapper.get().readValue(toggles.requiredAt("/custom").stringValue(), Map::class.java))
         }
     }
 
@@ -90,19 +88,13 @@ class FrontendFeatureFlagTest(
                 TOGGLE_FLAGS.values.joinToString(",") {
                     "\"$it\": { \"state\": \"ENABLED\", \"variants\": { \"on\": true, \"off\": false }, \"defaultVariant\": \"$default\" }"
                 }
-            val customVariant = if (enabled) """{ "betaBanner": true }""" else "{}"
             Files.writeString(
                 flagFile,
                 """
                 {
                   "${'$'}schema": "https://flagd.dev/schema/v0/flags.json",
                   "flags": {
-                    $booleanFlags,
-                    "ops.frontend.custom-toggles": {
-                      "state": "ENABLED",
-                      "variants": { "current": $customVariant },
-                      "defaultVariant": "current"
-                    }
+                    $booleanFlags
                   }
                 }
                 """.trimIndent(),

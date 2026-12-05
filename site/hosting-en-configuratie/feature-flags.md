@@ -18,7 +18,8 @@ Evaluatie gebeurt per request met de [evaluatiecontext](./deployment-guide.md#fe
 | `ops.frontend.cases-contact-moments` | ops | uit | Haalt de contactmomenten bij een zaak op en toont ze op de zaakpagina. Via `toggles.casesContactMomentsEnabled`. |
 | `ops.frontend.overview-intro` | ops | uit | Toont de begroeting met de naam van de gebruiker (en de volmachtgever) bovenaan het overzicht. Via `toggles.overviewIntroEnabled`. |
 | `ops.frontend.overview-maintenance-alert` | ops | uit | Toont de onderhoudsmelding op het overzicht; titel en tekst komen uit `properties.overviewMaintenanceAlert{Title,Text}{Nl,En}`. Via `toggles.overviewMaintenanceAlertEnabled`. |
-| `ops.frontend.custom-toggles` | ops (object) | leeg | Vrije eigen toggles: een object met booleans, bijvoorbeeld `{ "betaBanner": true }`. De frontend ontvangt het als JSON-tekst in `toggles.custom`. Waarden die geen boolean zijn worden genegeerd. Staat niet in de meegeleverde bestanden; voeg hem toe aan je eigen bestand als je custom toggles nodig hebt. |
+
+Flags zijn alleen aan of uit. De vrije custom-toggles (`ops.frontend.custom-toggles`, `toggles.custom`) en de vrije eigenschap `properties.custom` bestaan niet meer; een waarde die daarvoor nog is ingesteld wordt genegeerd en `GET /api/public/frontend` levert de velden niet meer.
 
 ## Module-flags
 

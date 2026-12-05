@@ -23,6 +23,7 @@ object Dependencies {
 
     val commonsIo by lazy { "commons-io:commons-io:${Versions.commonsIo}" }
     val commonsCodec by lazy { "commons-codec:commons-codec:${Versions.commonsCodec}" }
+    val onlinePaymentsSdk by lazy { "com.worldline-solutions:onlinepayments-sdk-java:${Versions.onlinePaymentsSdk}" }
     val apacheCommons by lazy { "org.apache.commons:commons-lang3:${Versions.apacheCommons}" }
     val graphqlJavaExtendedScalars by lazy { "com.graphql-java:graphql-java-extended-scalars:${Versions.graphqlJavaScalars}" }
 

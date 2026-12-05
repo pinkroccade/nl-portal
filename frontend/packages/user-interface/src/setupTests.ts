@@ -35,7 +35,6 @@ const featuresResponse = {
     style: "",
   },
   properties: {
-    custom: "{}",
     messageCountPollingInterval: 30000,
     myAddressChangeUrl: "",
     myAddressResearchMoreInfoUrl: "",
@@ -52,7 +51,6 @@ const featuresResponse = {
     themeClass: "",
   },
   toggles: {
-    custom: "{}",
     casesContactMomentsEnabled: true,
     casesPartialSearchEnabled: false,
     casesResultExplanationEnabled: false,
