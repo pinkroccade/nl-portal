@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { describe, expect, it } from "vitest";
-import { useContext } from "react";
+import { useContext, useEffect } from "react";
 import { render, screen, act } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { createMemoryRouter, RouterProvider } from "react-router";
@@ -22,8 +22,17 @@ import NotificationContext, {
   NotificationProvider,
 } from "../../contexts/NotificationContext";
 
+let dispatchVanPagina: (
+  action: Parameters<
+    React.ContextType<typeof NotificationContext>["dispatch"]
+  >[0],
+) => void;
+
 const Weergave = () => {
-  const { state } = useContext(NotificationContext);
+  const { state, dispatch } = useContext(NotificationContext);
+  useEffect(() => {
+    dispatchVanPagina = dispatch;
+  }, [dispatch]);
   return <div data-testid="ids">{Object.keys(state).join(",")}</div>;
 };
 
@@ -69,6 +78,35 @@ describe("NotificationProvider", () => {
       await navigeer("/account", melding("twee"));
     });
     expect(screen.getByTestId("ids").textContent).toBe("twee");
+  });
+
+  it("laat meldingen staan bij een wijziging van alleen de zoekparameters (paginering)", async () => {
+    const navigeer = renderMetRouter();
+    await act(async () => {
+      await navigeer("/account", melding("een"));
+    });
+    await act(async () => {
+      await navigeer("/account?pagina=2");
+    });
+    expect(screen.getByTestId("ids").textContent).toBe("een");
+  });
+
+  it("wist een melding die de pagina zelf zette niet bij een wijziging van alleen de zoekparameters", async () => {
+    const navigeer = renderMetRouter();
+    await act(async () => {
+      await navigeer("/account", melding("een"));
+    });
+    act(() => {
+      dispatchVanPagina({
+        type: "CREATE",
+        id: "eigen",
+        notification: { variant: "error", title: "eigen" },
+      });
+    });
+    await act(async () => {
+      await navigeer("/account?pagina=2");
+    });
+    expect(screen.getByTestId("ids").textContent).toBe("een,eigen");
   });
 
   it("wist de meldingen van de vorige route bij een ander pad", async () => {
