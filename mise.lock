@@ -22,6 +22,22 @@ url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_
 url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/384924919"
 provenance = "github-attestations"
 
+[[tools."aqua:anomalyco/opencode"]]
+version = "2.4.4"
+backend = "aqua:anomalyco/opencode"
+
+[tools."aqua:anomalyco/opencode"."platforms.linux-x64"]
+checksum = "sha256:c70a43cb2fbbf9724aaba2c7fa47124f5af434f382083fab01508e08ed51c93c"
+url = "https://opencode.ai/files/bin/2.4.4/opencode-linux-x64.tar.gz"
+
+[tools."aqua:anomalyco/opencode"."platforms.macos-arm64"]
+checksum = "sha256:c625fe4af6a9351b80f11eecb3932a58484bd3c83dd71dfe4428fbe327317b7b"
+url = "https://opencode.ai/files/bin/2.4.4/opencode-darwin-arm64.zip"
+
+[tools."aqua:anomalyco/opencode"."platforms.windows-x64"]
+checksum = "sha256:17b890858f5d13a1adca08bacaf866d15baa63c46cf68ff9309493989a7ffa2d"
+url = "https://opencode.ai/files/bin/2.4.4/opencode-windows-x64.zip"
+
 [[tools."aqua:helm/chart-testing"]]
 version = "3.15.0"
 backend = "aqua:helm/chart-testing"

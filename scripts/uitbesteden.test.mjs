@@ -1,0 +1,456 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { besteedUit, controleerWerkpakket } from "./uitbesteden.mjs";
+
+const SLEUTEL = "geheim-sleutel-123";
+const ISSUE = { title: "feat(agent): voeg een verbruikslog toe", body: "Schrijf per run een regel. Geheime brieftekst XYZ." };
+
+function stap(tokens) {
+  return JSON.stringify({ type: "step_finish", sessionID: "ses_1", part: { type: "step-finish", tokens } });
+}
+
+const TOKENS = { input: 1000, output: 200, reasoning: 50, cache: { read: 5000, write: 0 } };
+
+/** Nep-runner: geeft per commando een gescript antwoord en onthoudt elke aanroep. */
+function nepRunner({ gates = ["groen"], opencode = [stap(TOKENS)], timeout = [] } = {}) {
+  const aanroepen = [];
+  let gateRonde = 0;
+  const runner = (cmd, args, opties = {}) => {
+    aanroepen.push({ cmd, args, opties });
+    if (timeout.includes(cmd === "mise" ? args[1] : cmd)) return { status: null, stdout: "", stderr: "half werk", timedOut: true };
+    if (cmd === "gh") return { status: 0, stdout: JSON.stringify(ISSUE), stderr: "" };
+    if (cmd === "git" && args[0] === "worktree" && args[1] === "list")
+      return { status: 0, stdout: "worktree C:/code/nl-portal\nHEAD abc\n", stderr: "" };
+    if (cmd === "opencode") return { status: 0, stdout: opencode.join("\n"), stderr: "" };
+    if (cmd === "git" && args[0] === "diff") return { status: 0, stdout: "diff --git a/x.ts b/x.ts\n+nieuwe regel\n", stderr: "" };
+    if (cmd === "git" && args[0] === "status")
+      return { status: 0, stdout: args.includes("-z") ? " M x.ts\0?? nieuw-bestand.ts\0" : " M x.ts\n?? nieuw-bestand.ts\n", stderr: "" };
+    if (cmd === "mise" && args[1] === "lint") {
+      const uitslag = gates[Math.min(gateRonde, gates.length - 1)];
+      gateRonde++;
+      return uitslag === "groen"
+        ? { status: 0, stdout: "lint ok", stderr: "" }
+        : { status: 1, stdout: "", stderr: `src/a.ts:3 fout ronde ${gateRonde}` };
+    }
+    return { status: 0, stdout: "", stderr: "" };
+  };
+  return { runner, aanroepen };
+}
+
+function omgeving() {
+  const map = mkdtempSync(join(tmpdir(), "uitbesteden-"));
+  const home = join(map, "home");
+  mkdirSync(join(home, ".config", "nl-portal"), { recursive: true });
+  writeFileSync(join(home, ".config", "nl-portal", "llm.env"), `LLM_API_KEY=${SLEUTEL}\r\nLLM_API_BASE=https://llm.example/v2\r\n`);
+  return { map, home, log: join(map, "state", "llm-verbruik.jsonl"), locks: join(map, "locks") };
+}
+
+function opties(o, runner, extra = {}) {
+  return {
+    issue: 909,
+    runner,
+    home: o.home,
+    env: {},
+    logPad: o.log,
+    lockMap: o.locks,
+    nu: () => new Date("2026-12-05T10:00:00.000Z"),
+    ...extra,
+  };
+}
+
+function logregels(o) {
+  return readFileSync(o.log, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+}
+
+test("rode gates: de herkansing is een verse sessie met het issue, de diff, de gewijzigde bestanden en de foutuitvoer; daarna groen is één herkansing", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner({ gates: ["rood", "groen"] });
+
+  const resultaat = await besteedUit(opties(o, runner));
+
+  assert.equal(resultaat.uitkomst, "klaar-voor-review");
+  assert.equal(resultaat.herkansingen, 1);
+  const oc = aanroepen.filter((a) => a.cmd === "opencode");
+  assert.equal(oc.length, 2);
+  const vervolg = oc[1].args;
+  assert.ok(!vervolg.includes("--session"), "geen voortzetting: de herkansing begint met een kleine context");
+  const opdracht = vervolg.at(-1);
+  assert.match(opdracht, /src\/a\.ts:3 fout ronde 1/);
+  assert.match(opdracht, /voeg een verbruikslog toe/, "het issue zit erin");
+  assert.match(opdracht, /\+nieuwe regel/, "de diff zit erin");
+  assert.match(opdracht, /\?\? nieuw-bestand\.ts/, "nieuwe bestanden staan erin");
+  const [regel] = logregels(o);
+  assert.equal(regel.herkansingen, 1);
+  assert.deepEqual(regel.tokens, { input: 2000, output: 500, cached: 10000 });
+});
+
+test("drie keer rood: na twee herkansingen geëscaleerd, met worktree, branch en de laatste gate-uitvoer", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner({ gates: ["rood"] });
+
+  const resultaat = await besteedUit(opties(o, runner));
+
+  assert.equal(resultaat.uitkomst, "geescaleerd");
+  assert.equal(resultaat.herkansingen, 2);
+  assert.equal(aanroepen.filter((a) => a.cmd === "opencode").length, 3);
+  assert.match(resultaat.worktree, /nlp-909-opencode$/);
+  assert.match(resultaat.gateUitvoer, /fout ronde 3/);
+  const [regel] = logregels(o);
+  assert.equal(regel.gates, "rood");
+  assert.equal(regel.uitkomst, "geescaleerd");
+});
+
+test("zonder token-usage van OpenCode wordt geschat (tekens / 4) en de regel gemarkeerd", async () => {
+  const o = omgeving();
+  const antwoord = JSON.stringify({ type: "text", sessionID: "ses_1", part: { text: "x".repeat(400) } });
+  const { runner } = nepRunner({ opencode: [antwoord] });
+
+  await besteedUit(opties(o, runner));
+
+  const [regel] = logregels(o);
+  assert.equal(regel.geschat, true);
+  assert.ok(regel.tokens.input > 0, "de opdracht telt als input");
+  assert.ok(regel.tokens.output >= 100, "de uitvoer telt als output");
+});
+
+test("de logregel bevat nooit de sleutel of de brieftekst; OpenCode krijgt de sleutel wel via de omgeving", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+
+  await besteedUit(opties(o, runner));
+
+  const log = readFileSync(o.log, "utf8");
+  assert.ok(!log.includes(SLEUTEL));
+  assert.ok(!log.includes("Geheime brieftekst"));
+  const oc = aanroepen.find((a) => a.cmd === "opencode");
+  assert.equal(oc.opties.env.LLM_API_KEY, SLEUTEL);
+  assert.equal(oc.opties.env.LLM_API_BASE, "https://llm.example/v2");
+});
+
+test("zonder llm.env valt de sleutel terug op de .env van de hoofdcheckout", async () => {
+  const o = omgeving();
+  const hoofd = join(o.map, "nl-portal");
+  mkdirSync(hoofd);
+  writeFileSync(join(hoofd, ".env"), "LLM_API_KEY=uit-hoofd\nLLM_API_BASE=https://hoofd.example/v2\n");
+  const { runner: basis, aanroepen } = nepRunner();
+  const runner = (cmd, args, opt) =>
+    cmd === "git" && args[1] === "list" ? { status: 0, stdout: `worktree ${hoofd}\n`, stderr: "" } : basis(cmd, args, opt);
+
+  await besteedUit(opties(o, runner, { home: join(o.map, "leeg-home") }));
+
+  assert.equal(aanroepen.find((a) => a.cmd === "opencode").opties.env.LLM_API_KEY, "uit-hoofd");
+});
+
+test("zonder sleutel stopt de run vóór er een worktree of OpenCode-aanroep is", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+
+  await assert.rejects(besteedUit(opties(o, runner, { home: join(o.map, "leeg-home") })), /LLM_API_KEY/);
+  assert.ok(!aanroepen.some((a) => a.cmd === "opencode" || (a.cmd === "git" && a.args[0] === "worktree" && a.args[1] === "add")));
+  assert.ok(!existsSync(o.log));
+});
+
+test("een derde gelijktijdige run wordt geweigerd; een afgeronde run geeft zijn plek vrij", async () => {
+  const o = omgeving();
+  mkdirSync(o.locks, { recursive: true });
+  writeFileSync(join(o.locks, "101.lock"), "");
+  writeFileSync(join(o.locks, "102.lock"), "");
+  const { runner, aanroepen } = nepRunner();
+
+  await assert.rejects(besteedUit(opties(o, runner)), /al twee runs/);
+  assert.ok(!aanroepen.some((a) => a.cmd === "opencode"));
+
+  const vrij = omgeving();
+  await besteedUit(opties(vrij, nepRunner().runner));
+  assert.ok(!existsSync(join(vrij.locks, "909.lock")), "lock is na de run weg");
+});
+
+test("bestaat de branch of worktree al, dan stopt de run met de git-fout en zonder OpenCode-aanroep", async () => {
+  const o = omgeving();
+  const { runner: basis, aanroepen } = nepRunner();
+  const runner = (cmd, args, opt) =>
+    cmd === "git" && args[1] === "add"
+      ? (aanroepen.push({ cmd, args }), { status: 128, stdout: "", stderr: "fatal: a branch named 'x' already exists" })
+      : basis(cmd, args, opt);
+
+  await assert.rejects(besteedUit(opties(o, runner)), /already exists/);
+  assert.ok(!aanroepen.some((a) => a.cmd === "opencode"));
+});
+
+test("OpenCode draait met een eigen server (--standalone), anders negeert de achtergronddienst config en sleutel", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+  await besteedUit(opties(o, runner));
+  assert.ok(aanroepen.find((a) => a.cmd === "opencode").args.includes("--standalone"));
+});
+
+test("de effort per rol komt uit llm.env (standaard bouwen medium, mechanisch low) en kiest de modelvariant; de logregel noemt hem", async () => {
+  const o = omgeving();
+  const standaard = nepRunner();
+  await besteedUit(opties(o, standaard.runner));
+  assert.ok(standaard.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/GLM-5.4-medium"));
+  assert.equal(logregels(o)[0].effort, "medium");
+
+  rmSync(o.log);
+  const mechanisch = nepRunner();
+  await besteedUit(opties(o, mechanisch.runner, { rol: "mechanisch" }));
+  assert.ok(mechanisch.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/DeepSeek-V4.1-Flash-low"));
+
+  rmSync(o.log);
+  writeFileSync(
+    join(o.home, ".config", "nl-portal", "llm.env"),
+    `LLM_API_KEY=${SLEUTEL}\nLLM_API_BASE=https://llm.example/v2\nLLM_EFFORT_BOUWEN=high\n`,
+  );
+  const hoog = nepRunner();
+  await besteedUit(opties(o, hoog.runner));
+  assert.ok(hoog.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/GLM-5.4-high"));
+});
+
+test("een onbekende effort stopt de run vóór er iets gebeurt", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+  await assert.rejects(besteedUit(opties(o, runner, { effort: "ultra" })), /effort/i);
+  assert.ok(!aanroepen.some((a) => a.cmd === "opencode"));
+});
+
+test("het model per rol komt uit llm.env: LLM_MODEL_BOUWEN standaard, LLM_MODEL_MECHANISCH met rol mechanisch", async () => {
+  const o = omgeving();
+  writeFileSync(
+    join(o.home, ".config", "nl-portal", "llm.env"),
+    `LLM_API_KEY=${SLEUTEL}\nLLM_API_BASE=https://llm.example/v2\nLLM_MODEL_BOUWEN=Qwen3.8-27B-FP8\nLLM_MODEL_MECHANISCH=DeepSeek-V4.1-Flash\n`,
+  );
+
+  const bouwen = nepRunner();
+  await besteedUit(opties(o, bouwen.runner));
+  assert.ok(bouwen.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/Qwen3.8-27B-FP8-medium"));
+
+  rmSync(o.log);
+  const mechanisch = nepRunner();
+  await besteedUit(opties(o, mechanisch.runner, { rol: "mechanisch" }));
+  assert.ok(mechanisch.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/DeepSeek-V4.1-Flash-low"));
+  assert.equal(logregels(o)[0].model, "DeepSeek-V4.1-Flash");
+});
+
+test("een expliciet model gaat voor llm.env; zonder modelvariabelen geldt GLM-5.4 voor bouwen", async () => {
+  const o = omgeving();
+  const expliciet = nepRunner();
+  await besteedUit(opties(o, expliciet.runner, { model: "DeepSeek-V4.1-Flash" }));
+  assert.ok(expliciet.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/DeepSeek-V4.1-Flash-medium"));
+
+  const standaard = nepRunner();
+  await besteedUit(opties(o, standaard.runner));
+  assert.ok(standaard.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/GLM-5.4-medium"));
+});
+
+test("een onbekende rol stopt de run vóór er iets gebeurt", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+  await assert.rejects(besteedUit(opties(o, runner, { rol: "reviewen" })), /rol/i);
+  assert.ok(!aanroepen.some((a) => a.cmd === "opencode"));
+});
+
+test("groene gates in één keer: klaar voor review, geen commit of push, één logregel met de tokens van OpenCode", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+
+  const resultaat = await besteedUit(opties(o, runner));
+
+  assert.equal(resultaat.uitkomst, "klaar-voor-review");
+  assert.equal(resultaat.herkansingen, 0);
+  assert.equal(resultaat.branch, "feat/voeg-een-verbruikslog-toe-909");
+  assert.ok(
+    !aanroepen.some((a) => a.cmd === "git" && ["commit", "push"].includes(a.args[0])),
+    "de taak commit of pusht niet",
+  );
+  const [regel] = logregels(o);
+  assert.deepEqual(
+    { ...regel, duurSeconden: undefined },
+    {
+      tijdstip: "2026-12-05T10:00:00.000Z",
+      issue: 909,
+      bron: "opencode",
+      model: "GLM-5.4",
+      effort: "medium",
+      tokens: { input: 1000, output: 250, cached: 5000 },
+      geschat: false,
+      duurSeconden: undefined,
+      gates: "groen",
+      herkansingen: 0,
+      uitkomst: "klaar-voor-review",
+    },
+  );
+});
+
+test("elke gate en elke OpenCode-sessie krijgt een timeout; de gates schrijven hun uitvoer meteen naar de voortgangsmap", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+
+  const resultaat = await besteedUit(opties(o, runner, { timeouts: { sessieMs: 1111, gateMs: 2222 } }));
+
+  assert.equal(aanroepen.find((a) => a.cmd === "opencode").opties.timeoutMs, 1111);
+  const gates = aanroepen.filter((a) => a.cmd === "mise");
+  assert.deepEqual(gates.map((a) => a.args[1]), ["lint", "test"]);
+  for (const g of gates) {
+    assert.equal(g.opties.timeoutMs, 2222);
+    assert.ok(g.opties.uitvoerPad.startsWith(resultaat.voortgang), "gate-uitvoer staat in de voortgangsmap");
+  }
+});
+
+test("een gate die de timeout overschrijdt: geëscaleerd met reden timeout, zonder herkansing", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner({ timeout: ["test"] });
+
+  const resultaat = await besteedUit(opties(o, runner));
+
+  assert.equal(resultaat.uitkomst, "geescaleerd");
+  assert.equal(resultaat.reden, "timeout");
+  assert.equal(resultaat.herkansingen, 0);
+  assert.equal(aanroepen.filter((a) => a.cmd === "opencode").length, 1);
+  const [regel] = logregels(o);
+  assert.equal(regel.uitkomst, "geescaleerd");
+  assert.equal(regel.reden, "timeout");
+});
+
+test("een OpenCode-sessie die de timeout overschrijdt: geëscaleerd met reden timeout, zonder gates", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner({ timeout: ["opencode"] });
+
+  const resultaat = await besteedUit(opties(o, runner));
+
+  assert.equal(resultaat.reden, "timeout");
+  assert.ok(!aanroepen.some((a) => a.cmd === "mise"));
+});
+
+test("het voortgangslog noemt elke fase met start, einde en uitkomst", async () => {
+  const o = omgeving();
+  const { runner } = nepRunner({ gates: ["rood", "groen"] });
+
+  const resultaat = await besteedUit(opties(o, runner));
+
+  const log = readFileSync(join(resultaat.voortgang, "voortgang.log"), "utf8");
+  for (const fase of [/start opencode-sessie 1/, /einde opencode-sessie 1/, /einde gate lint: rood/, /start opencode-sessie 2/, /einde gate test: groen/, /uitkomst klaar-voor-review/]) {
+    assert.match(log, fase);
+  }
+  assert.ok(!log.includes(SLEUTEL));
+});
+
+test("OpenCode krijgt nooit een codegraph-config", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+  await besteedUit(opties(o, runner));
+  assert.ok(!aanroepen.some((a) => a.cmd === "codegraph"));
+  assert.match(aanroepen.find((a) => a.cmd === "opencode").opties.env.OPENCODE_CONFIG, /opencode\.json$/);
+});
+
+const PAKKET = {
+  opdracht: "Exporteer de foutcomponent en toon hem bij een lege configuratie.",
+  bestanden: ["x.ts", "src/**/*.test.ts"],
+  buitenScope: ["app-dev blijft ongemoeid"],
+  acceptatie: ["Een lege GRAPHQL_URI geeft een melding"],
+  gerichteTest: ["scripts:test"],
+};
+
+test("met een werkpakket: de opdracht noemt de opdracht, de toegestane bestanden, de scope, de acceptatie en de gerichte test, niet de issuetekst", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+  const statusZonderNieuw = (cmd, args, opt) =>
+    cmd === "git" && args[0] === "status" ? { status: 0, stdout: " M x.ts\0", stderr: "" } : runner(cmd, args, opt);
+
+  await besteedUit(opties(o, statusZonderNieuw, { werkpakket: PAKKET }));
+
+  const brief = aanroepen.find((a) => a.cmd === "opencode").args.at(-1);
+  for (const deel of [/Exporteer de foutcomponent/, /- x\.ts/, /src\/\*\*\/\*\.test\.ts/, /app-dev blijft ongemoeid/, /lege GRAPHQL_URI/, /mise run scripts:test/, /ESCALATIE:/, /voeg een verbruikslog toe/]) {
+    assert.match(brief, deel);
+  }
+  assert.ok(!brief.includes("Geheime brieftekst"), "het werkpakket vervangt de issuetekst");
+});
+
+test("met een werkpakket draait eerst de gerichte test; is die rood, dan volgen lint en test pas in de volgende ronde", async () => {
+  const o = omgeving();
+  const { runner: basis, aanroepen } = nepRunner();
+  let ronde = 0;
+  const runner = (cmd, args, opt) => {
+    if (cmd === "git" && args[0] === "status") return { status: 0, stdout: " M x.ts\0", stderr: "" };
+    if (cmd === "mise" && args[1] === "scripts:test") {
+      aanroepen.push({ cmd, args, opties: opt });
+      return ronde++ === 0 ? { status: 1, stdout: "", stderr: "1 test faalt" } : { status: 0, stdout: "", stderr: "" };
+    }
+    return basis(cmd, args, opt);
+  };
+
+  const resultaat = await besteedUit(opties(o, runner, { werkpakket: PAKKET }));
+
+  assert.equal(resultaat.uitkomst, "klaar-voor-review");
+  assert.deepEqual(
+    aanroepen.filter((a) => a.cmd === "mise").map((a) => a.args[1]),
+    ["scripts:test", "scripts:test", "lint", "test"],
+  );
+  assert.match(aanroepen.filter((a) => a.cmd === "opencode")[1].args.at(-1), /1 test faalt/);
+});
+
+test("een gewijzigd bestand buiten het werkpakket: geëscaleerd met reden buiten-scope, zonder gates", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+
+  const resultaat = await besteedUit(opties(o, runner, { werkpakket: PAKKET }));
+
+  assert.equal(resultaat.uitkomst, "geescaleerd");
+  assert.equal(resultaat.reden, "buiten-scope");
+  assert.deepEqual(resultaat.buitenScope, ["nieuw-bestand.ts"]);
+  assert.ok(!aanroepen.some((a) => a.cmd === "mise"));
+  assert.equal(logregels(o)[0].reden, "buiten-scope");
+});
+
+test("meldt OpenCode ESCALATIE, dan stopt de run met die melding en zonder gates", async () => {
+  const o = omgeving();
+  const tekst = JSON.stringify({ type: "text", part: { text: "Ik heb y.ts nodig.\nESCALATIE: y.ts valt buiten het werkpakket" } });
+  const { runner, aanroepen } = nepRunner({ opencode: [tekst, stap(TOKENS)] });
+
+  const resultaat = await besteedUit(opties(o, runner, { werkpakket: PAKKET }));
+
+  assert.equal(resultaat.reden, "agent");
+  assert.match(resultaat.melding, /y\.ts valt buiten het werkpakket/);
+  assert.ok(!aanroepen.some((a) => a.cmd === "mise"));
+});
+
+test("een onvolledig werkpakket of een verboden gerichte test stopt de run vóór er iets gebeurt", async () => {
+  for (const [pakket, fout] of [
+    [{ opdracht: "x" }, /bestanden/],
+    [{ ...PAKKET, opdracht: "" }, /opdracht/],
+    [{ ...PAKKET, gerichteTest: ["agent:uitbesteden"] }, /gerichteTest/],
+    [{ ...PAKKET, gerichteTest: ["lint; rm -rf /"] }, /gerichteTest/],
+  ]) {
+    const o = omgeving();
+    const { runner, aanroepen } = nepRunner();
+    await assert.rejects(besteedUit(opties(o, runner, { werkpakket: pakket })), fout);
+    assert.ok(!aanroepen.some((a) => a.cmd === "opencode" || a.args[0] === "worktree" && a.args[1] === "add"));
+  }
+});
+
+test("het voorbeeldwerkpakket in mise-tasks/agent is geldig", () => {
+  const voorbeeld = JSON.parse(readFileSync(new URL("../mise-tasks/agent/werkpakket.voorbeeld.json", import.meta.url), "utf8"));
+  assert.doesNotThrow(() => controleerWerkpakket(voorbeeld));
+});
+
+test("de scope-controle leest git status met -z: een hernoeming telt met het nieuwe pad en niet-ASCII-namen kloppen", async () => {
+  const o = omgeving();
+  const { runner: basis, aanroepen } = nepRunner();
+  const runner = (cmd, args, opt) =>
+    cmd === "git" && args[0] === "status" && args.includes("-z")
+      ? (aanroepen.push({ cmd, args }), { status: 0, stdout: "R  nieuw.ts\0oud.ts\0?? café.ts\0", stderr: "" })
+      : basis(cmd, args, opt);
+
+  const resultaat = await besteedUit(opties(o, runner, { werkpakket: { ...PAKKET, bestanden: ["nieuw.ts", "café.ts"] } }));
+
+  assert.equal(resultaat.uitkomst, "klaar-voor-review", JSON.stringify(resultaat.buitenScope));
+});
+
+test("een escalatie vóór de gates logt dat de gates niet gedraaid zijn", async () => {
+  const o = omgeving();
+  const { runner } = nepRunner();
+  await besteedUit(opties(o, runner, { werkpakket: PAKKET }));
+  assert.equal(logregels(o)[0].gates, "niet-gedraaid");
+});

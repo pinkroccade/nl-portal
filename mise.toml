@@ -36,6 +36,9 @@ helm_unittest = "1.3.0"
 chart_testing = "3.15.0"
 kind = "0.33.0"
 kubectl = "1.37.3"
+# Codeeragent die uitvoerend werk doet tegen de T-Systems LLM Hub; `mise run agent:uitbesteden` (#909).
+# opencode komt van aqua:anomalyco/opencode.
+opencode = "2.4.4"
 
 # Taken heten <domein>:<actie>. De aggregaten zonder prefix (build, test, lint, arch-check) roepen via
 # `depends` de domeintaken aan. Taken van meer dan een regel staan als bestand onder mise-tasks/.
@@ -321,6 +324,19 @@ run = ["actionlint", "zizmor --no-progress --format plain .github/workflows .git
 [tasks."scripts:test"]
 description = "Draai de tests van de repo-scripts (scripts/*.test.mjs)"
 run = 'node --test "scripts/**/*.test.mjs"'
+
+[tasks."agent:uitbesteden"]
+description = "Besteed een issue uit aan OpenCode met een T-Systems-model: worktree vanaf main, OpenCode headless met een werkpakket (of het issue), gates (gerichte test, lint, test) met max. twee herkansingen en een timeout per sessie en gate; voortgangslog per run en één regel in het verbruikslog. Commit en PR doe je zelf na review. Model en effort per rol uit LLM_MODEL_<ROL>/LLM_EFFORT_<ROL> in ~/.config/nl-portal/llm.env. Gebruik: mise run agent:uitbesteden -- <issue> [--rol bouwen|mechanisch] [--model <id>] [--effort minimal|low|medium|high] [--werkpakket <pad.json>] (voorbeeld: mise-tasks/agent/werkpakket.voorbeeld.json)"
+tools = { "aqua:anomalyco/opencode" = "{{vars.opencode}}" }
+run = "node scripts/uitbesteden.mjs"
+
+[tasks."agent:verbruik"]
+description = "Vat het lokale verbruikslog van uitbesteed werk samen per dag, model, issue en bron, met geschatte euro's uit mise-tasks/agent/prijzen.json. Gebruik: mise run agent:verbruik [-- --sinds 2026-12-01]"
+run = "node scripts/verbruik.mjs"
+
+[tasks."agent:verbruik-claude"]
+description = "Voeg een geschatte Claude-regel toe aan het verbruikslog (regie en review van een uitbesteed issue). Gebruik: mise run agent:verbruik-claude -- <issue> <model> <input-tokens> <output-tokens>"
+run = "node scripts/verbruik.mjs claude"
 
 [tasks."dev:setup"]
 description = "Genereer de lokale dev-omgeving: willekeurige secrets (docker-compose/.env, backend/app/.env.properties, seed-gegevens) en per tenant het Keycloak-realm uit het realm-template met een sleutelpaar voor private_key_jwt; opnieuw draaien geeft een verse omgeving"
