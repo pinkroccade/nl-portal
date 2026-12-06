@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { shellPad } from "./lib/shell.mjs";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -135,7 +136,7 @@ function draaiRealIp(lijst) {
     const env = { ...process.env, NGINX_CONF_DIR: map };
     if (lijst === undefined) delete env.NL_PORTAL_FRONTEND_TRUSTED_PROXIES;
     else env.NL_PORTAL_FRONTEND_TRUSTED_PROXIES = lijst;
-    const r = spawnSync("sh", [realIpScript], { env, encoding: "utf8" });
+    const r = spawnSync(shellPad("sh"), [realIpScript], { env, encoding: "utf8" });
     const pad = join(map, "00-real-ip.conf");
     return { status: r.status, stderr: r.stderr, conf: existsSync(pad) ? readFileSync(pad, "utf8") : null };
   } finally {

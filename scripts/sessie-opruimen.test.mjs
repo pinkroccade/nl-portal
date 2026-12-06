@@ -5,9 +5,11 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, wri
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { shellPad } from "./lib/shell.mjs";
 
 const SESSIE = fileURLToPath(new URL("../mise-tasks/sessie/opruimen", import.meta.url));
 const WORKTREE = fileURLToPath(new URL("../mise-tasks/worktree/opruimen", import.meta.url));
+const BASH = shellPad("bash");
 
 function git(cwd, ...args) {
   const r = spawnSync("git", args, { cwd, encoding: "utf8" });
@@ -44,7 +46,7 @@ exec bash "${WORKTREE.replaceAll("\\", "/")}" "$3"
   chmodSync(join(bin, "gh"), 0o755);
   chmodSync(join(bin, "mise"), 0o755);
   const draai = (...args) =>
-    spawnSync("bash", [SESSIE, ...args], {
+    spawnSync(BASH, [SESSIE, ...args], {
       cwd: hoofd,
       encoding: "utf8",
       env: { ...process.env, PATH: `${bin}${process.platform === "win32" ? ";" : ":"}${process.env.PATH}` },
@@ -99,7 +101,7 @@ test("worktree:opruimen verwijdert een worktree met een junction helemaal en laa
   writeFileSync(join(paden["fix/junction-6"], "frontend", ".gitignore"), "*\n");
   symlinkSync(doel, join(nm, "pakket"), "junction");
 
-  const r = spawnSync("bash", [WORKTREE, paden["fix/junction-6"]], { cwd: hoofd, encoding: "utf8" });
+  const r = spawnSync(BASH, [WORKTREE, paden["fix/junction-6"]], { cwd: hoofd, encoding: "utf8" });
 
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.equal(existsSync(paden["fix/junction-6"]), false, "worktreemap staat er nog");
