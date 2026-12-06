@@ -573,6 +573,16 @@ services:
             - ASPNETCORE_ENVIRONMENT=Release
             - ASPNETCORE_URLS=http://+:5011
 
+    # De Diftar-mock voor de module afval (#616): modus `none` (geen token) is de standaard van het image, en de dataset zit
+    # ingebakken in het image. De BRP-testpersonen wonen op de adressen van die dataset (zie README.md, "Afval (Diftar-mock)").
+    nl-portal-diftar-mock:
+        container_name: nl-portal-diftar-mock
+        ports:
+            - "127.0.0.1:${DIFTAR_MOCK_PORT:-1080}:1080"
+        profiles:
+            - afval
+        image: ghcr.io/pinkroccade/diftar-api/mock:1.2.0@sha256:4cc6a649f0266d9eb0f729a8a6c33b9fea847e526a8f0343ce27f01a4f76e8b8
+
     nl-portal-clamav:
         container_name: nl-portal-clamav
         ports:

@@ -377,7 +377,7 @@ dir = "docker-compose"
 # Eigen projectnaam en netwerk (CODING_STANDARDS.md, "Een gedeelde omgeving"): --scale ...=0 raakt zo nooit een
 # draaiende quickstart. De containernamen zijn vast, dus naast een quickstart starten geeft een duidelijke fout.
 env = { NL_PORTAL_NETWORK = "nl-portal-diensten" }
-run = "docker compose -p nl-portal-diensten --profile brp-mock --profile openzaak --profile objecten --profile openklant --profile openproduct up -d --pull never --scale nl-portal-backend=0 --scale nl-portal-frontend=0"
+run = "docker compose -p nl-portal-diensten --profile brp-mock --profile afval --profile openzaak --profile objecten --profile openklant --profile openproduct up -d --pull never --scale nl-portal-backend=0 --scale nl-portal-frontend=0"
 
 [tasks."docs:install"]
 description = "Installeer de dependencies van de docs-site"
