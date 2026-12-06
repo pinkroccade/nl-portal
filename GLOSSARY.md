@@ -134,3 +134,7 @@ afkortingen (C1/C2/C3, ADR, SBOM, ...), en de `/codebase-design`-skill voor de a
 - **Modulestatus** — de laatst waargenomen werking van een module en de bijbehorende API's: werkend,
   verstoord, niet geconfigureerd of nog niet gebruikt. Afgeleid van echt verkeer en alleen zichtbaar
   voor beheerders.
+- **Koppelingsfout** — een melding aan de gebruiker dat een bronsysteem achter een module tijdelijk niet werkt of
+  niet goed is ingesteld, met een referentienummer. Anders dan een module die niet bij de gemeente hoort.
+- **Referentienummer** — het nummer dat de gebruiker bij een fout ziet en aan de helpdesk kan doorgeven, zodat de
+  beheerder de fout in het logboek terugvindt. Bevat geen gegevens over de gebruiker.

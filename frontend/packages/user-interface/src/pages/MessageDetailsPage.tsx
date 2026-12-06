@@ -55,7 +55,7 @@ const MessageDetailsPage = () => {
     } catch (error) {
       console.error("Error refetching messages:", error);
     }
-  }, [messageData]);
+  }, [messageData, refetchMessages]);
 
   const message = messageData?.getBericht as Bericht | undefined;
 

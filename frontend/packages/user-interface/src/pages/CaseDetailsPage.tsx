@@ -112,7 +112,7 @@ const CaseDetailsPage = () => {
         closable: false,
       },
     });
-  }, [caseData]);
+  }, [caseData, dispatch]);
 
   useEffect(() => {
     if (paymentStatus === PaymentStatus.SUCCESS) {
@@ -137,7 +137,7 @@ const CaseDetailsPage = () => {
         },
       });
     }
-  }, [paymentStatus]);
+  }, [paymentStatus, dispatch]);
 
   const details = React.useMemo(() => {
     if (!caseData?.getZaak) return [];
@@ -211,7 +211,7 @@ const CaseDetailsPage = () => {
     }).catch((error) => {
       console.error("Error fetching contact moments:", error);
     });
-  }, [caseData, features]);
+  }, [caseData, features, getMomenten]);
 
   if (caseError) {
     return (

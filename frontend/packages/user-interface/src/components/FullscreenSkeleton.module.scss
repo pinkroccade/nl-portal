@@ -37,7 +37,7 @@
     flex-shrink: 0;
     border-bottom-width: 1px;
     border-bottom-style: solid;
-    border-bottom-color: #f1f1f1;
+    border-bottom-color: var(--denhaag-color-grey-100);
 
     & > div {
       height: 100%;
@@ -59,17 +59,17 @@
     flex-shrink: 0;
     border-bottom-width: 1px;
     border-bottom-style: solid;
-    border-bottom-color: #f1f1f1;
+    border-bottom-color: var(--denhaag-color-grey-100);
   }
 
   .page {
-    gap: 80px;
+    gap: var(--denhaag-size-2000);
   }
 
   .sidebar {
     display: none;
     flex-direction: column;
-    gap: 56px;
+    gap: var(--denhaag-size-1400);
 
     @include mixins.breakpoint(desktop) {
       display: flex;
@@ -79,23 +79,23 @@
   .sidebar-group {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: var(--denhaag-size-600);
   }
 
   .sidebar-item {
     display: flex;
-    gap: 12px;
+    gap: var(--denhaag-size-300);
   }
 
   .main {
     display: flex;
     flex-direction: column;
-    gap: 64px;
+    gap: var(--denhaag-size-1600);
   }
 
   .section {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: var(--denhaag-size-200);
   }
 }

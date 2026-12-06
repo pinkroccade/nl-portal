@@ -94,4 +94,10 @@ Dependencies between modules are guarded by the backend itself (ModuleFlag.requi
 {{- if and .Values.ingress.enabled (not .Values.backend.trustedProxies) -}}
 {{- fail "backend.trustedProxies must list the address or CIDR of the ingress controller when ingress.enabled is true: without it the backend counts the controller's address for the login rate limit and all citizens of a tenant share one counter (#795)" -}}
 {{- end -}}
+{{- /* Een kapot flagbestand laat de pod starten en ready worden terwijl de provider de flag negeert ("Invalid flag configuration", #630): weiger dat hier. Het schema dekt de rest. */ -}}
+{{- range $naam, $flag := (default dict (default dict .Values.backend.featureFlags).flags) -}}
+{{- if not (hasKey (default dict $flag.variants) (toString $flag.defaultVariant)) -}}
+{{- fail (printf "backend.featureFlags.flags.%s: defaultVariant %q staat niet in variants (%s); de provider negeert de flag dan en de standaard in de code geldt (#630)" $naam (toString $flag.defaultVariant) (keys (default dict $flag.variants) | sortAlpha | join ", ")) -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}

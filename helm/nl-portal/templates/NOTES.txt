@@ -11,3 +11,22 @@ everything else to the frontend Service, and pass the Host header on unchanged: 
 {{- end }}
 
 Prerequisites outside this chart: Redis (sessions), Keycloak with a realm per tenant, and the sources of the enabled modules.
+{{- /* Terugval van frontend.trustedProxies op backend.trustedProxies (#812): een breed blok daar vertrouwt de backend dan ook voor Forwarded en X-Forwarded-Host (#906). Een enkel adres, IPv4 /32 of IPv6 /128 is één proxy en geeft geen waarschuwing. */ -}}
+{{- if not .Values.frontend.trustedProxies }}
+{{- $breed := list }}
+{{- range .Values.backend.trustedProxies }}
+{{- $adres := toString . | replace " " "" }}
+{{- $ipv6 := contains ":" $adres }}
+{{- $enkel := or (and (not $ipv6) (hasSuffix "/32" $adres)) (and $ipv6 (hasSuffix "/128" $adres)) }}
+{{- if and (contains "/" $adres) (not $enkel) }}
+{{- $breed = append $breed $adres }}
+{{- end }}
+{{- end }}
+{{- if $breed }}
+
+WAARSCHUWING: frontend.trustedProxies is leeg en volgt daarom backend.trustedProxies, dat meer dan één adres vertrouwt ({{ join ", " $breed }}).
+De frontend-nginx en de backend vertrouwen hierdoor elke pod in dat bereik voor X-Forwarded-For, Forwarded en X-Forwarded-Host
+(tenant-spoofing vanuit het cluster). Zet een eigen frontend.trustedProxies met alleen de ingress, en beperk het verkeer naar de pods
+met een NetworkPolicy.
+{{- end }}
+{{- end }}

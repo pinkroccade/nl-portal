@@ -17,6 +17,7 @@ import { describe, it, expect } from "vitest";
 import { MockCasesPage } from "../mock/pages/CasesPage.mock";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { testPaths as paths } from "../../providers/TestProvider";
+import { itIsAccessible } from "../axe";
 
 describe("The CasesPage", () => {
   const tabLopendeZaken = () =>
@@ -88,4 +89,9 @@ describe("The CasesPage", () => {
       paths.case("e7c34f50-1d2e-4269-8eef-18da509358f4"),
     );
   });
+
+  itIsAccessible(
+    () => MockCasesPage(),
+    () => screen.findAllByText("case.OPENZAAK1.title"),
+  );
 });

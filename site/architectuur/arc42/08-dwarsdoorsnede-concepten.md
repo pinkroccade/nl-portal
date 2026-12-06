@@ -176,7 +176,7 @@ lopen, niet als hardcoded string.
 - **End-to-end**: `mise run e2e:test` start de quickstart-stack met de smoke-images en draait de Playwright-suite (login in Chromium en Firefox, cross-tenant-scenario's, back-channel logout); `mise run keycloak:bff-login-test` en `keycloak:integration-test` toetsen de BFF en de Keycloak-mappers tegen een echte Keycloak. Alle drie vragen Docker en draaien niet in `mise run test`.
 - **Frontend**: `mise run frontend:test` (vitest, workspace-breed via `vitest.workspace.ts`) en
   `mise run frontend:lint` (ESLint en Stylelint); de CI-poort `mise run frontend:check` voegt
-  build, typecheck en Prettier toe.
+  build, typecheck, Prettier en het bundelbudget (`frontend:bundelbudget`) toe.
 - **Observatie uit de architectuurreview**: de ZGW-HTTP-clients hebben vandaag geen test-dubbel
   (geen tweede adapter), dus geen unit test die een foutscenario simuleert zonder een live ZGW-API.
   Dit is zowel een hoofdstuk-10-testbaarheidsrisico als hoofdstuk-11-technische-schuld.

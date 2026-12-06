@@ -7,6 +7,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { allowedPackageDependencies } from "../frontend/eslint-rules/package-direction.mjs";
 import { buildEdges, classifyEdges, compareBaseline, renderFrontendDiagram } from "./lib/frontend-diagram.mjs";
 
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?)$/;
@@ -34,6 +35,16 @@ function workspacePackages(root) {
     .filter((pkg) => typeof pkg.name === "string");
 }
 
+/** The "from>to" package-name pairs that the ESLint direction rule allows (package-direction.mjs). */
+function allowedEdges(packages) {
+  const nameOf = new Map(packages.map((pkg) => [pkg.label, pkg.name]));
+  return new Set(
+    Object.entries(allowedPackageDependencies).flatMap(([from, targets]) =>
+      targets.map((to) => `${nameOf.get(from)}>${nameOf.get(to)}`),
+    ),
+  );
+}
+
 function lintRules(root) {
   const config = readFileSync(join(root, "frontend", "eslint.config.mjs"), "utf8");
   const boundaries = readFileSync(join(root, "frontend", "eslint-rules", "package-boundaries.mjs"), "utf8");
@@ -42,6 +53,11 @@ function lintRules(root) {
       name: "package-boundaries",
       description: "een package importeert een ander alleen via zijn publieke API, nooit via een intern pad",
       active: config.includes("packageBoundariesConfig") && boundaries.includes("import/no-internal-modules"),
+    },
+    {
+      name: "package-richting",
+      description: "een package importeert alleen een package onder zich: app, user-interface, api, authentication",
+      active: boundaries.includes("directionConfig()") && boundaries.includes("no-restricted-imports"),
     },
     {
       name: "import/no-cycle",
@@ -57,7 +73,7 @@ export function generate(root) {
   const baseline = JSON.parse(readFileSync(join(root, "docs", "tenancy-baseline-frontend.json"), "utf8")).packages;
   const puml = renderFrontendDiagram({
     packages: packages.map(({ name, label }) => ({ name, label })),
-    edges: classifyEdges(buildEdges(packages)),
+    edges: classifyEdges(buildEdges(packages), allowedEdges(packages)),
     baseline,
     rules: lintRules(root),
   });

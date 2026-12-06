@@ -62,6 +62,7 @@ Lopen `/graphql`, `/api`, `/oauth2`, `/login` of `/logout` door de frontend-ngin
 
 Een leeg `frontend.trustedProxies` volgt `backend.trustedProxies`. Daardoor vertrouwt de frontend-nginx dezelfde adressen als de backend, en dat is alleen juist als de ingress daar de enige is. Zet bij twijfel een eigen
 `frontend.trustedProxies` met alleen de ingress en beperk het verkeer naar de backend met een NetworkPolicy. De chart weigert hostnamen en te brede blokken (onder /8 voor IPv4, onder /16 voor IPv6) bij het renderen.
+Is de terugval actief en bevat `backend.trustedProxies` een blok breder dan één adres (alles behalve een los adres, `/32` of `/128`), dan waarschuwt `NOTES.txt` bij `helm install` en `helm upgrade`; de waarschuwing laat de uitrol slagen. Zet dan een eigen `frontend.trustedProxies` met alleen de ingress, of beperk het verkeer met een NetworkPolicy.
 
 **Verificatie.** De unit-taak (`mise run test`) toetst `real-ip.sh` en de config zonder nginx. Het gedrag met de echte nginx van het image (de versie uit de `FROM`-regel van `frontend/Dockerfile`) bewijst
 `mise run frontend:nginx-real-ip-integratie` (vereist Docker): met een vertrouwde proxy ziet de server het adres van de burger, een meegestuurde keten telt niet, en zonder vertrouwde proxy is `X-Forwarded-For` niet te vervalsen.

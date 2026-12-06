@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Controleer de flagbestanden in de repo (*.flagd.json): state, variants en defaultVariant moeten kloppen, anders negeert de provider de flag stilzwijgend (#630)"
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+node scripts/check-flag-files.mjs

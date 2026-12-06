@@ -21,6 +21,7 @@ import {
   MockCaseDetailsPageWithoutContactMoments,
   MockCaseDetailsPageWithoutDocuments,
 } from "../mock/pages/CaseDetailsPage.mock.tsx";
+import { itIsAccessible } from "../axe";
 
 describe("CaseDetailsPage", () => {
   const laadindicatoren = () => screen.queryAllByLabelText("Aan het laden");
@@ -106,4 +107,6 @@ describe("CaseDetailsPage", () => {
       });
     });
   });
+
+  itIsAccessible(() => MockCaseDetailsPage(), skeletonVerdwenen);
 });
