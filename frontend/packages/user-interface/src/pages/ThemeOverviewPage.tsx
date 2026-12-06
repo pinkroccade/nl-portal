@@ -14,7 +14,9 @@
  * limitations under the License.
  */
 import { useIntl } from "react-intl";
-import CasesList from "../components/CasesList";
+import ModuleList from "../components/ModuleList";
+import Case from "../components/Case";
+import Task from "../components/Task";
 import PageGrid from "../components/PageGrid";
 import PageHeader from "../components/PageHeader";
 import {
@@ -22,8 +24,10 @@ import {
   GetOpenProductThemaTakenDocument,
   GetOpenProductThemaZakenDocument,
 } from "@nl-portal/nl-portal-api";
-import { useQuery } from "@apollo/client/react";
-import TasksList from "../components/TasksList";
+import useModuleQuery from "../hooks/useModuleQuery";
+import { useOutletContext } from "react-router";
+import { RouterOutletContext } from "../interfaces/router-outlet-context";
+import { caseHeight } from "../constants/skeleton";
 import { TaakV2, Zaak } from "@nl-portal/nl-portal-api";
 import AppContext from "../contexts/AppContext";
 import { use } from "react";
@@ -52,24 +56,27 @@ const ThemeOverviewPage = ({
     (theme) => stringToSlug(theme.naam) === stringToSlug(slug),
   ) as OpenProductThema;
 
-  const { data: takenData, loading: takenLoading } = useQuery(
-    GetOpenProductThemaTakenDocument,
-    {
-      variables: {
-        id: theme?.uuid,
-        pageSize: fetchTasksLength,
-      },
+  const { paths } = useOutletContext<RouterOutletContext>();
+  const {
+    data: takenData,
+    loading: takenLoading,
+    fout: takenFout,
+  } = useModuleQuery("openproduct", GetOpenProductThemaTakenDocument, {
+    variables: {
+      id: theme?.uuid,
+      pageSize: fetchTasksLength,
     },
-  );
-  const { data: zakenData, loading: zakenLoading } = useQuery(
-    GetOpenProductThemaZakenDocument,
-    {
-      variables: {
-        id: theme?.uuid,
-        pageSize: fetchCasesLength,
-      },
+  });
+  const {
+    data: zakenData,
+    loading: zakenLoading,
+    fout: zakenFout,
+  } = useModuleQuery("openproduct", GetOpenProductThemaZakenDocument, {
+    variables: {
+      id: theme?.uuid,
+      pageSize: fetchCasesLength,
     },
-  );
+  });
 
   const loading = takenLoading || zakenLoading;
   const taken = (takenData?.getOpenProductThemaTaken as TaakV2[]) ?? [];
@@ -79,19 +86,32 @@ const ThemeOverviewPage = ({
     <PageGrid>
       <PageHeader title={intl.formatMessage({ id: `pageTitles.${slug}` })} />
       {Boolean(fetchTasksLength) && (
-        <TasksList
+        <ModuleList
           loading={loading}
+          fout={takenFout}
           showEmpty={false}
-          tasks={taken}
-          openInContext={true}
+          items={taken}
+          renderItem={(task) => (
+            <Task key={task.id} task={task} openInContext={true} />
+          )}
+          title={intl.formatMessage({ id: "tasksList.title" })}
+          subTitle={intl.formatMessage({ id: "tasksList.viewAll" })}
+          href={paths.tasks}
+          emptyMessage={intl.formatMessage({ id: "tasksList.empty" })}
         />
       )}
       {Boolean(fetchCasesLength) && (
-        <CasesList
+        <ModuleList
           loading={loading}
+          fout={zakenFout}
           showEmpty={false}
-          listView={false}
-          cases={zaken}
+          items={zaken}
+          renderItem={(cs) => <Case key={cs.uuid} cs={cs} listView={false} />}
+          title={intl.formatMessage({ id: "casesList.title" })}
+          href={paths.cases}
+          emptyMessage={intl.formatMessage({ id: "casesList.empty" })}
+          layout="raster"
+          skeleton={{ aantal: 2, hoogte: caseHeight }}
         />
       )}
       {productenSettings.map((productSettings) => (

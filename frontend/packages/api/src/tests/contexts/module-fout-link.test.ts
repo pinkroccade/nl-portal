@@ -13,7 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { ApolloClient, ApolloLink, gql, InMemoryCache } from "@apollo/client";
+import {
+  ApolloClient,
+  ApolloLink,
+  gql,
+  InMemoryCache,
+  ServerError,
+} from "@apollo/client";
 import { MockLink } from "@apollo/client/testing";
 import { GraphQLError } from "graphql";
 import { describe, expect, it, vi } from "vitest";
@@ -98,4 +104,68 @@ describe("maakModuleFoutLink", () => {
 
     expect(onNetwerkfout).toHaveBeenCalledOnce();
   });
+
+  it("meldt een koppelingsfout, zodat de modulestatus direct ververst", async () => {
+    const onKoppelingsfout = vi.fn();
+    const onNetwerkfout = vi.fn();
+
+    await voerUit(
+      {
+        request: { query },
+        result: {
+          errors: [
+            new GraphQLError("kapot", {
+              extensions: { code: "KOPPELING_FOUT", correlatieId: "c-1" },
+            }),
+          ],
+        },
+      },
+      { onKoppelingsfout, onNetwerkfout },
+    );
+
+    expect(onKoppelingsfout).toHaveBeenCalledOnce();
+    expect(onNetwerkfout).not.toHaveBeenCalled();
+  });
+
+  it("meldt een verlopen sessie bij UNAUTHENTICATED", async () => {
+    const onSessieVerlopen = vi.fn();
+
+    await voerUit(
+      {
+        request: { query },
+        result: {
+          errors: [
+            new GraphQLError("weg", {
+              extensions: { code: "UNAUTHENTICATED" },
+            }),
+          ],
+        },
+      },
+      { onSessieVerlopen },
+    );
+
+    expect(onSessieVerlopen).toHaveBeenCalledOnce();
+  });
+
+  it.each([401, 403])(
+    "meldt een verlopen sessie bij HTTP %i en niet als netwerkfout",
+    async (status) => {
+      const onSessieVerlopen = vi.fn();
+      const onNetwerkfout = vi.fn();
+
+      await voerUit(
+        {
+          request: { query },
+          error: new ServerError("weg", {
+            response: new Response(null, { status }),
+            bodyText: "",
+          }),
+        },
+        { onSessieVerlopen, onNetwerkfout },
+      );
+
+      expect(onSessieVerlopen).toHaveBeenCalledOnce();
+      expect(onNetwerkfout).not.toHaveBeenCalled();
+    },
+  );
 });

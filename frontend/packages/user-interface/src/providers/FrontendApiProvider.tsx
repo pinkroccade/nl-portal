@@ -19,12 +19,12 @@ import { useFrontendConfig } from "../contexts/FrontendConfigContext";
 
 type Props = Omit<
   ComponentProps<typeof ApiProvider>,
-  "onModuleNietBeschikbaar" | "onNetwerkfout"
+  "onModuleNietBeschikbaar" | "onKoppelingsfout" | "onNetwerkfout"
 >;
 
 /**
  * De `ApiProvider` gekoppeld aan de frontendconfiguratie: een `MODULE_NOT_AVAILABLE`-fout markeert de module als uit en haalt de
- * configuratie opnieuw op, een netwerkfout haalt hem opnieuw op. Staat binnen de `FrontendConfigProvider`.
+ * configuratie opnieuw op, een koppelingsfout of netwerkfout haalt hem direct opnieuw op (ADR 0028). Staat binnen de `FrontendConfigProvider`.
  */
 export const FrontendApiProvider = (props: Props) => {
   const { markeerModuleUit, ververs } = useFrontendConfig();
@@ -33,6 +33,7 @@ export const FrontendApiProvider = (props: Props) => {
     <ApiProvider
       {...props}
       onModuleNietBeschikbaar={markeerModuleUit}
+      onKoppelingsfout={() => void ververs({ direct: true })}
       onNetwerkfout={() => void ververs({ direct: true })}
     />
   );

@@ -15,10 +15,15 @@
  */
 import { CombinedGraphQLErrors } from "@apollo/client";
 import { ErrorLink } from "@apollo/client/link/error";
+import { FOUTCODE_UITKOMST, vertaalFout } from "./fout-taxonomie";
 
 export interface ModuleFoutCallbacks {
   /** Een query of mutatie gaf `extensions.code = MODULE_NOT_AVAILABLE`; `module` is de naam uit `extensions.module`, als de backend die meldt. */
   onModuleNietBeschikbaar?: (module?: string) => void;
+  /** Een bronsysteem werkt niet (`KOPPELING_FOUT` en verwante codes); de modulestatus hoort direct te verversen. */
+  onKoppelingsfout?: () => void;
+  /** De sessie is verlopen: HTTP 401, de 403 van de origincontrole van de BFF of `UNAUTHENTICATED`. */
+  onSessieVerlopen?: () => void;
   /** Het verzoek mislukte zonder GraphQL-antwoord (netwerkfout, time-out, 5xx). */
   onNetwerkfout?: () => void;
 }
@@ -26,27 +31,42 @@ export interface ModuleFoutCallbacks {
 export const MODULE_NOT_AVAILABLE = "MODULE_NOT_AVAILABLE";
 
 /**
- * Herkent `MODULE_NOT_AVAILABLE` en netwerkfouten en meldt ze, zodat de frontend de module als uit markeert en de configuratie
- * opnieuw ophaalt. De link verandert niets aan het resultaat: de fout bereikt de aanroeper ongewijzigd. De callbacks worden bij
- * elke fout opnieuw opgevraagd, zodat een nieuwe render niet de link hoeft te vervangen.
+ * Vertaalt elke fout met de fouttaxonomie (ADR 0028) en meldt de uitkomsten die een globale reactie vragen: een verlopen sessie,
+ * een module die er niet (meer) is en een koppelingsfout of netwerkfout die de modulestatus ververst. De link verandert niets
+ * aan het resultaat: de fout bereikt de aanroeper ongewijzigd en `useModuleQuery` toont hem. De callbacks worden bij elke fout
+ * opnieuw opgevraagd, zodat een nieuwe render niet de link hoeft te vervangen.
  */
 export const maakModuleFoutLink = (
   callbacks: () => ModuleFoutCallbacks,
 ): ErrorLink =>
   new ErrorLink(({ error }) => {
-    const { onModuleNietBeschikbaar, onNetwerkfout } = callbacks();
+    const {
+      onModuleNietBeschikbaar,
+      onKoppelingsfout,
+      onSessieVerlopen,
+      onNetwerkfout,
+    } = callbacks();
+    const { uitkomst } = vertaalFout(error);
+
+    if (uitkomst === "sessie-verlopen") {
+      onSessieVerlopen?.();
+      return;
+    }
 
     if (CombinedGraphQLErrors.is(error)) {
-      const modules = error.errors
-        .filter((fout) => fout.extensions?.code === MODULE_NOT_AVAILABLE)
-        .map((fout) => fout.extensions?.module);
-
-      modules.forEach((module) => {
-        onModuleNietBeschikbaar?.(
-          typeof module === "string" ? module : undefined,
-        );
-      });
-
+      error.errors
+        .filter(
+          (fout) =>
+            FOUTCODE_UITKOMST[String(fout.extensions?.code)] ===
+            "module-niet-beschikbaar",
+        )
+        .forEach((fout) => {
+          const module = fout.extensions?.module;
+          onModuleNietBeschikbaar?.(
+            typeof module === "string" ? module : undefined,
+          );
+        });
+      if (uitkomst === "koppelingsfout") onKoppelingsfout?.();
       return;
     }
 

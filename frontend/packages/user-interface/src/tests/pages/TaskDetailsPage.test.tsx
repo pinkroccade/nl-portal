@@ -13,8 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
 import TestProvider, { testPaths as paths } from "../../providers/TestProvider";
 import {
   GetPortaalFormulierByIdV2Document,
@@ -30,15 +30,7 @@ describe("TaskDetailsPage", () => {
   });
 
   describe("when fetching the form definition fails", () => {
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
-    it("should report the error through console.error instead of an unhandled rejection (typescript:S9383 pattern)", async () => {
-      const consoleErrorSpy = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => {});
-
+    it("toont de foutmelding op het scherm", async () => {
       const taskMock = {
         request: {
           query: GetPortaalFormulierByIdV2Document,
@@ -74,12 +66,11 @@ describe("TaskDetailsPage", () => {
         />,
       );
 
-      await waitFor(() => {
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
-          "Error fetching form definition:",
-          expect.anything(),
-        );
-      });
+      expect(
+        await screen.findByText(
+          "Er ging iets niet goed, probeer het later opnieuw.",
+        ),
+      ).toBeVisible();
     });
   });
 });

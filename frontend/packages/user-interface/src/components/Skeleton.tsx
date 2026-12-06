@@ -14,23 +14,26 @@
  * limitations under the License.
  */
 import { useIntl } from "react-intl";
+import classnames from "classnames";
+import styles from "./Skeleton.module.scss";
 import {
   default as ReactSkeleton,
   SkeletonProps,
 } from "react-loading-skeleton";
 
+// Een <span> en geen <div>: de Skeleton staat ook binnen een <p> of <span>, zoals in StatusHistory en DescriptionListDetail.
 const Skeleton = ({ className, ...props }: SkeletonProps) => {
   const intl = useIntl();
 
   return (
-    <div
-      className={className}
+    <span
+      className={classnames(styles.skeleton, className)}
       aria-busy
       aria-disabled
       aria-label={intl.formatMessage({ id: "element.loading" })}
     >
       <ReactSkeleton {...props} />
-    </div>
+    </span>
   );
 };
 

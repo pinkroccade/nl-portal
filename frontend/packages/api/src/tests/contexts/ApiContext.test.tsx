@@ -123,6 +123,14 @@ describe("ApiProvider", () => {
     expect(markeerVerlopen).toHaveBeenCalledTimes(1);
   });
 
+  it("markeert de sessie als verlopen bij een 403 van de origincontrole van de BFF", async () => {
+    fetchMock.mockResolvedValue(json({}, 403));
+
+    await voerQueryUit();
+
+    expect(markeerVerlopen).toHaveBeenCalledTimes(1);
+  });
+
   it("markeert de sessie als verlopen bij een GraphQL-fout UNAUTHENTICATED", async () => {
     fetchMock.mockResolvedValue(
       json({

@@ -62,10 +62,12 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     if (isCompany) {
       loadBedrijf({ variables: {} }).catch((error) => {
+        // eslint-disable-next-line no-console -- lazy query buiten useModuleQuery (open punt ADR 0028); een verlopen sessie meldt de foutlink al.
         console.error("Error fetching bedrijf:", error);
       });
     } else {
       loadPersoon({ variables: {} }).catch((error) => {
+        // eslint-disable-next-line no-console -- lazy query buiten useModuleQuery (open punt ADR 0028); een verlopen sessie meldt de foutlink al.
         console.error("Error fetching persoon:", error);
       });
     }
