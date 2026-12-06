@@ -225,6 +225,16 @@ const TAAKNAAM = /^[a-z0-9][a-z0-9:_-]*$/;
 const VERBODEN_TAKEN = /^(agent|pr|sessie|worktree):/;
 
 /**
+ * Taken die commits of de werkboom tegen git toetsen. OpenCode commit nooit: zo'n taak is in de worktree altijd rood
+ * (#928: docs:capabilities-check) of toetst niets. Per taak het alternatief voor in de opdracht.
+ */
+const ONGESCHIKT_ALS_GERICHTE_TEST = {
+  "docs:capabilities-check": "faalt op elke ongecommitte wijziging in site/; laat de agent `mise run docs:capabilities` draaien en zet de gegenereerde bestanden in bestanden",
+  "helm:docs-touched": "vergelijkt commits met een basis; noem CHANGELOG of docs in de opdracht en in bestanden",
+  "helm:upgrade-notes-check": "vergelijkt commits met een basis; noem de chart-changelog in de opdracht en in bestanden",
+};
+
+/**
  * Controleert een werkpakket: de afgebakende opdracht die de regisseur (Claude) voor OpenCode opstelt, in plaats
  * van de hele issuetekst. Pilot #900 zocht zonder bestandslijst 210 keer rond en wijzigde ook bestanden buiten
  * het issue. Velden: opdracht (tekst), bestanden (paden of globs met * en **), buitenScope, acceptatie, gerichteTest
@@ -342,7 +352,7 @@ function nieuweMap(patroon, mappen) {
  * Voorcontrole van een werkpakket tegen de basis van de nieuwe worktree, vóór er een worktree of OpenCode-sessie is.
  * Een pad bestaat, of het is een nieuw bestand in een bestaande map; een glob begint in een bestaande map; een
  * nieuwe map mag één niveau onder een bestaande map (zie [nieuweMap]) en komt in het voortgangslog; een
- * gerichte test is een bestaande mise-taak. In de benchmark (#909) stond een verkeerde bestandsnaam in een werkpakket;
+ * gerichte test is een bestaande mise-taak die zonder commit werkt. In de benchmark (#909) stond een verkeerde bestandsnaam in een werkpakket;
  * zoiets kost anders een hele sessie. Een vergeten gegenereerd bestand of een verkeerde laag vangt dit niet.
  */
 export function voorcontrole(pakket, { gevolgd, taken }) {
@@ -367,6 +377,7 @@ export function voorcontrole(pakket, { gevolgd, taken }) {
   }
   for (const taak of pakket.gerichteTest) {
     if (!taken.includes(taak)) bevindingen.push(`gerichteTest: "${taak}" is geen mise-taak`);
+    else if (ONGESCHIKT_ALS_GERICHTE_TEST[taak]) bevindingen.push(`gerichteTest: "${taak}" werkt niet zonder commit: ${ONGESCHIKT_ALS_GERICHTE_TEST[taak]}`);
   }
   return { bevindingen, nieuweMappen: [...nieuweMappen] };
 }
@@ -524,13 +535,15 @@ async function besteed({ issue, variant, basis, pakket, maxHerkansingen, model, 
   const stilleEnv = { ...env, MISE_LOG_LEVEL: "error" };
   const ocEnv = { ...stilleEnv, ...llmEnv, OPENCODE_CONFIG };
   // Elke vraag is een verse sessie met een eigen server: de context begint klein, en de achtergronddienst
-  // van OpenCode (die config en sleutel van zijn eigen start vasthoudt) speelt niet mee.
+  // van OpenCode (die config en sleutel van zijn eigen start vasthoudt) speelt niet mee. De opdracht gaat via stdin,
+  // dat `opencode run` als bericht leest: als argument liep een herkansing met diff en foutuitvoer onder Windows
+  // tegen de grens van 32767 tekens voor een commandoregel (#951, spawn ENAMETOOLONG).
   const vraag = async (tekst) => {
     sessies++;
     meld(`start opencode-sessie ${sessies}`);
     const args = ["run", "--standalone", "--format", "json", "--auto", "--archived", "-m", `tsystems/${model}-${effort}`];
     const uitvoerPad = join(voortgang, `opencode-${sessies}.jsonl`);
-    const oc = await runner("opencode", [...args, tekst], { cwd: worktree, env: ocEnv, timeoutMs: timeouts.sessieMs, uitvoerPad });
+    const oc = await runner("opencode", args, { cwd: worktree, env: ocEnv, timeoutMs: timeouts.sessieMs, uitvoerPad, invoer: tekst });
     const geteld = telTokens(oc.stdout);
     const t = geteld.gevonden ? geteld.tokens : schatTokens(tekst, oc.stdout);
     if (!geteld.gevonden) geschat = true;
@@ -621,19 +634,24 @@ function stopBoom(pid) {
 }
 
 /**
- * Echte runner: stdin dicht (anders wacht `opencode run` op invoer), uitvoer opgevangen en, met uitvoerPad, direct
- * meegeschreven naar een bestand. Met timeoutMs stopt hij het proces en zijn kinderen en meldt hij timedOut (pilot
+ * Echte runner: stdin krijgt invoer en gaat dan dicht, of is meteen dicht (anders wacht `opencode run` op invoer);
+ * uitvoer opgevangen en, met uitvoerPad, direct meegeschreven naar een bestand. Met timeoutMs stopt hij het proces en zijn kinderen en meldt hij timedOut (pilot
  * #900 hing anderhalf uur in een gate zonder dat er uitvoer of een einde kwam).
  */
-export function procesRunner(cmd, args, { cwd, env, timeoutMs, uitvoerPad } = {}) {
+export function procesRunner(cmd, args, { cwd, env, timeoutMs, uitvoerPad, invoer } = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(cmd, args, {
       cwd,
       env: env ?? process.env,
-      stdio: ["ignore", "pipe", "pipe"],
+      stdio: [invoer === undefined ? "ignore" : "pipe", "pipe", "pipe"],
       detached: process.platform !== "win32",
     });
     lopend.add(child.pid);
+    if (invoer !== undefined) {
+      // Een proces dat stdin niet leest of eerder stopt, geeft EPIPE; dat is geen fout van de run.
+      child.stdin.on("error", () => {});
+      child.stdin.end(invoer, "utf8");
+    }
     const bestand = uitvoerPad ? createWriteStream(uitvoerPad, { flags: "a" }) : null;
     let stdout = "";
     let stderr = "";
