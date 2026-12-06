@@ -203,7 +203,31 @@
             "allowedHeaders": { "type": "array", "items": { "type": "string", "minLength": 1 } }
           }
         },
-        "featureFlags": { "type": "object" },
+        "featureFlags": {
+          "type": "object",
+          "description": "Flagd-formaat (https://flagd.dev/reference/flag-definitions/). Dat een defaultVariant in variants staat, controleert nl-portal.validate: JSON Schema kan niet naar de sleutels van een ander object verwijzen (#630).",
+          "additionalProperties": false,
+          "properties": {
+            "$schema": { "type": "string" },
+            "$evaluators": { "type": "object" },
+            "metadata": { "type": "object" },
+            "flags": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["state", "variants", "defaultVariant"],
+                "properties": {
+                  "state": { "enum": ["ENABLED", "DISABLED"] },
+                  "variants": { "type": "object", "minProperties": 1 },
+                  "defaultVariant": { "type": "string", "minLength": 1 },
+                  "targeting": { "type": "object" },
+                  "metadata": { "type": "object" }
+                }
+              }
+            }
+          }
+        },
         "featureFlagContext": {
           "type": "object",
           "additionalProperties": false,
