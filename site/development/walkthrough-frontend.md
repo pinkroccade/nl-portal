@@ -25,7 +25,7 @@ een foutscherm met een herhaalknop in plaats van een skelet dat blijft staan.
 Per backendmodule meldt de configuratie `modules.<naam>` met `enabled` en `status` (`up`, `degraded`, `unknown`). Onderdelen
 die van een module afhangen gebruiken `useModule("<naam>")` of `<ModuleGate module="<naam>">`: bij `enabled: false` verdwijnt het
 onderdeel, bij `degraded` blijft het staan met de melding "tijdelijk niet beschikbaar" (`role="status"`), en een module die ontbreekt
-geldt als uit. Data van een module haal je op met `useModuleQuery("<naam>", Document, opties)`: die slaat de query over zolang
+geldt als uit. Data van een module haal je op met `useModuleQuery("<naam>", Document, opties)` (of `useModuleLazyQuery` voor een query die je zelf start): die slaat de query over zolang
 de module uit staat, gebruikt `errorPolicy: "all"` en geeft elke fout terug als een van vier uitkomsten (module niet beschikbaar,
 koppelingsfout, sessie verlopen, onverwacht; `vertaalFout` in `api/src/contexts/fout-taxonomie.ts`). `<ModuleList>` toont laden,
 leeg, fout en paginatie op één plek, `<FoutMelding>` een fout buiten een lijst, met het `correlatieId` als referentienummer
@@ -180,9 +180,10 @@ In `frontend/`: `pnpm install`, dan `pnpm dev` (de app op poort 3000; bibliothek
 
 ## Open punten
 
-1. **Lazy queries en contexten buiten de datalaag:** `useLazyQuery`-aanroepen (onder meer in `UserContext`,
-   `CaseDetailsPage` en `TaskDetailsPage`) en de queries in `AppContext` en `UserContext` lopen nog niet via `useModuleQuery`
-   (ADR 0028); hun fouten krijgen wel de globale reactie van de foutlink.
+1. **Persoon en bedrijf zonder module:** de BRP- en KvK-queries in `UserContext` lopen via `useModuleLazyQuery` zonder modulenaam, omdat
+   `brp` en `kvk` (nog) geen modules in de frontendconfiguratie zijn; ze zijn dus niet per gemeente te verbergen. De digitale
+   adressen volgen `openklant` en horen op termijn bij communicatievoorkeuren. `ProductDecisionList` en `usePaymentRegistration`
+   houden bewust `useLazyQuery` (zie [ADR 0028](./adr/0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md)).
 2. **Uitbreidbaarheid voor gemeenten:** wat een gemeente mag aanpassen (tokens, teksten, logo) is beschreven;
    wat ze aan pagina's en routes mogen toevoegen zonder fork is dat niet.
 3. **WCAG-niveau:** P-11 noemt AA als eis en AAA als streven; het is niet vastgelegd welke pagina's AAA

@@ -17,7 +17,8 @@ import { useCallback, useState } from "react";
 import type { OperationVariables, TypedDocumentNode } from "@apollo/client";
 import { useQuery } from "@apollo/client/react";
 import { PortaalFout, vertaalFout } from "@nl-portal/nl-portal-api";
-import useModule from "./useModule";
+import { useFrontendConfig } from "../contexts/FrontendConfigContext";
+import { moduleToestand } from "../utils/frontend-config";
 
 export type ModuleQueryOpties<TVariables extends OperationVariables> = Omit<
   useQuery.Options<unknown, TVariables>,
@@ -47,11 +48,17 @@ export const useModuleQuery = <
   TData,
   TVariables extends OperationVariables = OperationVariables,
 >(
-  module: string,
+  /** De modulenaam; zonder naam is er geen module om op te wachten en gaat de query altijd uit. */
+  module: string | undefined,
   query: TypedDocumentNode<TData, TVariables>,
   opties: ModuleQueryOpties<TVariables> = {} as ModuleQueryOpties<TVariables>,
 ): ModuleQueryResultaat<TData, TVariables> => {
-  const { enabled, degraded } = useModule(module);
+  // De configuratie komt rechtstreeks uit FrontendConfigContext: AppProvider en UserProvider gebruiken deze hook en staan boven of
+  // zijn zelf de bron van AppContext.
+  const { features } = useFrontendConfig();
+  const { enabled, degraded } = module
+    ? moduleToestand(features, module)
+    : { enabled: true, degraded: false };
   const [refetchFout, setRefetchFout] = useState<PortaalFout>();
   const resultaat = useQuery(query, {
     ...opties,
