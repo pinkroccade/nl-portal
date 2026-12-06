@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { shellPad } from "./lib/shell.mjs";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
@@ -28,7 +29,7 @@ function runHook(stdin) {
     const fakeMise = join(bin, "mise");
     writeFileSync(fakeMise, `#!/usr/bin/env sh\necho "$*" >> "${log.replaceAll("\\", "/")}"\n`);
     chmodSync(fakeMise, 0o755);
-    const result = spawnSync("sh", [HOOK, "origin", "git@example.com:repo.git"], {
+    const result = spawnSync(shellPad("sh"), [HOOK, "origin", "git@example.com:repo.git"], {
       cwd: root,
       input: stdin,
       encoding: "utf8",

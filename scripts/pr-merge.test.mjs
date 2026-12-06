@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { shellPad } from "./lib/shell.mjs";
 
 const SCRIPT = fileURLToPath(new URL("../mise-tasks/pr/merge", import.meta.url));
 
@@ -36,9 +37,9 @@ esac
 `;
   writeFileSync(join(dir, "gh"), gh);
   chmodSync(join(dir, "gh"), 0o755);
-  const r = spawnSync("bash", [SCRIPT, "7"], {
+  const r = spawnSync(shellPad("bash"), [SCRIPT, "7"], {
     encoding: "utf8",
-    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, PR_POLL_SECONDEN: "0", PR_WACHT_SECONDEN: "30" },
+    env: { ...process.env, PATH: `${dir}${delimiter}${process.env.PATH}`, PR_POLL_SECONDEN: "0", PR_WACHT_SECONDEN: "30" },
   });
   const regels = existsSync(log) ? readFileSync(log, "utf8").split("\n") : [];
   const telaantal = (begin) => regels.filter((l) => l.includes(begin)).length;
