@@ -18,7 +18,6 @@ import {
   Bericht,
   GetBerichtDocument,
 } from "@nl-portal/nl-portal-api";
-import { skipToken, useQuery } from "@apollo/client/react";
 import { useOutletContext, useParams } from "react-router";
 import BackLink from "../components/BackLink";
 import PageGrid from "../components/PageGrid";
@@ -30,6 +29,8 @@ import { useContext, useEffect } from "react";
 import AppContext from "../contexts/AppContext";
 import MessageContent from "../components/MessageContent";
 import DocumentsList from "../components/DocumentsList";
+import FoutMelding from "../components/FoutMelding";
+import useModuleQuery from "../hooks/useModuleQuery";
 
 const MessageDetailsPage = () => {
   const { id } = useParams();
@@ -39,22 +40,14 @@ const MessageDetailsPage = () => {
   const {
     data: messageData,
     loading: messageLoading,
-    error: messageError,
-  } = useQuery(
-    GetBerichtDocument,
-    id
-      ? {
-          variables: { id },
-        }
-      : skipToken,
-  );
+    fout,
+  } = useModuleQuery("berichten", GetBerichtDocument, {
+    variables: { id: id ?? "" },
+    skip: !id,
+  });
 
   useEffect(() => {
-    try {
-      refetchMessages();
-    } catch (error) {
-      console.error("Error refetching messages:", error);
-    }
+    refetchMessages();
   }, [messageData, refetchMessages]);
 
   const message = messageData?.getBericht as Bericht | undefined;
@@ -90,19 +83,23 @@ const MessageDetailsPage = () => {
           )}
         </PageHeader>
       </div>
-      <MessageContent
-        loading={messageLoading}
-        error={Boolean(messageError)}
-        messageText={message?.berichtTekst}
-      />
-      <DocumentsList
-        loading={messageLoading}
-        error={Boolean(messageError)}
-        documents={message?.documenten}
-        getDownloadLink={(doc) =>
-          `${restUri}/berichten/${id}/document/${doc.uuid}/content`
-        }
-      />
+      {fout && !message ? (
+        <FoutMelding fout={fout} />
+      ) : (
+        <>
+          <MessageContent
+            loading={messageLoading}
+            messageText={message?.berichtTekst}
+          />
+          <DocumentsList
+            loading={messageLoading}
+            documents={message?.documenten}
+            getDownloadLink={(doc) =>
+              `${restUri}/berichten/${id}/document/${doc.uuid}/content`
+            }
+          />
+        </>
+      )}
     </PageGrid>
   );
 };

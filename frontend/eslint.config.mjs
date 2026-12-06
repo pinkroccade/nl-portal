@@ -88,6 +88,14 @@ export default [
       "@typescript-eslint/no-explicit-any": "off",
     },
   },
+  {
+    // ADR 0028 (P-15 proportionele controles): een fout gaat via useModuleQuery naar de gebruiker, niet naar de console.
+    files: ["packages/user-interface/src/**/*.{ts,tsx}"],
+    ignores: ["packages/user-interface/src/tests/**"],
+    rules: {
+      "no-console": "error",
+    },
+  },
   // Package boundaries (import/no-internal-modules), see eslint-rules/package-boundaries.mjs
   ...packageBoundariesConfig,
   // Browserplatform-poort (geen kale fetch/XMLHttpRequest, geen browseropslag),

@@ -232,29 +232,38 @@ test("modules: de modulelijst voor het menu verschilt per tenant", async ({
   );
 });
 
-// De SPA toont nu nog elk menu-item, ongeacht de modules: de frontend gebruikt de modulelijst nog niet (#666). Zodra #666 is
-// opgeleverd, haal je fixme weg: dan toetst dit scenario het echte menu van Het Wijde Veld.
+// Het menu volgt de modulelijst (#666): een item met een module verdwijnt als die module voor de tenant uit staat. "Mijn gegevens"
+// hoort bij de kern en staat er altijd; het is het ankerpunt dat het menu geladen is, zodat "geen Mijn taken" niet vanzelf slaagt.
 test("menu: een uitgeschakelde module staat niet in het menu van de SPA", async ({
   browser,
 }, info) => {
   verwacht(
     info,
-    "Het menu van Het Wijde Veld bevat geen 'Mijn taken' (taak is uit)",
+    "Het menu van De Bosrand bevat 'Mijn taken' (taak is aan); dat van Het Wijde Veld niet (taak is uit)",
   );
-  test.fixme(
-    true,
-    "De frontend verbergt menu-items nog niet op basis van de modulelijst (#666)",
-  );
-  const context = await browser.newContext({ locale: "nl-NL" });
-  try {
-    const page = await context.newPage();
-    await logInViaUi(page, WIJDEVELD);
-    await expect(
-      page.getByRole("navigation").getByRole("link", { name: "Mijn taken" }),
-    ).toHaveCount(0);
-  } finally {
-    await context.close();
+  for (const [tenant, takenZichtbaar] of [
+    [BOSRAND, 1],
+    [WIJDEVELD, 0],
+  ] as const) {
+    const context = await browser.newContext({ locale: "nl-NL" });
+    try {
+      const page = await context.newPage();
+      await logInViaUi(page, tenant);
+      const menu = page.getByRole("navigation");
+      await expect(
+        menu.getByRole("link", { name: "Mijn gegevens" }).first(),
+      ).toBeVisible();
+      await expect(menu.getByRole("link", { name: "Mijn taken" })).toHaveCount(
+        takenZichtbaar,
+      );
+    } finally {
+      await context.close();
+    }
   }
+  neemWaar(
+    info,
+    "De Bosrand toont 'Mijn taken', Het Wijde Veld niet; 'Mijn gegevens' staat bij beide",
+  );
 });
 
 test("route: een uitgeschakelde module is voor de tenant onbereikbaar, ook met een geldige sessie", async ({

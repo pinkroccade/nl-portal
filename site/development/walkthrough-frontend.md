@@ -25,9 +25,14 @@ een foutscherm met een herhaalknop in plaats van een skelet dat blijft staan.
 Per backendmodule meldt de configuratie `modules.<naam>` met `enabled` en `status` (`up`, `degraded`, `unknown`). Onderdelen
 die van een module afhangen gebruiken `useModule("<naam>")` of `<ModuleGate module="<naam>">`: bij `enabled: false` verdwijnt het
 onderdeel, bij `degraded` blijft het staan met de melding "tijdelijk niet beschikbaar" (`role="status"`), en een module die ontbreekt
-geldt als uit. Queries van een module draaien met `skip` zolang hij uit staat; een `<SectieFoutgrens>` houdt een fout in één sectie
+geldt als uit. Data van een module haal je op met `useModuleQuery("<naam>", Document, opties)`: die slaat de query over zolang
+de module uit staat, gebruikt `errorPolicy: "all"` en geeft elke fout terug als een van vier uitkomsten (module niet beschikbaar,
+koppelingsfout, sessie verlopen, onverwacht; `vertaalFout` in `api/src/contexts/fout-taxonomie.ts`). `<ModuleList>` toont laden,
+leeg, fout en paginatie op één plek, `<FoutMelding>` een fout buiten een lijst, met het `correlatieId` als referentienummer
+([ADR 0028](./adr/0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md)). Een `<SectieFoutgrens>` houdt een fout in één sectie
 binnen die sectie. De configuratie ververst zonder timer: bij terugkeer naar het tabblad (hooguit eens per minuut) en direct na een
-`MODULE_NOT_AVAILABLE`-fout of een netwerkfout, met `If-None-Match` (een 304 laat de state staan). De foutlink zit in `ApiProvider`;
+`MODULE_NOT_AVAILABLE`-fout, een koppelingsfout of een netwerkfout, met `If-None-Match` (een 304 laat de state staan). De foutlink
+zit in `ApiProvider` en meldt daar ook een verlopen sessie (401, 403 van de BFF, `UNAUTHENTICATED`);
 `FrontendApiProvider` koppelt hem aan `FrontendConfigProvider`. Het contract staat in de
 [flagreferentie](../hosting-en-configuratie/feature-flags.md#het-antwoord-van-de-frontend-configuratie).
 
@@ -148,11 +153,11 @@ Twee controles bewaken dit. Lint (`react/jsx-no-literals`, `eslint-rules/gebruik
 
 `CasesPage` (`user-interface/src/pages/CasesPage.tsx`) als referentie:
 
-1. De pagina roept `useQuery(GetZakenDocument, { variables })` aan; het document komt uit `@nl-portal/nl-portal-api`.
+1. De pagina roept `useModuleQuery("zaken", GetZakenDocument, { variables })` aan; het document komt uit `@nl-portal/nl-portal-api`.
 2. De query staat in `api/src/queries/get-zaken.ts`; `pnpm codegen` in `packages/api` genereert de types en
    documenten. De gegenereerde uitvoer is gecommit; codegen vraagt een bereikbare backend.
 3. Feature-toggles uit `AppContext` (bijvoorbeeld `casesPartialSearchEnabled`) bepalen gedrag.
-4. De lijst zelf is een gedeeld component (`components/CasesList`); stijl staat in `*.module.scss`.
+4. De lijst is de generieke `components/ModuleList` met een `renderItem` die per zaak een `Case` toont; stijl staat in `*.module.scss`.
 5. Mocks en tests staan onder `user-interface/src/tests`.
 
 Het vervolg van deze flow aan backendkant staat in de
@@ -175,17 +180,12 @@ In `frontend/`: `pnpm install`, dan `pnpm dev` (de app op poort 3000; bibliothek
 
 ## Open punten
 
-1. **Datalaag in `user-interface`:** pagina's roepen Apollo rechtstreeks aan en herhalen laad- en
-   foutafhandeling ([arc42 5.3](../architectuur/arc42/05-bouwblokkenzicht.md), review-kandidaten 3-6).
-   [ADR 0028](./adr/0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md) besluit tot één `useModuleQuery` en één
-   generieke lijstcomponent; de bouw volgt na #665 en #666 (#712), tot dan blijft dit zo.
-2. **Foutafhandeling van GraphQL:** de frontend vertaalt de foutcodes uit de backend nog niet naar meldingen
-   ([arc42 8.3](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)). ADR 0028 legt vast dat een `errorLink` ze
-   vertaalt naar vier uitkomsten (module niet beschikbaar, koppelingsfout met referentienummer, sessie verlopen,
-   onverwacht); gebouwd na #665 en #666.
-3. **Uitbreidbaarheid voor gemeenten:** wat een gemeente mag aanpassen (tokens, teksten, logo) is beschreven;
+1. **Lazy queries en contexten buiten de datalaag:** `useLazyQuery`-aanroepen (onder meer in `UserContext`,
+   `CaseDetailsPage` en `TaskDetailsPage`) en de queries in `AppContext` en `UserContext` lopen nog niet via `useModuleQuery`
+   (ADR 0028); hun fouten krijgen wel de globale reactie van de foutlink.
+2. **Uitbreidbaarheid voor gemeenten:** wat een gemeente mag aanpassen (tokens, teksten, logo) is beschreven;
    wat ze aan pagina's en routes mogen toevoegen zonder fork is dat niet.
-4. **WCAG-niveau:** P-11 noemt AA als eis en AAA als streven; het is niet vastgelegd welke pagina's AAA
+3. **WCAG-niveau:** P-11 noemt AA als eis en AAA als streven; het is niet vastgelegd welke pagina's AAA
    moeten halen.
-5. **Productiestatus van de eigen inlogpagina:** de inlogpagina met een kaart per inlogmiddel is net gebouwd
+4. **Productiestatus van de eigen inlogpagina:** de inlogpagina met een kaart per inlogmiddel is net gebouwd
    (#491); de browsertoets van de sessiecookie staat open (zie arc42 8.1, #524).

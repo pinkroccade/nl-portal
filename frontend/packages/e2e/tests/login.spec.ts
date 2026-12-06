@@ -81,10 +81,11 @@ for (const tenant of TENANTS) {
     await page.locator("#password").fill(WACHTWOORD);
     await page.locator("#kc-login").click();
 
-    // Het overzicht van de tenant.
+    // Het overzicht van de tenant. "Mijn gegevens" hoort bij de kern en staat bij elke tenant in het menu; een module-item zoals
+    // "Mijn taken" verdwijnt bij een tenant zonder die module (#666, getoetst in tenants.spec.ts).
     await expect(page.getByRole("heading", { name: "Welkom" })).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Mijn taken" }).first(),
+      page.getByRole("link", { name: "Mijn gegevens" }).first(),
     ).toBeVisible();
     expect(page.url()).toBe(`${tenant.origin}/`);
 

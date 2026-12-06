@@ -15,7 +15,13 @@
  */
 import DecisionsList, { Decisions } from "./DecisionsList";
 import { useLazyQuery } from "@apollo/client/react";
-import { GetOpenProductActiePrefillDocument } from "@nl-portal/nl-portal-api";
+import { useState } from "react";
+import {
+  GetOpenProductActiePrefillDocument,
+  PortaalFout,
+  vertaalFout,
+} from "@nl-portal/nl-portal-api";
+import FoutMelding from "./FoutMelding";
 
 interface Props {
   loading: boolean;
@@ -31,8 +37,11 @@ const ProductDecisionsList = ({
   decisions,
 }: Props) => {
   const [fetchPrefill] = useLazyQuery(GetOpenProductActiePrefillDocument);
+  // Een mislukte prefill blijft niet in de console hangen maar wordt getoond (ADR 0028).
+  const [fout, setFout] = useState<PortaalFout>();
 
   const handlePrefillClick = (key: string) => {
+    setFout(undefined);
     fetchPrefill({
       variables: {
         naam: key,
@@ -44,17 +53,20 @@ const ProductDecisionsList = ({
         window.location.href = `${data?.getOpenProductActiePrefill?.formulierUrl}?initial_data_reference=${data?.getOpenProductActiePrefill?.objectId}`;
       })
       .catch((error) => {
-        console.error("Error fetching decision prefill:", error);
+        setFout(vertaalFout(error));
       });
   };
 
   return (
-    <DecisionsList
-      loading={loading}
-      titleTranslationId={titleTranslationId}
-      decisions={decisions}
-      onPrefillClick={handlePrefillClick}
-    />
+    <>
+      <DecisionsList
+        loading={loading}
+        titleTranslationId={titleTranslationId}
+        decisions={decisions}
+        onPrefillClick={handlePrefillClick}
+      />
+      {fout && <FoutMelding fout={fout} />}
+    </>
   );
 };
 

@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 export { default as ApiContext, ApiProvider } from "./contexts/ApiContext";
+export * from "./contexts/fout-taxonomie";
 export * from "./constants/apollo-cache";
 export * from "./constants/scalars";
 export * from "./generated/types";

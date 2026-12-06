@@ -22,12 +22,7 @@ import {
   TaakStatus,
   GetPortaalFormulierByIdV2Document,
 } from "@nl-portal/nl-portal-api";
-import {
-  useMutation,
-  useLazyQuery,
-  useQuery,
-  skipToken,
-} from "@apollo/client/react";
+import { useMutation, useLazyQuery } from "@apollo/client/react";
 import { Alert } from "@gemeente-denhaag/alert";
 import { useIntl } from "react-intl";
 import styles from "./TaskDetailsPage.module.scss";
@@ -37,6 +32,8 @@ import { Paragraph } from "@utrecht/component-library-react";
 import PageHeader from "../components/PageHeader";
 import PageGrid from "../components/PageGrid";
 import Skeleton from "../components/Skeleton";
+import FoutMelding from "../components/FoutMelding";
+import useModuleQuery from "../hooks/useModuleQuery";
 import {
   applyNativeSelectsToForm,
   convertPortalFileUploadResult,
@@ -85,14 +82,14 @@ const TaskDetailsPage = () => {
     },
   });
 
-  const { data: task, loading: taskLoading } = useQuery(
-    GetPortaalFormulierByIdV2Document,
-    id
-      ? {
-          variables: { id },
-        }
-      : skipToken,
-  );
+  const {
+    data: task,
+    loading: taskLoading,
+    fout: taskFout,
+  } = useModuleQuery("taak", GetPortaalFormulierByIdV2Document, {
+    variables: { id: id ?? "" },
+    skip: !id,
+  });
 
   const [
     getFormByTaskId,
@@ -107,8 +104,7 @@ const TaskDetailsPage = () => {
         task?.getTaakByIdV2?.portaalformulier?.data,
       );
       return { submission: { data }, prefillError: false };
-    } catch (err) {
-      console.error(err);
+    } catch {
       return { submission: { data: {} }, prefillError: true };
     }
   }, [task]);
@@ -118,8 +114,8 @@ const TaskDetailsPage = () => {
     if (!task?.getTaakByIdV2?.portaalformulier) return;
     if (task?.getTaakByIdV2?.status !== TaakStatus.Open) return;
 
-    getFormByTaskId({ variables: { taskId: id } }).catch((error) => {
-      console.error("Error fetching form definition:", error);
+    getFormByTaskId({ variables: { taskId: id } }).catch(() => {
+      // Zonder formulierdefinitie toont de pagina hieronder de melding taskDetails.fetchError.
     });
   }, [task, getFormByTaskId, id]);
 
@@ -150,6 +146,15 @@ const TaskDetailsPage = () => {
           <Skeleton width="100%" height={56} />
         </div>
       </PageGrid>
+    );
+  }
+
+  if (taskFout && !task?.getTaakByIdV2) {
+    return (
+      <>
+        <BackLink />
+        <FoutMelding fout={taskFout} />
+      </>
     );
   }
 

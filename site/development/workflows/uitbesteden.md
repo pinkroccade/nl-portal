@@ -90,16 +90,26 @@ Controleer vóór de run:
 mise run agent:uitbesteden -- <issue> --werkpakket <pad.json>
 ```
 
+Binnen een epic (zie `epic-werkwijze.md`) bouwt een ticket voort op de tickets die al in de integratiebranch zitten. Geef
+die branch dan als basis mee, anders ziet de agent dat werk niet en faalt de voorcontrole op paden die alleen daar
+bestaan:
+
+```shell
+mise run agent:uitbesteden -- <issue> --werkpakket <pad.json> --basis <integratiebranch>
+```
+
+De ticket-PR gaat daarna naar de integratiebranch, niet naar `main`.
+
 De harness (`scripts/uitbesteden.mjs`) doet dit:
 
-1. **Voorcontrole** tegen `origin/main`:
+1. **Voorcontrole** tegen `origin/main`, of tegen `origin/<basis>` met `--basis <branch>`:
    - elk pad bestaat, of het is een nieuw bestand in een bestaande map;
    - elke glob begint in een bestaande map;
    - een nieuwe map mag één niveau onder een bestaande map die geen topmap is (bijvoorbeeld een fixturemap); de run noemt hem in het voortgangslog. Twee nieuwe niveaus of een nieuwe topmap wijzen op een tikfout;
    - elke gerichte test is een bestaande mise-taak.
 
    Klopt er iets niet, dan stopt de run met alle bevindingen, voordat er een worktree is of een token is besteed.
-2. Hij maakt een worktree en branch vanaf `origin/main` en draait OpenCode headless met het werkpakket.
+2. Hij maakt een worktree en branch vanaf dezelfde basis en draait OpenCode headless met het werkpakket.
 3. Na de sessie stopt de run bij een timeout, een `ESCALATIE` of een wijziging buiten `bestanden`.
 4. Per ronde draait eerst de **autofix**:
    - `frontend:fix` als er iets onder `frontend/` gewijzigd is;

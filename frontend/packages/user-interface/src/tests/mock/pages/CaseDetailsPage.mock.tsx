@@ -29,6 +29,15 @@ import { getUserDigitaleAdressen } from "../data/userDigitaleAdressen.mock";
 
 const caseId = "82cb13cf-d2f9-4e3e-ac07-751373035ecb";
 
+// De pagina vraagt de taken van de zaak zonder pageSize; de gedeelde mock noemt er een, en daarmee zou de query in de test falen.
+const takenVanZaak = {
+  ...getTakenById,
+  request: {
+    ...getTakenById.request,
+    variables: { zaakId: caseId },
+  },
+};
+
 const cloneZaken = () => {
   const clone = cloneDeep(getZaak);
   if (clone.result.data) {
@@ -64,7 +73,7 @@ export const MockCaseDetailsPage = () => (
       getUnopenedBerichten,
       getZaak,
       getObjectContactMomenten,
-      getTakenById,
+      takenVanZaak,
       getPersoon,
       getUserDigitaleAdressen,
     ]}
@@ -85,7 +94,7 @@ export const MockCaseDetailsPageWithoutDocuments = () => (
       getUnopenedBerichten,
       cloneZaken(),
       getObjectContactMomenten,
-      getTakenById,
+      takenVanZaak,
       getPersoon,
     ]}
     routes={routes}
@@ -105,7 +114,7 @@ export const MockCaseDetailsPageWithFailingContactMoments = () => (
       getUnopenedBerichten,
       getZaak,
       getFailingObjectContactMomenten,
-      getTakenById,
+      takenVanZaak,
       getPersoon,
       getUserDigitaleAdressen,
     ]}
@@ -126,7 +135,7 @@ export const MockCaseDetailsPageWithoutContactMoments = () => (
       getUnopenedBerichten,
       getZaak,
       cloneContactmomenten(),
-      getTakenById,
+      takenVanZaak,
       getPersoon,
     ]}
     routes={routes}

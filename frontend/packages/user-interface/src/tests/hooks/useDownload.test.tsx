@@ -89,22 +89,27 @@ describe("useDownload", () => {
     expect(klikken[0].download).toBe("eigen.txt");
   });
 
-  it("downloadt niet bij een foutstatus", async () => {
-    const fout = vi.spyOn(console, "error").mockImplementation(() => {});
-    fetchMock.mockResolvedValue(new Response("nee", { status: 401 }));
-    const { result } = renderHook(() => useDownload("/x", "a.txt"));
+  it.each([
+    [401, "sessie-verlopen"],
+    [503, "module-niet-beschikbaar"],
+    [500, "onverwacht"],
+  ])(
+    "downloadt niet bij HTTP %i en geeft de uitkomst %s terug (ADR 0028)",
+    async (status, uitkomst) => {
+      fetchMock.mockResolvedValue(new Response("nee", { status }));
+      const { result } = renderHook(() => useDownload("/x", "a.txt"));
 
-    await act(async () => {
-      await result.current.onClick(klik());
-    });
+      await act(async () => {
+        await result.current.onClick(klik());
+      });
 
-    expect(klikken).toHaveLength(0);
-    expect(fout).toHaveBeenCalledWith("Failed to download file");
-    expect(result.current.loading).toBe(false);
-  });
+      expect(klikken).toHaveLength(0);
+      expect(result.current.fout).toEqual({ uitkomst });
+      expect(result.current.loading).toBe(false);
+    },
+  );
 
-  it("downloadt niet zonder bestandsnaam", async () => {
-    const fout = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("downloadt niet zonder bestandsnaam en meldt een onverwachte fout", async () => {
     fetchMock.mockResolvedValue(new Response("inhoud"));
     const { result } = renderHook(() => useDownload("/x"));
 
@@ -113,6 +118,6 @@ describe("useDownload", () => {
     });
 
     expect(klikken).toHaveLength(0);
-    expect(fout).toHaveBeenCalledWith("Failed to download file, no filename");
+    expect(result.current.fout).toEqual({ uitkomst: "onverwacht" });
   });
 });

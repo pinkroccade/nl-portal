@@ -51,6 +51,16 @@ export const EN_GB_MESSAGES: Messages = {
     "module.unavailable.text":
       "This part is temporarily unavailable. Please try again later.",
     "section.error": "This part cannot be shown.",
+    "fout.module-niet-beschikbaar":
+      "This section is not part of your municipality.",
+    "fout.koppelingsfout":
+      "The source system is temporarily unavailable. Please try again later.",
+    "fout.sessie-verlopen":
+      "Your session has expired. Please log in again to continue.",
+    "fout.onverwacht": "Something went wrong, please try again later.",
+    "fout.referentie":
+      "Please mention this reference number when contacting the municipality:",
+    "fout.onvolledig": "The information below may be incomplete.",
     "menu.authorized-login-label": "Logged in on behalf of",
     "breadcrumb.overview": "Overview",
     "breadcrumb.cases": "My cases",
