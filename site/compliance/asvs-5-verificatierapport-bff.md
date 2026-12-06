@@ -58,7 +58,7 @@ lag. Onbekend is niet nul.
 (GraphQL zonder dieptelimiet, ASVS 4.3.1), [#785](https://github.com/pinkroccade/nl-portal/issues/785) (geen
 geheugenalarm op Redis), [#788](https://github.com/pinkroccade/nl-portal/issues/788) (WebKit-login niet bewezen, geen
 https in de CI-stack), [#666](https://github.com/pinkroccade/nl-portal/issues/666) (menu verbergt een uitgeschakelde
-module nog niet), [#550](https://github.com/pinkroccade/nl-portal/issues/550) (NameQualifier tegen echt DigiD-verkeer
+module nog niet; nadien opgelost in [#921](https://github.com/pinkroccade/nl-portal/pull/921)), [#550](https://github.com/pinkroccade/nl-portal/issues/550) (NameQualifier tegen echt DigiD-verkeer
 en het Signicat-pad) en [#529](https://github.com/pinkroccade/nl-portal/issues/529) (niveau en BSN-claim van een echte
 wallet).
 
@@ -324,7 +324,8 @@ vermeld.
 - **WebKit:** de login met het Strict-cookie is in Chromium en Firefox bewezen, in WebKit een verwachte mislukking
   over http ([#788](https://github.com/pinkroccade/nl-portal/issues/788)).
 - **Menu per tenant:** het scenario staat als `fixme` in de e2e-suite ([#666](https://github.com/pinkroccade/nl-portal/issues/666));
-  de route is wel onbereikbaar.
+  de route is wel onbereikbaar. Nadien opgelost: sinds [#921](https://github.com/pinkroccade/nl-portal/pull/921) verbergt de frontend
+  het item en toetst de suite dat in de DOM ([#948](https://github.com/pinkroccade/nl-portal/issues/948)).
 - **Cross-tenant-rapport op `main`:** gezien als artefact `e2e-cross-tenant-rapport` op de PR-run van #787
   (run 47073160188: 18 geslaagd, waarvan 2 verwachte WebKit-mislukkingen, 1 overgeslagen). Niet per release, zie
   [#800](https://github.com/pinkroccade/nl-portal/issues/800).
