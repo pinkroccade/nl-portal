@@ -14,10 +14,43 @@
  * limitations under the License.
  */
 import { describe, it, expect } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { IntlProvider } from "react-intl";
 import StatusHistory from "../../components/StatusHistory";
+
+const messages = { "element.loading": "Aan het laden" };
+
+const renderStatusHistory = (loading: boolean) =>
+  render(
+    <IntlProvider locale="nl" messages={messages} onError={() => {}}>
+      <StatusHistory loading={loading} />
+    </IntlProvider>,
+  );
 
 describe("StatusHistory", () => {
   it("is truthy", () => {
     expect(StatusHistory).toBeTruthy();
+  });
+
+  it("toont tijdens het laden een element met aria-busy en het label van element.loading", () => {
+    renderStatusHistory(true);
+
+    const laadindicatoren = screen.getAllByLabelText("Aan het laden");
+    expect(laadindicatoren.length).toBeGreaterThan(0);
+    for (const laadindicator of laadindicatoren) {
+      expect(laadindicator).toHaveAttribute("aria-busy", "true");
+      expect(laadindicator).toBeVisible();
+    }
+  });
+
+  it("geeft ook de plaatsvervanger voor de staptekst zelf het laadlabel", () => {
+    const { container } = renderStatusHistory(true);
+
+    const staptTeksten = container.querySelectorAll("p");
+    expect(staptTeksten.length).toBeGreaterThan(0);
+    for (const stapTekst of staptTeksten) {
+      const plaatsvervanger = within(stapTekst).getByLabelText("Aan het laden");
+      expect(plaatsvervanger).toHaveAttribute("aria-busy", "true");
+    }
   });
 });

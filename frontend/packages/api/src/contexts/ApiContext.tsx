@@ -39,22 +39,6 @@ interface ContextProps {
   restUri: string;
 }
 
-/** GraphQL meldt een verlopen sessie met HTTP 200 en `errors[].extensions.code === "UNAUTHENTICATED"`. */
-const isOngeauthenticeerd = async (response: Response): Promise<boolean> => {
-  try {
-    const body = (await response.clone().json()) as {
-      errors?: { extensions?: { code?: string } }[];
-    };
-    return (
-      body.errors?.some(
-        (fout) => fout.extensions?.code === "UNAUTHENTICATED",
-      ) ?? false
-    );
-  } catch {
-    return false;
-  }
-};
-
 const ApiContext = createContext({} as ContextProps);
 
 interface Props extends ModuleFoutCallbacks {
@@ -70,19 +54,31 @@ export const ApiProvider = ({
   restUri,
   inMemoryCacheOptions = defaultInMemoryCacheOptions,
   onModuleNietBeschikbaar,
+  onKoppelingsfout,
   onNetwerkfout,
 }: Props) => {
   // De callbacks staan in een ref: de client wordt één keer gemaakt en moet toch de nieuwste callbacks aanroepen.
+  const { markeerVerlopen } = useContext(SessionContext);
   const [callbacks] = useState(() => new ModuleFoutCallbackHouder());
   useEffect(() => {
-    callbacks.zet({ onModuleNietBeschikbaar, onNetwerkfout });
-  }, [callbacks, onModuleNietBeschikbaar, onNetwerkfout]);
+    callbacks.zet({
+      onModuleNietBeschikbaar,
+      onKoppelingsfout,
+      onNetwerkfout,
+      onSessieVerlopen: markeerVerlopen,
+    });
+  }, [
+    callbacks,
+    onModuleNietBeschikbaar,
+    onKoppelingsfout,
+    onNetwerkfout,
+    markeerVerlopen,
+  ]);
   const formattedGraphqlUri = formatUrlTrailingSlash(graphqlUri, false);
   const formattedRestUri = formatUrlTrailingSlash(restUri, false);
-  const { markeerVerlopen } = useContext(SessionContext);
 
-  // Same-origin met het sessiecookie; elke aanroep stuurt het CSRF-token mee. Een 401 betekent dat de sessie is verlopen:
-  // de sessie-provider toont dan een melding en een weg terug naar inloggen.
+  // Same-origin met het sessiecookie; elke aanroep stuurt het CSRF-token mee. Een verlopen sessie (401, 403 van de BFF,
+  // UNAUTHENTICATED) meldt de foutlink; de sessie-provider toont dan een melding en een weg terug naar inloggen.
   const link = useMemo(
     () =>
       new HttpLink({
@@ -90,7 +86,7 @@ export const ApiProvider = ({
         credentials: "same-origin",
         fetch: async (input, init) => {
           // eslint-disable-next-line no-restricted-syntax -- dit ís de plek waar de browserplatform-poort naar verwijst: hier wordt het CSRF-token aan elke aanroep toegevoegd.
-          const response = await fetch(input, {
+          return fetch(input, {
             ...init,
             headers: {
               ...(init?.headers as Record<string, string>),
@@ -107,12 +103,9 @@ export const ApiProvider = ({
               }),
             },
           });
-          if (response.status === 401) markeerVerlopen?.();
-          else if (await isOngeauthenticeerd(response)) markeerVerlopen?.();
-          return response;
         },
       }),
-    [formattedGraphqlUri, markeerVerlopen],
+    [formattedGraphqlUri],
   );
 
   const [client] = useState(

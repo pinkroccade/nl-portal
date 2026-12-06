@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { describe, it, vi, afterEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import TestProvider, { testPaths as paths } from "../../providers/TestProvider";
 import { GetOpenProductActiePrefillDocument } from "@nl-portal/nl-portal-api";
@@ -22,15 +22,7 @@ import ProductDecisionsList from "../../components/ProductDecisionList";
 const productId = "3f8b4c07-91c5-4f14-9cc4-2d6a6b8a3bda";
 
 describe("ProductDecisionsList", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("should report a prefill fetch failure through console.error instead of an unhandled rejection (typescript:S9383 pattern)", async () => {
-    const consoleErrorSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-
+  it("toont een mislukte prefill aan de gebruiker in plaats van hem in de console te laten verdwijnen (ADR 0028)", async () => {
     const prefillErrorMock = {
       request: {
         query: GetOpenProductActiePrefillDocument,
@@ -76,11 +68,10 @@ describe("ProductDecisionsList", () => {
 
     fireEvent.click(screen.getByText("Start aanvraag"));
 
-    await waitFor(() => {
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        "Error fetching decision prefill:",
-        expect.anything(),
-      );
-    });
+    expect(
+      await screen.findByText(
+        "Er ging iets niet goed, probeer het later opnieuw.",
+      ),
+    ).toBeVisible();
   });
 });

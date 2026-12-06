@@ -2,9 +2,8 @@
 
 ## Status
 
-Voorgesteld (#712, onderdeel van epic [#663](https://github.com/pinkroccade/nl-portal/issues/663)). De eigenaar stemt in
-met de oplossing; formele acceptatie volgt bij de review van de PR. **Dit is alleen het besluit: de bouw volgt later**
-en wacht op [#665](https://github.com/pinkroccade/nl-portal/issues/665) (modulestatus en ETag in
+Geaccepteerd en gebouwd in #712 (onderdeel van epic [#663](https://github.com/pinkroccade/nl-portal/issues/663)); zie
+"Uitwerking bij de bouw" onderaan. Het besluit wachtte op [#665](https://github.com/pinkroccade/nl-portal/issues/665) (modulestatus en ETag in
 `GET /api/public/frontend`) en [#666](https://github.com/pinkroccade/nl-portal/issues/666) (frontend gebruikt de modules,
 verbergt onderdelen en toont "tijdelijk niet beschikbaar"), zodat de hook de fouttaxonomie meteen goed implementeert in
 plaats van dat er later een laag overheen moet. Werkt besluit 3 van #663 ("`degraded` blijft zichtbaar") uit voor de
@@ -121,3 +120,22 @@ elke fout dezelfde zin, ook als het onderdeel nooit bij zijn gemeente hoorde.
 - Of REST-fouten een gedeeld JSON-patroon met `code` hebben (arc42 §8.3 noemt dit ook als niet geverifieerd); de mapping voor
   REST-statussen gaat hier uit van de HTTP-status, niet van een body.
 - Welk gedrag `GEEN_TOEGANG` (GraphQL en REST 403) moet krijgen; zie de open vraag in het ticket.
+
+## Uitwerking bij de bouw (#712)
+
+- **Mapping:** `FOUTCODE_UITKOMST` en `vertaalFout` in `frontend/packages/api/src/contexts/fout-taxonomie.ts`. De test leest
+  `foutcodes.snapshot` en faalt bij een code zonder mapping. REST-codes die alleen bij uploaden voorkomen
+  (`BESTAND_TE_GROOT`, `MIME_TYPE_NIET_TOEGESTAAN`) vallen onder "onverwacht" en `VIRUSSCAN_NIET_BESCHIKBAAR` onder
+  "koppelingsfout". De upload (`FormIoUploader`) houdt zijn eigen foutmelding per bestand.
+- **`GEEN_TOEGANG`** valt voorlopig onder "onverwacht"; de open vraag hieronder blijft staan.
+- **Foutlink:** de bestaande `maakModuleFoutLink` (uit #666) vertaalt nu elke fout en meldt een verlopen sessie
+  (`onSessieVerlopen`, voorheen in de `fetch` van `ApiProvider`) en een koppelingsfout (`onKoppelingsfout`, ververst de
+  modulestatus direct).
+- **`degraded`:** `<ModuleGate>` (#666) toont de melding "tijdelijk niet beschikbaar" al voor elke route en sectie die van een
+  module afhangt. `useModuleQuery` geeft `degraded` terug maar toont geen tweede melding; een fout met deeldata toont
+  `<ModuleList>` met "de gegevens kunnen onvolledig zijn".
+- **Paginatie:** de hook levert een `refetch` die nooit gooit (`true` bij succes); de pagina-index blijft in de pagina, omdat niet
+  elke query een huidig paginanummer teruggeeft.
+- **REST:** `useDownload` geeft de uitkomst terug via `vertaalRestStatus`; `Document` toont hem met `<FoutMelding>`.
+- **Nog niet via de hook:** `useLazyQuery`-aanroepen en de queries in `AppContext` en `UserContext`; zie de open punten in de
+  frontend-walkthrough.

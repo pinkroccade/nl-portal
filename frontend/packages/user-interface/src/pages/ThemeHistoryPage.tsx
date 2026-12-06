@@ -23,15 +23,17 @@ import {
   GetOpenProductQuery,
   GetOpenProductQueryVariables,
 } from "@nl-portal/nl-portal-api";
-import { skipToken, useQuery } from "@apollo/client/react";
+import useModuleQuery, { ModuleQueryResultaat } from "../hooks/useModuleQuery";
+import FoutMelding from "../components/FoutMelding";
 
 interface Props {
   slug: string;
   titleTranslationId?: string;
   children?:
     | ((
-        openProduct: ReturnType<
-          typeof useQuery<GetOpenProductQuery, GetOpenProductQueryVariables>
+        openProduct: ModuleQueryResultaat<
+          GetOpenProductQuery,
+          GetOpenProductQueryVariables
         >,
       ) => React.ReactNode)
     | React.ReactNode;
@@ -44,14 +46,10 @@ const ThemeHistoryPage = ({
 }: Props) => {
   const intl = useIntl();
   const params = useParams<{ id: string }>();
-  const openProduct = useQuery(
-    GetOpenProductDocument,
-    params.id
-      ? {
-          variables: { id: params.id },
-        }
-      : skipToken,
-  );
+  const openProduct = useModuleQuery("openproduct", GetOpenProductDocument, {
+    variables: { id: params.id ?? "" },
+    skip: !params.id,
+  });
 
   return (
     <PageGrid>
@@ -59,6 +57,7 @@ const ThemeHistoryPage = ({
         <BackLink />
         <PageHeader title={intl.formatMessage({ id: titleTranslationId })} />
       </div>
+      {openProduct.fout && <FoutMelding fout={openProduct.fout} />}
       {children instanceof Function ? children(openProduct) : children}
     </PageGrid>
   );

@@ -23,14 +23,14 @@ import {
   ZaakStatus,
   OnderwerpObjectIndentificatorType,
 } from "@nl-portal/nl-portal-api";
-import { useQuery, useLazyQuery, skipToken } from "@apollo/client/react";
+import { useLazyQuery } from "@apollo/client/react";
 import {
   LocaleContext,
   useDateFormatter,
 } from "@nl-portal/nl-portal-localization";
 import { Paragraph } from "@utrecht/component-library-react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { useParams } from "react-router";
+import { useOutletContext, useParams } from "react-router";
 import "@utrecht/component-library-css";
 import { ContactTimeline } from "@gemeente-denhaag/contact-timeline";
 import DocumentsList from "../components/DocumentsList";
@@ -38,7 +38,9 @@ import StatusHistory from "../components/StatusHistory";
 import BackLink from "../components/BackLink";
 import PageGrid from "../components/PageGrid";
 import PageHeader from "../components/PageHeader";
-import TasksList from "../components/TasksList";
+import ModuleList from "../components/ModuleList";
+import Task from "../components/Task";
+import FoutMelding from "../components/FoutMelding";
 import SectionHeader from "../components/SectionHeader";
 import DescriptionList from "../components/DescriptionList";
 import { ExtraCaseDetails, Details } from "../components/ExtraCaseDetails";
@@ -50,6 +52,8 @@ import AppContext from "../contexts/AppContext";
 import ModuleGate from "../components/ModuleGate";
 import SectieFoutgrens from "../components/SectieFoutgrens";
 import useModule from "../hooks/useModule";
+import useModuleQuery from "../hooks/useModuleQuery";
+import { RouterOutletContext } from "../interfaces/router-outlet-context";
 import usePaymentRegistration, {
   PaymentStatus,
 } from "../hooks/usePaymentRegistration";
@@ -63,29 +67,27 @@ const CaseDetailsPage = () => {
   const contactMomentenAan =
     !!features?.toggles.casesContactMomentsEnabled && openklant.enabled;
   const { restUri } = useContext(ApiContext);
+  const { paths } = useOutletContext<RouterOutletContext>();
   const {
     data: caseData,
     loading: caseLoading,
-    error: caseError,
-  } = useQuery(
-    GetZaakDocument,
-    id
-      ? {
-          variables: { id },
-        }
-      : skipToken,
-  );
+    fout: caseFout,
+  } = useModuleQuery("zaken", GetZaakDocument, {
+    variables: { id: id ?? "" },
+    skip: !id,
+  });
   const [
     getMomenten,
     { data: momentsData, loading: momentsLoading, error: momentsError },
   ] = useLazyQuery(GetUserKlantContactenDocument);
 
-  const { data: tasksResult, loading: taskLoading } = useQuery(
-    GetTakenV2Document,
-    {
-      variables: { zaakId: id },
-    },
-  );
+  const {
+    data: tasksResult,
+    loading: taskLoading,
+    fout: tasksFout,
+  } = useModuleQuery("taak", GetTakenV2Document, {
+    variables: { zaakId: id },
+  });
   const { formatDate } = useDateFormatter();
   const { paymentStatus, orderId } = usePaymentRegistration();
   const loading = caseLoading || taskLoading || momentsLoading;
@@ -221,15 +223,22 @@ const CaseDetailsPage = () => {
     });
   }, [caseData, contactMomentenAan, getMomenten]);
 
-  if (caseError) {
-    return (
-      <div>
-        <Paragraph>
-          <FormattedMessage id="caseDetails.fetchError" />
-        </Paragraph>
-      </div>
-    );
+  if (caseFout && !caseData) {
+    return <FoutMelding fout={caseFout} />;
   }
+
+  const taskList = (
+    <ModuleList
+      loading={loading}
+      fout={tasksFout}
+      items={tasks}
+      renderItem={(task) => <Task key={task.id} task={task} />}
+      emptyMessage={intl.formatMessage({ id: "tasksList.empty" })}
+      showEmpty={false}
+      subTitle={intl.formatMessage({ id: "tasksList.viewAll" })}
+      href={paths.tasks}
+    />
+  );
 
   const zaakDetails = caseData?.getZaak.zaakdetails.data as
     Details[] | undefined;
@@ -249,12 +258,7 @@ const CaseDetailsPage = () => {
           }
         />
       </div>
-      <TasksList
-        loading={loading}
-        showEmpty={false}
-        titleTranslationId={null}
-        tasks={tasks}
-      />
+      {taskList}
       <section>
         <SectionHeader
           title={intl.formatMessage({ id: "caseDetails.statusHeader" })}
@@ -278,7 +282,7 @@ const CaseDetailsPage = () => {
       {zaakDetails && <ExtraCaseDetails data={zaakDetails} />}
       <DocumentsList
         loading={loading}
-        error={Boolean(caseError)}
+        error={Boolean(caseFout)}
         documents={caseData?.getZaak.documenten}
         getDownloadLink={(doc) =>
           `${restUri}/zakenapi/zaakdocument/${doc.identificatie}/content`
@@ -314,12 +318,7 @@ const CaseDetailsPage = () => {
           </SectieFoutgrens>
         </ModuleGate>
       )}
-      <TasksList
-        loading={loading}
-        showEmpty={false}
-        titleTranslationId={null}
-        tasks={tasks}
-      />
+      {taskList}
     </PageGrid>
   );
 };

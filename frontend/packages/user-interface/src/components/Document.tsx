@@ -19,6 +19,7 @@ import { LocaleContext } from "@nl-portal/nl-portal-localization";
 import { Document as PortalDocument } from "@nl-portal/nl-portal-api";
 import { File } from "@gemeente-denhaag/file";
 import useDownload from "../hooks/useDownload";
+import FoutMelding from "./FoutMelding";
 
 interface Props {
   document: PortalDocument;
@@ -26,20 +27,26 @@ interface Props {
 }
 
 const Document = ({ document: doc, downloadLink: downloadLink }: Props) => {
-  const { onClick } = useDownload(downloadLink, doc.bestandsnaam || undefined);
+  const { onClick, fout } = useDownload(
+    downloadLink,
+    doc.bestandsnaam || undefined,
+  );
   const { hrefLang } = useContext(LocaleContext);
 
   return (
-    <File
-      name={
-        doc.bestandsnaam && doc.bestandsnaam?.lastIndexOf(".") >= 0
-          ? doc.bestandsnaam?.substring(0, doc.bestandsnaam.lastIndexOf("."))
-          : doc.bestandsnaam || ""
-      }
-      href={doc.bestandsnaam || ""}
-      size={prettyBytes(doc.bestandsomvang || 0, { locale: hrefLang })}
-      onClick={onClick}
-    />
+    <>
+      <File
+        name={
+          doc.bestandsnaam && doc.bestandsnaam?.lastIndexOf(".") >= 0
+            ? doc.bestandsnaam?.substring(0, doc.bestandsnaam.lastIndexOf("."))
+            : doc.bestandsnaam || ""
+        }
+        href={doc.bestandsnaam || ""}
+        size={prettyBytes(doc.bestandsomvang || 0, { locale: hrefLang })}
+        onClick={onClick}
+      />
+      {fout && <FoutMelding fout={fout} />}
+    </>
   );
 };
 

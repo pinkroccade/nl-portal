@@ -45,6 +45,7 @@ const getLocale = () => {
     // eslint-disable-next-line no-restricted-properties -- taalvoorkeur, geschreven door LocalizationProvider; geen sessie- of persoonsgegeven.
     locale = localStorage.getItem("NL_PORTAL_LANG") || locale;
   } catch (err) {
+    // eslint-disable-next-line no-console -- diagnose op de foutpagina zelf; de pagina valt terug op de standaardtaal.
     console.warn("Failed to read locale from localStorage:", err);
   }
 
@@ -84,6 +85,7 @@ const ErrorPageContent = ({
 
         setLogoUrl(features.theme?.logo);
       } catch (err) {
+        // eslint-disable-next-line no-console -- diagnose op de foutpagina zelf; de pagina toont zich zonder thema.
         console.warn("Failed to load error page theme:", err);
       } finally {
         setIsLoadingTheme(false);

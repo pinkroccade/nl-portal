@@ -51,6 +51,14 @@ export const NL_NL_MESSAGES: Messages = {
     "module.unavailable.text":
       "Dit onderdeel is tijdelijk niet beschikbaar. Probeer het later opnieuw.",
     "section.error": "Dit onderdeel kan niet worden getoond.",
+    "fout.module-niet-beschikbaar": "Dit onderdeel hoort niet bij uw gemeente.",
+    "fout.koppelingsfout":
+      "Het bronsysteem is tijdelijk niet bereikbaar. Probeer het later opnieuw.",
+    "fout.sessie-verlopen":
+      "Uw sessie is verlopen. Log opnieuw in om verder te gaan.",
+    "fout.onverwacht": "Er ging iets niet goed, probeer het later opnieuw.",
+    "fout.referentie": "Noem bij contact met de gemeente dit referentienummer:",
+    "fout.onvolledig": "De gegevens hieronder kunnen onvolledig zijn.",
     "menu.authorized-login-label": "Ingelogd namens",
     "breadcrumb.overview": "Overzicht",
     "breadcrumb.cases": "Mijn zaken",

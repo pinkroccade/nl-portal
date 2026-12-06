@@ -1,7 +1,7 @@
 @use "../styles/mixins";
 
-.cases-list {
-  &__cases {
+.module-list {
+  &__raster {
     --denhaag-card-width: 100%;
 
     display: grid;
@@ -11,10 +11,6 @@
     @include mixins.breakpoint(desktop) {
       grid-template-columns: 1fr 1fr;
       gap: var(--nlportal-space-inline-2xl, 2rem);
-    }
-
-    &--list {
-      display: block;
     }
   }
 

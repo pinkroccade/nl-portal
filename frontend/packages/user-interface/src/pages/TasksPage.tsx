@@ -14,37 +14,32 @@
  * limitations under the License.
  */
 import { useState } from "react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { GetTakenV2Document, TaakV2 } from "@nl-portal/nl-portal-api";
-import { useQuery } from "@apollo/client/react";
-import TasksList from "../components/TasksList";
+import ModuleList from "../components/ModuleList";
+import Task from "../components/Task";
 import PageHeader from "../components/PageHeader";
 import PageGrid from "../components/PageGrid";
 import SearchForm from "../components/SearchForm";
+import useModuleQuery from "../hooks/useModuleQuery";
 
 const TasksPage = () => {
-  const { data, loading, error, refetch } = useQuery(GetTakenV2Document);
+  const intl = useIntl();
+  const { data, loading, fout, refetch } = useModuleQuery(
+    "taak",
+    GetTakenV2Document,
+  );
   const tasks = data?.getTakenV2.content as TaakV2[] | undefined;
-  // GetTakenV2's response has no "current page number" field (unlike e.g. getOpenProducten), so
-  // the page index is tracked locally instead of derived from the query result.
+  // GetTakenV2 heeft geen veld voor het huidige paginanummer (anders dan bijvoorbeeld getOpenProducten), dus de pagina-index
+  // staat lokaal in plaats van in het queryresultaat.
   const [pageIndex, setPageIndex] = useState(0);
 
   const handleFormSubmit = async (searchValue: string) => {
-    try {
-      await refetch({ title: searchValue });
-      setPageIndex(0);
-    } catch (error) {
-      console.error("Error fetching tasks:", error);
-    }
+    if (await refetch({ title: searchValue })) setPageIndex(0);
   };
 
   const onPageChange = async (index: number) => {
-    try {
-      await refetch({ pageNumber: index + 1 });
-      setPageIndex(index);
-    } catch (error) {
-      console.error("Error fetching tasks:", error);
-    }
+    if (await refetch({ pageNumber: index + 1 })) setPageIndex(index);
   };
 
   return (
@@ -57,15 +52,19 @@ const TasksPage = () => {
         totalElements={data?.getTakenV2.totalElements ?? 0}
         onSubmit={handleFormSubmit}
       />
-      <TasksList
+      <ModuleList
         loading={loading}
-        error={Boolean(error)}
-        titleTranslationId={null}
-        tasks={tasks}
-        onChange={onPageChange}
-        index={pageIndex}
-        indexLimit={(data?.getTakenV2.totalPages || 1) - 1}
-        openInContext={true}
+        fout={fout}
+        items={tasks}
+        renderItem={(task) => (
+          <Task key={task.id} task={task} openInContext={true} />
+        )}
+        emptyMessage={intl.formatMessage({ id: "tasksList.empty" })}
+        pagination={{
+          index: pageIndex,
+          indexLimit: (data?.getTakenV2.totalPages || 1) - 1,
+          onChange: onPageChange,
+        }}
       />
     </PageGrid>
   );

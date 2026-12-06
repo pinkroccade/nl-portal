@@ -86,7 +86,7 @@ describe("CaseDetailsPage", () => {
   });
 
   describe("when fetching contact moments fails", () => {
-    it("shows a visible message instead of only logging to the console", async () => {
+    it("toont de fout op het scherm (ADR 0028)", async () => {
       render(MockCaseDetailsPageWithFailingContactMoments());
 
       await skeletonVerdwenen();
@@ -115,7 +115,14 @@ describe("CaseDetailsPage", () => {
             ok: true,
             status: 200,
             headers: new Headers(),
-            json: () => Promise.resolve({ ...features, modules }),
+            json: () =>
+              Promise.resolve({
+                ...features,
+                modules: {
+                  ...(features.modules as Record<string, unknown>),
+                  ...modules,
+                },
+              }),
           } as Response;
         }),
       );
