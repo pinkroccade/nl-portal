@@ -20,7 +20,13 @@ import nl.nlportal.core.frontend.domain.FrontendData
 import nl.nlportal.core.frontend.service.FrontendConfigurationService
 import nl.nlportal.core.modulegate.ModuleEndpoint
 import nl.nlportal.core.tenancy.TenantContext
+import nl.nlportal.core.util.Mapper
+import org.springframework.http.CacheControl
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.web.server.ServerWebExchange
+import java.security.MessageDigest
+import java.util.HexFormat
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
@@ -33,11 +39,31 @@ class FrontendConfigurationResource(
     private val frontendConfigurationService: FrontendConfigurationService,
     private val featureContextFactory: FeatureContextFactory,
 ) {
+    /**
+     * De configuratie van de tenant van het verzoek, met een sterke `ETag` over de inhoud: een ongewijzigd antwoord geeft op
+     * `If-None-Match` een 304 zonder body. `no-cache` laat de browser steeds hervalideren, zodat een wijziging direct zichtbaar is.
+     */
     @GetMapping(value = [""])
-    fun features(): Mono<ResponseEntity<FrontendData>> =
+    fun features(exchange: ServerWebExchange): Mono<ResponseEntity<FrontendData>> =
         TenantContext.currentMono().flatMap { oin ->
             featureContextFactory.current().map { context ->
-                ResponseEntity.ok().header("Content-Type", "application/json").body(frontendConfigurationService.getFrontendData(oin, context))
+                val data = frontendConfigurationService.getFrontendData(oin, context)
+                val etag = etag(data)
+                if (exchange.checkNotModified(etag)) {
+                    ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(etag).cacheControl(CacheControl.noCache()).build()
+                } else {
+                    ResponseEntity
+                        .ok()
+                        .eTag(etag)
+                        .cacheControl(CacheControl.noCache())
+                        .header("Content-Type", "application/json")
+                        .body(data)
+                }
             }
         }
+
+    private fun etag(data: FrontendData): String {
+        val hash = MessageDigest.getInstance("SHA-256").digest(Mapper.get().writeValueAsBytes(data))
+        return "\"" + HexFormat.of().formatHex(hash, 0, 16) + "\""
+    }
 }

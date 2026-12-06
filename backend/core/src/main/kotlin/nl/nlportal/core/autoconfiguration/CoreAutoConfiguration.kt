@@ -20,6 +20,7 @@ import nl.nlportal.core.featureflag.FeatureContextFactory
 import nl.nlportal.core.featureflag.FeatureGate
 import nl.nlportal.core.frontend.configuration.FrontendConfigurationProperties
 import nl.nlportal.core.frontend.service.FrontendConfigurationService
+import nl.nlportal.core.frontend.service.ModuleGezondheid
 import nl.nlportal.core.frontend.web.rest.FrontendConfigurationResource
 import nl.nlportal.core.frontend.web.rest.PingResource
 import nl.nlportal.core.modulegate.ModuleFlag
@@ -97,17 +98,24 @@ class CoreAutoConfiguration {
         gate: ModuleGate,
     ) = ModuleGateWebFilter(handlerMappings, endpoints, gate)
 
+    /** Zolang er geen gezondheidscontrole is, is een module die aan staat `up`; een eigen bean vervangt dit. */
+    @Bean
+    @ConditionalOnMissingBean(ModuleGezondheid::class)
+    fun moduleGezondheid() = ModuleGezondheid.ALTIJD_UP
+
     @Bean
     @ConditionalOnMissingBean(FrontendConfigurationService::class)
     fun frontendConfigurationService(
         frontendConfigurationProperties: FrontendConfigurationProperties,
         featureGate: FeatureGate,
         moduleGate: ModuleGate,
+        moduleGezondheid: ModuleGezondheid,
         directory: ObjectProvider<TenantDirectory>,
     ) = FrontendConfigurationService(
         frontendConfigurationProperties = frontendConfigurationProperties,
         featureGate = featureGate,
         moduleGate = moduleGate,
+        moduleGezondheid = moduleGezondheid,
         tenantDirectory = { directory.getObject() },
     )
 

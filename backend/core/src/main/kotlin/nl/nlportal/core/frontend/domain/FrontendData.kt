@@ -16,6 +16,7 @@
 package nl.nlportal.core.frontend.domain
 
 import com.fasterxml.jackson.annotation.JsonInclude
+import com.fasterxml.jackson.annotation.JsonValue
 import nl.nlportal.core.frontend.configuration.FrontendConfigurationProperties.FrontendProperties
 
 data class FrontendData(
@@ -37,7 +38,20 @@ data class FrontendTheme(
     val style: String? = null,
 )
 
-/** De status van een module in de modulelijst van de frontend: of de module voor de tenant bruikbaar is. */
+/** De gezondheid van een module zoals de frontend die leest: `up`, `degraded` of `unknown` (uit of niet te beoordelen). */
+enum class ModuleStatus(
+    @get:JsonValue val waarde: String,
+) {
+    UP("up"),
+    DEGRADED("degraded"),
+    UNKNOWN("unknown"),
+}
+
+/**
+ * De status van een module in de modulelijst van de frontend: of de module voor de tenant bruikbaar is (`enabled`, het bestaande
+ * contract) en hoe gezond hij is (`status`, additief). Alleen de uitkomst: geen flagdefinitie, context of foutdetails.
+ */
 class FrontendModuleProperties {
     var enabled: Boolean = false
+    var status: ModuleStatus = ModuleStatus.UNKNOWN
 }
