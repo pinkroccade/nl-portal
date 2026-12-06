@@ -50,6 +50,11 @@ const featuresResponse = {
     overviewMaintenanceAlertTitleNl: "",
     themeClass: "",
   },
+  modules: {
+    openklant: { enabled: true, status: "up" },
+    openproduct: { enabled: true, status: "up" },
+    berichten: { enabled: true, status: "up" },
+  },
   toggles: {
     casesContactMomentsEnabled: true,
     casesPartialSearchEnabled: false,

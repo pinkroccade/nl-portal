@@ -32,7 +32,7 @@ import { stringToSlug } from "../utils/string-to-slug";
 import RouterContext from "./RouterContext";
 import UserContext from "./UserContext";
 import FullscreenSkeleton from "../components/FullscreenSkeleton";
-import { Features } from "../utils/frontend-config";
+import { Features, moduleToestand } from "../utils/frontend-config";
 import { useFrontendConfig } from "./FrontendConfigContext";
 
 type Themes =
@@ -78,12 +78,20 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
     return newHistory;
   }, [location.pathname, location.key, navType]);
 
+  // Een query van een module draait alleen als de module aan staat en zijn noodrem (de ops-flag) niet is gezet.
+  const themasAan =
+    !!features?.toggles.openProductEnabled &&
+    moduleToestand(features, "openproduct").enabled;
+  const berichtenAan =
+    !!features?.toggles.messageCountEnabled &&
+    moduleToestand(features, "berichten").enabled;
+
   const {
     loading: loadingThemes,
     refetch: refetchThemes,
     data: themesData,
   } = useQuery(GetOpenProductHoofdThemasByProductenDocument, {
-    skip: !features?.toggles.openProductEnabled,
+    skip: !themasAan,
   });
 
   const themes: Themes = useMemo(
@@ -92,25 +100,25 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
   );
 
   useEffect(() => {
-    if (!themesData) return;
-
-    const activeThemes = themes.map((theme) => stringToSlug(theme.naam)) || [];
+    const activeThemes = themes.map((theme) => stringToSlug(theme.naam));
 
     const newNavigationItems = initNavigationItems.map((group) =>
       group.filter(
-        (item) => !item.themeSlug || activeThemes.includes(item.themeSlug),
+        (item) =>
+          (!item.themeSlug || activeThemes.includes(item.themeSlug)) &&
+          (!item.module || moduleToestand(features, item.module).enabled),
       ),
     );
 
     updateNavigationItems(newNavigationItems);
-  }, [themesData, initNavigationItems, themes, updateNavigationItems]);
+  }, [features, initNavigationItems, themes, updateNavigationItems]);
 
   const { refetch: refetchMessages, data: messagesData } = useQuery(
     GetUnopenedBerichtenCountDocument,
     {
       pollInterval: features?.properties?.messageCountPollingInterval || 30000,
       fetchPolicy: "cache-and-network",
-      skip: !features?.toggles.messageCountEnabled,
+      skip: !berichtenAan,
       skipPollAttempt: () => {
         return !document.hasFocus();
       },

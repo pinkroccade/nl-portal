@@ -22,6 +22,15 @@ Die ophaling loopt via `loadAndApplyFrontendConfig` (`user-interface/src/utils/f
 één gedeelde helper met een time-out en een paar herpogingen. Mislukt het alsnog, dan toont het portaal
 een foutscherm met een herhaalknop in plaats van een skelet dat blijft staan.
 
+Per backendmodule meldt de configuratie `modules.<naam>` met `enabled` en `status` (`up`, `degraded`, `unknown`). Onderdelen
+die van een module afhangen gebruiken `useModule("<naam>")` of `<ModuleGate module="<naam>">`: bij `enabled: false` verdwijnt het
+onderdeel, bij `degraded` blijft het staan met de melding "tijdelijk niet beschikbaar" (`role="status"`), en een module die ontbreekt
+geldt als uit. Queries van een module draaien met `skip` zolang hij uit staat; een `<SectieFoutgrens>` houdt een fout in één sectie
+binnen die sectie. De configuratie ververst zonder timer: bij terugkeer naar het tabblad (hooguit eens per minuut) en direct na een
+`MODULE_NOT_AVAILABLE`-fout of een netwerkfout, met `If-None-Match` (een 304 laat de state staan). De foutlink zit in `ApiProvider`;
+`FrontendApiProvider` koppelt hem aan `FrontendConfigProvider`. Het contract staat in de
+[flagreferentie](../hosting-en-configuratie/feature-flags.md#het-antwoord-van-get-api-public-frontend).
+
 ## 2. Randvoorwaarden en constraints
 
 | Constraint                                        | Gevolg voor jou                                                                                                                                                                  | Bron                                                                                                                                        |
@@ -75,7 +84,7 @@ richtingsregel, want kale package-imports lossen op naar `dist` en niet naar de 
 `public/config.js`, in de container gegenereerd uit `config.template.js`) en rendert `RouterProvider` met
 routes en menu. `App.tsx` nest de providers, van buiten naar binnen:
 
-`LocalizationProvider` → `FrontendConfigProvider` → `SessionProvider` → `ApiProvider` → `NotificationProvider` → `UserProvider` →
+`LocalizationProvider` → `FrontendConfigProvider` → `SessionProvider` → `FrontendApiProvider` (de `ApiProvider`) → `NotificationProvider` → `UserProvider` →
 `AppProvider` → `CustomLayout`
 
 Wie een pagina, route of menu-item toevoegt, doet dat in `app/src/constants/` (`routes`, `menu-items`) en

@@ -13,9 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { createContext, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import {
   ApolloClient,
+  ApolloLink,
   HttpLink,
   InMemoryCache,
   InMemoryCacheConfig,
@@ -28,6 +29,11 @@ import {
 } from "@nl-portal/nl-portal-authentication";
 import React from "react";
 import { defaultInMemoryCacheOptions } from "../constants/apollo-cache";
+import {
+  maakModuleFoutLink,
+  ModuleFoutCallbackHouder,
+  ModuleFoutCallbacks,
+} from "./module-fout-link";
 
 interface ContextProps {
   restUri: string;
@@ -51,7 +57,7 @@ const isOngeauthenticeerd = async (response: Response): Promise<boolean> => {
 
 const ApiContext = createContext({} as ContextProps);
 
-interface Props {
+interface Props extends ModuleFoutCallbacks {
   children: React.ReactNode;
   graphqlUri: string;
   restUri: string;
@@ -63,7 +69,14 @@ export const ApiProvider = ({
   graphqlUri,
   restUri,
   inMemoryCacheOptions = defaultInMemoryCacheOptions,
+  onModuleNietBeschikbaar,
+  onNetwerkfout,
 }: Props) => {
+  // De callbacks staan in een ref: de client wordt één keer gemaakt en moet toch de nieuwste callbacks aanroepen.
+  const [callbacks] = useState(() => new ModuleFoutCallbackHouder());
+  useEffect(() => {
+    callbacks.zet({ onModuleNietBeschikbaar, onNetwerkfout });
+  }, [callbacks, onModuleNietBeschikbaar, onNetwerkfout]);
   const formattedGraphqlUri = formatUrlTrailingSlash(graphqlUri, false);
   const formattedRestUri = formatUrlTrailingSlash(restUri, false);
   const { markeerVerlopen } = useContext(SessionContext);
@@ -106,7 +119,10 @@ export const ApiProvider = ({
     () =>
       new ApolloClient({
         cache: new InMemoryCache(inMemoryCacheOptions),
-        link,
+        link: ApolloLink.from([
+          maakModuleFoutLink(() => callbacks.huidig()),
+          link,
+        ]),
       }),
   );
 

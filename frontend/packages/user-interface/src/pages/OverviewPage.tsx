@@ -34,6 +34,7 @@ import UserContext from "../contexts/UserContext";
 import { RouterOutletContext } from "../interfaces/router-outlet-context";
 import { useNavigate, useOutletContext } from "react-router";
 import AppContext from "../contexts/AppContext";
+import useModule from "../hooks/useModule";
 import ProductsList from "../components/ProductsList";
 import { DEFAULT_LOCALES } from "@nl-portal/nl-portal-localization";
 import QuickLinks from "../components/QuickLinks";
@@ -53,7 +54,9 @@ const OverviewPage = ({
   const { features } = useContext(AppContext);
   const fetchCasesLength =
     features?.properties.overviewCurrentCasesPreviewLength ?? 4;
-  const fetchProductsLength = features?.toggles.openProductEnabled ? 5 : 0;
+  const openproduct = useModule("openproduct");
+  const fetchProductsLength =
+    features?.toggles.openProductEnabled && openproduct.enabled ? 5 : 0;
   const { username, usernameVolmacht, isVolmacht, contact } =
     useContext(UserContext);
   const {

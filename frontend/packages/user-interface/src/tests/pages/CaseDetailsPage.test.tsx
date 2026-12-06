@@ -86,25 +86,69 @@ describe("CaseDetailsPage", () => {
   });
 
   describe("when fetching contact moments fails", () => {
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
-    it("should report the error through console.error instead of an unhandled rejection (typescript:S9383 pattern)", async () => {
-      const consoleErrorSpy = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => {});
-
+    it("shows a visible message instead of only logging to the console", async () => {
       render(MockCaseDetailsPageWithFailingContactMoments());
 
       await skeletonVerdwenen();
 
-      await waitFor(() => {
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
-          "Error fetching contact moments:",
-          expect.anything(),
-        );
-      });
+      expect(
+        await screen.findByRole("alert", {}, { timeout: 10_000 }),
+      ).toHaveTextContent(/contactmomenten konden niet worden opgehaald/i);
+      expect(screen.getByText("Certificaat WWJB")).toBeVisible();
+    });
+  });
+
+  describe("per module van Open Klant", () => {
+    // De fetch uit setupTests die /public/frontend beantwoordt; elke test zet hem terug.
+    const echteFetch = globalThis.fetch;
+
+    const stubModules = (
+      modules: Record<string, { enabled: boolean; status: string }>,
+    ) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const respons = await echteFetch(input, init);
+          if (!String(input).includes("/public/frontend")) return respons;
+          const features = (await respons.json()) as Record<string, unknown>;
+          return {
+            ok: true,
+            status: 200,
+            headers: new Headers(),
+            json: () => Promise.resolve({ ...features, modules }),
+          } as Response;
+        }),
+      );
+    };
+
+    afterEach(() => {
+      vi.stubGlobal("fetch", echteFetch);
+    });
+
+    it("toont geen contactmomenten en geen fout als de module uit staat", async () => {
+      stubModules({ openklant: { enabled: false, status: "unknown" } });
+
+      render(MockCaseDetailsPage());
+
+      await skeletonVerdwenen();
+
+      expect(screen.getByText("Certificaat WWJB")).toBeVisible();
+      expect(screen.queryByText("Eerdere contactmomenten")).toBeNull();
+      expect(screen.queryByText("Dit is een sms")).toBeNull();
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByText("Tijdelijk niet beschikbaar")).toBeNull();
+    });
+
+    it("toont bij degraded de melding tijdelijk niet beschikbaar, nooit stil weggelaten", async () => {
+      stubModules({ openklant: { enabled: true, status: "degraded" } });
+
+      render(MockCaseDetailsPage());
+
+      await skeletonVerdwenen();
+
+      const melding = await screen.findByText("Tijdelijk niet beschikbaar");
+
+      expect(melding.closest("[role=status]")).not.toBeNull();
     });
   });
 

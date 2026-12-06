@@ -47,6 +47,9 @@ import { stringToSlug } from "../utils/string-to-slug";
 import { caseResults } from "../constants/case-results";
 import Pre from "../components/Pre";
 import AppContext from "../contexts/AppContext";
+import ModuleGate from "../components/ModuleGate";
+import SectieFoutgrens from "../components/SectieFoutgrens";
+import useModule from "../hooks/useModule";
 import usePaymentRegistration, {
   PaymentStatus,
 } from "../hooks/usePaymentRegistration";
@@ -56,6 +59,9 @@ const CaseDetailsPage = () => {
   const { id } = useParams();
   const { currentLocale } = useContext(LocaleContext);
   const { features } = useContext(AppContext);
+  const openklant = useModule("openklant");
+  const contactMomentenAan =
+    !!features?.toggles.casesContactMomentsEnabled && openklant.enabled;
   const { restUri } = useContext(ApiContext);
   const {
     data: caseData,
@@ -69,8 +75,10 @@ const CaseDetailsPage = () => {
         }
       : skipToken,
   );
-  const [getMomenten, { data: momentsData, loading: momentsLoading }] =
-    useLazyQuery(GetUserKlantContactenDocument);
+  const [
+    getMomenten,
+    { data: momentsData, loading: momentsLoading, error: momentsError },
+  ] = useLazyQuery(GetUserKlantContactenDocument);
 
   const { data: tasksResult, loading: taskLoading } = useQuery(
     GetTakenV2Document,
@@ -202,16 +210,16 @@ const CaseDetailsPage = () => {
   };
 
   React.useEffect(() => {
-    if (!caseData || !features?.toggles.casesContactMomentsEnabled) return;
+    if (!caseData || !contactMomentenAan) return;
     getMomenten({
       variables: {
         identificatorType: OnderwerpObjectIndentificatorType.Zaak,
         identificatorId: caseData.getZaak.uuid,
       },
-    }).catch((error) => {
-      console.error("Error fetching contact moments:", error);
+    }).catch(() => {
+      // De fout staat in momentsError en wordt als melding getoond; een mislukte aanroep mag de pagina niet breken.
     });
-  }, [caseData, features, getMomenten]);
+  }, [caseData, contactMomentenAan, getMomenten]);
 
   if (caseError) {
     return (
@@ -276,22 +284,36 @@ const CaseDetailsPage = () => {
           `${restUri}/zakenapi/zaakdocument/${doc.identificatie}/content`
         }
       />
-      {features?.toggles.casesContactMomentsEnabled &&
-        contactItems.length > 0 && (
-          <section>
-            <SectionHeader
-              title={intl.formatMessage({ id: "caseDetails.contactHeader" })}
-            />
-            <ContactTimeline
-              items={contactItems}
-              collapsible={contactItems.some((item) =>
-                Boolean(item.description),
-              )}
-              labels={contactLabels}
-              locale={currentLocale}
-            />
-          </section>
-        )}
+      {features?.toggles.casesContactMomentsEnabled && (
+        <ModuleGate module="openklant">
+          <SectieFoutgrens>
+            {momentsError && (
+              <div role="alert">
+                <Paragraph>
+                  <FormattedMessage id="caseDetails.contactError" />
+                </Paragraph>
+              </div>
+            )}
+            {contactItems.length > 0 && (
+              <section>
+                <SectionHeader
+                  title={intl.formatMessage({
+                    id: "caseDetails.contactHeader",
+                  })}
+                />
+                <ContactTimeline
+                  items={contactItems}
+                  collapsible={contactItems.some((item) =>
+                    Boolean(item.description),
+                  )}
+                  labels={contactLabels}
+                  locale={currentLocale}
+                />
+              </section>
+            )}
+          </SectieFoutgrens>
+        </ModuleGate>
+      )}
       <TasksList
         loading={loading}
         showEmpty={false}

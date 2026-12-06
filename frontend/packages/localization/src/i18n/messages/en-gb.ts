@@ -47,6 +47,10 @@ export const EN_GB_MESSAGES: Messages = {
     "menu.logout": "Logout",
     "menu.menu-open-button": "Menu",
     "menu.menu-close-button": "Close",
+    "module.unavailable": "Temporarily unavailable",
+    "module.unavailable.text":
+      "This part is temporarily unavailable. Please try again later.",
+    "section.error": "This part cannot be shown.",
     "menu.authorized-login-label": "Logged in on behalf of",
     "breadcrumb.overview": "Overview",
     "breadcrumb.cases": "My cases",
@@ -124,6 +128,7 @@ export const EN_GB_MESSAGES: Messages = {
     "caseDetails.statusHeader": "Status",
     "caseDetails.detailsHeader": "Details",
     "caseDetails.contactHeader": "Previous contact moments",
+    "caseDetails.contactError": "The contact moments could not be retrieved.",
     "caseDetails.documentsHeader": "Documents",
     "caseDetails.showAllDocuments": "Show all documents",
     "caseDetails.fetchError": "Something went wrong, please try again later.",
