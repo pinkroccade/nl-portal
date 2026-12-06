@@ -86,6 +86,27 @@ describe("ModuleGate", () => {
   });
 });
 
+describe("ModuleGate met fallback", () => {
+  it("toont de fallback in plaats van het onderdeel als de module uit staat", () => {
+    render(
+      <IntlProvider locale="nl" messages={messages} onError={() => {}}>
+        <AppContext.Provider
+          value={
+            { features: { modules: { zaken: { enabled: false } } } } as never
+          }
+        >
+          <ModuleGate module="zaken" fallback={<p>elders</p>}>
+            <p>inhoud van de module</p>
+          </ModuleGate>
+        </AppContext.Provider>
+      </IntlProvider>,
+    );
+
+    expect(screen.getByText("elders")).toBeVisible();
+    expect(screen.queryByText("inhoud van de module")).not.toBeInTheDocument();
+  });
+});
+
 describe("SectieFoutgrens", () => {
   const Kapot = () => {
     throw new Error("kapot");

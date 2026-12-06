@@ -22,16 +22,18 @@ interface Props {
   /** De modulenaam zoals de backend hem in `modules` meldt, bijvoorbeeld `openklant`. */
   module: string;
   children?: ReactNode;
+  /** Wat er staat als de module uit staat; standaard niets. Voor een route bijvoorbeeld een verwijzing naar de pagina-niet-gevonden. */
+  fallback?: ReactNode;
 }
 
 /**
  * Toont `children` alleen als de module aan staat. Staat hij uit, dan verdwijnt het onderdeel; is hij `degraded`, dan blijft het
  * onderdeel staan met een melding "tijdelijk niet beschikbaar" die hulpsoftware voorleest (`role="status"`), nooit stil weggelaten.
  */
-const ModuleGate = ({ module, children }: Props) => {
+const ModuleGate = ({ module, children, fallback = null }: Props) => {
   const { enabled, degraded } = useModule(module);
 
-  if (!enabled) return null;
+  if (!enabled) return <>{fallback}</>;
 
   return (
     <>

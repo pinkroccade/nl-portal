@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import {
   MockOverviewPage,
@@ -95,4 +95,61 @@ describe("OverviewPage", () => {
     () => MockOverviewPage(),
     () => screen.findByText("case.OPENZAAK1.title"),
   );
+
+  describe("per module", () => {
+    // De fetch uit setupTests die /public/frontend beantwoordt; elke test zet hem terug.
+    const echteFetch = globalThis.fetch;
+
+    const stubModules = (
+      modules: Record<string, { enabled: boolean; status: string }>,
+    ) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const respons = await echteFetch(input, init);
+          if (!String(input).includes("/public/frontend")) return respons;
+          const features = (await respons.json()) as Record<string, unknown>;
+          return {
+            ok: true,
+            status: 200,
+            headers: new Headers(),
+            json: () => Promise.resolve({ ...features, modules }),
+          } as Response;
+        }),
+      );
+    };
+
+    afterEach(() => {
+      vi.stubGlobal("fetch", echteFetch);
+    });
+
+    it("toont geen taken en geen zaken als hun modules uit staan", async () => {
+      stubModules({
+        taak: { enabled: false, status: "unknown" },
+        zaken: { enabled: false, status: "unknown" },
+      });
+
+      render(MockOverviewPage());
+
+      await screen
+        .findByText("overviewpage.title", {}, { timeout: 10_000 })
+        .catch(() => {});
+      await waitFor(() => expect(screen.queryByText("OPEN TAAK 1")).toBeNull());
+      expect(screen.queryByText("case.OPENZAAK1.title")).toBeNull();
+    });
+
+    it("toont bij degraded de taken met de melding tijdelijk niet beschikbaar", async () => {
+      stubModules({
+        taak: { enabled: true, status: "degraded" },
+        zaken: { enabled: true, status: "up" },
+      });
+
+      render(MockOverviewPage());
+
+      expect(
+        await screen.findByText("Tijdelijk niet beschikbaar"),
+      ).toBeVisible();
+      expect(await screen.findByText("OPEN TAAK 1")).toBeVisible();
+    });
+  });
 });

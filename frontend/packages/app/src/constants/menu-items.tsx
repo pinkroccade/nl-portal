@@ -36,17 +36,20 @@ export const menuItems: NavigationItem[][] = [
       titleTranslationKey: "tasks",
       path: paths.tasks,
       icon: CheckCircleIcon,
+      module: "taak",
     },
     {
       titleTranslationKey: "messages",
       path: paths.messages,
       icon: InboxIcon,
       hasMessagesCount: true,
+      module: "berichten",
     },
     {
       titleTranslationKey: "cases",
       path: paths.cases,
       icon: ArchiveIcon,
+      module: "zaken",
     },
   ],
   [
