@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import TestProvider, { testPaths as paths } from "../../providers/TestProvider";
 import {
   GetPortaalFormulierByIdV2Document,
@@ -66,11 +66,64 @@ describe("TaskDetailsPage", () => {
         />,
       );
 
-      expect(
-        await screen.findByText(
-          "Er ging iets niet goed, probeer het later opnieuw.",
-        ),
-      ).toBeVisible();
+      // De pagina toont eerst kort de standaardmelding; wacht tot de fout van de query er staat.
+      await waitFor(() =>
+        expect(
+          screen.getByText(
+            "Er ging iets niet goed, probeer het later opnieuw.",
+          ),
+        ).toBeVisible(),
+      );
     });
+  });
+
+  it("toont bij een koppelingsfout op de formulierdefinitie het referentienummer", async () => {
+    const taskMock = {
+      request: {
+        query: GetPortaalFormulierByIdV2Document,
+        variables: { id: taskId },
+      },
+      result: {
+        data: {
+          getTaakByIdV2: {
+            id: taskId,
+            portaalformulier: { data: {} },
+            titel: "OPEN TAAK 1",
+            status: "OPEN",
+            verloopdatum: null,
+            __typename: "TaakV2",
+          },
+        },
+      },
+    };
+    const koppelingsfoutMock = {
+      request: {
+        query: GetFormDefinitionByTaskIdDocument,
+        variables: { taskId },
+      },
+      result: {
+        data: null,
+        errors: [
+          {
+            message: "Formulierenbron niet bereikbaar",
+            extensions: {
+              code: "KOPPELING_FOUT",
+              correlatieId: "f0rm-7e57-0712",
+            },
+          },
+        ],
+      },
+    };
+
+    render(
+      <TestProvider
+        mocks={[taskMock, koppelingsfoutMock]}
+        routes={[{ path: paths.task(), element: <TaskDetailsPage /> }]}
+        initialIndex={0}
+        initialEntries={[paths.task(taskId)]}
+      />,
+    );
+
+    expect(await screen.findByText("f0rm-7e57-0712")).toBeVisible();
   });
 });

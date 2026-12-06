@@ -23,8 +23,10 @@ import {
   GetBedrijfDocument,
   GetPersoonV2Document,
   GetUserDigitaleAdressenDocument,
+  PortaalFout,
 } from "@nl-portal/nl-portal-api";
-import { useLazyQuery, useQuery } from "@apollo/client/react";
+import useModuleLazyQuery from "../hooks/useModuleLazyQuery";
+import useModuleQuery from "../hooks/useModuleQuery";
 
 export interface UserContextInterface {
   isLoading: boolean;
@@ -35,6 +37,10 @@ export interface UserContextInterface {
   persoon?: BrpPersoon;
   bedrijf?: MaatschappelijkeActiviteit;
   contact?: GetUserDigitaleAdressenQuery;
+  /** De fouten van de drie queries (ADR 0028); de naam blijft dan leeg en de pagina toont de fout waar het gegeven hoort. */
+  persoonFout?: PortaalFout;
+  bedrijfFout?: PortaalFout;
+  contactFout?: PortaalFout;
 }
 
 const UserContext = createContext<UserContextInterface>(
@@ -48,29 +54,33 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
   const isPersoon = !isCompany;
   const isVolmacht = isProxy;
 
-  const [loadPersoon, { loading: persoonLoading, data: persoonData }] =
-    useLazyQuery(GetPersoonV2Document);
-  const [loadBedrijf, { loading: bedrijfLoading, data: bedrijfData }] =
-    useLazyQuery(GetBedrijfDocument);
+  // Persoon (BRP Haalcentraal) en bedrijf (KvK) hebben nog geen eigen module in de frontendconfiguratie en zijn dus niet te
+  // verbergen; de digitale adressen lopen via openklant.
+  const {
+    laad: loadPersoon,
+    loading: persoonLoading,
+    data: persoonData,
+    fout: persoonFout,
+  } = useModuleLazyQuery(undefined, GetPersoonV2Document);
+  const {
+    laad: loadBedrijf,
+    loading: bedrijfLoading,
+    data: bedrijfData,
+    fout: bedrijfFout,
+  } = useModuleLazyQuery(undefined, GetBedrijfDocument);
 
-  const { data: contactData, loading: contactLoading } = useQuery(
-    GetUserDigitaleAdressenDocument,
-  );
+  const {
+    data: contactData,
+    loading: contactLoading,
+    fout: contactFout,
+  } = useModuleQuery("openklant", GetUserDigitaleAdressenDocument);
 
   const isLoading = persoonLoading || bedrijfLoading || contactLoading;
 
   useEffect(() => {
-    if (isCompany) {
-      loadBedrijf({ variables: {} }).catch((error) => {
-        // eslint-disable-next-line no-console -- lazy query buiten useModuleQuery (open punt ADR 0028); een verlopen sessie meldt de foutlink al.
-        console.error("Error fetching bedrijf:", error);
-      });
-    } else {
-      loadPersoon({ variables: {} }).catch((error) => {
-        // eslint-disable-next-line no-console -- lazy query buiten useModuleQuery (open punt ADR 0028); een verlopen sessie meldt de foutlink al.
-        console.error("Error fetching persoon:", error);
-      });
-    }
+    // laad gooit nooit; een fout komt in persoonFout of bedrijfFout.
+    if (isCompany) void loadBedrijf({});
+    else void loadPersoon({});
   }, [isCompany, loadBedrijf, loadPersoon]);
 
   const persoonNaam = useMemo(() => {
@@ -103,6 +113,9 @@ export const UserProvider = ({ children }: { children: React.ReactNode }) => {
         bedrijf: bedrijfData?.getBedrijf as
           MaatschappelijkeActiviteit | undefined,
         contact: contactData,
+        persoonFout,
+        bedrijfFout,
+        contactFout,
       }}
     >
       {children}
