@@ -346,18 +346,24 @@ export async function besteedUit({
   nu = () => new Date(),
   toon = () => {},
   werkpakket,
+  variant,
 }) {
   const start = nu();
   const pakket = werkpakket ? controleerWerkpakket(werkpakket) : undefined;
+  // Een variant (bijvoorbeeld glm-low) laat runs van één issue naast elkaar bestaan: voor een benchmark per model.
+  if (variant !== undefined && !/^[a-z0-9][a-z0-9-]*$/i.test(variant)) {
+    throw new Error(`Ongeldige variant "${variant}": alleen letters, cijfers en streepjes.`);
+  }
+  const label = variant ? `${issue}-${variant}` : String(issue);
   const hoofd = hoofdcheckout(await moet(runner, "git", ["worktree", "list", "--porcelain"]));
   const bronnen = envBronnen({ env, home, hoofd });
   const model = kiesModel({ rol, model: explicietModel, bronnen });
   const effort = kiesEffort({ rol, effort: explicieteEffort, bronnen });
   const llmEnv = laadSleutel(bronnen);
-  const lock = neemLock(lockMap ?? join(dirname(logPad), "locks"), issue);
+  const lock = neemLock(lockMap ?? join(dirname(logPad), "locks"), label);
   try {
     // Eén map per run met het voortgangslog en de ruwe uitvoer van elke fase; ook na een timeout of Ctrl+C te lezen.
-    const voortgang = join(dirname(logPad), "runs", `${issue}-${start.toISOString().replace(/[:.]/g, "-")}`);
+    const voortgang = join(dirname(logPad), "runs", `${label}-${start.toISOString().replace(/[:.]/g, "-")}`);
     mkdirSync(voortgang, { recursive: true });
     const meld = (tekst) => {
       const regel = `${nu().toISOString()} ${tekst}`;
@@ -365,7 +371,7 @@ export async function besteedUit({
       toon(regel);
     };
     meld(`run voor issue #${issue}: model ${model}, effort ${effort}; voortgang in ${voortgang}`);
-    return await besteed({ issue, pakket, model, effort, timeouts, runner, hoofd, llmEnv, env, logPad, nu, start, voortgang, meld });
+    return await besteed({ issue, variant, pakket, model, effort, timeouts, runner, hoofd, llmEnv, env, logPad, nu, start, voortgang, meld });
   } finally {
     rmSync(lock, { force: true });
     locks.delete(lock);
@@ -379,10 +385,11 @@ async function moet(runner, cmd, args) {
   return r;
 }
 
-async function besteed({ issue, pakket, model, effort, timeouts, runner, hoofd, llmEnv, env, logPad, nu, start, voortgang, meld }) {
+async function besteed({ issue, variant, pakket, model, effort, timeouts, runner, hoofd, llmEnv, env, logPad, nu, start, voortgang, meld }) {
   const issueData = JSON.parse((await moet(runner, "gh", ["issue", "view", String(issue), "--json", "title,body"])).stdout);
-  const branch = branchNaam(issueData.title, issue);
-  const worktree = join(dirname(hoofd), `nlp-${issue}-opencode`);
+  const achtervoegsel = variant ? `-${variant}` : "";
+  const branch = `${branchNaam(issueData.title, issue)}${achtervoegsel}`;
+  const worktree = join(dirname(hoofd), `nlp-${issue}-opencode${achtervoegsel}`);
   await moet(runner, "git", ["fetch", "origin", "main", "--quiet"]);
   await moet(runner, "git", ["worktree", "add", "-b", branch, worktree, "origin/main"]);
   meld(`worktree ${worktree} op branch ${branch}`);
@@ -453,6 +460,7 @@ async function besteed({ issue, pakket, model, effort, timeouts, runner, hoofd, 
       bron: "opencode",
       model,
       effort,
+      ...(variant ? { variant } : {}),
       tokens,
       geschat,
       duurSeconden: Math.round((nu() - start) / 1000),
@@ -548,7 +556,7 @@ function stopAlles() {
 }
 
 const GEBRUIK =
-  "Gebruik: mise run agent:uitbesteden -- <issue> [--rol bouwen|mechanisch] [--model <id>] [--effort minimal|low|medium|high] [--werkpakket <pad.json>]\n" +
+  "Gebruik: mise run agent:uitbesteden -- <issue> [--rol bouwen|mechanisch] [--model <id>] [--effort minimal|low|medium|high] [--werkpakket <pad.json>] [--variant <naam>]\n" +
   "  Model en effort per rol komen uit LLM_MODEL_<ROL> en LLM_EFFORT_<ROL> in ~/.config/nl-portal/llm.env; de opties gaan voor.\n" +
   "  Een werkpakket (JSON: opdracht, bestanden, buitenScope, acceptatie, gerichteTest) vervangt de issuetekst en begrenst de bestanden.";
 
@@ -563,14 +571,15 @@ if (process.argv[1]?.endsWith("uitbesteden.mjs")) {
   const rol = optie("--rol") ?? "bouwen";
   const effort = optie("--effort");
   const werkpakketPad = optie("--werkpakket");
-  if (!Number.isInteger(issue) || issue <= 0 || [model, rol, effort, werkpakketPad].includes("")) {
+  const variant = optie("--variant");
+  if (!Number.isInteger(issue) || issue <= 0 || [model, rol, effort, werkpakketPad, variant].includes("")) {
     console.error(GEBRUIK);
     process.exit(2);
   }
   process.on("SIGINT", stopAlles);
   try {
     const werkpakket = werkpakketPad ? JSON.parse(readFileSync(werkpakketPad, "utf8")) : undefined;
-    const r = await besteedUit({ issue, rol, model, effort, werkpakket, runner: procesRunner, toon: (regel) => console.log(regel) });
+    const r = await besteedUit({ issue, rol, model, effort, werkpakket, variant, runner: procesRunner, toon: (regel) => console.log(regel) });
     console.log(`Uitkomst: ${r.uitkomst} na ${r.herkansingen} herkansing(en), model ${r.model}, effort ${r.effort}`);
     console.log(`Worktree:  ${r.worktree}`);
     console.log(`Branch:    ${r.branch}`);

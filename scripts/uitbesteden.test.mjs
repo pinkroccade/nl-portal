@@ -454,3 +454,25 @@ test("een escalatie vóór de gates logt dat de gates niet gedraaid zijn", async
   await besteedUit(opties(o, runner, { werkpakket: PAKKET }));
   assert.equal(logregels(o)[0].gates, "niet-gedraaid");
 });
+
+test("met een variant krijgen worktree, branch, lock en logregel een eigen naam, zodat varianten van één issue naast elkaar draaien", async () => {
+  const o = omgeving();
+  mkdirSync(o.locks, { recursive: true });
+  writeFileSync(join(o.locks, "909.lock"), "");
+  const { runner, aanroepen } = nepRunner();
+
+  const resultaat = await besteedUit(opties(o, runner, { variant: "glm-low" }));
+
+  assert.match(resultaat.worktree, /nlp-909-opencode-glm-low$/);
+  assert.equal(resultaat.branch, "feat/voeg-een-verbruikslog-toe-909-glm-low");
+  const add = aanroepen.find((a) => a.cmd === "git" && a.args[1] === "add");
+  assert.deepEqual(add.args.slice(2, 4), ["-b", "feat/voeg-een-verbruikslog-toe-909-glm-low"]);
+  assert.equal(logregels(o)[0].variant, "glm-low");
+});
+
+test("een variant met andere tekens dan letters, cijfers en streepjes stopt de run vóór er iets gebeurt", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+  await assert.rejects(besteedUit(opties(o, runner, { variant: "../x" })), /variant/i);
+  assert.ok(!aanroepen.some((a) => a.cmd === "opencode"));
+});

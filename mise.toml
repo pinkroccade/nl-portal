@@ -326,7 +326,7 @@ description = "Draai de tests van de repo-scripts (scripts/*.test.mjs)"
 run = 'node --test "scripts/**/*.test.mjs"'
 
 [tasks."agent:uitbesteden"]
-description = "Besteed een issue uit aan OpenCode met een T-Systems-model: worktree vanaf main, OpenCode headless met een werkpakket (of het issue), gates (gerichte test, lint, test) met max. twee herkansingen en een timeout per sessie en gate; voortgangslog per run en één regel in het verbruikslog. Commit en PR doe je zelf na review. Model en effort per rol uit LLM_MODEL_<ROL>/LLM_EFFORT_<ROL> in ~/.config/nl-portal/llm.env. Gebruik: mise run agent:uitbesteden -- <issue> [--rol bouwen|mechanisch] [--model <id>] [--effort minimal|low|medium|high] [--werkpakket <pad.json>] (voorbeeld: mise-tasks/agent/werkpakket.voorbeeld.json)"
+description = "Besteed een issue uit aan OpenCode met een T-Systems-model: worktree vanaf main, OpenCode headless met een werkpakket (of het issue), gates (gerichte test, lint, test) met max. twee herkansingen en een timeout per sessie en gate; voortgangslog per run en één regel in het verbruikslog. Commit en PR doe je zelf na review. Model en effort per rol uit LLM_MODEL_<ROL>/LLM_EFFORT_<ROL> in ~/.config/nl-portal/llm.env. Gebruik: mise run agent:uitbesteden -- <issue> [--rol bouwen|mechanisch] [--model <id>] [--effort minimal|low|medium|high] [--werkpakket <pad.json>] [--variant <naam>] (voorbeeld: mise-tasks/agent/werkpakket.voorbeeld.json)"
 tools = { "aqua:anomalyco/opencode" = "{{vars.opencode}}" }
 run = "node scripts/uitbesteden.mjs"
 
