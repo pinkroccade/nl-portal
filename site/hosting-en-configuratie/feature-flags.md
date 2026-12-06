@@ -19,7 +19,7 @@ Evaluatie gebeurt per request met de [evaluatiecontext](./deployment-guide.md#fe
 | `ops.frontend.overview-intro` | ops | uit | Toont de begroeting met de naam van de gebruiker (en de volmachtgever) bovenaan het overzicht. Via `toggles.overviewIntroEnabled`. |
 | `ops.frontend.overview-maintenance-alert` | ops | uit | Toont de onderhoudsmelding op het overzicht; titel en tekst komen uit `properties.overviewMaintenanceAlert{Title,Text}{Nl,En}`. Via `toggles.overviewMaintenanceAlertEnabled`. |
 
-Flags zijn alleen aan of uit. De vrije custom-toggles (`ops.frontend.custom-toggles`, `toggles.custom`) en de vrije eigenschap `properties.custom` bestaan niet meer; een waarde die daarvoor nog is ingesteld wordt genegeerd en `GET /api/public/frontend` levert de velden niet meer.
+Flags zijn alleen aan of uit. De vrije custom-toggles (`ops.frontend.custom-toggles`, `toggles.custom`) en de vrije eigenschap `properties.custom` bestaan niet meer; staat `nl-portal.frontend.properties.custom` (ook als omgevingsvariabele) nog in de configuratie, of `ops.frontend.custom-toggles` nog in het flagbestand, dan weigert de backend op te starten met een melding die de oude sleutel noemt. `GET /api/public/frontend` levert de velden niet meer. Verwijder de oude instellingen. De controle op het flagbestand kijkt naar de sleutels onder `flags` en draait alleen bij het opstarten: een flag die later via hot-reload (flagd leest het bestand elke 5 seconden opnieuw in) wordt toegevoegd, wordt stil genegeerd. Een flagbestand dat geen geldige JSON of geen geldige UTF-8 is, weigert het opstarten met een duidelijke melding.
 
 ## Module-flags
 
