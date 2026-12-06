@@ -540,3 +540,44 @@ test("vóór elke gateronde draait de autofix: frontend of backend alleen als da
     assert.ok(fix.opties.uitvoerPad.startsWith(resultaat.voortgang), "de autofix logt in de voortgangsmap");
   }
 });
+
+test("een nieuwe map direct onder een bestaande map mag in het werkpakket en staat in het voortgangslog; twee nieuwe niveaus of een nieuwe topmap niet", async () => {
+  const o = omgeving();
+  const { runner } = nepRunner();
+  const zonderStatus = (cmd, args, opt) => (cmd === "git" && args[0] === "status" ? { status: 0, stdout: "", stderr: "" } : runner(cmd, args, opt));
+  const pakket = { ...PAKKET, bestanden: ["src/fixtures/**", "src/nieuw/A.kt", "backend/core/sub*/**"] };
+
+  const resultaat = await besteedUit(opties(o, zonderStatus, { werkpakket: pakket }));
+
+  const log = readFileSync(join(resultaat.voortgang, "voortgang.log"), "utf8");
+  for (const map of ["src/fixtures/", "src/nieuw/"]) assert.ok(log.includes(map), `${map} in: ${log}`);
+
+  const o2 = omgeving();
+  await assert.rejects(besteedUit(opties(o2, nepRunner().runner, { werkpakket: { ...PAKKET, bestanden: ["src/a/b/c.ts", "nieuwetop/x.ts"] } })), (e) => {
+    for (const deel of ["src/a/b/c.ts", "nieuwetop/x.ts"]) assert.ok(e.message.includes(deel), `${deel} in: ${e.message}`);
+    return true;
+  });
+});
+
+test("OpenCode, de autofix en de gates draaien met MISE_LOG_LEVEL=error: geen waarschuwingen van mise in de uitvoer", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner({ gates: ["rood", "groen"] });
+
+  await besteedUit(opties(o, runner, { env: { PAD: "x" } }));
+
+  const metMise = aanroepen.filter((a) => a.cmd === "opencode" || (a.cmd === "mise" && a.args[0] === "run"));
+  assert.ok(metMise.length > 3);
+  for (const a of metMise) {
+    assert.equal(a.opties.env?.MISE_LOG_LEVEL, "error", `${a.cmd} ${a.args.join(" ")}`);
+    assert.equal(a.opties.env?.PAD, "x", "de rest van de omgeving blijft");
+  }
+});
+
+test("de werkregels zeggen dat de agent de uitvoer van mise run direct uit het toolresultaat leest", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+
+  await besteedUit(opties(o, runner));
+
+  assert.match(aanroepen.find((a) => a.cmd === "opencode").args.at(-1), /Lees de uitvoer van `mise run` direct uit het toolresultaat/);
+});

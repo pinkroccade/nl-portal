@@ -72,6 +72,7 @@ const config = {
       "git status*": "allow",
       "git log*": "allow",
       "git show*": "allow",
+      "git branch --show-current": "allow",
     },
     webfetch: "deny",
     websearch: "deny",

@@ -172,12 +172,12 @@ const MAX_FOUTUITVOER = 6000;
  * Draait de gates tot de eerste rode; geeft de staart van de uitvoer van die gate terug. De uitvoer gaat ook direct
  * naar een bestand in de voortgangsmap, zodat een hangende of afgebroken gate te onderzoeken blijft.
  */
-async function draaiGates({ runner, cwd, gates, gateMs, voortgang, ronde, meld }) {
+async function draaiGates({ runner, cwd, env, gates, gateMs, voortgang, ronde, meld }) {
   for (const args of gates) {
     const naam = taakVan(args);
     meld(`start gate ${naam} (ronde ${ronde})`);
     const uitvoerPad = join(voortgang, `gate-${ronde}-${naam.replace(/[^a-z0-9]+/gi, "-")}.log`);
-    const r = await runner("mise", args, { cwd, timeoutMs: gateMs, uitvoerPad });
+    const r = await runner("mise", args, { cwd, env, timeoutMs: gateMs, uitvoerPad });
     const uitvoer = `${r.stdout}\n${r.stderr}`.slice(-MAX_FOUTUITVOER);
     if (r.timedOut) {
       meld(`einde gate ${naam}: timeout na ${Math.round(gateMs / 60_000)} min`);
@@ -199,7 +199,8 @@ const WERKREGELS = [
   "- Werk test-first. Draai alleen gerichte controles (bijvoorbeeld één testbestand met `mise run frontend:test`",
   "  of `mise run backend:test`); de volledige `mise run lint` en `mise run test` draait de wrapper na afloop: niet zelf draaien.",
   "- Lees geen gegenereerde of grote bestanden (*.svg, lockfiles, node_modules, build-uitvoer, *.log).",
-  "- Toegestaan in de shell: `mise run …`, `git diff`, `git status`, `git log`, `git show`. Andere commando's worden",
+  "- Lees de uitvoer van `mise run` direct uit het toolresultaat.",
+  "- Toegestaan in de shell: `mise run …`, `git diff`, `git status`, `git log`, `git show`, `git branch --show-current`. Andere commando's worden",
   "  geweigerd: probeer geen varianten.",
   "- Stop zodra de wijziging af is en de gerichte test groen is. Vat in drie regels samen wat je deed.",
 ];
@@ -312,8 +313,19 @@ function vasteMap(patroon) {
 }
 
 /**
+ * De map die een patroon nieuw aanmaakt: één niveau direct onder een bestaande map die geen topmap is, of undefined.
+ * Een fixture- of submap is gewoon werk; twee nieuwe niveaus of een nieuwe topmap wijzen eerder op een tikfout.
+ */
+function nieuweMap(patroon, mappen) {
+  const vast = vasteMap(patroon);
+  const ouder = vast.slice(0, vast.slice(0, -1).lastIndexOf("/") + 1);
+  return ouder && mappen.has(ouder) ? vast : undefined;
+}
+
+/**
  * Voorcontrole van een werkpakket tegen de basis van de nieuwe worktree, vóór er een worktree of OpenCode-sessie is.
  * Een pad bestaat, of het is een nieuw bestand in een bestaande map; een glob begint in een bestaande map; een
+ * nieuwe map mag één niveau onder een bestaande map (zie [nieuweMap]) en komt in het voortgangslog; een
  * gerichte test is een bestaande mise-taak. In de benchmark (#909) stond een verkeerde bestandsnaam in een werkpakket;
  * zoiets kost anders een hele sessie. Een vergeten gegenereerd bestand of een verkeerde laag vangt dit niet.
  */
@@ -324,14 +336,20 @@ export function voorcontrole(pakket, { gevolgd, taken }) {
   }
   const bestaand = new Set(gevolgd);
   const bevindingen = [];
+  const nieuweMappen = new Set();
   for (const patroon of pakket.bestanden) {
     if (bestaand.has(patroon) || mappen.has(vasteMap(patroon))) continue;
+    const nieuw = nieuweMap(patroon, mappen);
+    if (nieuw) {
+      nieuweMappen.add(nieuw);
+      continue;
+    }
     bevindingen.push(`bestanden: "${patroon}" ligt in een map die niet bestaat (${vasteMap(patroon) || "/"})`);
   }
   for (const taak of pakket.gerichteTest) {
     if (!taken.includes(taak)) bevindingen.push(`gerichteTest: "${taak}" is geen mise-taak`);
   }
-  return bevindingen;
+  return { bevindingen, nieuweMappen: [...nieuweMappen] };
 }
 
 /**
@@ -339,7 +357,7 @@ export function voorcontrole(pakket, { gevolgd, taken }) {
  * Spotless als er in backend/ iets gewijzigd is, en altijd de copyright-kop van nieuwe bestanden. Geen LLM-werk:
  * in de benchmark kwamen alle herkansingen van #900 door zulke fouten. De uitslag telt niet; de gates oordelen.
  */
-async function autofix({ runner, cwd, gateMs, voortgang, ronde, meld }) {
+async function autofix({ runner, cwd, env, gateMs, voortgang, ronde, meld }) {
   const paden = gewijzigdePaden((await runner("git", ["status", "--porcelain", "-z", "--untracked-files=all"], { cwd })).stdout);
   const taken = [
     ...(paden.some((p) => p.startsWith("frontend/")) ? ["frontend:fix"] : []),
@@ -348,7 +366,7 @@ async function autofix({ runner, cwd, gateMs, voortgang, ronde, meld }) {
   ];
   for (const taak of taken) {
     const uitvoerPad = join(voortgang, `gate-${ronde}-autofix-${taak.replace(/[^a-z0-9]+/gi, "-")}.log`);
-    const r = await runner("mise", ["run", taak], { cwd, timeoutMs: gateMs, uitvoerPad });
+    const r = await runner("mise", ["run", taak], { cwd, env, timeoutMs: gateMs, uitvoerPad });
     meld(`autofix ${taak}: ${r.timedOut ? "timeout" : r.status === 0 ? "klaar" : `status ${r.status}`}`);
   }
 }
@@ -461,8 +479,9 @@ async function besteed({ issue, variant, pakket, maxHerkansingen, model, effort,
   if (pakket) {
     const gevolgd = (await moet(runner, "git", ["ls-tree", "-r", "--name-only", "origin/main"])).stdout.split(/\r?\n/).filter(Boolean);
     const taken = JSON.parse((await moet(runner, "mise", ["tasks", "ls", "--json"])).stdout).map((t) => t.name);
-    const bevindingen = voorcontrole(pakket, { gevolgd, taken });
+    const { bevindingen, nieuweMappen } = voorcontrole(pakket, { gevolgd, taken });
     if (bevindingen.length) throw new Error(`Werkpakket klopt niet met origin/main:\n- ${bevindingen.join("\n- ")}`);
+    for (const map of nieuweMappen) meld(`nieuwe map uit het werkpakket: ${map}`);
   }
   await moet(runner, "git", ["worktree", "add", "-b", branch, worktree, "origin/main"]);
   meld(`worktree ${worktree} op branch ${branch}`);
@@ -470,7 +489,10 @@ async function besteed({ issue, variant, pakket, maxHerkansingen, model, effort,
   const tokens = { input: 0, output: 0, cached: 0 };
   let geschat = false;
   let sessies = 0;
-  const ocEnv = { ...env, ...llmEnv, OPENCODE_CONFIG };
+  // Zonder de waarschuwingen van mise (bijvoorbeeld over een globale tool zonder lock) blijven de toolresultaten van de
+  // agent en de gatelogs klein.
+  const stilleEnv = { ...env, MISE_LOG_LEVEL: "error" };
+  const ocEnv = { ...stilleEnv, ...llmEnv, OPENCODE_CONFIG };
   // Elke vraag is een verse sessie met een eigen server: de context begint klein, en de achtergronddienst
   // van OpenCode (die config en sleutel van zijn eigen start vasthoudt) speelt niet mee.
   const vraag = async (tekst) => {
@@ -490,8 +512,8 @@ async function besteed({ issue, variant, pakket, maxHerkansingen, model, effort,
   // Met een werkpakket draait eerst de gerichte test: is die rood, dan volgen de volledige gates pas na herstel.
   const gateLijst = [...(pakket?.gerichteTest ?? []).map((taak) => ["run", taak]), ...GATES];
   const gates = async (ronde) => {
-    await autofix({ runner, cwd: worktree, gateMs: timeouts.gateMs, voortgang, ronde, meld });
-    return draaiGates({ runner, cwd: worktree, gates: gateLijst, gateMs: timeouts.gateMs, voortgang, ronde, meld });
+    await autofix({ runner, cwd: worktree, env: stilleEnv, gateMs: timeouts.gateMs, voortgang, ronde, meld });
+    return draaiGates({ runner, cwd: worktree, env: stilleEnv, gates: gateLijst, gateMs: timeouts.gateMs, voortgang, ronde, meld });
   };
 
   // Na elke sessie: afgebroken, zelf vastgelopen (ESCALATIE), of buiten het werkpakket gewerkt? Dan geen gates.
@@ -604,8 +626,10 @@ export function procesRunner(cmd, args, { cwd, env, timeoutMs, uitvoerPad } = {}
       lopend.delete(child.pid);
       child.stdout.destroy();
       child.stderr.destroy();
-      bestand?.end();
-      resolve({ status: timedOut ? null : status, stdout, stderr, timedOut });
+      // Pas na het wegschrijven van het uitvoerbestand: wie daarna het gatelog leest, ziet de volledige uitvoer.
+      const uitslag = { status: timedOut ? null : status, stdout, stderr, timedOut };
+      if (bestand) bestand.end(() => resolve(uitslag));
+      else resolve(uitslag);
     };
     child.on("error", (e) => {
       if (klaar) return;

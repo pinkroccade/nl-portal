@@ -74,6 +74,7 @@ De harness (`scripts/uitbesteden.mjs`) doet dit:
 1. **Voorcontrole** tegen `origin/main`:
    - elk pad bestaat, of het is een nieuw bestand in een bestaande map;
    - elke glob begint in een bestaande map;
+   - een nieuwe map mag één niveau onder een bestaande map die geen topmap is (bijvoorbeeld een fixturemap); de run noemt hem in het voortgangslog. Twee nieuwe niveaus of een nieuwe topmap wijzen op een tikfout;
    - elke gerichte test is een bestaande mise-taak.
 
    Klopt er iets niet, dan stopt de run met alle bevindingen, voordat er een worktree is of een token is besteed.
@@ -86,6 +87,8 @@ De harness (`scripts/uitbesteden.mjs`) doet dit:
 5. Daarna draaien de **gates**: de gerichte test, `mise run --continue-on-error lint` (alle lintfouten in één ronde)
    en `mise run test`.
 6. Standaard volgt bij rode gates **één herkansing** in een verse sessie (`--herkansingen 0|1|2`).
+
+OpenCode, de autofix en de gates draaien met `MISE_LOG_LEVEL=error`, zodat waarschuwingen van mise de toolresultaten en gatelogs niet vullen.
 
 Elke fase schrijft naar een voortgangsmap onder `~/.local/state/nl-portal/runs/`. Elke run schrijft één regel in het
 verbruikslog; `mise run agent:verbruik` vat dat log samen.
