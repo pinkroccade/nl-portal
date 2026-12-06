@@ -31,7 +31,7 @@ import org.springframework.test.web.reactive.server.WebTestClient
  * expliciet per omgeving ingesteld via nl-portal.security.cors (zie site/hosting-en-configuratie).
  */
 @SpringBootTest(classes = [TestApplication::class])
-// Dezelfde Spring Boot-annotaties als GraphQLEndpointAuthorizationIT, zodat deze klassen één testcontext delen.
+// Dezelfde Spring Boot-annotaties als RestEndpointAuthorizationIT, zodat deze klassen één testcontext delen.
 @AutoConfigureHttpGraphQlTester
 @AutoConfigureWebTestClient(timeout = "30000")
 @Tag("integration")
