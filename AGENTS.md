@@ -62,6 +62,7 @@ skill first:
 | Reviewing changes before opening a PR | `code-review` (toetst aan [CODING_STANDARDS.md](./CODING_STANDARDS.md); `security-review` for security-sensitive changes) |
 | A quality pass that isn't a bug hunt | `simplify` |
 | Writing the PR description | `pr` |
+| Bringing documentation in line with a change (`site/`, README, walkthroughs) | subagent `docs-bijwerker` (Haiku); ADRs and `GLOSSARY.md` stay with `domain-modeling` |
 | Researching external facts or docs before deciding | `research` |
 | Sanity-checking a design question with a throwaway prototype | `prototype` |
 
