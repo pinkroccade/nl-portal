@@ -26,6 +26,7 @@ import {
 import FullscreenSkeleton from "../components/FullscreenSkeleton";
 import FrontendConfigError from "../components/FrontendConfigError";
 import {
+  applyFrontendTheme,
   Features,
   loadAndApplyFrontendConfigMetEtag,
   vernieuwFrontendConfig,
@@ -118,6 +119,7 @@ export const FrontendConfigProvider = ({
         if (!geladen) return;
 
         etag.current = geladen.etag;
+        applyFrontendTheme(geladen.features);
         setFeatures(geladen.features);
       } catch {
         // Een mislukte verversing laat de huidige configuratie staan; het portaal blijft bruikbaar.

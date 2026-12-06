@@ -19,7 +19,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicReference
-import nl.nlportal.core.frontend.domain.ModuleStatus
+import nl.nlportal.core.frontend.domain.ModuleGezondheidStatus
 import nl.nlportal.core.frontend.service.ModuleGezondheid
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.core.testing.TestTenants
@@ -62,12 +62,12 @@ class FrontendModuleStatusTest(
         fun openproductModule() = ModuleFlag("openproduct")
 
         @Bean
-        fun moduleGezondheid() = ModuleGezondheid { module, _ -> if (module == "voorbeeld") gezondheid.get() else ModuleStatus.UP }
+        fun moduleGezondheid() = ModuleGezondheid { module, _ -> if (module == "voorbeeld") gezondheid.get() else ModuleGezondheidStatus.UP }
     }
 
     @BeforeEach
     fun begin() {
-        gezondheid.set(ModuleStatus.UP)
+        gezondheid.set(ModuleGezondheidStatus.UP)
         schrijfVlaggen(voorbeeldVoor = TestTenants.BOSRAND.value, openproductVoor = TestTenants.BOSRAND.value)
         await().atMost(Duration.ofSeconds(10)).untilAsserted {
             assertThat(module(WIJDE_VELD_HOST, "voorbeeld").requiredAt("/enabled").booleanValue()).isFalse()
@@ -83,7 +83,7 @@ class FrontendModuleStatusTest(
 
     @Test
     fun `een module die aan staat maar slecht gezond is, is degraded`() {
-        gezondheid.set(ModuleStatus.DEGRADED)
+        gezondheid.set(ModuleGezondheidStatus.DEGRADED)
 
         assertThat(module(BOSRAND_HOST, "voorbeeld").toString()).isEqualTo("""{"enabled":true,"status":"degraded"}""")
     }
@@ -118,7 +118,7 @@ class FrontendModuleStatusTest(
     fun `een statuswijziging geeft een andere ETag`() {
         val voor = antwoord(BOSRAND_HOST).etag
 
-        gezondheid.set(ModuleStatus.DEGRADED)
+        gezondheid.set(ModuleGezondheidStatus.DEGRADED)
 
         assertThat(antwoord(BOSRAND_HOST).etag).isNotEqualTo(voor)
         client
@@ -186,7 +186,7 @@ class FrontendModuleStatusTest(
     ): Boolean = json(host).requiredAt("/toggles/$naam").booleanValue()
 
     companion object {
-        private val gezondheid = AtomicReference(ModuleStatus.UP)
+        private val gezondheid = AtomicReference(ModuleGezondheidStatus.UP)
         private val vlaggen: Path = Files.createTempFile("module-status-flags", ".flagd.json")
 
         private fun schrijfVlaggen(
@@ -212,8 +212,7 @@ class FrontendModuleStatusTest(
             )
         }
 
-        private fun doelgroep(tenant: String) =
-            """{ "state": "ENABLED", "variants": { "on": true, "off": false }, "defaultVariant": "off", "targeting": { "if": [{ "==": [{ "var": "tenant" }, "$tenant"] }, "on", "off"] } }"""
+        private fun doelgroep(tenant: String) = """{ "state": "ENABLED", "variants": { "on": true, "off": false }, "defaultVariant": "off", "targeting": { "if": [{ "==": [{ "var": "tenant" }, "$tenant"] }, "on", "off"] } }"""
 
         @JvmStatic
         @DynamicPropertySource

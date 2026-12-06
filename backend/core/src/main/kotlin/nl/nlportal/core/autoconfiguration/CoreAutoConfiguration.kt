@@ -25,6 +25,7 @@ import nl.nlportal.core.frontend.web.rest.FrontendConfigurationResource
 import nl.nlportal.core.frontend.web.rest.PingResource
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.core.modulegate.ModuleGate
+import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.util.Mapper
 import org.springframework.beans.factory.ListableBeanFactory
 import org.springframework.beans.factory.ObjectProvider
@@ -98,10 +99,10 @@ class CoreAutoConfiguration {
         gate: ModuleGate,
     ) = ModuleGateWebFilter(handlerMappings, endpoints, gate)
 
-    /** Zolang er geen gezondheidscontrole is, is een module die aan staat `up`; een eigen bean vervangt dit. */
+    /** De gezondheid van een module komt uit het register van de laatste echte requests; een eigen bean vervangt dit. */
     @Bean
     @ConditionalOnMissingBean(ModuleGezondheid::class)
-    fun moduleGezondheid() = ModuleGezondheid.ALTIJD_UP
+    fun moduleGezondheid(registry: ObjectProvider<ModuleStatusRegistry>) = ModuleGezondheid.uitRegister { registry.getObject() }
 
     @Bean
     @ConditionalOnMissingBean(FrontendConfigurationService::class)

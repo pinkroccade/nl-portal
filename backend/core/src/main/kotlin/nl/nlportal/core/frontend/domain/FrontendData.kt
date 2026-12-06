@@ -39,7 +39,7 @@ data class FrontendTheme(
 )
 
 /** De gezondheid van een module zoals de frontend die leest: `up`, `degraded` of `unknown` (uit of niet te beoordelen). */
-enum class ModuleStatus(
+enum class ModuleGezondheidStatus(
     @get:JsonValue val waarde: String,
 ) {
     UP("up"),
@@ -53,5 +53,5 @@ enum class ModuleStatus(
  */
 class FrontendModuleProperties {
     var enabled: Boolean = false
-    var status: ModuleStatus = ModuleStatus.UNKNOWN
+    var status: ModuleGezondheidStatus = ModuleGezondheidStatus.UNKNOWN
 }

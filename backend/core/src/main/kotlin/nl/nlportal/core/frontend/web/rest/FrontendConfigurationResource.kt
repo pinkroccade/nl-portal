@@ -50,7 +50,11 @@ class FrontendConfigurationResource(
                 val data = frontendConfigurationService.getFrontendData(oin, context)
                 val etag = etag(data)
                 if (exchange.checkNotModified(etag)) {
-                    ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(etag).cacheControl(CacheControl.noCache()).build()
+                    ResponseEntity
+                        .status(HttpStatus.NOT_MODIFIED)
+                        .eTag(etag)
+                        .cacheControl(CacheControl.noCache())
+                        .build()
                 } else {
                     ResponseEntity
                         .ok()

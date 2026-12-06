@@ -14,11 +14,10 @@ note as frontend_rules
   import/no-cycle: geen cyclische imports tussen packages (actief)
 end note
 api --> authentication : bewaakt (2)
-app --> api : bewaakt (1)
 app --> authentication : bewaakt (2)
 app --> localization : bewaakt (5)
 app --> user_interface : bewaakt (9)
-user_interface --> api : bewaakt (56)
+user_interface --> api : bewaakt (57)
 user_interface --> authentication : bewaakt (6)
 user_interface --> localization : bewaakt (21)
 legend right

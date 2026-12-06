@@ -29,7 +29,7 @@ geldt als uit. Queries van een module draaien met `skip` zolang hij uit staat; e
 binnen die sectie. De configuratie ververst zonder timer: bij terugkeer naar het tabblad (hooguit eens per minuut) en direct na een
 `MODULE_NOT_AVAILABLE`-fout of een netwerkfout, met `If-None-Match` (een 304 laat de state staan). De foutlink zit in `ApiProvider`;
 `FrontendApiProvider` koppelt hem aan `FrontendConfigProvider`. Het contract staat in de
-[flagreferentie](../hosting-en-configuratie/feature-flags.md#het-antwoord-van-get-api-public-frontend).
+[flagreferentie](../hosting-en-configuratie/feature-flags.md#het-antwoord-van-de-frontend-configuratie).
 
 ## 2. Randvoorwaarden en constraints
 

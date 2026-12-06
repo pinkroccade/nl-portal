@@ -24,7 +24,7 @@ import nl.nlportal.core.frontend.domain.FrontendModuleProperties
 import nl.nlportal.core.frontend.domain.FrontendTheme
 import nl.nlportal.core.frontend.domain.FrontendData
 import nl.nlportal.core.frontend.domain.FrontendToggles
-import nl.nlportal.core.frontend.domain.ModuleStatus
+import nl.nlportal.core.frontend.domain.ModuleGezondheidStatus
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantContextMissingException
@@ -34,7 +34,7 @@ class FrontendConfigurationService(
     private val frontendConfigurationProperties: FrontendConfigurationProperties,
     private val featureGate: FeatureGate,
     private val moduleGate: ModuleGate,
-    private val moduleGezondheid: ModuleGezondheid = ModuleGezondheid.ALTIJD_UP,
+    private val moduleGezondheid: ModuleGezondheid,
     tenantDirectory: () -> TenantDirectory,
 ) {
     /** Pas bij het eerste gebruik opgelost: een context zonder tenancy faalt pas wanneer het thema gevraagd wordt (zoals bij de [ModuleGate]). */
@@ -90,7 +90,7 @@ class FrontendConfigurationService(
         moduleGate.status(oin).mapValues { (module, enabled) ->
             FrontendModuleProperties().apply {
                 this.enabled = enabled
-                status = if (enabled) moduleGezondheid.status(module, oin) else ModuleStatus.UNKNOWN
+                status = if (enabled) moduleGezondheid.status(module, oin) else ModuleGezondheidStatus.UNKNOWN
             }
         }
 

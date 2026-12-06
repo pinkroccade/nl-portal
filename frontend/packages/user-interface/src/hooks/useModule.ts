@@ -18,8 +18,15 @@ import AppContext from "../contexts/AppContext";
 import { ModuleToestand, moduleToestand } from "../utils/frontend-config";
 
 /**
- * De toestand van een backendmodule voor de tenant (`features.modules` uit de `AppContext`): `enabled`, `degraded` en `status`.
- * Een module die ontbreekt geldt als uit.
+ * De toestand van een backendmodule voor de tenant, gelezen uit `features.modules` van de `AppContext` (de uitkomst van
+ * `GET /api/public/frontend`).
+ *
+ * - `enabled`: de module is bruikbaar voor de tenant; zo niet, dan hoort het onderdeel te verdwijnen.
+ * - `degraded`: de module staat aan maar is verstoord; het onderdeel blijft staan met de melding "tijdelijk niet beschikbaar".
+ * - `status`: `up`, `degraded` of `unknown`.
+ *
+ * Een module die ontbreekt in de lijst geldt als uit (fail-closed). Voor een onderdeel op de pagina gebruik je liefst
+ * `<ModuleGate>`, dat dit gedrag al inbouwt; deze hook is voor logica zoals een query die met `skip` overgeslagen wordt.
  */
 export const useModule = (naam: string): ModuleToestand => {
   const { features } = useContext(AppContext);

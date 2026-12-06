@@ -287,7 +287,7 @@ const CaseDetailsPage = () => {
       {features?.toggles.casesContactMomentsEnabled && (
         <ModuleGate module="openklant">
           <SectieFoutgrens>
-            {momentsError && (
+            {momentsError && !openklant.degraded && (
               <div role="alert">
                 <Paragraph>
                   <FormattedMessage id="caseDetails.contactError" />

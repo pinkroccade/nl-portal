@@ -234,7 +234,7 @@ export const loadAndApplyFrontendConfig = async (
   return features;
 };
 
-const applyFrontendTheme = (features: Features) => {
+export const applyFrontendTheme = (features: Features) => {
   const styleId = "nl-portal-frontend-theme";
   const styleNode =
     document.querySelector<HTMLStyleElement>(`style#${styleId}`) ||

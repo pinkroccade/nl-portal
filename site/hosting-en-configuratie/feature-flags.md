@@ -21,7 +21,7 @@ Evaluatie gebeurt per request met de [evaluatiecontext](./deployment-guide.md#fe
 
 Flags zijn alleen aan of uit. De vrije custom-toggles (`ops.frontend.custom-toggles`, `toggles.custom`) en de vrije eigenschap `properties.custom` bestaan niet meer; staat `nl-portal.frontend.properties.custom` (ook als omgevingsvariabele) nog in de configuratie, of `ops.frontend.custom-toggles` nog in het flagbestand, dan weigert de backend op te starten met een melding die de oude sleutel noemt. `GET /api/public/frontend` levert de velden niet meer. Verwijder de oude instellingen. De controle op het flagbestand kijkt naar de sleutels onder `flags` en draait alleen bij het opstarten: een flag die later via hot-reload (flagd leest het bestand elke 5 seconden opnieuw in) wordt toegevoegd, wordt stil genegeerd. Een flagbestand dat geen geldige JSON of geen geldige UTF-8 is, weigert het opstarten met een duidelijke melding.
 
-## Het antwoord van `GET /api/public/frontend`
+## Het antwoord van de frontend-configuratie
 
 Het antwoord is per tenant (de tenant volgt uit de host) en bevat alleen de uitkomst: geen flagdefinitie, evaluatiecontext of foutdetails.
 
@@ -53,7 +53,7 @@ betekent uit, configuratie zonder flag is toegestaan (dark uitrollen). De flag i
 evalueren is, en een request zonder tenant, weigeren. Is een module niet bruikbaar, dan geeft een GraphQL-query een fout
 `Module '<module>' is niet beschikbaar` (`extensions.code` is `MODULE_NOT_AVAILABLE`) en een REST-resource HTTP 503; de velden blijven in het
 GraphQL-schema staan. Een endpoint dat niet bij de gate is geregistreerd weigert (deny by default). De `modules`-lijst van
-`GET /api/public/frontend` is per tenant en toont elke module op de gate met `enabled` en `status` (zie [het antwoord van `GET /api/public/frontend`](#het-antwoord-van-get-api-public-frontend)). De `ops.*`-flags blijven voor noodremmen. Hoe je een module
+`GET /api/public/frontend` is per tenant en toont elke module op de gate met `enabled` en `status` (zie [het antwoord van de frontend-configuratie](#het-antwoord-van-de-frontend-configuratie)). De `ops.*`-flags blijven voor noodremmen. Hoe je een module
 hierop overzet staat in [het patroon](../development/workflows/module-gate-patroon.md).
 
 Zet de flag voor een tenant aan met targeting op de OIN (zie de [deployment guide](./deployment-guide.md#feature-flags)):

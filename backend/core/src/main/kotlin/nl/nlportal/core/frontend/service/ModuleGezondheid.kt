@@ -15,20 +15,35 @@
  */
 package nl.nlportal.core.frontend.service
 
-import nl.nlportal.core.frontend.domain.ModuleStatus
+import nl.nlportal.core.frontend.domain.ModuleGezondheidStatus
+import nl.nlportal.core.modulestatus.ModuleState
+import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.tenancy.Oin
 
 /**
  * De gezondheid van een module die aan staat voor de tenant [Oin]: de naad voor een toekomstige gezondheidscontrole (#663).
- * Zolang die er niet is, is elke module die aan staat `up` ([ALTIJD_UP]); een module die uit staat is altijd `unknown`.
+ * Standaard komt hij uit het register van de laatste echte requests ([uitRegister]); een module die uit staat is altijd `unknown`.
  */
 fun interface ModuleGezondheid {
     fun status(
         module: String,
         oin: Oin,
-    ): ModuleStatus
+    ): ModuleGezondheidStatus
 
     companion object {
-        val ALTIJD_UP = ModuleGezondheid { _, _ -> ModuleStatus.UP }
+        val ALTIJD_UP = ModuleGezondheid { _, _ -> ModuleGezondheidStatus.UP }
+
+        /** De gezondheid uit de passieve stand per tenant en module (`ModuleStatusRegistry`): verstoord (`DEGRADED`) is `degraded`, al het andere `up`. */
+        fun uitRegister(registry: () -> ModuleStatusRegistry) =
+            ModuleGezondheid { module, oin ->
+                val verstoord =
+                    registry()
+                        .snapshot()
+                        .firstOrNull { it.module == module }
+                        ?.oins
+                        ?.firstOrNull { it.oin == oin.value }
+                        ?.status == ModuleState.DEGRADED
+                if (verstoord) ModuleGezondheidStatus.DEGRADED else ModuleGezondheidStatus.UP
+            }
     }
 }
