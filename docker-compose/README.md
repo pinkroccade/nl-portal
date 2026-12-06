@@ -61,6 +61,10 @@ weigert het in elk ander omgevingstype.
 |---|---|---|---|
 | `merel` / `merel` | Merel Kooyman | 999993847 | De demo-burger van De Bosrand: de BRP-mock heeft haar en haar gezin |
 | `martin` / `martin` | Martin Gerard Maassen | 999990184 | Tweede persoon in de BRP-mock van De Bosrand |
+| `vera` / `vera` | Vera Veenstra | 999994001 | Woont op een adres van de Diftar-mock met veel ledigingen |
+| `lieke` / `lieke` | Lieke Leegwater | 999994013 | Woont op een adres van de Diftar-mock zonder ledigingen of stortingen |
+| `stijn` / `stijn` | Stijn Storm | 999994025 | Woont op een adres van de Diftar-mock met alleen stortingen in een verzamelcontainer |
+| `hugo` / `hugo` | Hugo Hoekstra | 999994037 | Woont op een adres van de Diftar-mock met huisletter en toevoeging |
 | `pieter` / `pieter` | Pieter Veldkamp | 999993653 | De demo-burger van Het Wijde Veld |
 | `ongeldig` / `ongeldig` | Onno Ongeldig | 999990008 | BSN die de elfproef niet haalt: de BFF weigert de login (reden `BSN_ONGELDIG`); om de weigering te zien |
 
@@ -101,6 +105,25 @@ bash voorbeelden/taak/taak-aanmaken.sh "Eigen titel" 999993847   # eigen titel e
 
 Log daarna in op <http://localhost:3000> als `burger` / `burger` (BSN 999993847) en open de taak. Het script leest
 `OBJECTS_API_TOKEN` uit `.env` en maakt een Taak V2 met `soort: url` aan.
+
+## Afval (Diftar-mock)
+
+De module afval leest de afvalgegevens van een Diftar-api. Lokaal staat daar de Diftar-mock (`nl-portal-diftar-mock`) voor: in de
+demo-opzet draait hij altijd, en bij `mise run dev:diensten` via het profiel `afval`. Hij luistert op poort 1080 (`DIFTAR_MOCK_PORT`).
+De dataset van de mock zit ingebakken in het image: hij kent alleen de adressen hieronder, elk ander adres geeft een 404 (adres
+onbekend). De koppeling `afval` staat in het tenantbestand van De Bosrand (`imports/tenants/00000099000000000001.yaml`) en de module
+staat daar aan via `permission.afval.enabled` (`imports/flags/`).
+
+| Testpersoon (DigiD-simulator) | BSN | Adres | Scenario |
+|---|---|---|---|
+| Vera Veenstra (`vera`) | 999994001 | Diftarstraat 12, 1234AB | Veel ledigingen |
+| Lieke Leegwater (`lieke`) | 999994013 | Diftarstraat 14, 1234AB | Bekend adres, maar geen ledigingen en geen stortingen |
+| Stijn Storm (`stijn`) | 999994025 | Diftarstraat 16, 1234AB | Alleen stortingen (in een verzamelcontainer), geen ledigingen |
+| Hugo Hoekstra (`hugo`) | 999994037 | Diftarstraat 18 A bis, 1234AB | Huisletter en toevoeging; zonder huisletter en toevoeging kent de mock het adres niet |
+| Merel Kooyman (`merel`) | 999993847 | King Olivereiland 64, 2551JV | Adres onbekend: de mock kent dit adres niet |
+
+Deze BRP-testpersonen bestaan alleen in de demo-opzet: alleen `compose.demo.yaml` mount `imports/haalcentraal/personen-test-data.json`
+in de BRP-mock van De Bosrand. De bevraging zelf volgt in epic #616; zolang die er niet is, toont het portaal nog geen afvalgegevens.
 
 ## Optionele profielen
 
