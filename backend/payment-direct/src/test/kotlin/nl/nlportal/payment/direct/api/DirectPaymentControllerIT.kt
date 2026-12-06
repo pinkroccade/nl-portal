@@ -251,7 +251,7 @@ internal class DirectPaymentControllerIT(
     }
 
     @Test
-    fun postSaleTestIncorrectOgoneStatus() {
+    fun postSaleTestIncorrectStatus() {
         val body =
             """
             {

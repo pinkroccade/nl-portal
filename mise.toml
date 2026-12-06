@@ -60,7 +60,7 @@ depends = ["backend:test", "frontend:test", "keycloak:test", "scripts:test", "pe
 
 [tasks.lint]
 description = "Lint, typecheck en formatteringscontrole van backend en frontend, plus de controles van workflows, mise-taken en Keycloak-versie"
-depends = ["backend:lint", "frontend:lint", "frontend:typecheck", "frontend:prettier", "perf:check", "workflows:lint", "mise:check-shell", "keycloak:check-version", "helm:lint", "helm:kube-linter", "helm:sync-check", "helm:docs-check", "helm:secret-tabel-check", "copyright:check"]
+depends = ["backend:lint", "frontend:lint", "frontend:typecheck", "frontend:prettier", "perf:check", "workflows:lint", "mise:check-shell", "keycloak:check-version", "helm:lint", "helm:kube-linter", "helm:sync-check", "flags:check", "helm:docs-check", "helm:secret-tabel-check", "copyright:check"]
 
 [tasks.arch-check]
 description = "Bewaak de architectuurregels (backend: ArchUnit; frontend: package-boundaries valt onder frontend:lint)"
@@ -229,7 +229,7 @@ run = "pnpm install --frozen-lockfile"
 
 [tasks."frontend:check"]
 description = "Bouw, lint, typecheck, test en prettier-controle van de frontend (wat CI als frontend-poort draait)"
-depends = ["frontend:build", "frontend:lint", "frontend:typecheck", "frontend:test", "frontend:prettier"]
+depends = ["frontend:build", "frontend:lint", "frontend:typecheck", "frontend:test", "frontend:prettier", "frontend:bundelbudget"]
 
 [tasks."frontend:build"]
 description = "Bouw alle frontend-packages"
@@ -254,6 +254,15 @@ description = "Draai de frontend-tests (Vitest; na de build: packages lezen elka
 dir = "frontend"
 depends = ["frontend:build"]
 run = "pnpm test"
+
+[tasks."frontend:nginx-real-ip-integratie"]
+description = "Integratietoets (vereist Docker): bewijst met de nginx van het frontend-image dat real-ip.sh het adres van de burger doorgeeft en X-Forwarded-For niet te vervalsen is (#812); niet in mise run test"
+run = "node scripts/nginx-real-ip-integratie.mjs"
+
+[tasks."frontend:bundelbudget"]
+description = "Toets de gzip-grootte per frontendpackage aan frontend/bundelbudget.json (#710); faalt bij overschrijding"
+depends = ["frontend:build"]
+run = "node scripts/frontend-bundelbudget.mjs"
 
 [tasks."frontend:prettier"]
 description = "Controleer de frontend-opmaak met Prettier (zonder te wijzigen)"

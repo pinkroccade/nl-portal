@@ -11,7 +11,9 @@
     "scss/dollar-variable-default": true,
     "scss/dollar-variable-first-in-block": [
       true,
-      { "ignore": ["comments", "imports"] }
+      {
+        "ignore": ["comments", "imports"]
+      }
     ],
     "scss/operator-no-newline-after": null,
     "scss/at-extend-no-missing-placeholder": null,
@@ -21,7 +23,9 @@
     "comment-no-empty": [true],
     "declaration-block-no-duplicate-properties": [
       true,
-      { "ignore": ["consecutive-duplicates-with-different-values"] }
+      {
+        "ignore": ["consecutive-duplicates-with-different-values"]
+      }
     ],
     "declaration-block-no-shorthand-property-overrides": [true],
     "font-family-no-duplicate-names": [true],
@@ -73,7 +77,10 @@
     "selector-attribute-quotes": ["always"],
     "value-keyword-case": [
       "lower",
-      { "camelCaseSvgKeywords": true, "ignoreKeywords": ["srgb"] }
+      {
+        "camelCaseSvgKeywords": true,
+        "ignoreKeywords": ["srgb"]
+      }
     ],
     "declaration-block-no-redundant-longhand-properties": null,
     "at-rule-empty-line-before": null,
@@ -87,5 +94,27 @@
         "message": "Expected class selector to match BEM CSS pattern."
       }
     ]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["**/*.module.{css,scss}"],
+      "rules": {
+        "color-no-hex": true,
+        "declaration-property-value-disallowed-list": [
+          {
+            "text-align": ["left", "right"],
+            "/^(gap|row-gap|column-gap|margin|padding)(-|$)/": [
+              "/^(-?[0-9.]+(px|rem|em)[ ]*)+$/"
+            ],
+            "font-size": ["/^(-?[0-9.]+(px|rem|em)[ ]*)+$/"],
+            "font-weight": ["/^([0-9]+|bold|bolder|lighter)$/"],
+            "/^border(-[a-z]+)*-radius$/": ["/^(-?[0-9.]+(px|rem|em)[ ]*)+$/"],
+            "/^(color|background-color|border(-[a-z]+)*-color|outline-color|fill|stroke)$/": [
+              "/^(rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)[(]/"
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

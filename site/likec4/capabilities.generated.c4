@@ -74,10 +74,10 @@ model {
     }
   }
   capability betalenOgoneDirect 'Betalen (Ogone direct)' {
-    #actief
-    description 'Burger betaalt direct via Ogone/Worldline; de PSP meldt de uitkomst via een postsale-webhook.'
+    #in_ontwikkeling
+    description 'Burger betaalt direct via Ogone/Worldline; de PSP meldt de uitkomst via een postsale-webhook. Niet voor productie: betalen gaat voorlopig niet mee naar productie; de frontend verbergt de betaalknop zolang de module payment-direct voor de tenant uit staat.'
     metadata {
-      status 'actief'
+      status 'in-ontwikkeling'
       modules 'backend/payment-direct'
       ingangen '3'
     }

@@ -21,6 +21,7 @@ import {
   MockOverviewPagePagination,
 } from "../mock/pages/OverviewPage.mock";
 import { testPaths as paths } from "../../providers/TestProvider";
+import { itIsAccessible } from "../axe";
 
 describe("OverviewPage", () => {
   const openZaak1 = () => screen.getByText("case.OPENZAAK1.title");
@@ -89,4 +90,9 @@ describe("OverviewPage", () => {
     expect(viewAllTasks()).toBeVisible();
     expect(viewAllCases()).toBeVisible();
   });
+
+  itIsAccessible(
+    () => MockOverviewPage(),
+    () => screen.findByText("case.OPENZAAK1.title"),
+  );
 });

@@ -35,14 +35,14 @@ REST-resources. Dit past bij een UI die uiteenlopende, samengestelde weergaven n
 status + documenten in één scherm) zonder dat de backend een eigen BFF-laag per scherm hoeft te
 bouwen.
 
-## 4.5 Gedeelde React-bibliotheken, twee apps
+## 4.5 Gedeelde React-bibliotheken, één app
 
 Eén pnpm-workspace met herbruikbare `@nl-portal/*`-packages (`user-interface`, `api`,
-`authentication`, `localization`) die door twee apps gebruikt worden: de **shippable app**
-(`frontend/packages/app`, productie-vorm) en de **dev app** (`frontend/packages/app-dev`, alle
-modules aan plus demodata, nooit gepubliceerd). Aan backend-zijde is er één `:app`: de dev-omgeving is dezelfde applicatie met een dev-flagbestand
-(`docker-compose/imports/flags/nl-portal.dev.flagd.json`) en `backend/app/.env.properties`. Dit maakt snelle feature-ontwikkeling
-mogelijk zonder de productieconfiguratie te vervuilen met demo-only functionaliteit.
+`authentication`, `localization`) die de app (`frontend/packages/app`) samenstelt; een gemeente die
+een eigen app bouwt, gebruikt dezelfde packages. Net als aan backend-zijde (één `:app`) is er geen
+aparte dev-app: de dev-omgeving is dezelfde applicatie met een dev-flagbestand
+(`docker-compose/imports/flags/nl-portal.dev.flagd.json`) en `backend/app/.env.properties`. Demo-only functionaliteit staat zo achter flags in plaats van in een
+tweede app, en de productieconfiguratie blijft schoon.
 
 ## 4.6 Build- en kwaliteitskeuzes
 

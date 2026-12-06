@@ -19,7 +19,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.UUID
 import nl.nlportal.core.tenancy.TenantContext
 import nl.nlportal.core.util.Mapper
-import nl.nlportal.payment.direct.constants.DirectPaymentState
+import nl.nlportal.payment.direct.constants.DirectPaymentStatusCode
 import nl.nlportal.payment.direct.domain.DirectPaymentWebhookRequest
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.objectenapi.domain.ObjectsApiObject
@@ -59,10 +59,10 @@ class DirectPaymentWebhookService(
         val orderId = directPaymentWebhookRequest.payment.paymentOutput.references.merchantReference
         if (isUUID(orderId)) {
             val status = directPaymentWebhookRequest.payment.statusOutput.statusCode
-            if (status != DirectPaymentState.SUCCESS.status &&
-                status != DirectPaymentState.PENDING.status &&
-                status != DirectPaymentState.PENDING1.status &&
-                status != DirectPaymentState.PENDING2.status
+            if (status != DirectPaymentStatusCode.SUCCESS.status &&
+                status != DirectPaymentStatusCode.PENDING.status &&
+                status != DirectPaymentStatusCode.PENDING1.status &&
+                status != DirectPaymentStatusCode.PENDING2.status
             ) {
                 return "Request has not the correct status: $status"
             }

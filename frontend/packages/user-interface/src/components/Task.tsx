@@ -27,6 +27,7 @@ import {
   useActionLabels,
 } from "@nl-portal/nl-portal-localization";
 import { useContext } from "react";
+import AppContext from "../contexts/AppContext";
 import usePayment from "../hooks/usePayment";
 
 interface Props {
@@ -37,7 +38,10 @@ interface Props {
 const Task = ({ task, openInContext }: Props) => {
   const labels = useActionLabels();
   const { currentLocale } = useContext(LocaleContext);
+  const { features } = useContext(AppContext);
   const { startPayment, loading } = usePayment();
+  const betalenBeschikbaar =
+    features?.modules?.["payment-direct"]?.enabled === true;
   const taskUrl = useTaskUrl(task, openInContext) ?? "";
   const handleClick = useLinkClickHandler(taskUrl);
 
@@ -75,6 +79,13 @@ const Task = ({ task, openInContext }: Props) => {
         );
       }
       case TaakSoort.Ogonebetaling:
+        if (!betalenBeschikbaar) {
+          return (
+            <span>
+              <FormattedMessage id="task.ogonebetaling.niet-beschikbaar" />
+            </span>
+          );
+        }
         if (task.ogonebetaling) {
           const paymentRequestPayload = {
             amount: task.ogonebetaling.bedrag,

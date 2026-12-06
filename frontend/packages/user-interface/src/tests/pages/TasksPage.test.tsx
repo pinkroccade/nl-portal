@@ -20,6 +20,7 @@ import TestProvider, { testPaths as paths } from "../../providers/TestProvider";
 import { QUERY_GET_TAKEN_V2 } from "@nl-portal/nl-portal-api";
 import TasksPage from "../../pages/TasksPage";
 import { getTaken } from "../mock/data/taken.mock";
+import { itIsAccessible } from "../axe";
 
 describe("TasksPage", () => {
   const takenAlgemeneInformatie = () => screen.getByText("OPEN TAAK 1");
@@ -220,4 +221,9 @@ describe("TasksPage", () => {
       });
     });
   });
+
+  itIsAccessible(
+    () => MockTasksPage(),
+    () => screen.findByText("OPEN TAAK 1"),
+  );
 });

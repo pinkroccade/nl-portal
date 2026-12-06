@@ -1,0 +1,5 @@
+.alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nlportal-page-grid-gap-sm, var(--nlportal-space-block-xl, 1.5rem));
+}

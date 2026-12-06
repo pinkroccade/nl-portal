@@ -15,7 +15,7 @@ accountgegevens toont. Ze bevat **geen bedrijfslogica en praat met één ding**:
 enkele REST-aanroepen (`/api/...`), allemaal same-origin. Ze praat nooit zelf met ZGW-bronnen
 ([arc42 4.2](../architectuur/arc42/04-oplossingsstrategie.md)).
 
-Welke functies zichtbaar zijn, komt uit de backend: bij het opstarten haalt `AppProvider` de
+Welke functies zichtbaar zijn, komt uit de backend: bij het opstarten haalt `FrontendConfigProvider` (boven `SessionProvider`, zodat ook de inlogpagina het tenantthema heeft) de
 frontend-configuratie (feature-toggles, thema, logo) op. De frontend verbergt dus wat een tenant niet mag; de
 echte afdwinging blijft in de backend ([ADR 0026](./adr/0026-least-functionality-in-een-gedeelde-runtime.md)).
 Die ophaling loopt via `loadAndApplyFrontendConfig` (`user-interface/src/utils/frontend-config.ts`):
@@ -31,22 +31,22 @@ een foutscherm met een herhaalknop in plaats van een skelet dat blijft staan.
 | Alles is same-origin                              | Geen CORS-oplossingen; de nginx van de frontend proxiet naar de backend                                                                                                          | [arc42 7](../architectuur/arc42/07-verdelingszicht.md)                                                                                      |
 | Strenge CSP via nginx                             | Geen inline scripts, geen externe scripts of stijlen zonder aanpassing van de nginx-config                                                                                       | arc42 8.1                                                                                                                                   |
 | Eén image voor alle tenants                       | Configuratie en thema zijn runtime (`config.js`, backend-config), geen build per klant                                                                                           | [ADR 0016](./adr/0016-stateless-configuratie-en-thema-via-bestanden.md), [ADR 0021](./adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md) |
-| Toegankelijk volgens WCAG 2.2 AA                  | Semantische HTML, toetsenbordbediening; `eslint-plugin-jsx-a11y` bewaakt een deel, de rest is reviewpunt                                                                         | [P-11](../architectuur/principes.md)                                                                                                        |
+| Toegankelijk volgens WCAG 2.2 AA                  | Semantische HTML, toetsenbordbediening; `eslint-plugin-jsx-a11y` (strict) en axe in de componenttests bewaken een deel, de rest is reviewpunt                                    | [P-11](../architectuur/principes.md)                                                                                                        |
 | Teksten via translation-ID's                      | Nooit hardcoded klanttekst; zie "Teksten"                                                                                                                                        | [arc42 8.4](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)                                                                           |
 | Sessie verloopt na inactiviteit (maximaal 15 min) | De idle-timer waarschuwt; de backend handhaaft                                                                                                                                   | `ProtectedApp`                                                                                                                              |
 
 ## 3. Techniek
 
-| Gebied        | Keuze                                                                              |
-| ------------- | ---------------------------------------------------------------------------------- |
-| UI            | React 19, TypeScript, Vite, Sass-modules (`*.module.scss`)                         |
-| Routing       | React Router; routes en menu komen als props binnen via `RouterProvider`           |
-| Data          | Apollo Client met gegenereerde typed documenten en hooks (GraphQL Code Generator)  |
-| Design system | NL Design System: `@gemeente-denhaag/*` en `@utrecht/*` componenten, design tokens |
-| Teksten       | `react-intl`                                                                       |
-| Tests         | Vitest, React Testing Library, mocks onder `src/tests/mock`                        |
-| Kwaliteit     | ESLint (incl. a11y), Stylelint, Prettier, `tsc`; Husky + lint-staged bij commit    |
-| Pakketbeheer  | pnpm-workspace, Node 24, pnpm 11                                                   |
+| Gebied        | Keuze                                                                                  |
+| ------------- | -------------------------------------------------------------------------------------- |
+| UI            | React 19, TypeScript, Vite, Sass-modules (`*.module.scss`)                             |
+| Routing       | React Router; routes en menu komen als props binnen via `RouterProvider`               |
+| Data          | Apollo Client met gegenereerde typed documenten en hooks (GraphQL Code Generator)      |
+| Design system | NL Design System: `@gemeente-denhaag/*` en `@utrecht/*` componenten, design tokens     |
+| Teksten       | `react-intl`                                                                           |
+| Tests         | Vitest, React Testing Library, `vitest-axe`, mocks onder `src/tests/mock`              |
+| Kwaliteit     | ESLint (incl. a11y strict), Stylelint, Prettier, `tsc`; Husky + lint-staged bij commit |
+| Pakketbeheer  | pnpm-workspace, Node 24, pnpm 11                                                       |
 
 Versies staan in de `package.json`-bestanden; ze zijn hier bewust niet overgenomen.
 
@@ -59,11 +59,15 @@ frontend/packages/
   localization/    vertalingen en i18n-provider
   user-interface/  pagina's, componenten, contexten, routing-provider (het grootste pakket)
   app/             de te leveren app: samenstelling, routes, menu, thema-tokens, config
-  app-dev/         developer-sandbox met work-in-progress, nooit gepubliceerd
 ```
 
-Afhankelijkheid: `app` en `app-dev` importeren de vier bibliotheken als `workspace:*`; die bevatten zelf geen
+Afhankelijkheid: `app` importeert de vier bibliotheken als `workspace:*`; die bevatten zelf geen
 gedeelde logica. `user-interface` leunt op `api`; `api` leunt op `authentication` voor de CSRF-header.
+ESLint bewaakt die richting (`app` → `user-interface` → `api` → `authentication`; `localization` is een blad;
+een library importeert `app` nooit) en verbiedt cycli tussen bronbestanden (`import/no-cycle`, ook voor TypeScript; een cyclus tussen packages vangt de
+richtingsregel, want kale package-imports lossen op naar `dist` en niet naar de bron). De toegestane lijst staat in
+`frontend/eslint-rules/package-direction.mjs`; een nieuwe afhankelijkheid vraagt een wijziging daar, met een test in
+`package-boundaries.test.ts`, en alleen als de architectuur zelf verandert.
 
 ### De opstartketen
 
@@ -71,7 +75,7 @@ gedeelde logica. `user-interface` leunt op `api`; `api` leunt op `authentication
 `public/config.js`, in de container gegenereerd uit `config.template.js`) en rendert `RouterProvider` met
 routes en menu. `App.tsx` nest de providers, van buiten naar binnen:
 
-`LocalizationProvider` → `SessionProvider` → `ApiProvider` → `NotificationProvider` → `UserProvider` →
+`LocalizationProvider` → `FrontendConfigProvider` → `SessionProvider` → `ApiProvider` → `NotificationProvider` → `UserProvider` →
 `AppProvider` → `CustomLayout`
 
 Wie een pagina, route of menu-item toevoegt, doet dat in `app/src/constants/` (`routes`, `menu-items`) en
@@ -117,7 +121,10 @@ Details van de backendkant staan in [arc42 8.1](../architectuur/arc42/08-dwarsdo
 - Een gemeente past de stijl runtime aan zonder code: logo en token-CSS via backend-configuratie, en een
   thema-class op `<html>`. Zie [Eigen vormgeving](../gebruik-en-inrichting/eigen-vormgeving.md).
 - Nieuwe stijl hoort dus in tokens, niet als harde kleur of maat in een component, anders is hij niet per
-  tenant aan te passen.
+  tenant aan te passen. Stylelint dwingt dat af voor `*.module.css` en `*.module.scss`: geen hexkleur
+  (`color-no-hex`) en geen harde lengte, lettergewicht of kleurfunctie voor spacing, lettergrootte,
+  hoekafronding en kleur. Gebruik een token (bijvoorbeeld `var(--denhaag-size-200)` of
+  `var(--denhaag-font-weight-bold)`). De bestanden die de tokens zelf definiëren zijn uitgezonderd.
 
 ## 7. Teksten en meertaligheid
 
@@ -125,6 +132,8 @@ Details van de backendkant staan in [arc42 8.1](../architectuur/arc42/08-dwarsdo
 van de app toe (`app/src/i18n/custom-messages`). Componenten gebruiken `intl.formatMessage({ id })` of
 `<FormattedMessage>`; paginatitels gebruiken `pageTitles.<sleutel>`. Een gemeente kan teksten overschrijven
 via de custom messages.
+
+Twee controles bewaken dit. Lint (`react/jsx-no-literals`, `eslint-rules/gebruikerstekst.mjs`) weigert letterlijke tekst in JSX buiten tests; een bewust letterlijke waarde schrijf je als expressie (`{"NL Portal"}`). De test `packages/localization/src/tests/i18n/sleutelpariteit.test.ts` faalt als `nl-nl` en `en-gb` niet dezelfde sleutels hebben of een vertaling leeg is. Letterlijke tekst in een prop (`placeholder`, `aria-label`) vangt lint niet: dat blijft reviewpunt.
 
 ## 8. Voorbeeld: een pagina volgen
 
@@ -145,23 +154,28 @@ Het vervolg van deze flow aan backendkant staat in de
 ```shell
 mise run frontend:test    # vitest, workspace-breed
 mise run frontend:lint    # ESLint en Stylelint
-mise run frontend:check   # CI-poort: bouwen, typecheck, Prettier
+mise run frontend:check   # CI-poort: bouwen, lint, typecheck, test, Prettier, bundelbudget
 ```
 
-In `frontend/`: `pnpm install`, dan `pnpm dev` (dev-app op poort 3000; bibliotheken in watch-modus) of
-`pnpm app:dev` voor de shippable app. Er moet een backend en Keycloak draaien (`mise run dev:diensten`). Zie
+Toegankelijkheid in tests: `itIsAccessible(() => <MijnComponent />)` uit `src/tests/axe.tsx` registreert één test die de gerenderde UI door axe haalt en faalt bij elke overtreding (WCAG-regels en best practices). Contrast (`color-contrast`) en kopvolgorde (`heading-order`) staan uit: jsdom kent geen kleuren, en de Alert van het ontwerpsysteem rendert een vaste h4. Contrast en kopniveaus blijven reviewpunt (P-11). Geef een nieuw component of pagina één zo'n regel in zijn testbestand.
+
+Bundelbudget: `mise run frontend:bundelbudget` (onderdeel van `frontend:check`) toetst de gzip-grootte per package aan `frontend/bundelbudget.json` en toont de huidige maat. Bij een overschrijding noemt de melding het package en de toename; een nieuwe runtime-dependency is meestal de oorzaak (een library meet alleen eigen code: haar dependencies zijn geëxternaliseerd en tellen mee in `app`). Een leeg buildresultaat of een package in `frontend/packages` zonder budgetregel laat de check falen; een package zonder bundel (zoals `e2e`) krijgt een `uitgezonderd`-regel met reden. Verhogen van een budget doe je in dezelfde PR, met reden.
+
+In `frontend/`: `pnpm install`, dan `pnpm dev` (de app op poort 3000; bibliotheken in watch-modus). Er moet een backend en Keycloak draaien (`mise run dev:diensten`). Zie
 [frontend/README.md](https://github.com/pinkroccade/nl-portal/blob/main/frontend/README.md).
 
 ## Open punten
 
 1. **Datalaag in `user-interface`:** pagina's roepen Apollo rechtstreeks aan en herhalen laad- en
-   foutafhandeling ([arc42 5.3](../architectuur/arc42/05-bouwblokkenzicht.md), review-kandidaten 3-6). Er is
-   geen besluit of een gedeelde data-fetching-laag komt.
-2. **Foutafhandeling van GraphQL:** niet vastgelegd hoe de frontend foutcodes uit de backend vertaalt naar
-   meldingen ([arc42 8.3](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)).
+   foutafhandeling ([arc42 5.3](../architectuur/arc42/05-bouwblokkenzicht.md), review-kandidaten 3-6).
+   [ADR 0028](./adr/0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md) besluit tot één `useModuleQuery` en één
+   generieke lijstcomponent; de bouw volgt na #665 en #666 (#712), tot dan blijft dit zo.
+2. **Foutafhandeling van GraphQL:** de frontend vertaalt de foutcodes uit de backend nog niet naar meldingen
+   ([arc42 8.3](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)). ADR 0028 legt vast dat een `errorLink` ze
+   vertaalt naar vier uitkomsten (module niet beschikbaar, koppelingsfout met referentienummer, sessie verlopen,
+   onverwacht); gebouwd na #665 en #666.
 3. **Uitbreidbaarheid voor gemeenten:** wat een gemeente mag aanpassen (tokens, teksten, logo) is beschreven;
-   wat ze aan pagina's en routes mogen toevoegen zonder fork is dat niet (de `app-dev`-sandbox is bedoeld voor
-   ontwikkeling, niet als extensiepunt).
+   wat ze aan pagina's en routes mogen toevoegen zonder fork is dat niet.
 4. **WCAG-niveau:** P-11 noemt AA als eis en AAA als streven; het is niet vastgelegd welke pagina's AAA
    moeten halen.
 5. **Productiestatus van de eigen inlogpagina:** de inlogpagina met een kaart per inlogmiddel is net gebouwd

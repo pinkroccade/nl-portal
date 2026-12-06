@@ -12,6 +12,8 @@ wijzigingen:
   of een gelijkwaardig mechanisme nodig dat een rolling restart afdwingt (ADR 0021 besluit 5). De keuze
   volgt bij de Helm-chart (#191). "Module aan/uit blijft een opstart-keuze" geldt niet meer: de module is
   beschikbaar per tenant via een permission-flag (ADR 0021 besluit 4.3, ADR 0020).
+- **De frontend-`app-dev` is vervallen (#871).** Punten 9 en 10 gelden voor `app`; waar de context en punt
+  12 `app-dev` noemen, beschrijven ze de stand van toen.
 
 De overige punten (config-files, thema als bestand, fail-fast, validatie, preview, reikwijdte look & feel)
 gelden ongewijzigd, maar per tenant: de waarden staan in het tenantbestand.
@@ -56,12 +58,12 @@ property-string, alt-tekst, favicon, validatie en een manier om vooraf te zien h
    Hij controleert verplichte sleutels, CSS (geen `@import` of externe `url()` vanwege de CSP) en
    logo-type en -grootte, en het WCAG-contrast (AA: 4,5:1 voor tekst, 3:1 voor UI-elementen en focus)
    van een vaste lijst kleurparen uit de design tokens. Een contrastfout faalt de build.
-9. **Gerenderd contrast in CI.** Een axe-core-run (`color-contrast`) tegen `app-dev` met de config van de
+9. **Gerenderd contrast in CI.** Een axe-core-run (`color-contrast`) tegen `app` met de config van de
    omgeving, op een vaste set kernpagina's. Faalt de build zodra de set stabiel is. Bestaat de
    axe-infrastructuur nog niet, dan is dit een eigen ticket en geldt in de tussentijd laag 8 plus de
    preview.
 10. **Preview vóór deploy.** Een thema bekijk je lokaal of in een preview-omgeving door de backend en
-    `app-dev` te starten met de config-file van die gemeente. Geen Storybook per thema.
+    `app` te starten met de config-file van die gemeente. Geen Storybook per thema.
 11. **Reikwijdte look & feel.** Logo (met configureerbare alt-tekst en `aria-label`), `themeClass`,
     design tokens in CSS, favicon en paginatitel. Taal-overrides per gemeente vallen buiten deze ADR.
 12. **Logo komt uit de context.** `Layout.tsx` leest het thema-logo zelf uit `AppContext`; de

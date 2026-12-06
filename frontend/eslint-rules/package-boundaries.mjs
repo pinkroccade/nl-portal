@@ -17,6 +17,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import importPlugin from "eslint-plugin-import";
+import { allowedPackageDependencies } from "./package-direction.mjs";
+
+export { allowedPackageDependencies };
 
 // Package boundaries: a package in packages/* may only import another package's
 // public export (the bare package name), never an internal file path.
@@ -51,6 +54,58 @@ function workspacePackageNames() {
     );
 }
 
+function workspacePackageNamesByDirectory() {
+  return Object.fromEntries(
+    readdirSync(packagesDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => [
+        entry.name,
+        join(packagesDir, entry.name, "package.json"),
+      ])
+      .filter(([, file]) => existsSync(file))
+      .map(([directory, file]) => [
+        directory,
+        JSON.parse(readFileSync(file, "utf8")).name,
+      ])
+      .filter(([, name]) => typeof name === "string"),
+  );
+}
+
+export function directionConfig() {
+  const names = workspacePackageNamesByDirectory();
+  return Object.keys(allowedPackageDependencies).map((directory) => {
+    const allowed = new Set([
+      directory,
+      ...allowedPackageDependencies[directory],
+    ]);
+    const forbidden = Object.entries(names)
+      .filter(([other]) => !allowed.has(other))
+      .map(([, name]) => name);
+    return {
+      files: [`packages/${directory}/**/*.{ts,tsx,js,jsx}`],
+      ignores: [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/build/**",
+        "**/generated/**",
+      ],
+      rules: {
+        "no-restricted-imports": [
+          "error",
+          {
+            patterns: [
+              {
+                group: forbidden.flatMap((name) => [name, `${name}/**`]),
+                message: `packages/${directory} mag dit package niet importeren: de toegestane richting is app -> user-interface -> api -> authentication (zie allowedPackageDependencies in package-boundaries.mjs).`,
+              },
+            ],
+          },
+        ],
+      },
+    };
+  });
+}
+
 export const forbiddenInternalPaths = workspacePackageNames().flatMap((name) =>
   PUBLIC_SUBPATH_PACKAGES.has(name)
     ? [`${name}/!(${PUBLIC_SUBPATH})`, `${name}/*/**`]
@@ -68,6 +123,22 @@ export const packageBoundariesConfig = [
     ],
     plugins: { import: importPlugin },
     languageOptions: { sourceType: "module", ecmaVersion: "latest" },
+    settings: {
+      // Zonder deze instellingen vindt de standaard node-resolver (die al
+      // meekomt met eslint-plugin-import, dus geen extra dependency) alleen
+      // .js-bestanden: './b' vindt dan geen b.ts en import/no-cycle ziet geen
+      // enkele TypeScript-cyclus.
+      "import/resolver": {
+        node: { extensions: [".js", ".jsx", ".mjs", ".ts", ".tsx"] },
+      },
+      "import/extensions": [".js", ".jsx", ".mjs", ".ts", ".tsx"],
+      // In flat config kent eslint-plugin-import de parser van de config niet:
+      // zonder dit parst het doelbestand van een import met espree, dat
+      // TypeScript-syntaxis niet leest, en mist de regel de cyclus.
+      "import/parsers": {
+        "@typescript-eslint/parser": [".ts", ".tsx"],
+      },
+    },
     rules: {
       "import/no-internal-modules": [
         "error",
@@ -75,6 +146,9 @@ export const packageBoundariesConfig = [
       ],
       // Also catches reaching into a sibling package via a relative path (../../api/src/...).
       "import/no-relative-packages": "error",
+      // A cycle between modules (also across packages) makes the layering meaningless.
+      "import/no-cycle": "error",
     },
   },
+  ...directionConfig(),
 ];

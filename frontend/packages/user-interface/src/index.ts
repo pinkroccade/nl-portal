@@ -76,6 +76,8 @@ export { default as ThemeListPage } from "./pages/ThemeListPage";
 
 export { default as AppContext } from "./contexts/AppContext";
 export * from "./contexts/AppContext";
+export { default as FrontendConfigContext } from "./contexts/FrontendConfigContext";
+export * from "./contexts/FrontendConfigContext";
 export { default as UserContext } from "./contexts/UserContext";
 export * from "./contexts/UserContext";
 export { default as RouterContext } from "./contexts/RouterContext";

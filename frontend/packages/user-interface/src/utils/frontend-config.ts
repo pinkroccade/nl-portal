@@ -13,13 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/** Of een module voor de tenant aan staat (`modules` in `GET /api/public/frontend`). */
+export interface FrontendModule {
+  enabled: boolean;
+}
+
 export interface Features {
   theme: {
     logo: string;
     style: string;
   };
   properties: {
-    custom: Record<string, string | number>;
     messageCountPollingInterval: number;
     myAddressChangeUrl: string;
     myAddressResearchMoreInfoUrl: string;
@@ -35,8 +39,9 @@ export interface Features {
     overviewMaintenanceAlertTitleNl: string;
     themeClass: string;
   };
+  /** Ontbreekt een module in de lijst, dan geldt hij als uit (fail-closed). */
+  modules?: Record<string, FrontendModule>;
   toggles: {
-    custom: Record<string, boolean>;
     casesContactMomentsEnabled: boolean;
     casesPartialSearchEnabled: boolean;
     casesResultExplanationEnabled: boolean;
@@ -47,11 +52,6 @@ export interface Features {
     overviewMaintenanceAlertEnabled: boolean;
   };
 }
-
-type FeaturesResponse = Omit<Features, "properties" | "toggles"> & {
-  properties: Omit<Features["properties"], "custom"> & { custom: string };
-  toggles: Omit<Features["toggles"], "custom"> & { custom: string };
-};
 
 /**
  * De frontendconfiguratie is een enkelvoudig faalpunt: zonder deze respons toont
@@ -113,19 +113,7 @@ const haalConfigOp = async (
     }
 
     try {
-      const json = (await response.json()) as FeaturesResponse;
-
-      return {
-        ...json,
-        properties: {
-          ...json.properties,
-          custom: JSON.parse(json.properties.custom || "{}"),
-        },
-        toggles: {
-          ...json.toggles,
-          custom: JSON.parse(json.toggles.custom || "{}"),
-        },
-      };
+      return (await response.json()) as Features;
     } catch (fout) {
       throw new DefinitieveConfigFout(
         `Frontend config response could not be parsed: ${String(fout)}`,

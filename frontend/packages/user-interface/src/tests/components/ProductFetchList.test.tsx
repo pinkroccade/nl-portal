@@ -15,9 +15,16 @@
  */
 import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useParams } from "react-router";
 import TestProvider, { testPaths as paths } from "../../providers/TestProvider";
 import { GetOpenProductenDocument } from "@nl-portal/nl-portal-api";
 import { ProductFetchList } from "../../components/ProductFetchList";
+
+// Staat in voor de productdetailpagina: toont welke product de route heeft gekozen.
+const ProductDetail = () => {
+  const { id } = useParams();
+  return <p>Productdetail: {id}</p>;
+};
 
 const product = (naam: string) => ({
   uuid: `${naam}-uuid`,
@@ -126,5 +133,50 @@ describe("ProductFetchList", () => {
     await waitFor(() => {
       expect(screen.getByText("PRODUCT OP PAGINA 2")).toBeVisible();
     });
+  });
+
+  it("opens the product's detail page when a product link is clicked", async () => {
+    render(
+      <TestProvider
+        mocks={[firstPage]}
+        routes={[
+          {
+            path: paths.themeList(":type", ":productTypeSlug"),
+            children: [
+              {
+                index: true,
+                element: (
+                  <ProductFetchList
+                    slug="belastingzaken"
+                    productTypeSlug="aanslagen"
+                    productTypeCodes={["CODE"]}
+                    titleTranslationId="productsList.title"
+                    headerTranslationIds={["productsList.title"]}
+                    dataMapping={["naam"]}
+                    productLength={10}
+                    pagination={true}
+                  />
+                ),
+              },
+            ],
+          },
+          {
+            path: paths.themeDetails(":type", ":productTypeSlug"),
+            element: <ProductDetail />,
+          },
+        ]}
+        initialIndex={0}
+        initialEntries={[paths.themeList("belastingzaken", "aanslagen")]}
+      />,
+    );
+
+    const productLink = await screen.findByRole("link", {
+      name: "PRODUCT OP PAGINA 1",
+    });
+    fireEvent.click(productLink);
+
+    expect(
+      await screen.findByText("Productdetail: PRODUCT OP PAGINA 1-uuid"),
+    ).toBeVisible();
   });
 });

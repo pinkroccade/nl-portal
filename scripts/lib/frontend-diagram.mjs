@@ -31,17 +31,23 @@ export function buildEdges(packages) {
 }
 
 /**
- * No rule covers the direction of an import between packages (package-boundaries only covers how a
- * package is imported), so every edge is a gap; an edge that is part of a cycle is flagged separately.
+ * Without [allowed] no rule covers the direction of an import between packages, so every edge is a gap.
+ * With [allowed] (a set of "from>to" package names, from the ESLint direction rule) an edge in an allowed
+ * direction is guarded and one against it is forbidden (lint fails on it). An edge that is part of a cycle
+ * is flagged separately either way.
  */
-export function classifyEdges(edges) {
+export function classifyEdges(edges, allowed = null) {
   const reaches = (start, target, seen = new Set()) => {
     if (start === target) return true;
     if (seen.has(start)) return false;
     seen.add(start);
     return edges.filter((edge) => edge.from === start).some((edge) => reaches(edge.to, target, seen));
   };
-  return edges.map((edge) => ({ ...edge, coverage: reaches(edge.to, edge.from) ? "cycle" : "gap" }));
+  const direction = (edge) => {
+    if (allowed === null) return "gap";
+    return allowed.has(`${edge.from}>${edge.to}`) ? "guarded" : "forbidden";
+  };
+  return edges.map((edge) => ({ ...edge, coverage: reaches(edge.to, edge.from) ? "cycle" : direction(edge) }));
 }
 
 /** Failures when the baseline and the packages in the code disagree, in both directions. */
@@ -57,6 +63,12 @@ export function compareBaseline(packageNames, baseline) {
 }
 
 const alias = (label) => label.replace(/[^A-Za-z0-9]/g, "_");
+const EDGE_LINE = {
+  cycle: (from, to, n) => `${from} -[#red,dotted]-> ${to} : cyclus (${n})`,
+  gap: (from, to, n) => `${from} ..> ${to} #orange : gat (${n})`,
+  guarded: (from, to, n) => `${from} --> ${to} : bewaakt (${n})`,
+  forbidden: (from, to, n) => `${from} -[#red,bold]-> ${to} : verboden (${n})`,
+};
 const FILL = { hoog: " #F4B6B6", middel: " #FBE3A6", laag: " #CFE8CF" };
 
 export function renderFrontendDiagram({ packages, edges, baseline, rules }) {
@@ -80,16 +92,14 @@ export function renderFrontendDiagram({ packages, edges, baseline, rules }) {
   for (const edge of sorted) {
     const from = alias(labelOf.get(edge.from));
     const to = alias(labelOf.get(edge.to));
-    out.push(
-      edge.coverage === "cycle"
-        ? `${from} -[#red,dotted]-> ${to} : cyclus (${edge.imports})`
-        : `${from} ..> ${to} #orange : gat (${edge.imports})`,
-    );
+    out.push(EDGE_LINE[edge.coverage](from, to, edge.imports));
   }
   out.push(
     "legend right",
-    "  oranje gestippeld: de richting van deze import wordt door geen regel bewaakt; het getal is het aantal imports",
-    "  rood gestippeld: onderdeel van een cyclus, ook niet bewaakt",
+    "  zwart: de richting van deze import is toegestaan en wordt door ESLint bewaakt; het getal is het aantal imports",
+    "  oranje gestippeld: de richting van deze import wordt door geen regel bewaakt",
+    "  rood gestippeld: onderdeel van een cyclus",
+    "  rood dik: tegen de toegestane richting in; ESLint laat de build falen",
     "  vulkleur: risico van de multitenancy-migratie (rood hoog, geel middel, groen laag)",
     "endlegend",
     "@enduml",

@@ -30,8 +30,8 @@ const CustomLayout = () => {
 
   const logo = {
     href: paths.overview,
-    children: logoUrl ? <img src={logoUrl} alt="logo" /> : <HeaderLogo />,
-    "aria-label": "NL Portal",
+    children: logoUrl ? <img src={logoUrl} alt="" /> : <HeaderLogo />,
+    "aria-label": intl.formatMessage({ id: "app.appName" }),
     Link: PortalLink,
   };
 

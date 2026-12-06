@@ -45,3 +45,37 @@ export interface Paths {
   //eslint-disable-next-line @typescript-eslint/no-explicit-any
   [key: string]: ((...args: any[]) => string) | string | undefined;
 }
+
+// De paden naar één product: details, geschiedenis en wijzigen.
+type ProductPath = "themeDetails" | "themeHistory" | "themeMutate";
+
+// Een functie die een pad genereert.
+type PathFunction = (...args: never[]) => unknown;
+
+// De parameters van een pad hebben een standaardwaarde (voor een routepatroon), waardoor `length` van de
+// parametertuple alle mogelijke lengtes noemt. `Required` heft dat op: daarna is `length` het aantal
+// parameters dat de functie noemt.
+type ParameterCount<F extends PathFunction> = Required<Parameters<F>>["length"];
+
+type NamesThreeParameters<F extends PathFunction> =
+  ParameterCount<F> extends 3
+    ? F
+    : "noemt niet drie parameters: thema, producttype en id";
+
+// TypeScript vergelijkt de parameters van een functie per positie en accepteert daarom een functie die
+// er minder noemt dan Paths voorschrijft. Bij twee parameters belandt het producttype op de plek van de
+// id zonder dat de compiler iets ziet (#893). Dit type maakt van die afwijking een fout bij het compileren.
+// NoInfer houdt de parameters van de implementatie zichtbaar: zonder zou T tot Paths worden afgeleid en
+// zou de controle alleen de interface toetsen.
+type ProductPaths<T extends Paths> = {
+  [K in ProductPath]: NamesThreeParameters<T[K & keyof T]>;
+};
+
+/**
+ * Definieert de paden van een app en controleert bij het compileren dat elk pad naar een product alle
+ * drie de parameters benoemt. Een type-annotatie (`const paths: Paths`) ziet de parameters van de
+ * implementatie niet en mist de afwijking; gebruik daarom deze functie.
+ */
+export const definePaths = <T extends Paths>(
+  paths: T & ProductPaths<NoInfer<T>>,
+): T => paths;

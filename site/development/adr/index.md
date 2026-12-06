@@ -27,6 +27,9 @@ alternatief serieus is overwogen.
   eisen aan #521; wacht op beoordeling door de architect.
 - [ADR 0027: merge queue beschermt `main` tegen kruisende PR's](./0027-merge-queue-beschermt-main-tegen-kruisende-prs.md):
   merge queue op `main`, `ci.yml` voorbereid op `merge_group`, proef vóór het aanzetten; wacht op de beheerders (#764).
+- [ADR 0028: gedeelde datalaag en fouttaxonomie voor de frontend](./0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md):
+  `useModuleQuery`, één lijstcomponent, een Apollo `errorLink` met vier uitkomsten en een zichtbaar referentienummer; `degraded` als
+  toestand vooraf; bouw volgt na #665 en #666 (#712).
 
 ## Recent geaccepteerd
 

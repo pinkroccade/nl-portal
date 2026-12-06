@@ -71,6 +71,10 @@ jobs:
                             - 'mise.toml'
                             - 'mise-tasks/helm/**'
                             - 'scripts/check-helm-sync*'
+                            - 'scripts/check-flag-files*'
+                            - 'mise-tasks/flags/**'
+                            # Flagbestanden van de repo: de flags-controle weigert een kapot bestand (#630).
+                            - '**/*.flagd.json'
                             - 'scripts/manifest-diff*'
                             - 'scripts/lib/manifest-diff*'
                             - 'scripts/secret-tabel*'
@@ -217,6 +221,8 @@ jobs:
                 run: mise run helm:kube-linter
             -   name: Check that the chart renders every key of the app config reference
                 run: mise run helm:sync-check
+            -   name: Check that the flag files in the repo are valid (a broken flag is ignored silently by the provider)
+                run: mise run flags:check
             -   name: Check that the chart README is generated from values.yaml (helm-docs)
                 run: mise run helm:docs-check
             -   name: Check that the secret keys table in the docs is generated from the chart schema
