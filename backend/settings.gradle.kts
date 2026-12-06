@@ -75,6 +75,7 @@ include(
     "form",
     "kvk",
     "haalcentraal-brp",
+    "afval",
     "zgw:taak",
     "zgw:documenten-api",
     "zgw:berichten",

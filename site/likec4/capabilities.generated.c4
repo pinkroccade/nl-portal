@@ -100,6 +100,15 @@ model {
       ingangen '1'
     }
   }
+  capability afval 'Afval' {
+    #in_ontwikkeling
+    description 'Toont afvalgegevens bij het adres van de burger (module nog zonder bevraging).'
+    metadata {
+      status 'in-ontwikkeling'
+      modules 'backend/afval'
+      ingangen '0'
+    }
+  }
   capability contactgegevensBeheren 'Contactgegevens beheren' {
     #actief
     description 'Burger beheert e-mail/telefoon (digitale adressen) in OpenKlant 2, met verificatiecode.'
@@ -172,6 +181,7 @@ model {
   betalenOgoneDirect -> nlPortal.backend.payment 'Geïmplementeerd in'
   persoonsgegevensBrp -> nlPortal.backend.haalCentraalIntegrations.haalcentraalBrp 'Geïmplementeerd in'
   bedrijfsgegevensHr -> nlPortal.backend.haalCentraalIntegrations.kvk 'Geïmplementeerd in'
+  afval -> nlPortal.backend 'Geïmplementeerd in'
   contactgegevensBeheren -> nlPortal.backend.zgwIntegrations.openklant 'Geïmplementeerd in'
   contactgegevensBeheren -> nlPortal.backend.zgwIntegrations.verificatie 'Geïmplementeerd in'
   klantcontactenInzien -> nlPortal.backend.zgwIntegrations.openklant 'Geïmplementeerd in'
