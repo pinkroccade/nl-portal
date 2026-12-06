@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { besteedUit, controleerWerkpakket } from "./uitbesteden.mjs";
+import { beschikbaarheid, besteedUit, controleerWerkpakket } from "./uitbesteden.mjs";
 
 const SLEUTEL = "geheim-sleutel-123";
 const ISSUE = { title: "feat(agent): voeg een verbruikslog toe", body: "Schrijf per run een regel. Geheime brieftekst XYZ." };
@@ -538,5 +538,86 @@ test("vóór elke gateronde draait de autofix: frontend of backend alleen als da
     assert.deepEqual(mise, [...verwacht, "lint", ...verwacht, "lint", "test"]);
     const fix = aanroepen.find((a) => a.cmd === "mise" && taakVan(a.args) === verwacht[0]);
     assert.ok(fix.opties.uitvoerPad.startsWith(resultaat.voortgang), "de autofix logt in de voortgangsmap");
+  }
+});
+
+test("een nieuwe map direct onder een bestaande map mag in het werkpakket en staat in het voortgangslog; twee nieuwe niveaus of een nieuwe topmap niet", async () => {
+  const o = omgeving();
+  const { runner } = nepRunner();
+  const zonderStatus = (cmd, args, opt) => (cmd === "git" && args[0] === "status" ? { status: 0, stdout: "", stderr: "" } : runner(cmd, args, opt));
+  const pakket = { ...PAKKET, bestanden: ["src/fixtures/**", "src/nieuw/A.kt", "backend/core/sub*/**"] };
+
+  const resultaat = await besteedUit(opties(o, zonderStatus, { werkpakket: pakket }));
+
+  const log = readFileSync(join(resultaat.voortgang, "voortgang.log"), "utf8");
+  for (const map of ["src/fixtures/", "src/nieuw/"]) assert.ok(log.includes(map), `${map} in: ${log}`);
+
+  const o2 = omgeving();
+  await assert.rejects(besteedUit(opties(o2, nepRunner().runner, { werkpakket: { ...PAKKET, bestanden: ["src/a/b/c.ts", "nieuwetop/x.ts"] } })), (e) => {
+    for (const deel of ["src/a/b/c.ts", "nieuwetop/x.ts"]) assert.ok(e.message.includes(deel), `${deel} in: ${e.message}`);
+    return true;
+  });
+});
+
+test("OpenCode, de autofix en de gates draaien met MISE_LOG_LEVEL=error: geen waarschuwingen van mise in de uitvoer", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner({ gates: ["rood", "groen"] });
+
+  await besteedUit(opties(o, runner, { env: { PAD: "x" } }));
+
+  const metMise = aanroepen.filter((a) => a.cmd === "opencode" || (a.cmd === "mise" && a.args[0] === "run"));
+  assert.ok(metMise.length > 3);
+  for (const a of metMise) {
+    assert.equal(a.opties.env?.MISE_LOG_LEVEL, "error", `${a.cmd} ${a.args.join(" ")}`);
+    assert.equal(a.opties.env?.PAD, "x", "de rest van de omgeving blijft");
+  }
+});
+
+test("de werkregels zeggen dat de agent de uitvoer van mise run direct uit het toolresultaat leest", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+
+  await besteedUit(opties(o, runner));
+
+  assert.match(aanroepen.find((a) => a.cmd === "opencode").args.at(-1), /Lees de uitvoer van `mise run` direct uit het toolresultaat/);
+});
+
+test("verwijderen: de wrapper haalt de paden vóór de eerste sessie weg met git rm, de brief noemt ze en de scopecontrole telt ze niet als buiten het werkpakket", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+  const status = (cmd, args, opt) =>
+    cmd === "git" && args[0] === "status" ? { status: 0, stdout: "D  src/a.ts\0 M x.ts\0", stderr: "" } : runner(cmd, args, opt);
+
+  const resultaat = await besteedUit(opties(o, status, { werkpakket: { ...PAKKET, verwijderen: ["src/a.ts"] } }));
+
+  assert.equal(resultaat.uitkomst, "klaar-voor-review");
+  const rm = aanroepen.findIndex((a) => a.cmd === "git" && a.args[0] === "rm");
+  const oc = aanroepen.findIndex((a) => a.cmd === "opencode");
+  assert.ok(rm >= 0 && rm < oc, "git rm draait vóór de eerste sessie");
+  assert.deepEqual(aanroepen[rm].args, ["rm", "-q", "--", "src/a.ts"]);
+  assert.match(aanroepen[rm].opties.cwd, /nlp-909-opencode/);
+  assert.match(aanroepen[oc].args.at(-1), /## Al verwijderd door de wrapper\n- src\/a\.ts/);
+});
+
+test("verwijderen: een pad dat niet op origin/main staat is een bevinding van de voorcontrole; een lege of verkeerde lijst wordt geweigerd", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+
+  await assert.rejects(besteedUit(opties(o, runner, { werkpakket: { ...PAKKET, verwijderen: ["src/bestaat-niet.ts", "src/**"] } })), (e) => {
+    for (const deel of ["src/bestaat-niet.ts", "src/**"]) assert.ok(e.message.includes(deel), `${deel} in: ${e.message}`);
+    return true;
+  });
+  assert.ok(!aanroepen.some((a) => a.cmd === "git" && a.args[0] === "rm"));
+  assert.throws(() => controleerWerkpakket({ ...PAKKET, verwijderen: "src/a.ts" }), /verwijderen/);
+  assert.deepEqual(controleerWerkpakket(PAKKET).verwijderen, []);
+});
+
+test("beschikbaarheid: ja met sleutel en basis-URL uit een van de bronnen, anders nee met een reden zonder de sleutel", () => {
+  assert.deepEqual(beschikbaarheid([{}, { LLM_API_KEY: SLEUTEL, LLM_API_BASE: "https://llm.example/v2" }]), { beschikbaar: true, reden: "LLM_API_KEY en LLM_API_BASE gevonden" });
+  for (const bronnen of [[{}], [{ LLM_API_KEY: SLEUTEL }], [{ LLM_API_BASE: "https://llm.example/v2" }]]) {
+    const r = beschikbaarheid(bronnen);
+    assert.equal(r.beschikbaar, false);
+    assert.match(r.reden, /llm\.env/);
+    assert.ok(!r.reden.includes(SLEUTEL));
   }
 });

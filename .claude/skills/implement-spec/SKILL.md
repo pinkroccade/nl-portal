@@ -28,7 +28,7 @@ The **route** in this repo is [`site/development/workflows/epic-werkwijze.md`](.
 
 4. Use **implementer subagents** to implement each ticket, each in its own worktree on its own branch. Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
-   - calls the Skill tool with `tdd` to build the ticket;
+   - builds a ticket with the label `uitvoerder:opencode` through `agent:uitbesteden` when `mise run agent:beschikbaar` prints `ja` (section "In de keten" of [`site/development/workflows/uitbesteden.md`](../../../site/development/workflows/uitbesteden.md)), and otherwise calls the Skill tool with `tdd` to build the ticket;
    - pushes and opens a draft PR to the integration branch, so CI is the gate from the first push;
    - merges the integration branch tip into its own branch just before its own merge.
 

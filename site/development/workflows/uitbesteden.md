@@ -22,7 +22,22 @@ Besteed niet uit:
 - tickets waarvan de inventaris zelf het werk is.
 
 De benchmark liet zien waarom het niet werkt voor zo'n ticket: bij #213 (een ArchUnit-regel) escaleerden alle
-varianten terecht, omdat de regel een besluit van de regisseur vroeg.
+varianten terecht, omdat de regel een besluit van de regisseur vroeg. Na een herijking met de besluiten in de
+issuetekst ging hetzelfde ticket wel in één run goed: een besluit nemen is regiewerk, het uitvoeren ervan niet.
+
+## In de keten
+
+Of iets uitbesteed wordt, beslis je vóór de bouw, zodat het ticket meteen de juiste omschrijving krijgt:
+
+| Stap | Wat er gebeurt |
+|---|---|
+| `/grill-me` | Sluit af met de vraag welke delen nog een ontwerp-, domein- of securitybesluit vragen. Die besluiten maken een deel uitbesteedbaar. |
+| `/to-spec` | De spec krijgt een sectie `## Uitbesteding`: per deel *uitbesteedbaar* of *regie*, met het criterium hierboven dat beslist. |
+| `/to-tickets` | Een uitbesteedbaar ticket krijgt het label `uitvoerder:opencode` en in de body een sectie `## Werkpakket` met een JSON-blok in het formaat van `mise-tasks/agent/werkpakket.voorbeeld.json`, met de besluiten al in `opdracht`. |
+| `/implement`, `/implement-spec` | Heeft het ticket `uitvoerder:opencode` en zegt `mise run agent:beschikbaar` ja, dan gaat het werkpakket naar `agent:uitbesteden` en volgt de tabel "Na de run". Anders bouwt Claude het ticket zelf met `tdd`. |
+
+`agent:beschikbaar` kijkt alleen of er een sleutel voor het externe model is (`LLM_API_KEY` en `LLM_API_BASE`). Een
+ontwikkelaar zonder die sleutel merkt niets van uitbesteden: alles gebeurt dan in Claude.
 
 ## Wie doet wat
 
@@ -51,6 +66,7 @@ Een werkpakket is een JSON-bestand dat de issuetekst vervangt en de bestanden af
 | `buitenScope` | Wat bewust niet mag, met de reden |
 | `acceptatie` | Toetsbare criteria, bij voorkeur als test |
 | `gerichteTest` | Mise-taken die vóór de volledige gates draaien |
+| `verwijderen` | Optioneel: bestaande bestanden (geen globs) die de wrapper vóór de eerste sessie met `git rm` weghaalt; OpenCode kan zelf niets verwijderen. Bestanden waarin verwijzingen veranderen, horen in `bestanden` |
 
 Controleer vóór de run:
 
@@ -62,6 +78,11 @@ Controleer vóór de run:
    geen verkeerde naam in een map die wel bestaat.
 4. **Besluiten.** Neem elk besluit in de opdracht zelf. Wat de agent niet mag beslissen, laat hij escaleren met een
    regel `ESCALATIE: <reden>`.
+5. **Gebruikers.** Wie leest wat de opdracht wijzigt? Zoek de gebruikers van elk symbool dat verandert
+   (`codegraph_explore`). Een type dat met een bestand wordt vergeleken (zoals `EntryPoint` met
+   `docs/capabilities.yaml`) blijft dan ongemoeid, of de opdracht noemt het bestand.
+6. **Wat verdwijnt.** Lees een bestand dat de opdracht verwijdert of vervangt helemaal, niet alleen het commentaar
+   erboven. Zet het daarna in `verwijderen`.
 
 ## Een run
 
@@ -74,6 +95,7 @@ De harness (`scripts/uitbesteden.mjs`) doet dit:
 1. **Voorcontrole** tegen `origin/main`:
    - elk pad bestaat, of het is een nieuw bestand in een bestaande map;
    - elke glob begint in een bestaande map;
+   - een nieuwe map mag één niveau onder een bestaande map die geen topmap is (bijvoorbeeld een fixturemap); de run noemt hem in het voortgangslog. Twee nieuwe niveaus of een nieuwe topmap wijzen op een tikfout;
    - elke gerichte test is een bestaande mise-taak.
 
    Klopt er iets niet, dan stopt de run met alle bevindingen, voordat er een worktree is of een token is besteed.
@@ -86,6 +108,8 @@ De harness (`scripts/uitbesteden.mjs`) doet dit:
 5. Daarna draaien de **gates**: de gerichte test, `mise run --continue-on-error lint` (alle lintfouten in één ronde)
    en `mise run test`.
 6. Standaard volgt bij rode gates **één herkansing** in een verse sessie (`--herkansingen 0|1|2`).
+
+OpenCode, de autofix en de gates draaien met `MISE_LOG_LEVEL=error`, zodat waarschuwingen van mise de toolresultaten en gatelogs niet vullen.
 
 Elke fase schrijft naar een voortgangsmap onder `~/.local/state/nl-portal/runs/`. Elke run schrijft één regel in het
 verbruikslog; `mise run agent:verbruik` vat dat log samen.

@@ -33,7 +33,7 @@ const GATES = [
 /** De mise-taak van `mise run [--vlag] <taak>`. */
 const taakVan = (args) => args.filter((a) => !a.startsWith("-"))[1];
 
-function hoofdcheckout(r) {
+export function hoofdcheckout(r) {
   return r.stdout.split(/\r?\n/)[0].replace(/^worktree /, "").trim();
 }
 
@@ -101,7 +101,7 @@ function leesEnvBestand(pad) {
  * Haalt LLM_API_KEY en LLM_API_BASE op: uit de omgeving, anders ~/.config/nl-portal/llm.env,
  * anders de .env van de hoofdcheckout (die ook security:strix-scan gebruikt).
  */
-function envBronnen({ env, home, hoofd }) {
+export function envBronnen({ env, home, hoofd }) {
   return [env, leesEnvBestand(join(home, ".config", "nl-portal", "llm.env")), leesEnvBestand(join(hoofd, ".env"))];
 }
 
@@ -125,6 +125,16 @@ function kiesEffort({ rol, effort, bronnen }) {
     throw new Error(`Onbekende effort "${gekozen}"; kies uit: ${EFFORTS.join(", ")}.`);
   }
   return gekozen;
+}
+
+/**
+ * Kan deze machine uitbesteden? Ja als een bron LLM_API_KEY en LLM_API_BASE heeft; OpenCode zelf installeert mise via
+ * de tools van de taak. `/implement` vraagt dit via `mise run agent:beschikbaar`; zonder externe model bouwt Claude zelf.
+ */
+export function beschikbaarheid(bronnen) {
+  return bronnen.some((b) => b.LLM_API_KEY && b.LLM_API_BASE)
+    ? { beschikbaar: true, reden: "LLM_API_KEY en LLM_API_BASE gevonden" }
+    : { beschikbaar: false, reden: "LLM_API_KEY en LLM_API_BASE ontbreken in de omgeving, ~/.config/nl-portal/llm.env en de .env van de hoofdcheckout" };
 }
 
 function laadSleutel(bronnen) {
@@ -172,12 +182,12 @@ const MAX_FOUTUITVOER = 6000;
  * Draait de gates tot de eerste rode; geeft de staart van de uitvoer van die gate terug. De uitvoer gaat ook direct
  * naar een bestand in de voortgangsmap, zodat een hangende of afgebroken gate te onderzoeken blijft.
  */
-async function draaiGates({ runner, cwd, gates, gateMs, voortgang, ronde, meld }) {
+async function draaiGates({ runner, cwd, env, gates, gateMs, voortgang, ronde, meld }) {
   for (const args of gates) {
     const naam = taakVan(args);
     meld(`start gate ${naam} (ronde ${ronde})`);
     const uitvoerPad = join(voortgang, `gate-${ronde}-${naam.replace(/[^a-z0-9]+/gi, "-")}.log`);
-    const r = await runner("mise", args, { cwd, timeoutMs: gateMs, uitvoerPad });
+    const r = await runner("mise", args, { cwd, env, timeoutMs: gateMs, uitvoerPad });
     const uitvoer = `${r.stdout}\n${r.stderr}`.slice(-MAX_FOUTUITVOER);
     if (r.timedOut) {
       meld(`einde gate ${naam}: timeout na ${Math.round(gateMs / 60_000)} min`);
@@ -199,7 +209,8 @@ const WERKREGELS = [
   "- Werk test-first. Draai alleen gerichte controles (bijvoorbeeld één testbestand met `mise run frontend:test`",
   "  of `mise run backend:test`); de volledige `mise run lint` en `mise run test` draait de wrapper na afloop: niet zelf draaien.",
   "- Lees geen gegenereerde of grote bestanden (*.svg, lockfiles, node_modules, build-uitvoer, *.log).",
-  "- Toegestaan in de shell: `mise run …`, `git diff`, `git status`, `git log`, `git show`. Andere commando's worden",
+  "- Lees de uitvoer van `mise run` direct uit het toolresultaat.",
+  "- Toegestaan in de shell: `mise run …`, `git diff`, `git status`, `git log`, `git show`, `git branch --show-current`. Andere commando's worden",
   "  geweigerd: probeer geen varianten.",
   "- Stop zodra de wijziging af is en de gerichte test groen is. Vat in drie regels samen wat je deed.",
 ];
@@ -216,7 +227,7 @@ const VERBODEN_TAKEN = /^(agent|pr|sessie|worktree):/;
  * Controleert een werkpakket: de afgebakende opdracht die de regisseur (Claude) voor OpenCode opstelt, in plaats
  * van de hele issuetekst. Pilot #900 zocht zonder bestandslijst 210 keer rond en wijzigde ook bestanden buiten
  * het issue. Velden: opdracht (tekst), bestanden (paden of globs met * en **), buitenScope, acceptatie, gerichteTest
- * (mise-taken die eerst draaien).
+ * (mise-taken die eerst draaien) en verwijderen (bestaande bestanden die de wrapper vóór de eerste sessie weghaalt).
  */
 export function controleerWerkpakket(pakket) {
   const lijst = (naam) => {
@@ -238,6 +249,7 @@ export function controleerWerkpakket(pakket) {
     buitenScope: lijst("buitenScope"),
     acceptatie: lijst("acceptatie"),
     gerichteTest,
+    verwijderen: lijst("verwijderen"),
   };
 }
 
@@ -255,6 +267,9 @@ function werkpakketTekst(data, pakket) {
     "",
     "Pas geen ander bestand aan en maak er geen aan. Is dat toch nodig, stop dan zonder het te doen en eindig met",
     "één regel `ESCALATIE: <reden>`. Ook als de opdracht onduidelijk is of niet kan: `ESCALATIE: <reden>`.",
+    ...(pakket.verwijderen.length
+      ? ["", "## Al verwijderd door de wrapper", ...opsomming(pakket.verwijderen), "", "Werk verwijzingen ernaar bij in de toegestane bestanden."]
+      : []),
     ...(pakket.buitenScope.length ? ["", "## Buiten scope", ...opsomming(pakket.buitenScope)] : []),
     ...(pakket.acceptatie.length ? ["", "## Acceptatie", ...opsomming(pakket.acceptatie)] : []),
     ...(pakket.gerichteTest.length
@@ -301,7 +316,8 @@ function gewijzigdePaden(porcelain) {
 
 function buitenWerkpakket(porcelain, pakket) {
   const patronen = pakket.bestanden.map(globNaarRegex);
-  return gewijzigdePaden(porcelain).filter((pad) => !patronen.some((p) => p.test(pad)));
+  const verwijderd = new Set(pakket.verwijderen);
+  return gewijzigdePaden(porcelain).filter((pad) => !verwijderd.has(pad) && !patronen.some((p) => p.test(pad)));
 }
 
 /** Het deel van een pad of glob vóór het eerste jokerteken, tot en met de laatste `/`: de map die moet bestaan. */
@@ -312,8 +328,19 @@ function vasteMap(patroon) {
 }
 
 /**
+ * De map die een patroon nieuw aanmaakt: één niveau direct onder een bestaande map die geen topmap is, of undefined.
+ * Een fixture- of submap is gewoon werk; twee nieuwe niveaus of een nieuwe topmap wijzen eerder op een tikfout.
+ */
+function nieuweMap(patroon, mappen) {
+  const vast = vasteMap(patroon);
+  const ouder = vast.slice(0, vast.slice(0, -1).lastIndexOf("/") + 1);
+  return ouder && mappen.has(ouder) ? vast : undefined;
+}
+
+/**
  * Voorcontrole van een werkpakket tegen de basis van de nieuwe worktree, vóór er een worktree of OpenCode-sessie is.
  * Een pad bestaat, of het is een nieuw bestand in een bestaande map; een glob begint in een bestaande map; een
+ * nieuwe map mag één niveau onder een bestaande map (zie [nieuweMap]) en komt in het voortgangslog; een
  * gerichte test is een bestaande mise-taak. In de benchmark (#909) stond een verkeerde bestandsnaam in een werkpakket;
  * zoiets kost anders een hele sessie. Een vergeten gegenereerd bestand of een verkeerde laag vangt dit niet.
  */
@@ -324,14 +351,23 @@ export function voorcontrole(pakket, { gevolgd, taken }) {
   }
   const bestaand = new Set(gevolgd);
   const bevindingen = [];
+  const nieuweMappen = new Set();
   for (const patroon of pakket.bestanden) {
     if (bestaand.has(patroon) || mappen.has(vasteMap(patroon))) continue;
+    const nieuw = nieuweMap(patroon, mappen);
+    if (nieuw) {
+      nieuweMappen.add(nieuw);
+      continue;
+    }
     bevindingen.push(`bestanden: "${patroon}" ligt in een map die niet bestaat (${vasteMap(patroon) || "/"})`);
+  }
+  for (const pad of pakket.verwijderen ?? []) {
+    if (!bestaand.has(pad)) bevindingen.push(`verwijderen: "${pad}" staat niet op origin/main (noem bestaande bestanden, geen globs)`);
   }
   for (const taak of pakket.gerichteTest) {
     if (!taken.includes(taak)) bevindingen.push(`gerichteTest: "${taak}" is geen mise-taak`);
   }
-  return bevindingen;
+  return { bevindingen, nieuweMappen: [...nieuweMappen] };
 }
 
 /**
@@ -339,7 +375,7 @@ export function voorcontrole(pakket, { gevolgd, taken }) {
  * Spotless als er in backend/ iets gewijzigd is, en altijd de copyright-kop van nieuwe bestanden. Geen LLM-werk:
  * in de benchmark kwamen alle herkansingen van #900 door zulke fouten. De uitslag telt niet; de gates oordelen.
  */
-async function autofix({ runner, cwd, gateMs, voortgang, ronde, meld }) {
+async function autofix({ runner, cwd, env, gateMs, voortgang, ronde, meld }) {
   const paden = gewijzigdePaden((await runner("git", ["status", "--porcelain", "-z", "--untracked-files=all"], { cwd })).stdout);
   const taken = [
     ...(paden.some((p) => p.startsWith("frontend/")) ? ["frontend:fix"] : []),
@@ -348,7 +384,7 @@ async function autofix({ runner, cwd, gateMs, voortgang, ronde, meld }) {
   ];
   for (const taak of taken) {
     const uitvoerPad = join(voortgang, `gate-${ronde}-autofix-${taak.replace(/[^a-z0-9]+/gi, "-")}.log`);
-    const r = await runner("mise", ["run", taak], { cwd, timeoutMs: gateMs, uitvoerPad });
+    const r = await runner("mise", ["run", taak], { cwd, env, timeoutMs: gateMs, uitvoerPad });
     meld(`autofix ${taak}: ${r.timedOut ? "timeout" : r.status === 0 ? "klaar" : `status ${r.status}`}`);
   }
 }
@@ -446,8 +482,8 @@ export async function besteedUit({
 }
 
 /** Draait een voorbereidend commando; faalt het, dan stopt de run met de uitvoer ervan. */
-async function moet(runner, cmd, args) {
-  const r = await runner(cmd, args);
+async function moet(runner, cmd, args, opties) {
+  const r = await runner(cmd, args, opties);
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(" ")} faalde:\n${r.stderr || r.stdout}`);
   return r;
 }
@@ -461,16 +497,25 @@ async function besteed({ issue, variant, pakket, maxHerkansingen, model, effort,
   if (pakket) {
     const gevolgd = (await moet(runner, "git", ["ls-tree", "-r", "--name-only", "origin/main"])).stdout.split(/\r?\n/).filter(Boolean);
     const taken = JSON.parse((await moet(runner, "mise", ["tasks", "ls", "--json"])).stdout).map((t) => t.name);
-    const bevindingen = voorcontrole(pakket, { gevolgd, taken });
+    const { bevindingen, nieuweMappen } = voorcontrole(pakket, { gevolgd, taken });
     if (bevindingen.length) throw new Error(`Werkpakket klopt niet met origin/main:\n- ${bevindingen.join("\n- ")}`);
+    for (const map of nieuweMappen) meld(`nieuwe map uit het werkpakket: ${map}`);
   }
   await moet(runner, "git", ["worktree", "add", "-b", branch, worktree, "origin/main"]);
   meld(`worktree ${worktree} op branch ${branch}`);
+  // OpenCode kan niets verwijderen (geen tool, en `git rm` mag niet): de wrapper doet het vooraf, dan werkt de agent vanuit de eindstand.
+  if (pakket?.verwijderen.length) {
+    await moet(runner, "git", ["rm", "-q", "--", ...pakket.verwijderen], { cwd: worktree });
+    meld(`verwijderd uit het werkpakket: ${pakket.verwijderen.join(", ")}`);
+  }
 
   const tokens = { input: 0, output: 0, cached: 0 };
   let geschat = false;
   let sessies = 0;
-  const ocEnv = { ...env, ...llmEnv, OPENCODE_CONFIG };
+  // Zonder de waarschuwingen van mise (bijvoorbeeld over een globale tool zonder lock) blijven de toolresultaten van de
+  // agent en de gatelogs klein.
+  const stilleEnv = { ...env, MISE_LOG_LEVEL: "error" };
+  const ocEnv = { ...stilleEnv, ...llmEnv, OPENCODE_CONFIG };
   // Elke vraag is een verse sessie met een eigen server: de context begint klein, en de achtergronddienst
   // van OpenCode (die config en sleutel van zijn eigen start vasthoudt) speelt niet mee.
   const vraag = async (tekst) => {
@@ -490,8 +535,8 @@ async function besteed({ issue, variant, pakket, maxHerkansingen, model, effort,
   // Met een werkpakket draait eerst de gerichte test: is die rood, dan volgen de volledige gates pas na herstel.
   const gateLijst = [...(pakket?.gerichteTest ?? []).map((taak) => ["run", taak]), ...GATES];
   const gates = async (ronde) => {
-    await autofix({ runner, cwd: worktree, gateMs: timeouts.gateMs, voortgang, ronde, meld });
-    return draaiGates({ runner, cwd: worktree, gates: gateLijst, gateMs: timeouts.gateMs, voortgang, ronde, meld });
+    await autofix({ runner, cwd: worktree, env: stilleEnv, gateMs: timeouts.gateMs, voortgang, ronde, meld });
+    return draaiGates({ runner, cwd: worktree, env: stilleEnv, gates: gateLijst, gateMs: timeouts.gateMs, voortgang, ronde, meld });
   };
 
   // Na elke sessie: afgebroken, zelf vastgelopen (ESCALATIE), of buiten het werkpakket gewerkt? Dan geen gates.
@@ -604,8 +649,10 @@ export function procesRunner(cmd, args, { cwd, env, timeoutMs, uitvoerPad } = {}
       lopend.delete(child.pid);
       child.stdout.destroy();
       child.stderr.destroy();
-      bestand?.end();
-      resolve({ status: timedOut ? null : status, stdout, stderr, timedOut });
+      // Pas na het wegschrijven van het uitvoerbestand: wie daarna het gatelog leest, ziet de volledige uitvoer.
+      const uitslag = { status: timedOut ? null : status, stdout, stderr, timedOut };
+      if (bestand) bestand.end(() => resolve(uitslag));
+      else resolve(uitslag);
     };
     child.on("error", (e) => {
       if (klaar) return;
