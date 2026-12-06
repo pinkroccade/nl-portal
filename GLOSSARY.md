@@ -138,3 +138,28 @@ afkortingen (C1/C2/C3, ADR, SBOM, ...), en de `/codebase-design`-skill voor de a
   niet goed is ingesteld, met een referentienummer. Anders dan een module die niet bij de gemeente hoort.
 - **Referentienummer** — het nummer dat de gebruiker bij een fout ziet en aan de helpdesk kan doorgeven, zodat de
   beheerder de fout in het logboek terugvindt. Bevat geen gegevens over de gebruiker.
+- **Diftar** — de manier waarop een gemeente afvalstoffenheffing berekent naar de hoeveelheid afval die een
+  huishouden aanbiedt (gedifferentieerd tarief); ook de naam van de API die die gegevens per adres levert.
+  _Vermijd_: diftarief, DIFTAR (in hoofdletters).
+- **Afvalverbruik** — de ledigingen en stortingen op het woonadres van een vertegenwoordigde in één belastingjaar,
+  met per fractie een totaal. Alleen ter inzage; NL Portal berekent er geen heffing mee. _Vermijd_: afvalgegevens,
+  afvalhistorie.
+- **Belastingjaar** — het kalenderjaar (1 januari tot en met 31 december) waarover de gemeente de
+  afvalstoffenheffing heft en waarover het afvalverbruik wordt getoond. _Vermijd_: jaar, heffingsperiode.
+- **Woonadres** — het adres waar een burger volgens de BRP woont. Een briefadres, een verblijf in het buitenland of
+  een onbekende verblijfplaats is geen woonadres. _Vermijd_: verblijfadres, huisadres, adres (zonder meer).
+- **Inschrijfdatum** — de datum waarop een burger volgens de BRP op zijn huidige woonadres is gaan wonen (datum
+  aanvang adreshouding). Wat vóór die datum op het adres gebeurde, hoort bij een vorige bewoner.
+  _Vermijd_: verhuisdatum, woonduur.
+- **Verblijfsobject** — het kleinste gebruiksdeel van een gebouw met een eigen functie (bijvoorbeeld een woning),
+  zoals de BAG het registreert, met een eigen BAG-identificatie. Een woonadres hoort bij één verblijfsobject.
+  _Vermijd_: adresseerbaar object (ruimer begrip), pand.
+- **Fractie** — de soort afval die apart wordt ingezameld, zoals rest, GFT of PMD. _Vermijd_: afvalsoort, afvalstroom.
+- **Lediging** — het eenmalig legen van de minicontainer van een verblijfsobject, met tijdstip, fractie en
+  eventueel gewicht. _Vermijd_: dump, aanbieding.
+- **Storting** — het eenmalig deponeren van afval in een verzamelcontainer in de wijk met de afvalpas van een
+  verblijfsobject, met tijdstip, fractie, container en eventueel volume. _Vermijd_: inworp, dump.
+- **Verwerkingsregister** — het register van verwerkingen van persoonsgegevens dat de gemeente als
+  verwerkingsverantwoordelijke bijhoudt (artikel 30 AVG). NL Portal levert per module de gegevens om het in te
+  vullen; de gemeente vult zelf onder meer de grondslag in. Niet te verwarren met een log van afzonderlijke
+  handelingen. _Vermijd_: verwerkingenoverzicht, privacyregister.
