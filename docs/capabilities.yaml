@@ -123,6 +123,15 @@ capabilities:
     ingangen:
       - {type: graphql-query, naam: getBedrijf, frontend_gebruikt: true}
 
+  - id: afval
+    naam: Afval
+    beschrijving: Toont afvalgegevens bij het adres van de burger (module nog zonder bevraging).
+    status: in-ontwikkeling
+    bewijs: Moduleskelet achter flag permission.afval.enabled; bevraging volgt in epic #616.
+    modules: [backend/afval]
+    signalen: {in_assembly: true, tests: true, laatste_commit: 2026-12-06, commits_12m: 1, deprecated_markers: false}
+    ingangen: []
+
   - id: contactgegevens-beheren
     naam: Contactgegevens beheren
     beschrijving: Burger beheert e-mail/telefoon (digitale adressen) in OpenKlant 2, met verificatiecode.
