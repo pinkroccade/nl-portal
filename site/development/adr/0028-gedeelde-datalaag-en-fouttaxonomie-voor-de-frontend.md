@@ -137,5 +137,14 @@ elke fout dezelfde zin, ook als het onderdeel nooit bij zijn gemeente hoorde.
 - **Paginatie:** de hook levert een `refetch` die nooit gooit (`true` bij succes); de pagina-index blijft in de pagina, omdat niet
   elke query een huidig paginanummer teruggeeft.
 - **REST:** `useDownload` geeft de uitkomst terug via `vertaalRestStatus`; `Document` toont hem met `<FoutMelding>`.
-- **Nog niet via de hook:** `useLazyQuery`-aanroepen en de queries in `AppContext` en `UserContext`; zie de open punten in de
-  frontend-walkthrough.
+- **Lazy queries en contexten:** `useModuleLazyQuery` (`{ laad, data, loading, fout }`; `laad` gooit nooit) dekt de lazy queries van
+  `CaseDetailsPage`, `TaskDetailsPage` en `UserContext`. `AppContext` gebruikt `useModuleQuery` voor thema's en het aantal
+  ongeopende berichten en geeft `themesFout` en `berichtenFout` door; `UserContext` geeft `persoonFout`, `bedrijfFout` en
+  `contactFout` door. Beide hooks lezen de configuratie uit `FrontendConfigContext` en niet uit `AppContext`, omdat deze contexten
+  daarboven staan of de bron ervan zijn.
+- **Zonder modulepoort:** persoon (BRP Haalcentraal) en bedrijf (KvK) hebben nog geen eigen module in de frontendconfiguratie en
+  gebruiken de hook met `module: undefined` (nooit overgeslagen, wel dezelfde fouttaxonomie). De digitale adressen volgen
+  `openklant`; ze verhuizen naar een module voor communicatievoorkeuren zodra die bestaat.
+- **Bewust nog op `useLazyQuery`:** `ProductDecisionList` (prefill, stuurt door op de data van het antwoord; toont zijn fout al met
+  `<FoutMelding>`) en `usePaymentRegistration` (vertaalt het antwoord naar een betaalstatus, een fout is `FAILURE`). `laad`
+  geeft alleen een boolean terug.
