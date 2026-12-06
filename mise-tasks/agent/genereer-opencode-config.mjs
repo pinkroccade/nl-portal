@@ -37,7 +37,7 @@ const config = {
       models,
     },
   },
-  model: "tsystems/GLM-5.4-medium",
+  model: "tsystems/GLM-5.4-high",
   enabled_providers: ["tsystems"],
   share: "disabled",
   autoupdate: false,

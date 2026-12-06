@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkCopyrightHeaders, inScope } from "./check-copyright-headers.mjs";
+import { checkCopyrightHeaders, inScope, voegKopToe } from "./check-copyright-headers.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./check-copyright-headers.mjs", import.meta.url));
 
@@ -148,4 +148,16 @@ test("cli: a rename of an upstream file with its header unchanged passes", () =>
     git(root, "commit", "-q", "-am", "verplaatst");
     assert.equal(cli(root).code, 0);
   });
+});
+
+test("voegKopToe zet de PinkRoccade-kop met het jaartal boven een nieuw bestand zonder kop", () => {
+  const met = voegKopToe(NO_HEADER, 2026);
+  assert.match(met, /^\/\*\n \* Copyright 2026 PinkRoccade Local Government B\.V\.\n/);
+  assert.ok(met.endsWith(`*/\n${NO_HEADER}`), "de oorspronkelijke inhoud volgt direct na de kop");
+  assert.deepEqual(checkCopyrightHeaders([{ status: "A", path: KT, after: met }]), []);
+});
+
+test("voegKopToe laat een bestand met een bestaande kop of een shebang ongemoeid", () => {
+  assert.equal(voegKopToe(RITENSE, 2026), RITENSE);
+  assert.equal(voegKopToe("#!/usr/bin/env node\nconsole.log(1);\n", 2026), "#!/usr/bin/env node\nconsole.log(1);\n");
 });

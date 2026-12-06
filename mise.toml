@@ -92,6 +92,12 @@ dir = "backend"
 shell = "bash -c"
 run = "./gradlew spotlessCheck --console=plain"
 
+[tasks."backend:fix"]
+description = "Herstel de opmaak van de backend met Spotless (spotlessApply); agent:uitbesteden draait dit vóór de gates"
+dir = "backend"
+shell = "bash -c"
+run = "./gradlew spotlessApply --console=plain"
+
 [tasks."backend:check"]
 description = "Bouw, test en lint de backend in een Gradle-aanroep (./gradlew build; wat CI als backend-poort draait)"
 dir = "backend"
@@ -255,6 +261,12 @@ dir = "frontend"
 depends = ["frontend:install"]
 run = "pnpm prettier"
 
+[tasks."frontend:fix"]
+description = "Herstel mechanische fouten in de frontend: Prettier --write en ESLint --fix; agent:uitbesteden draait dit vóór de gates"
+dir = "frontend"
+depends = ["frontend:install"]
+run = ["pnpm exec prettier --write --log-level warn .", "pnpm lint:fix"]
+
 # --- Performance (k6, ADR 0018) ---
 
 [tasks."perf:test"]
@@ -326,7 +338,7 @@ description = "Draai de tests van de repo-scripts (scripts/*.test.mjs)"
 run = 'node --test "scripts/**/*.test.mjs"'
 
 [tasks."agent:uitbesteden"]
-description = "Besteed een issue uit aan OpenCode met een T-Systems-model: worktree vanaf main, OpenCode headless met een werkpakket (of het issue), gates (gerichte test, lint, test) met max. twee herkansingen en een timeout per sessie en gate; voortgangslog per run en één regel in het verbruikslog. Commit en PR doe je zelf na review. Model en effort per rol uit LLM_MODEL_<ROL>/LLM_EFFORT_<ROL> in ~/.config/nl-portal/llm.env. Gebruik: mise run agent:uitbesteden -- <issue> [--rol bouwen|mechanisch] [--model <id>] [--effort minimal|low|medium|high] [--werkpakket <pad.json>] [--variant <naam>] (voorbeeld: mise-tasks/agent/werkpakket.voorbeeld.json)"
+description = "Besteed een issue uit aan OpenCode met een T-Systems-model (werkwijze: site/development/workflows/uitbesteden.md): voorcontrole van het werkpakket, worktree vanaf main, OpenCode headless, per ronde autofix en gates (gerichte test, lint, test), standaard één herkansing; voortgangslog per run en één regel in het verbruikslog. Commit en PR doe je zelf na review. Gebruik: mise run agent:uitbesteden -- <issue> [--rol bouwen|mechanisch] [--model <id>] [--effort minimal|low|medium|high] [--werkpakket <pad.json>] [--variant <naam>] [--herkansingen 0|1|2]"
 tools = { "aqua:anomalyco/opencode" = "{{vars.opencode}}" }
 run = "node scripts/uitbesteden.mjs"
 
@@ -410,6 +422,10 @@ run = "node scripts/check-mise-shell.mjs"
 [tasks."copyright:check"]
 description = "Faal als een nieuw bronbestand de PinkRoccade-kop mist of een bestaande kop (Ritense, jaartal incluis) is gewijzigd, t.o.v. origin/main of COPYRIGHT_BASE_REF (ADR 0015)"
 run = "node scripts/check-copyright-headers.mjs"
+
+[tasks."copyright:fix"]
+description = "Zet de PinkRoccade-kop boven nieuwe bronbestanden zonder kop en controleer daarna zoals copyright:check (ADR 0015)"
+run = "node scripts/check-copyright-headers.mjs --fix"
 
 [tasks."java:check-version"]
 description = "Faal als mise, Dockerfile, README of workflows een andere Java-versie noemen dan javaVersion in backend/gradle.properties"

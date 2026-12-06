@@ -14,13 +14,22 @@ function stap(tokens) {
 
 const TOKENS = { input: 1000, output: 200, reasoning: 50, cache: { read: 5000, write: 0 } };
 
+/** De mise-taak van een aanroep `mise run [--vlag] <taak>`. */
+const taakVan = (args) => args.filter((a) => !a.startsWith("-"))[1];
+/** De gates: mise-runs behalve de autofix-taken. */
+const gateAanroepen = (aanroepen) => aanroepen.filter((a) => a.cmd === "mise" && a.args[0] === "run" && !taakVan(a.args).endsWith(":fix"));
+const GEVOLGD = ["x.ts", "src/a.ts", "src/b.test.ts", "frontend/packages/app/src/Index.tsx", "backend/core/A.kt"];
+const TAKEN = ["scripts:test", "lint", "test", "frontend:test", "copyright:fix", "frontend:fix", "backend:fix"];
+
 /** Nep-runner: geeft per commando een gescript antwoord en onthoudt elke aanroep. */
 function nepRunner({ gates = ["groen"], opencode = [stap(TOKENS)], timeout = [] } = {}) {
   const aanroepen = [];
   let gateRonde = 0;
   const runner = (cmd, args, opties = {}) => {
     aanroepen.push({ cmd, args, opties });
-    if (timeout.includes(cmd === "mise" ? args[1] : cmd)) return { status: null, stdout: "", stderr: "half werk", timedOut: true };
+    if (timeout.includes(cmd === "mise" ? taakVan(args) : cmd)) return { status: null, stdout: "", stderr: "half werk", timedOut: true };
+    if (cmd === "git" && args[0] === "ls-tree") return { status: 0, stdout: GEVOLGD.join("\n"), stderr: "" };
+    if (cmd === "mise" && args[0] === "tasks") return { status: 0, stdout: JSON.stringify(TAKEN.map((name) => ({ name }))), stderr: "" };
     if (cmd === "gh") return { status: 0, stdout: JSON.stringify(ISSUE), stderr: "" };
     if (cmd === "git" && args[0] === "worktree" && args[1] === "list")
       return { status: 0, stdout: "worktree C:/code/nl-portal\nHEAD abc\n", stderr: "" };
@@ -28,7 +37,7 @@ function nepRunner({ gates = ["groen"], opencode = [stap(TOKENS)], timeout = [] 
     if (cmd === "git" && args[0] === "diff") return { status: 0, stdout: "diff --git a/x.ts b/x.ts\n+nieuwe regel\n", stderr: "" };
     if (cmd === "git" && args[0] === "status")
       return { status: 0, stdout: args.includes("-z") ? " M x.ts\0?? nieuw-bestand.ts\0" : " M x.ts\n?? nieuw-bestand.ts\n", stderr: "" };
-    if (cmd === "mise" && args[1] === "lint") {
+    if (cmd === "mise" && taakVan(args) === "lint") {
       const uitslag = gates[Math.min(gateRonde, gates.length - 1)];
       gateRonde++;
       return uitslag === "groen"
@@ -87,11 +96,31 @@ test("rode gates: de herkansing is een verse sessie met het issue, de diff, de g
   assert.deepEqual(regel.tokens, { input: 2000, output: 500, cached: 10000 });
 });
 
-test("drie keer rood: na twee herkansingen geëscaleerd, met worktree, branch en de laatste gate-uitvoer", async () => {
+test("steeds rood: standaard na één herkansing geëscaleerd, met het pad van het gatelog voor rework", async () => {
   const o = omgeving();
   const { runner, aanroepen } = nepRunner({ gates: ["rood"] });
 
   const resultaat = await besteedUit(opties(o, runner));
+
+  assert.equal(resultaat.reden, "gates-rood");
+  assert.equal(resultaat.herkansingen, 1);
+  assert.equal(aanroepen.filter((a) => a.cmd === "opencode").length, 2);
+  assert.match(resultaat.gateLog, /gate-2-lint\.log$/);
+  assert.ok(resultaat.gateLog.startsWith(resultaat.voortgang));
+});
+
+test("een ongeldig aantal herkansingen stopt de run vóór er iets gebeurt", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+  await assert.rejects(besteedUit(opties(o, runner, { herkansingen: 3 })), /herkansingen/);
+  assert.ok(!aanroepen.some((a) => a.cmd === "opencode"));
+});
+
+test("met twee herkansingen en drie keer rood: geëscaleerd, met worktree, branch en de laatste gate-uitvoer", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner({ gates: ["rood"] });
+
+  const resultaat = await besteedUit(opties(o, runner, { herkansingen: 2 }));
 
   assert.equal(resultaat.uitkomst, "geescaleerd");
   assert.equal(resultaat.herkansingen, 2);
@@ -187,12 +216,12 @@ test("OpenCode draait met een eigen server (--standalone), anders negeert de ach
   assert.ok(aanroepen.find((a) => a.cmd === "opencode").args.includes("--standalone"));
 });
 
-test("de effort per rol komt uit llm.env (standaard bouwen medium, mechanisch low) en kiest de modelvariant; de logregel noemt hem", async () => {
+test("de effort per rol komt uit llm.env (standaard bouwen high, mechanisch low) en kiest de modelvariant; de logregel noemt hem", async () => {
   const o = omgeving();
   const standaard = nepRunner();
   await besteedUit(opties(o, standaard.runner));
-  assert.ok(standaard.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/GLM-5.4-medium"));
-  assert.equal(logregels(o)[0].effort, "medium");
+  assert.ok(standaard.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/GLM-5.4-high"));
+  assert.equal(logregels(o)[0].effort, "high");
 
   rmSync(o.log);
   const mechanisch = nepRunner();
@@ -202,11 +231,11 @@ test("de effort per rol komt uit llm.env (standaard bouwen medium, mechanisch lo
   rmSync(o.log);
   writeFileSync(
     join(o.home, ".config", "nl-portal", "llm.env"),
-    `LLM_API_KEY=${SLEUTEL}\nLLM_API_BASE=https://llm.example/v2\nLLM_EFFORT_BOUWEN=high\n`,
+    `LLM_API_KEY=${SLEUTEL}\nLLM_API_BASE=https://llm.example/v2\nLLM_EFFORT_BOUWEN=low\n`,
   );
-  const hoog = nepRunner();
-  await besteedUit(opties(o, hoog.runner));
-  assert.ok(hoog.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/GLM-5.4-high"));
+  const laag = nepRunner();
+  await besteedUit(opties(o, laag.runner));
+  assert.ok(laag.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/GLM-5.4-low"));
 });
 
 test("een onbekende effort stopt de run vóór er iets gebeurt", async () => {
@@ -225,7 +254,7 @@ test("het model per rol komt uit llm.env: LLM_MODEL_BOUWEN standaard, LLM_MODEL_
 
   const bouwen = nepRunner();
   await besteedUit(opties(o, bouwen.runner));
-  assert.ok(bouwen.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/Qwen3.8-27B-FP8-medium"));
+  assert.ok(bouwen.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/Qwen3.8-27B-FP8-high"));
 
   rmSync(o.log);
   const mechanisch = nepRunner();
@@ -238,11 +267,11 @@ test("een expliciet model gaat voor llm.env; zonder modelvariabelen geldt GLM-5.
   const o = omgeving();
   const expliciet = nepRunner();
   await besteedUit(opties(o, expliciet.runner, { model: "DeepSeek-V4.1-Flash" }));
-  assert.ok(expliciet.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/DeepSeek-V4.1-Flash-medium"));
+  assert.ok(expliciet.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/DeepSeek-V4.1-Flash-high"));
 
   const standaard = nepRunner();
   await besteedUit(opties(o, standaard.runner));
-  assert.ok(standaard.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/GLM-5.4-medium"));
+  assert.ok(standaard.aanroepen.find((a) => a.cmd === "opencode").args.includes("tsystems/GLM-5.4-high"));
 });
 
 test("een onbekende rol stopt de run vóór er iets gebeurt", async () => {
@@ -273,7 +302,7 @@ test("groene gates in één keer: klaar voor review, geen commit of push, één 
       issue: 909,
       bron: "opencode",
       model: "GLM-5.4",
-      effort: "medium",
+      effort: "high",
       tokens: { input: 1000, output: 250, cached: 5000 },
       geschat: false,
       duurSeconden: undefined,
@@ -291,8 +320,9 @@ test("elke gate en elke OpenCode-sessie krijgt een timeout; de gates schrijven h
   const resultaat = await besteedUit(opties(o, runner, { timeouts: { sessieMs: 1111, gateMs: 2222 } }));
 
   assert.equal(aanroepen.find((a) => a.cmd === "opencode").opties.timeoutMs, 1111);
-  const gates = aanroepen.filter((a) => a.cmd === "mise");
-  assert.deepEqual(gates.map((a) => a.args[1]), ["lint", "test"]);
+  const gates = gateAanroepen(aanroepen);
+  assert.deepEqual(gates.map((a) => taakVan(a.args)), ["lint", "test"]);
+  assert.ok(gates[0].args.includes("--continue-on-error"), "lint toont alle fouten in één ronde");
   for (const g of gates) {
     assert.equal(g.opties.timeoutMs, 2222);
     assert.ok(g.opties.uitvoerPad.startsWith(resultaat.voortgang), "gate-uitvoer staat in de voortgangsmap");
@@ -321,7 +351,7 @@ test("een OpenCode-sessie die de timeout overschrijdt: geëscaleerd met reden ti
   const resultaat = await besteedUit(opties(o, runner));
 
   assert.equal(resultaat.reden, "timeout");
-  assert.ok(!aanroepen.some((a) => a.cmd === "mise"));
+  assert.equal(gateAanroepen(aanroepen).length, 0);
 });
 
 test("het voortgangslog noemt elke fase met start, einde en uitkomst", async () => {
@@ -374,7 +404,7 @@ test("met een werkpakket draait eerst de gerichte test; is die rood, dan volgen 
   let ronde = 0;
   const runner = (cmd, args, opt) => {
     if (cmd === "git" && args[0] === "status") return { status: 0, stdout: " M x.ts\0", stderr: "" };
-    if (cmd === "mise" && args[1] === "scripts:test") {
+    if (cmd === "mise" && taakVan(args) === "scripts:test") {
       aanroepen.push({ cmd, args, opties: opt });
       return ronde++ === 0 ? { status: 1, stdout: "", stderr: "1 test faalt" } : { status: 0, stdout: "", stderr: "" };
     }
@@ -385,7 +415,7 @@ test("met een werkpakket draait eerst de gerichte test; is die rood, dan volgen 
 
   assert.equal(resultaat.uitkomst, "klaar-voor-review");
   assert.deepEqual(
-    aanroepen.filter((a) => a.cmd === "mise").map((a) => a.args[1]),
+    gateAanroepen(aanroepen).map((a) => taakVan(a.args)),
     ["scripts:test", "scripts:test", "lint", "test"],
   );
   assert.match(aanroepen.filter((a) => a.cmd === "opencode")[1].args.at(-1), /1 test faalt/);
@@ -400,7 +430,7 @@ test("een gewijzigd bestand buiten het werkpakket: geëscaleerd met reden buiten
   assert.equal(resultaat.uitkomst, "geescaleerd");
   assert.equal(resultaat.reden, "buiten-scope");
   assert.deepEqual(resultaat.buitenScope, ["nieuw-bestand.ts"]);
-  assert.ok(!aanroepen.some((a) => a.cmd === "mise"));
+  assert.equal(gateAanroepen(aanroepen).length, 0);
   assert.equal(logregels(o)[0].reden, "buiten-scope");
 });
 
@@ -413,7 +443,7 @@ test("meldt OpenCode ESCALATIE, dan stopt de run met die melding en zonder gates
 
   assert.equal(resultaat.reden, "agent");
   assert.match(resultaat.melding, /y\.ts valt buiten het werkpakket/);
-  assert.ok(!aanroepen.some((a) => a.cmd === "mise"));
+  assert.equal(gateAanroepen(aanroepen).length, 0);
 });
 
 test("een onvolledig werkpakket of een verboden gerichte test stopt de run vóór er iets gebeurt", async () => {
@@ -475,4 +505,38 @@ test("een variant met andere tekens dan letters, cijfers en streepjes stopt de r
   const { runner, aanroepen } = nepRunner();
   await assert.rejects(besteedUit(opties(o, runner, { variant: "../x" })), /variant/i);
   assert.ok(!aanroepen.some((a) => a.cmd === "opencode"));
+});
+
+test("een werkpakket met een pad in een onbekende map of een onbekende gerichte test stopt vóór worktree en OpenCode, met alle bevindingen", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+  const pakket = { ...PAKKET, bestanden: ["x.ts", "src/nieuw.ts", "onbekend/map/a.ts", "nergens/**/*.kt"], gerichteTest: ["scripts:test", "bestaat:niet"] };
+
+  await assert.rejects(besteedUit(opties(o, runner, { werkpakket: pakket })), (e) => {
+    for (const deel of ["onbekend/map/a.ts", "nergens/**/*.kt", "bestaat:niet"]) assert.ok(e.message.includes(deel), `${deel} in: ${e.message}`);
+    assert.ok(!e.message.includes("src/nieuw.ts"), "een nieuw bestand in een bestaande map mag");
+    return true;
+  });
+  assert.ok(!aanroepen.some((a) => a.cmd === "opencode" || (a.args[0] === "worktree" && a.args[1] === "add")));
+  const lsTree = aanroepen.find((a) => a.args[0] === "ls-tree");
+  assert.ok(lsTree.args.includes("origin/main"), "toetst tegen de basis van de nieuwe worktree");
+});
+
+test("vóór elke gateronde draait de autofix: frontend of backend alleen als daar iets gewijzigd is, copyright altijd", async () => {
+  for (const [pad, verwacht] of [
+    ["frontend/packages/app/src/Index.tsx", ["frontend:fix", "copyright:fix"]],
+    ["backend/core/A.kt", ["backend:fix", "copyright:fix"]],
+  ]) {
+    const o = omgeving();
+    const { runner: basis, aanroepen } = nepRunner({ gates: ["rood", "groen"] });
+    const runner = (cmd, args, opt) =>
+      cmd === "git" && args[0] === "status" && args.includes("-z") ? { status: 0, stdout: ` M ${pad}\0`, stderr: "" } : basis(cmd, args, opt);
+
+    const resultaat = await besteedUit(opties(o, runner));
+
+    const mise = aanroepen.filter((a) => a.cmd === "mise" && a.args[0] === "run").map((a) => taakVan(a.args));
+    assert.deepEqual(mise, [...verwacht, "lint", ...verwacht, "lint", "test"]);
+    const fix = aanroepen.find((a) => a.cmd === "mise" && taakVan(a.args) === verwacht[0]);
+    assert.ok(fix.opties.uitvoerPad.startsWith(resultaat.voortgang), "de autofix logt in de voortgangsmap");
+  }
 });

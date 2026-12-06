@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Besteed een GitHub-issue uit aan OpenCode met een T-Systems-model (#909). Gebruik:
 //   mise run agent:uitbesteden -- <issue> [--model <id>] [--effort <effort>] [--werkpakket <pad.json>]
-// Zet een worktree en branch vanaf origin/main klaar, draait OpenCode headless met het werkpakket (of anders het
-// issue) als opdracht, daarna de gates (gerichte test uit het werkpakket, mise run lint, mise run test), met maximaal
-// twee herkansingen. Elke sessie en gate heeft een timeout; het voortgangslog per run toont fase, duur en uitvoer.
+// Toetst een werkpakket eerst tegen origin/main (voorcontrole), zet een worktree en branch klaar, draait OpenCode
+// headless met het werkpakket (of anders het issue) als opdracht, daarna per ronde de autofix (Prettier, ESLint --fix,
+// Spotless, copyright-kop) en de gates (gerichte test uit het werkpakket, mise run lint, mise run test), met standaard
+// één herkansing. Elke sessie en gate heeft een timeout; het voortgangslog per run toont fase, duur en uitvoer.
+// Werkwijze en routering: site/development/workflows/uitbesteden.md.
 // Commit en PR doet de regisseur na review. Elke run schrijft één regel in het verbruikslog (zie verbruik.mjs);
 // prompts en sleutels komen er nooit in.
 import { spawn, spawnSync } from "node:child_process";
@@ -15,14 +17,21 @@ import { logPad as standaardLogPad, schrijfRegel } from "./verbruik.mjs";
 
 /** Standaard T-Systems-model per rol; LLM_MODEL_BOUWEN en LLM_MODEL_MECHANISCH in llm.env overschrijven ze. */
 export const STANDAARDMODELLEN = { bouwen: "GLM-5.4", mechanisch: "DeepSeek-V4.1-Flash" };
-/** Reasoning-effort per rol; LLM_EFFORT_BOUWEN en LLM_EFFORT_MECHANISCH overschrijven ze. */
-export const STANDAARDEFFORT = { bouwen: "medium", mechanisch: "low" };
+/**
+ * Reasoning-effort per rol; LLM_EFFORT_BOUWEN en LLM_EFFORT_MECHANISCH overschrijven ze. Bouwen op high: in de
+ * benchmark (#909) was GLM-5.4 high op elk ticket minstens zo goed als medium en toch sneller en goedkoper.
+ */
+export const STANDAARDEFFORT = { bouwen: "high", mechanisch: "low" };
 /** De efforts waarvoor mise-tasks/agent/opencode.json per model een variant `<model>-<effort>` heeft. */
 export const EFFORTS = ["minimal", "low", "medium", "high"];
+// Lint met --continue-on-error: alle lintfouten in één ronde, niet alleen de eerste falende subtaak. In de
+// benchmark (#909) kostte elke extra ronde voor een volgende lintfout 5 tot 10 minuten.
 const GATES = [
-  ["run", "lint"],
+  ["run", "--continue-on-error", "lint"],
   ["run", "test"],
 ];
+/** De mise-taak van `mise run [--vlag] <taak>`. */
+const taakVan = (args) => args.filter((a) => !a.startsWith("-"))[1];
 
 function hoofdcheckout(r) {
   return r.stdout.split(/\r?\n/)[0].replace(/^worktree /, "").trim();
@@ -64,6 +73,11 @@ export function telTokens(stdout) {
   return { tokens: totaal, gevonden };
 }
 
+/**
+ * Herkansingen in OpenCode na rode gates. Standaard één: een herkansing is een verse sessie plus alle gates (5–10
+ * minuten); een kleine restfout herstelt de regisseur sneller met een Haiku- of Sonnet-subagent (rework).
+ */
+export const STANDAARD_HERKANSINGEN = 1;
 const MAX_HERKANSINGEN = 2;
 const MAX_GELIJKTIJDIG = 2;
 const OPENCODE_CONFIG = fileURLToPath(new URL("../mise-tasks/agent/opencode.json", import.meta.url));
@@ -160,17 +174,17 @@ const MAX_FOUTUITVOER = 6000;
  */
 async function draaiGates({ runner, cwd, gates, gateMs, voortgang, ronde, meld }) {
   for (const args of gates) {
-    const naam = args.slice(1).join(" ");
+    const naam = taakVan(args);
     meld(`start gate ${naam} (ronde ${ronde})`);
     const uitvoerPad = join(voortgang, `gate-${ronde}-${naam.replace(/[^a-z0-9]+/gi, "-")}.log`);
     const r = await runner("mise", args, { cwd, timeoutMs: gateMs, uitvoerPad });
     const uitvoer = `${r.stdout}\n${r.stderr}`.slice(-MAX_FOUTUITVOER);
     if (r.timedOut) {
       meld(`einde gate ${naam}: timeout na ${Math.round(gateMs / 60_000)} min`);
-      return { groen: false, timeout: true, gate: `mise ${args.join(" ")}`, uitvoer };
+      return { groen: false, timeout: true, gate: `mise ${args.join(" ")}`, uitvoer, log: uitvoerPad };
     }
     meld(`einde gate ${naam}: ${r.status === 0 ? "groen" : "rood"}`);
-    if (r.status !== 0) return { groen: false, gate: `mise ${args.join(" ")}`, uitvoer };
+    if (r.status !== 0) return { groen: false, gate: `mise ${args.join(" ")}`, uitvoer, log: uitvoerPad };
   }
   return { groen: true, uitvoer: "" };
 }
@@ -290,6 +304,55 @@ function buitenWerkpakket(porcelain, pakket) {
   return gewijzigdePaden(porcelain).filter((pad) => !patronen.some((p) => p.test(pad)));
 }
 
+/** Het deel van een pad of glob vóór het eerste jokerteken, tot en met de laatste `/`: de map die moet bestaan. */
+function vasteMap(patroon) {
+  const tot = patroon.search(/[*?]/);
+  const vast = tot >= 0 ? patroon.slice(0, tot) : patroon;
+  return vast.slice(0, vast.lastIndexOf("/") + 1);
+}
+
+/**
+ * Voorcontrole van een werkpakket tegen de basis van de nieuwe worktree, vóór er een worktree of OpenCode-sessie is.
+ * Een pad bestaat, of het is een nieuw bestand in een bestaande map; een glob begint in een bestaande map; een
+ * gerichte test is een bestaande mise-taak. In de benchmark (#909) stond een verkeerde bestandsnaam in een werkpakket;
+ * zoiets kost anders een hele sessie. Een vergeten gegenereerd bestand of een verkeerde laag vangt dit niet.
+ */
+export function voorcontrole(pakket, { gevolgd, taken }) {
+  const mappen = new Set([""]);
+  for (const pad of gevolgd) {
+    for (let i = pad.indexOf("/"); i >= 0; i = pad.indexOf("/", i + 1)) mappen.add(pad.slice(0, i + 1));
+  }
+  const bestaand = new Set(gevolgd);
+  const bevindingen = [];
+  for (const patroon of pakket.bestanden) {
+    if (bestaand.has(patroon) || mappen.has(vasteMap(patroon))) continue;
+    bevindingen.push(`bestanden: "${patroon}" ligt in een map die niet bestaat (${vasteMap(patroon) || "/"})`);
+  }
+  for (const taak of pakket.gerichteTest) {
+    if (!taken.includes(taak)) bevindingen.push(`gerichteTest: "${taak}" is geen mise-taak`);
+  }
+  return bevindingen;
+}
+
+/**
+ * Herstelt mechanische fouten vóór de gates: Prettier en ESLint --fix als er in frontend/ iets gewijzigd is,
+ * Spotless als er in backend/ iets gewijzigd is, en altijd de copyright-kop van nieuwe bestanden. Geen LLM-werk:
+ * in de benchmark kwamen alle herkansingen van #900 door zulke fouten. De uitslag telt niet; de gates oordelen.
+ */
+async function autofix({ runner, cwd, gateMs, voortgang, ronde, meld }) {
+  const paden = gewijzigdePaden((await runner("git", ["status", "--porcelain", "-z", "--untracked-files=all"], { cwd })).stdout);
+  const taken = [
+    ...(paden.some((p) => p.startsWith("frontend/")) ? ["frontend:fix"] : []),
+    ...(paden.some((p) => p.startsWith("backend/")) ? ["backend:fix"] : []),
+    "copyright:fix",
+  ];
+  for (const taak of taken) {
+    const uitvoerPad = join(voortgang, `gate-${ronde}-autofix-${taak.replace(/[^a-z0-9]+/gi, "-")}.log`);
+    const r = await runner("mise", ["run", taak], { cwd, timeoutMs: gateMs, uitvoerPad });
+    meld(`autofix ${taak}: ${r.timedOut ? "timeout" : r.status === 0 ? "klaar" : `status ${r.status}`}`);
+  }
+}
+
 /** De laatste regel `ESCALATIE: …` uit de tekst die OpenCode schreef, of undefined. */
 function escalatie(stdout) {
   let tekst = "";
@@ -347,9 +410,13 @@ export async function besteedUit({
   toon = () => {},
   werkpakket,
   variant,
+  herkansingen: maxHerkansingen = STANDAARD_HERKANSINGEN,
 }) {
   const start = nu();
   const pakket = werkpakket ? controleerWerkpakket(werkpakket) : undefined;
+  if (!Number.isInteger(maxHerkansingen) || maxHerkansingen < 0 || maxHerkansingen > MAX_HERKANSINGEN) {
+    throw new Error(`Ongeldig aantal herkansingen "${maxHerkansingen}": kies 0 tot en met ${MAX_HERKANSINGEN}.`);
+  }
   // Een variant (bijvoorbeeld glm-low) laat runs van één issue naast elkaar bestaan: voor een benchmark per model.
   if (variant !== undefined && !/^[a-z0-9][a-z0-9-]*$/i.test(variant)) {
     throw new Error(`Ongeldige variant "${variant}": alleen letters, cijfers en streepjes.`);
@@ -371,7 +438,7 @@ export async function besteedUit({
       toon(regel);
     };
     meld(`run voor issue #${issue}: model ${model}, effort ${effort}; voortgang in ${voortgang}`);
-    return await besteed({ issue, variant, pakket, model, effort, timeouts, runner, hoofd, llmEnv, env, logPad, nu, start, voortgang, meld });
+    return await besteed({ issue, variant, pakket, maxHerkansingen, model, effort, timeouts, runner, hoofd, llmEnv, env, logPad, nu, start, voortgang, meld });
   } finally {
     rmSync(lock, { force: true });
     locks.delete(lock);
@@ -385,12 +452,18 @@ async function moet(runner, cmd, args) {
   return r;
 }
 
-async function besteed({ issue, variant, pakket, model, effort, timeouts, runner, hoofd, llmEnv, env, logPad, nu, start, voortgang, meld }) {
+async function besteed({ issue, variant, pakket, maxHerkansingen, model, effort, timeouts, runner, hoofd, llmEnv, env, logPad, nu, start, voortgang, meld }) {
   const issueData = JSON.parse((await moet(runner, "gh", ["issue", "view", String(issue), "--json", "title,body"])).stdout);
   const achtervoegsel = variant ? `-${variant}` : "";
   const branch = `${branchNaam(issueData.title, issue)}${achtervoegsel}`;
   const worktree = join(dirname(hoofd), `nlp-${issue}-opencode${achtervoegsel}`);
   await moet(runner, "git", ["fetch", "origin", "main", "--quiet"]);
+  if (pakket) {
+    const gevolgd = (await moet(runner, "git", ["ls-tree", "-r", "--name-only", "origin/main"])).stdout.split(/\r?\n/).filter(Boolean);
+    const taken = JSON.parse((await moet(runner, "mise", ["tasks", "ls", "--json"])).stdout).map((t) => t.name);
+    const bevindingen = voorcontrole(pakket, { gevolgd, taken });
+    if (bevindingen.length) throw new Error(`Werkpakket klopt niet met origin/main:\n- ${bevindingen.join("\n- ")}`);
+  }
   await moet(runner, "git", ["worktree", "add", "-b", branch, worktree, "origin/main"]);
   meld(`worktree ${worktree} op branch ${branch}`);
 
@@ -416,7 +489,10 @@ async function besteed({ issue, variant, pakket, model, effort, timeouts, runner
   };
   // Met een werkpakket draait eerst de gerichte test: is die rood, dan volgen de volledige gates pas na herstel.
   const gateLijst = [...(pakket?.gerichteTest ?? []).map((taak) => ["run", taak]), ...GATES];
-  const gates = (ronde) => draaiGates({ runner, cwd: worktree, gates: gateLijst, gateMs: timeouts.gateMs, voortgang, ronde, meld });
+  const gates = async (ronde) => {
+    await autofix({ runner, cwd: worktree, gateMs: timeouts.gateMs, voortgang, ronde, meld });
+    return draaiGates({ runner, cwd: worktree, gates: gateLijst, gateMs: timeouts.gateMs, voortgang, ronde, meld });
+  };
 
   // Na elke sessie: afgebroken, zelf vastgelopen (ESCALATIE), of buiten het werkpakket gewerkt? Dan geen gates.
   const naSessie = async (oc) => {
@@ -439,7 +515,7 @@ async function besteed({ issue, variant, pakket, model, effort, timeouts, runner
     gate = await gates(++ronde);
     if (gate.groen) break;
     if (gate.timeout) stop = { reden: "timeout" };
-    else if (herkansingen >= MAX_HERKANSINGEN) stop = { reden: "gates-rood" };
+    else if (herkansingen >= maxHerkansingen) stop = { reden: "gates-rood" };
     else {
       herkansingen++;
       const status = (await runner("git", ["status", "--short"], { cwd: worktree })).stdout;
@@ -471,7 +547,7 @@ async function besteed({ issue, variant, pakket, model, effort, timeouts, runner
     },
     logPad,
   );
-  return { uitkomst, reden, melding: stop?.melding, buitenScope: stop?.buitenScope, branch, worktree, herkansingen, model, effort, voortgang, gateUitvoer: gate.uitvoer };
+  return { uitkomst, reden, melding: stop?.melding, buitenScope: stop?.buitenScope, branch, worktree, herkansingen, model, effort, voortgang, gateUitvoer: gate.uitvoer, gateLog: gate.log };
 }
 
 // Na het einde van het proces wacht de runner hooguit zo lang op het sluiten van de uitvoer. Een kleinkind dat
@@ -556,7 +632,7 @@ function stopAlles() {
 }
 
 const GEBRUIK =
-  "Gebruik: mise run agent:uitbesteden -- <issue> [--rol bouwen|mechanisch] [--model <id>] [--effort minimal|low|medium|high] [--werkpakket <pad.json>] [--variant <naam>]\n" +
+  "Gebruik: mise run agent:uitbesteden -- <issue> [--rol bouwen|mechanisch] [--model <id>] [--effort minimal|low|medium|high] [--werkpakket <pad.json>] [--variant <naam>] [--herkansingen 0|1|2]\n" +
   "  Model en effort per rol komen uit LLM_MODEL_<ROL> en LLM_EFFORT_<ROL> in ~/.config/nl-portal/llm.env; de opties gaan voor.\n" +
   "  Een werkpakket (JSON: opdracht, bestanden, buitenScope, acceptatie, gerichteTest) vervangt de issuetekst en begrenst de bestanden.";
 
@@ -572,14 +648,16 @@ if (process.argv[1]?.endsWith("uitbesteden.mjs")) {
   const effort = optie("--effort");
   const werkpakketPad = optie("--werkpakket");
   const variant = optie("--variant");
-  if (!Number.isInteger(issue) || issue <= 0 || [model, rol, effort, werkpakketPad, variant].includes("")) {
+  const herkansingenTekst = optie("--herkansingen");
+  const herkansingen = herkansingenTekst === undefined ? undefined : Number(herkansingenTekst);
+  if (!Number.isInteger(issue) || issue <= 0 || [model, rol, effort, werkpakketPad, variant, herkansingenTekst].includes("")) {
     console.error(GEBRUIK);
     process.exit(2);
   }
   process.on("SIGINT", stopAlles);
   try {
     const werkpakket = werkpakketPad ? JSON.parse(readFileSync(werkpakketPad, "utf8")) : undefined;
-    const r = await besteedUit({ issue, rol, model, effort, werkpakket, variant, runner: procesRunner, toon: (regel) => console.log(regel) });
+    const r = await besteedUit({ issue, rol, model, effort, werkpakket, variant, herkansingen, runner: procesRunner, toon: (regel) => console.log(regel) });
     console.log(`Uitkomst: ${r.uitkomst} na ${r.herkansingen} herkansing(en), model ${r.model}, effort ${r.effort}`);
     console.log(`Worktree:  ${r.worktree}`);
     console.log(`Branch:    ${r.branch}`);
@@ -589,7 +667,10 @@ if (process.argv[1]?.endsWith("uitbesteden.mjs")) {
     } else {
       if (r.melding) console.log(`Geëscaleerd door OpenCode: ${r.melding}`);
       else if (r.buitenScope) console.log(`Geëscaleerd: buiten het werkpakket gewijzigd: ${r.buitenScope.join(", ")}`);
-      else console.log(`Geëscaleerd (${r.reden}); laatste gate-uitvoer:\n${r.gateUitvoer}`);
+      else {
+        console.log(`Geëscaleerd (${r.reden}); laatste gate-uitvoer:\n${r.gateUitvoer}`);
+        if (r.gateLog) console.log(`Volledig gatelog: ${r.gateLog}\nKleine restfout? Laat een Haiku- of Sonnet-subagent hem in de worktree herstellen (rework).`);
+      }
       process.exitCode = 1;
     }
   } catch (e) {
