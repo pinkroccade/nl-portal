@@ -32,6 +32,7 @@ object Versions {
     const val grpc = "1.86.0" // override grpc 1.84.1 pulled in by the flagd provider, CVE-2026-45674 e.a. fix (#230-#272); grpc-netty-shaded zelf is uitgesloten (#323)
     const val resilience4j = "2.3.0" // limiet en circuit breaker per tenant en koppeling (epic #499, #507)
     const val guava = "33.7.2-jre" // override guava 33.6.0 pulled in by the flagd provider (grpc), GHSA-xxph-c9ww-hj94 fix
+    const val graphqlJava = "26.2" // override graphql-java 26.1 uit de Spring Boot-BOM: bundelt guava 32.1.2-jre, GHSA-xxph-c9ww-hj94
     const val bouncyCastle = "1.87" // minimumversie voor bcprov-jdk18on (niet in de Boot-BOM; nu alleen via mock-oauth2-server in tests), CVE-2026-8763 fix
     const val jackson = "3.3.0" // override Boot 4.2.0's jackson-bom (3.1.8), GHSA-q4xh-88c3-wmh7/-p6pp-m3f8-5c89/-gx83-3vf8-gh7j/-7hhh-6rmp-j9qf/-cxp5-3px4-pw24/-wv8q-qhhj-9h54/-wjgm-6hv5-3cvf fix
 
