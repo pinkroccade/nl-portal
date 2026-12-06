@@ -23,7 +23,6 @@ import {
   ZaakStatus,
   OnderwerpObjectIndentificatorType,
 } from "@nl-portal/nl-portal-api";
-import { useLazyQuery } from "@apollo/client/react";
 import {
   LocaleContext,
   useDateFormatter,
@@ -53,6 +52,7 @@ import ModuleGate from "../components/ModuleGate";
 import SectieFoutgrens from "../components/SectieFoutgrens";
 import useModule from "../hooks/useModule";
 import useModuleQuery from "../hooks/useModuleQuery";
+import useModuleLazyQuery from "../hooks/useModuleLazyQuery";
 import { RouterOutletContext } from "../interfaces/router-outlet-context";
 import usePaymentRegistration, {
   PaymentStatus,
@@ -76,10 +76,12 @@ const CaseDetailsPage = () => {
     variables: { id: id ?? "" },
     skip: !id,
   });
-  const [
-    getMomenten,
-    { data: momentsData, loading: momentsLoading, error: momentsError },
-  ] = useLazyQuery(GetUserKlantContactenDocument);
+  const {
+    laad: getMomenten,
+    data: momentsData,
+    loading: momentsLoading,
+    fout: momentsError,
+  } = useModuleLazyQuery("openklant", GetUserKlantContactenDocument);
 
   const {
     data: tasksResult,
@@ -213,13 +215,10 @@ const CaseDetailsPage = () => {
 
   React.useEffect(() => {
     if (!caseData || !contactMomentenAan) return;
-    getMomenten({
-      variables: {
-        identificatorType: OnderwerpObjectIndentificatorType.Zaak,
-        identificatorId: caseData.getZaak.uuid,
-      },
-    }).catch(() => {
-      // De fout staat in momentsError en wordt als melding getoond; een mislukte aanroep mag de pagina niet breken.
+    // laad gooit nooit; de fout staat in momentsError en wordt als melding getoond.
+    void getMomenten({
+      identificatorType: OnderwerpObjectIndentificatorType.Zaak,
+      identificatorId: caseData.getZaak.uuid,
     });
   }, [caseData, contactMomentenAan, getMomenten]);
 
