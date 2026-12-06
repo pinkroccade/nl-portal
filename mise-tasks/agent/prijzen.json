@@ -1,0 +1,10 @@
+{
+  "valuta": "EUR",
+  "eenheid": "per miljoen tokens",
+  "bron": "https://docs.llmhub.t-systems.net/plans/ (lijstprijzen, geldig vanaf 2026-08-01; het enterprise-tarief kan afwijken)",
+  "modellen": {
+    "GLM-5.4": { "input": 1.4, "output": 4.4, "cached": 0.21 },
+    "DeepSeek-V4.1-Flash": { "input": 0.3, "output": 1.2, "cached": 0.045 },
+    "Qwen3.8-27B-FP8": { "input": 0.5, "output": 2.5, "cached": 0.075 }
+  }
+}

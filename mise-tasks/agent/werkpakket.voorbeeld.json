@@ -1,0 +1,17 @@
+{
+  "opdracht": "Laat de containerstart falen als GRAPHQL_URI of REST_URI leeg is in de gegenereerde config.js, met een melding die de lege waarde noemt.",
+  "bestanden": [
+    "frontend/packages/app/verify-config.sh",
+    "frontend/Dockerfile",
+    "scripts/nginx-conf.test.mjs"
+  ],
+  "buitenScope": [
+    "frontend/packages/app-dev: verdwijnt met #871",
+    "documentatie en diagrammen: werkt de regisseur bij"
+  ],
+  "acceptatie": [
+    "Een lege GRAPHQL_URI of REST_URI laat verify-config.sh met status 1 stoppen en noemt de lege waarde",
+    "Met beide waarden gevuld start de container"
+  ],
+  "gerichteTest": ["scripts:test"]
+}
