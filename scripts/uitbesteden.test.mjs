@@ -522,6 +522,27 @@ test("een werkpakket met een pad in een onbekende map of een onbekende gerichte 
   assert.ok(lsTree.args.includes("origin/main"), "toetst tegen de basis van de nieuwe worktree");
 });
 
+test("met een basis (de integratiebranch van een epic) komen voorcontrole en worktree van die branch in plaats van main", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+
+  await besteedUit(opties(o, runner, { werkpakket: PAKKET, basis: "feat/afval-616" }));
+
+  const git = (sub) => aanroepen.find((a) => a.cmd === "git" && a.args[0] === sub);
+  assert.deepEqual(git("fetch").args.slice(0, 3), ["fetch", "origin", "feat/afval-616"]);
+  assert.ok(git("ls-tree").args.includes("origin/feat/afval-616"));
+  const add = aanroepen.find((a) => a.cmd === "git" && a.args[0] === "worktree" && a.args[1] === "add");
+  assert.equal(add.args.at(-1), "origin/feat/afval-616");
+  assert.ok(!aanroepen.some((a) => a.cmd === "git" && a.args.includes("origin/main")), "main speelt dan niet mee");
+});
+
+test("een basis met tekens die geen branchnaam vormen stopt de run vóór er iets gebeurt", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+  await assert.rejects(besteedUit(opties(o, runner, { basis: "x; rm -rf" })), /basis/i);
+  assert.ok(!aanroepen.some((a) => a.cmd === "git" && a.args[0] === "fetch"));
+});
+
 test("vóór elke gateronde draait de autofix: frontend of backend alleen als daar iets gewijzigd is, copyright altijd", async () => {
   for (const [pad, verwacht] of [
     ["frontend/packages/app/src/Index.tsx", ["frontend:fix", "copyright:fix"]],

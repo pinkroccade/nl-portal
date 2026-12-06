@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Besteed een GitHub-issue uit aan OpenCode met een T-Systems-model (#909). Gebruik:
 //   mise run agent:uitbesteden -- <issue> [--model <id>] [--effort <effort>] [--werkpakket <pad.json>]
-// Toetst een werkpakket eerst tegen origin/main (voorcontrole), zet een worktree en branch klaar, draait OpenCode
+// Toetst een werkpakket eerst tegen origin/<basis> (voorcontrole; standaard main, binnen een epic de integratiebranch),
+// zet daarvandaan een worktree en branch klaar, draait OpenCode
 // headless met het werkpakket (of anders het issue) als opdracht, daarna per ronde de autofix (Prettier, ESLint --fix,
 // Spotless, copyright-kop) en de gates (gerichte test uit het werkpakket, mise run lint, mise run test), met standaard
 // één herkansing. Elke sessie en gate heeft een timeout; het voortgangslog per run toont fase, duur en uitvoer.
@@ -362,7 +363,7 @@ export function voorcontrole(pakket, { gevolgd, taken }) {
     bevindingen.push(`bestanden: "${patroon}" ligt in een map die niet bestaat (${vasteMap(patroon) || "/"})`);
   }
   for (const pad of pakket.verwijderen ?? []) {
-    if (!bestaand.has(pad)) bevindingen.push(`verwijderen: "${pad}" staat niet op origin/main (noem bestaande bestanden, geen globs)`);
+    if (!bestaand.has(pad)) bevindingen.push(`verwijderen: "${pad}" staat niet op de basis (noem bestaande bestanden, geen globs)`);
   }
   for (const taak of pakket.gerichteTest) {
     if (!taken.includes(taak)) bevindingen.push(`gerichteTest: "${taak}" is geen mise-taak`);
@@ -446,6 +447,7 @@ export async function besteedUit({
   toon = () => {},
   werkpakket,
   variant,
+  basis = "main",
   herkansingen: maxHerkansingen = STANDAARD_HERKANSINGEN,
 }) {
   const start = nu();
@@ -456,6 +458,10 @@ export async function besteedUit({
   // Een variant (bijvoorbeeld glm-low) laat runs van één issue naast elkaar bestaan: voor een benchmark per model.
   if (variant !== undefined && !/^[a-z0-9][a-z0-9-]*$/i.test(variant)) {
     throw new Error(`Ongeldige variant "${variant}": alleen letters, cijfers en streepjes.`);
+  }
+  // De basis is main, of binnen een epic de integratiebranch: dan ziet de agent de tickets die daar al gemerged zijn.
+  if (!/^[a-z0-9][a-z0-9._/-]*$/i.test(basis) || basis.includes("..")) {
+    throw new Error(`Ongeldige basis "${basis}": geef een branchnaam op origin, zoals main of feat/afval-616.`);
   }
   const label = variant ? `${issue}-${variant}` : String(issue);
   const hoofd = hoofdcheckout(await moet(runner, "git", ["worktree", "list", "--porcelain"]));
@@ -474,7 +480,7 @@ export async function besteedUit({
       toon(regel);
     };
     meld(`run voor issue #${issue}: model ${model}, effort ${effort}; voortgang in ${voortgang}`);
-    return await besteed({ issue, variant, pakket, maxHerkansingen, model, effort, timeouts, runner, hoofd, llmEnv, env, logPad, nu, start, voortgang, meld });
+    return await besteed({ issue, variant, basis, pakket, maxHerkansingen, model, effort, timeouts, runner, hoofd, llmEnv, env, logPad, nu, start, voortgang, meld });
   } finally {
     rmSync(lock, { force: true });
     locks.delete(lock);
@@ -488,21 +494,22 @@ async function moet(runner, cmd, args, opties) {
   return r;
 }
 
-async function besteed({ issue, variant, pakket, maxHerkansingen, model, effort, timeouts, runner, hoofd, llmEnv, env, logPad, nu, start, voortgang, meld }) {
+async function besteed({ issue, variant, basis, pakket, maxHerkansingen, model, effort, timeouts, runner, hoofd, llmEnv, env, logPad, nu, start, voortgang, meld }) {
   const issueData = JSON.parse((await moet(runner, "gh", ["issue", "view", String(issue), "--json", "title,body"])).stdout);
   const achtervoegsel = variant ? `-${variant}` : "";
   const branch = `${branchNaam(issueData.title, issue)}${achtervoegsel}`;
   const worktree = join(dirname(hoofd), `nlp-${issue}-opencode${achtervoegsel}`);
-  await moet(runner, "git", ["fetch", "origin", "main", "--quiet"]);
+  const basisRef = `origin/${basis}`;
+  await moet(runner, "git", ["fetch", "origin", basis, "--quiet"]);
   if (pakket) {
-    const gevolgd = (await moet(runner, "git", ["ls-tree", "-r", "--name-only", "origin/main"])).stdout.split(/\r?\n/).filter(Boolean);
+    const gevolgd = (await moet(runner, "git", ["ls-tree", "-r", "--name-only", basisRef])).stdout.split(/\r?\n/).filter(Boolean);
     const taken = JSON.parse((await moet(runner, "mise", ["tasks", "ls", "--json"])).stdout).map((t) => t.name);
     const { bevindingen, nieuweMappen } = voorcontrole(pakket, { gevolgd, taken });
-    if (bevindingen.length) throw new Error(`Werkpakket klopt niet met origin/main:\n- ${bevindingen.join("\n- ")}`);
+    if (bevindingen.length) throw new Error(`Werkpakket klopt niet met ${basisRef}:\n- ${bevindingen.join("\n- ")}`);
     for (const map of nieuweMappen) meld(`nieuwe map uit het werkpakket: ${map}`);
   }
-  await moet(runner, "git", ["worktree", "add", "-b", branch, worktree, "origin/main"]);
-  meld(`worktree ${worktree} op branch ${branch}`);
+  await moet(runner, "git", ["worktree", "add", "-b", branch, worktree, basisRef]);
+  meld(`worktree ${worktree} op branch ${branch}, vanaf ${basisRef}`);
   // OpenCode kan niets verwijderen (geen tool, en `git rm` mag niet): de wrapper doet het vooraf, dan werkt de agent vanuit de eindstand.
   if (pakket?.verwijderen.length) {
     await moet(runner, "git", ["rm", "-q", "--", ...pakket.verwijderen], { cwd: worktree });
@@ -679,8 +686,9 @@ function stopAlles() {
 }
 
 const GEBRUIK =
-  "Gebruik: mise run agent:uitbesteden -- <issue> [--rol bouwen|mechanisch] [--model <id>] [--effort minimal|low|medium|high] [--werkpakket <pad.json>] [--variant <naam>] [--herkansingen 0|1|2]\n" +
+  "Gebruik: mise run agent:uitbesteden -- <issue> [--rol bouwen|mechanisch] [--model <id>] [--effort minimal|low|medium|high] [--werkpakket <pad.json>] [--variant <naam>] [--basis <branch>] [--herkansingen 0|1|2]\n" +
   "  Model en effort per rol komen uit LLM_MODEL_<ROL> en LLM_EFFORT_<ROL> in ~/.config/nl-portal/llm.env; de opties gaan voor.\n" +
+  "  --basis: branch op origin waarvan voorcontrole en worktree komen; standaard main, binnen een epic de integratiebranch.\n" +
   "  Een werkpakket (JSON: opdracht, bestanden, buitenScope, acceptatie, gerichteTest) vervangt de issuetekst en begrenst de bestanden.";
 
 if (process.argv[1]?.endsWith("uitbesteden.mjs")) {
@@ -695,16 +703,17 @@ if (process.argv[1]?.endsWith("uitbesteden.mjs")) {
   const effort = optie("--effort");
   const werkpakketPad = optie("--werkpakket");
   const variant = optie("--variant");
+  const basis = optie("--basis");
   const herkansingenTekst = optie("--herkansingen");
   const herkansingen = herkansingenTekst === undefined ? undefined : Number(herkansingenTekst);
-  if (!Number.isInteger(issue) || issue <= 0 || [model, rol, effort, werkpakketPad, variant, herkansingenTekst].includes("")) {
+  if (!Number.isInteger(issue) || issue <= 0 || [model, rol, effort, werkpakketPad, variant, basis, herkansingenTekst].includes("")) {
     console.error(GEBRUIK);
     process.exit(2);
   }
   process.on("SIGINT", stopAlles);
   try {
     const werkpakket = werkpakketPad ? JSON.parse(readFileSync(werkpakketPad, "utf8")) : undefined;
-    const r = await besteedUit({ issue, rol, model, effort, werkpakket, variant, herkansingen, runner: procesRunner, toon: (regel) => console.log(regel) });
+    const r = await besteedUit({ issue, rol, model, effort, werkpakket, variant, basis, herkansingen, runner: procesRunner, toon: (regel) => console.log(regel) });
     console.log(`Uitkomst: ${r.uitkomst} na ${r.herkansingen} herkansing(en), model ${r.model}, effort ${r.effort}`);
     console.log(`Worktree:  ${r.worktree}`);
     console.log(`Branch:    ${r.branch}`);
