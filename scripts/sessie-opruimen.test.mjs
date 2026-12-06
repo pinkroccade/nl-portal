@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -85,4 +85,23 @@ test("een mislukte verwijdering stopt de rest niet en wordt aan het eind gemeld"
   assert.doesNotMatch(worktrees(), /fix\/b-gaat-door-5/);
   assert.equal(existsSync(paden["fix/b-gaat-door-5"]), false);
   assert.match(r.stdout, /Mislukt[\s\S]*worktree .*a-faalt-4 verwijderen/);
+});
+
+// pnpm legt node_modules/<pakket> onder Windows als junction aan. Git laat die bij worktree remove staan en geeft
+// toch exit 0; de map moet dan alsnog weg, zonder het doel van de junction te raken.
+test("worktree:opruimen verwijdert een worktree met een junction helemaal en laat het doel staan", () => {
+  const { hoofd, paden } = opzet(["fix/junction-6"]);
+  const doel = join(hoofd, "..", "doel");
+  mkdirSync(doel);
+  writeFileSync(join(doel, "blijft.txt"), "x");
+  const nm = join(paden["fix/junction-6"], "frontend", "node_modules");
+  mkdirSync(nm, { recursive: true });
+  writeFileSync(join(paden["fix/junction-6"], "frontend", ".gitignore"), "*\n");
+  symlinkSync(doel, join(nm, "pakket"), "junction");
+
+  const r = spawnSync("bash", [WORKTREE, paden["fix/junction-6"]], { cwd: hoofd, encoding: "utf8" });
+
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(existsSync(paden["fix/junction-6"]), false, "worktreemap staat er nog");
+  assert.equal(existsSync(join(doel, "blijft.txt")), true, "doel van de junction is geraakt");
 });

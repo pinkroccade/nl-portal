@@ -12,15 +12,18 @@ if [ "${FORCE:-}" != 1 ] && [ -n "$(git -C "$abs" status --porcelain 2>/dev/null
   exit 1
 fi
 
-# core.longpaths helpt Git zelf. Lukt het toch niet (Git schrijft de worktree soms al uit en laat de map staan), dan
-# verwijdert node de map met het \\?\-voorvoegsel, waar Windows geen limiet van 260 tekens op zet.
-if ! git -c core.longpaths=true worktree remove --force "$abs" 2>/dev/null && [ -d "$abs" ]; then
+# core.longpaths helpt Git zelf. Staat de map er daarna nog, dan verwijdert node hem met het \\?\-voorvoegsel, waar
+# Windows geen limiet van 260 tekens op zet. Kijk naar de map, niet naar de exitcode: Git laat een junction (zo legt
+# pnpm node_modules/<pakket> aan) staan en geeft toch exit 0. rmSync ontkoppelt een junction zonder zijn doel te raken.
+git -c core.longpaths=true worktree remove --force "$abs" 2>/dev/null || true
+if [ -d "$abs" ]; then
   case "$(uname -s)" in
     MINGW* | MSYS* | CYGWIN*)
       PAD="$(cygpath -w "$abs")" node -e 'require("fs").rmSync("\\\\?\\" + process.env.PAD, { recursive: true, force: true })' ;;
     *) rm -rf "$abs" ;;
   esac
 fi
+[ ! -e "$abs" ] || { echo "Map $abs staat er na verwijderen nog" >&2; exit 1; }
 git worktree prune
 echo "Worktree $abs verwijderd"
 
