@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { besteedUit, controleerWerkpakket } from "./uitbesteden.mjs";
+import { beschikbaarheid, besteedUit, controleerWerkpakket } from "./uitbesteden.mjs";
 
 const SLEUTEL = "geheim-sleutel-123";
 const ISSUE = { title: "feat(agent): voeg een verbruikslog toe", body: "Schrijf per run een regel. Geheime brieftekst XYZ." };
@@ -580,4 +580,44 @@ test("de werkregels zeggen dat de agent de uitvoer van mise run direct uit het t
   await besteedUit(opties(o, runner));
 
   assert.match(aanroepen.find((a) => a.cmd === "opencode").args.at(-1), /Lees de uitvoer van `mise run` direct uit het toolresultaat/);
+});
+
+test("verwijderen: de wrapper haalt de paden vóór de eerste sessie weg met git rm, de brief noemt ze en de scopecontrole telt ze niet als buiten het werkpakket", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+  const status = (cmd, args, opt) =>
+    cmd === "git" && args[0] === "status" ? { status: 0, stdout: "D  src/a.ts\0 M x.ts\0", stderr: "" } : runner(cmd, args, opt);
+
+  const resultaat = await besteedUit(opties(o, status, { werkpakket: { ...PAKKET, verwijderen: ["src/a.ts"] } }));
+
+  assert.equal(resultaat.uitkomst, "klaar-voor-review");
+  const rm = aanroepen.findIndex((a) => a.cmd === "git" && a.args[0] === "rm");
+  const oc = aanroepen.findIndex((a) => a.cmd === "opencode");
+  assert.ok(rm >= 0 && rm < oc, "git rm draait vóór de eerste sessie");
+  assert.deepEqual(aanroepen[rm].args, ["rm", "-q", "--", "src/a.ts"]);
+  assert.match(aanroepen[rm].opties.cwd, /nlp-909-opencode/);
+  assert.match(aanroepen[oc].args.at(-1), /## Al verwijderd door de wrapper\n- src\/a\.ts/);
+});
+
+test("verwijderen: een pad dat niet op origin/main staat is een bevinding van de voorcontrole; een lege of verkeerde lijst wordt geweigerd", async () => {
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+
+  await assert.rejects(besteedUit(opties(o, runner, { werkpakket: { ...PAKKET, verwijderen: ["src/bestaat-niet.ts", "src/**"] } })), (e) => {
+    for (const deel of ["src/bestaat-niet.ts", "src/**"]) assert.ok(e.message.includes(deel), `${deel} in: ${e.message}`);
+    return true;
+  });
+  assert.ok(!aanroepen.some((a) => a.cmd === "git" && a.args[0] === "rm"));
+  assert.throws(() => controleerWerkpakket({ ...PAKKET, verwijderen: "src/a.ts" }), /verwijderen/);
+  assert.deepEqual(controleerWerkpakket(PAKKET).verwijderen, []);
+});
+
+test("beschikbaarheid: ja met sleutel en basis-URL uit een van de bronnen, anders nee met een reden zonder de sleutel", () => {
+  assert.deepEqual(beschikbaarheid([{}, { LLM_API_KEY: SLEUTEL, LLM_API_BASE: "https://llm.example/v2" }]), { beschikbaar: true, reden: "LLM_API_KEY en LLM_API_BASE gevonden" });
+  for (const bronnen of [[{}], [{ LLM_API_KEY: SLEUTEL }], [{ LLM_API_BASE: "https://llm.example/v2" }]]) {
+    const r = beschikbaarheid(bronnen);
+    assert.equal(r.beschikbaar, false);
+    assert.match(r.reden, /llm\.env/);
+    assert.ok(!r.reden.includes(SLEUTEL));
+  }
 });

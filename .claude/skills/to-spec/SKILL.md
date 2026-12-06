@@ -64,6 +64,10 @@ A list of testing decisions that were made. Include:
 - Which modules will be tested
 - Prior art for the tests (i.e. similar types of tests in the codebase)
 
+## Uitbesteding
+
+Per part of the work: *uitbesteedbaar* or *regie*, with the criterion from section "Wanneer uitbesteden" of [`site/development/workflows/uitbesteden.md`](../../../site/development/workflows/uitbesteden.md) that decides it. A part is uitbesteedbaar once every decision it needs is in this spec.
+
 ## Out of Scope
 
 A description of the things that are out of scope for this spec.

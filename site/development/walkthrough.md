@@ -71,7 +71,7 @@ module met de GraphQL-ingang. Voorbeeld in de slice hieronder: `zaken-api` (praa
 |---|---|---|
 | Taal en runtime | Kotlin, Java 25, Spring Boot (WebFlux, coroutines: `suspend fun`) | [backend/README.md](https://github.com/pinkroccade/nl-portal/blob/main/backend/README.md) |
 | Contract naar frontend | GraphQL (Spring for GraphQL: `@Controller`, `@QueryMapping`, `@SchemaMapping`) | [arc42 4.4](../architectuur/arc42/04-oplossingsstrategie.md) |
-| Authenticatie | Backend als enige OIDC-client (BFF), sessie in Redis, cookies, CSRF | [arc42 8.1](../architectuur/arc42/08-dwarsdoorsnede-concepten.md), [ADR 0022](./adr/0022-backend-for-frontend-als-authenticatiepatroon.md) |
+| Authenticatie | Backend als enige OIDC-client (BFF), sessie in Redis, cookies, CSRF. `/graphql` is permitAll: de `PortalAuthentication`-parameter op een resolver is de authenticatiecontrole (bewaakt door `AuthenticatieParameterRegels`) | [arc42 8.1](../architectuur/arc42/08-dwarsdoorsnede-concepten.md), [ADR 0022](./adr/0022-backend-for-frontend-als-authenticatiepatroon.md) |
 | Feature flags | OpenFeature | [ADR 0014](./adr/0014-feature-flags-via-openfeature.md) |
 | Multi-tenant | Gedeelde runtime met cellen, configuratie via bestanden | [ADR 0021](./adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md), [ADR 0016](./adr/0016-stateless-configuratie-en-thema-via-bestanden.md) |
 | Build en taken | Gradle voor de backend, pnpm voor de frontend, `mise run <taak>` voor alles | [AGENTS.md](https://github.com/pinkroccade/nl-portal/blob/main/AGENTS.md) |

@@ -33,7 +33,7 @@ const GATES = [
 /** De mise-taak van `mise run [--vlag] <taak>`. */
 const taakVan = (args) => args.filter((a) => !a.startsWith("-"))[1];
 
-function hoofdcheckout(r) {
+export function hoofdcheckout(r) {
   return r.stdout.split(/\r?\n/)[0].replace(/^worktree /, "").trim();
 }
 
@@ -101,7 +101,7 @@ function leesEnvBestand(pad) {
  * Haalt LLM_API_KEY en LLM_API_BASE op: uit de omgeving, anders ~/.config/nl-portal/llm.env,
  * anders de .env van de hoofdcheckout (die ook security:strix-scan gebruikt).
  */
-function envBronnen({ env, home, hoofd }) {
+export function envBronnen({ env, home, hoofd }) {
   return [env, leesEnvBestand(join(home, ".config", "nl-portal", "llm.env")), leesEnvBestand(join(hoofd, ".env"))];
 }
 
@@ -125,6 +125,16 @@ function kiesEffort({ rol, effort, bronnen }) {
     throw new Error(`Onbekende effort "${gekozen}"; kies uit: ${EFFORTS.join(", ")}.`);
   }
   return gekozen;
+}
+
+/**
+ * Kan deze machine uitbesteden? Ja als een bron LLM_API_KEY en LLM_API_BASE heeft; OpenCode zelf installeert mise via
+ * de tools van de taak. `/implement` vraagt dit via `mise run agent:beschikbaar`; zonder externe model bouwt Claude zelf.
+ */
+export function beschikbaarheid(bronnen) {
+  return bronnen.some((b) => b.LLM_API_KEY && b.LLM_API_BASE)
+    ? { beschikbaar: true, reden: "LLM_API_KEY en LLM_API_BASE gevonden" }
+    : { beschikbaar: false, reden: "LLM_API_KEY en LLM_API_BASE ontbreken in de omgeving, ~/.config/nl-portal/llm.env en de .env van de hoofdcheckout" };
 }
 
 function laadSleutel(bronnen) {
@@ -217,7 +227,7 @@ const VERBODEN_TAKEN = /^(agent|pr|sessie|worktree):/;
  * Controleert een werkpakket: de afgebakende opdracht die de regisseur (Claude) voor OpenCode opstelt, in plaats
  * van de hele issuetekst. Pilot #900 zocht zonder bestandslijst 210 keer rond en wijzigde ook bestanden buiten
  * het issue. Velden: opdracht (tekst), bestanden (paden of globs met * en **), buitenScope, acceptatie, gerichteTest
- * (mise-taken die eerst draaien).
+ * (mise-taken die eerst draaien) en verwijderen (bestaande bestanden die de wrapper vóór de eerste sessie weghaalt).
  */
 export function controleerWerkpakket(pakket) {
   const lijst = (naam) => {
@@ -239,6 +249,7 @@ export function controleerWerkpakket(pakket) {
     buitenScope: lijst("buitenScope"),
     acceptatie: lijst("acceptatie"),
     gerichteTest,
+    verwijderen: lijst("verwijderen"),
   };
 }
 
@@ -256,6 +267,9 @@ function werkpakketTekst(data, pakket) {
     "",
     "Pas geen ander bestand aan en maak er geen aan. Is dat toch nodig, stop dan zonder het te doen en eindig met",
     "één regel `ESCALATIE: <reden>`. Ook als de opdracht onduidelijk is of niet kan: `ESCALATIE: <reden>`.",
+    ...(pakket.verwijderen.length
+      ? ["", "## Al verwijderd door de wrapper", ...opsomming(pakket.verwijderen), "", "Werk verwijzingen ernaar bij in de toegestane bestanden."]
+      : []),
     ...(pakket.buitenScope.length ? ["", "## Buiten scope", ...opsomming(pakket.buitenScope)] : []),
     ...(pakket.acceptatie.length ? ["", "## Acceptatie", ...opsomming(pakket.acceptatie)] : []),
     ...(pakket.gerichteTest.length
@@ -302,7 +316,8 @@ function gewijzigdePaden(porcelain) {
 
 function buitenWerkpakket(porcelain, pakket) {
   const patronen = pakket.bestanden.map(globNaarRegex);
-  return gewijzigdePaden(porcelain).filter((pad) => !patronen.some((p) => p.test(pad)));
+  const verwijderd = new Set(pakket.verwijderen);
+  return gewijzigdePaden(porcelain).filter((pad) => !verwijderd.has(pad) && !patronen.some((p) => p.test(pad)));
 }
 
 /** Het deel van een pad of glob vóór het eerste jokerteken, tot en met de laatste `/`: de map die moet bestaan. */
@@ -345,6 +360,9 @@ export function voorcontrole(pakket, { gevolgd, taken }) {
       continue;
     }
     bevindingen.push(`bestanden: "${patroon}" ligt in een map die niet bestaat (${vasteMap(patroon) || "/"})`);
+  }
+  for (const pad of pakket.verwijderen ?? []) {
+    if (!bestaand.has(pad)) bevindingen.push(`verwijderen: "${pad}" staat niet op origin/main (noem bestaande bestanden, geen globs)`);
   }
   for (const taak of pakket.gerichteTest) {
     if (!taken.includes(taak)) bevindingen.push(`gerichteTest: "${taak}" is geen mise-taak`);
@@ -464,8 +482,8 @@ export async function besteedUit({
 }
 
 /** Draait een voorbereidend commando; faalt het, dan stopt de run met de uitvoer ervan. */
-async function moet(runner, cmd, args) {
-  const r = await runner(cmd, args);
+async function moet(runner, cmd, args, opties) {
+  const r = await runner(cmd, args, opties);
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(" ")} faalde:\n${r.stderr || r.stdout}`);
   return r;
 }
@@ -485,6 +503,11 @@ async function besteed({ issue, variant, pakket, maxHerkansingen, model, effort,
   }
   await moet(runner, "git", ["worktree", "add", "-b", branch, worktree, "origin/main"]);
   meld(`worktree ${worktree} op branch ${branch}`);
+  // OpenCode kan niets verwijderen (geen tool, en `git rm` mag niet): de wrapper doet het vooraf, dan werkt de agent vanuit de eindstand.
+  if (pakket?.verwijderen.length) {
+    await moet(runner, "git", ["rm", "-q", "--", ...pakket.verwijderen], { cwd: worktree });
+    meld(`verwijderd uit het werkpakket: ${pakket.verwijderen.join(", ")}`);
+  }
 
   const tokens = { input: 0, output: 0, cached: 0 };
   let geschat = false;

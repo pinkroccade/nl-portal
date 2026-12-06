@@ -351,6 +351,10 @@ description = "Besteed een issue uit aan OpenCode met een T-Systems-model (werkw
 tools = { "aqua:anomalyco/opencode" = "{{vars.opencode}}" }
 run = "node scripts/uitbesteden.mjs"
 
+[tasks."agent:beschikbaar"]
+description = "Kan deze machine uitbesteden? Print ja (status 0) of nee met de reden (status 1), zonder de sleutel te tonen; /implement kiest hiermee tussen agent:uitbesteden en zelf bouwen"
+run = "node scripts/agent-beschikbaar.mjs"
+
 [tasks."agent:verbruik"]
 description = "Vat het lokale verbruikslog van uitbesteed werk samen per dag, model, issue en bron, met geschatte euro's uit mise-tasks/agent/prijzen.json. Gebruik: mise run agent:verbruik [-- --sinds 2026-12-01]"
 run = "node scripts/verbruik.mjs"
