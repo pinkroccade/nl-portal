@@ -74,8 +74,13 @@ melden voor een test die faalde.
 ## In CI
 
 De job `e2e-tenants` in `ci.yml` roept `_smoke-stack.yml` aan met `prebuilt: true` en `e2e: true`: dezelfde images als de job
-`keycloak-stack` (uit `helm-image-*-build`), dezelfde stackstart. Hij draait bij elke wijziging die ook de smoke-stack
-raakt (`keycloak/`, `docker-compose/`, de smoke- en e2e-taken en -package, `scripts/dev-setup.mjs` en de realm-, clientsleutel- en tenantbestand-scripts, en de workflowbestanden zelf) en is onderdeel van `ci-required`. Het rapport staat in
+`keycloak-stack` (uit `helm-image-*-build`), dezelfde stackstart. Hij is onderdeel van `ci-required` en draait ([#953](https://github.com/pinkroccade/nl-portal/issues/953)):
+
+- op de PR bij elke wijziging die ook de smoke-stack raakt (`keycloak/`, `docker-compose/`, de smoke- en e2e-taken en -package,
+  `scripts/dev-setup.mjs` en de realm-, clientsleutel- en tenantbestand-scripts, en de workflowbestanden zelf);
+- op de PR bij elke wijziging onder `backend/`. De job loopt parallel aan `validate / build-be` en maakt de run hooguit ongeveer een minuut langer;
+- in de merge queue bij een wijziging onder `frontend/`. Op de PR zou het backendimage de run van ~3,5 naar ~9 minuten brengen; in de queue
+  komt er toch niets ongetest op `main`. Een fout zie je dan pas in de queue, die de PR eruit haalt. Het rapport staat in
 de samenvatting van de job en als artefact `e2e-cross-tenant-rapport` (14 dagen).
 
 ## Een scenario toevoegen
