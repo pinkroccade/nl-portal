@@ -35,9 +35,9 @@ Het rapport laat ze zien als `overgeslagen` of `bekende beperking`, met de reden
   niet gebouwd: ze vraagt TLS-terminatie met een vertrouwd certificaat voor beide tenanthosts, https-origins in de dev-realms
   (ontwikkeling gebruikt nu `http://<domein>:3000`), `KC_HOSTNAME` en de redirect-URI's, en `ignoreHTTPSErrors` of een CA in de
   browser. Dat is een eigen wijziging van de quickstart (vervolgissue, zie #524).
-- **Menu van de SPA.** De frontend verbergt menu-items nog niet op basis van de modulelijst
-  ([#666](https://github.com/pinkroccade/nl-portal/issues/666)); de suite toetst nu de bron van het menu (de modulelijst) en laat
-  de DOM-toets op `test.fixme` staan.
+- **Menu van de SPA.** De frontend verbergt menu-items van een uitgeschakelde module (sinds [#921](https://github.com/pinkroccade/nl-portal/pull/921),
+  [#666](https://github.com/pinkroccade/nl-portal/issues/666)). De suite toetst dat in de DOM: De Bosrand toont "Mijn taken",
+  Het Wijde Veld niet.
 - **Back-channel logout** is bewezen (geen beperking meer). Keycloak stuurt het logout-token in ontwikkeling naar `http://debosrand.localhost:8081/api/public/backchannel-logout`: het frontend-netwerkalias per tenanthost in `docker-compose/compose.yaml` en de interne poort 8081 (`scripts/lib/realm.mjs`) maken dat bereikbaar vanuit de Keycloak-container. De e2e-toets vond ook een fout in de backend: Keycloak ondertekent met `typ: logout+jwt`, terwijl Springs standaardvalidatie alleen `JWT` toeliet; elk echt logout-token werd als claimfout geweigerd. `JwksLogoutTokenDecoders` laat nu `JWT`, `logout+jwt` en een ontbrekend `typ` toe.
 
 ## Draaien
@@ -74,8 +74,13 @@ melden voor een test die faalde.
 ## In CI
 
 De job `e2e-tenants` in `ci.yml` roept `_smoke-stack.yml` aan met `prebuilt: true` en `e2e: true`: dezelfde images als de job
-`keycloak-stack` (uit `helm-image-*-build`), dezelfde stackstart. Hij draait bij elke wijziging die ook de smoke-stack
-raakt (`keycloak/`, `docker-compose/`, de smoke- en e2e-taken en -package, `scripts/dev-setup.mjs` en de realm-, clientsleutel- en tenantbestand-scripts, en de workflowbestanden zelf) en is onderdeel van `ci-required`. Het rapport staat in
+`keycloak-stack` (uit `helm-image-*-build`), dezelfde stackstart. Hij is onderdeel van `ci-required` en draait ([#953](https://github.com/pinkroccade/nl-portal/issues/953)):
+
+- op de PR bij elke wijziging die ook de smoke-stack raakt (`keycloak/`, `docker-compose/`, de smoke- en e2e-taken en -package,
+  `scripts/dev-setup.mjs` en de realm-, clientsleutel- en tenantbestand-scripts, en de workflowbestanden zelf);
+- op de PR bij elke wijziging onder `backend/`. De job loopt parallel aan `validate / build-be` en maakt de run hooguit ongeveer een minuut langer;
+- in de merge queue bij een wijziging onder `frontend/`. Op de PR zou het backendimage de run van ~3,5 naar ~9 minuten brengen; in de queue
+  komt er toch niets ongetest op `main`. Een fout zie je dan pas in de queue, die de PR eruit haalt. Het rapport staat in
 de samenvatting van de job en als artefact `e2e-cross-tenant-rapport` (14 dagen).
 
 ## Een scenario toevoegen
