@@ -23,6 +23,7 @@ import {
 import { getPersoon } from "../mock/data/persoon.mock";
 import { getUserDigitaleAdressen } from "../mock/data/userDigitaleAdressen.mock";
 import EditContactInfoPage from "../../pages/EditContactInfoPage";
+import { itIsAccessible } from "../axe";
 
 const noContactMock = {
   request: getUserDigitaleAdressen.request,
@@ -127,4 +128,16 @@ describe("EditContactInfoPage", () => {
       );
     });
   });
+
+  itIsAccessible(
+    () => (
+      <TestProvider
+        mocks={[getPersoon, noContactMock]}
+        routes={routes}
+        initialIndex={0}
+        initialEntries={[paths.changeContactInfo("email")]}
+      />
+    ),
+    () => screen.findByLabelText("Emailadres"),
+  );
 });

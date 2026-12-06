@@ -13,7 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { createContext, ReactNode, useLayoutEffect, useReducer } from "react";
+import {
+  createContext,
+  ReactNode,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+} from "react";
 import { NotificationProps } from "../components/Notification";
 import { useLocation } from "react-router";
 import { isEqual } from "lodash-es";
@@ -65,11 +71,17 @@ export const NotificationProvider = ({
 }: NotificationProviderProps) => {
   const [state, dispatch] = useReducer(reducer, {});
   const location = useLocation();
+  const vorigPad = useRef<string | undefined>(undefined);
 
   useLayoutEffect(() => {
-    dispatch({ type: "CLEAR_ROUTE" });
+    const padGewijzigd = vorigPad.current !== location.pathname;
+    vorigPad.current = location.pathname;
     // Check if there is an notification passed via state
     const notificationState = location.state?.notification;
+    // Alleen een ander pad of een nieuwe melding in de navigatiestatus ruimt op. Een wijziging van alleen de
+    // zoekparameters (paginering) wist geen routemeldingen, ook niet die de pagina zelf zette.
+    if (!padGewijzigd && !notificationState) return;
+    dispatch({ type: "CLEAR_ROUTE" });
     if (notificationState) {
       const { id, titleMessage, textMessage, variant } = notificationState;
       dispatch({
@@ -82,7 +94,7 @@ export const NotificationProvider = ({
         },
       });
     }
-  }, [location.pathname]);
+  }, [location.pathname, location.state?.notification]);
 
   return (
     <NotificationContext.Provider value={{ state, dispatch }}>

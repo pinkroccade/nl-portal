@@ -48,7 +48,7 @@
 /* Kaarten en kaartgroep komen uit @gemeente-denhaag/card-authentication en card-group, met de tokens van het thema. */
 .knop {
   display: inline-flex;
-  gap: 0.25rem;
+  gap: var(--denhaag-size-100);
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
@@ -71,5 +71,5 @@
 
 .organisatie {
   margin-block-end: var(--nlportal-space-block-md, 0.5rem);
-  font-weight: 700;
+  font-weight: var(--denhaag-font-weight-bold);
 }

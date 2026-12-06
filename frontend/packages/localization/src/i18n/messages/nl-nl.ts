@@ -298,6 +298,7 @@ export const NL_NL_MESSAGES: Messages = {
     "tableList.fetchError":
       "Er ging iets niet goed, probeer het later opnieuw.",
     "tableList.empty": "Er zijn geen onderdelen beschikbaar.",
+    "tableList.link": "Bekijken",
     "actionList.title": "Wat kan ik regelen",
     "linkList.title": "Zie ook",
     "documentsList.title": "Documenten",

@@ -16,6 +16,7 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MockAccountPage } from "../mock/pages/AccountPage.mock";
+import { itIsAccessible } from "../axe";
 
 describe("AccountPage", () => {
   beforeAll(() => {
@@ -77,4 +78,9 @@ describe("AccountPage", () => {
       "2545CC 's-Gravenhage",
     );
   });
+
+  itIsAccessible(
+    () => MockAccountPage(),
+    () => screen.findByTestId("persoonsgegevens-firstname"),
+  );
 });

@@ -67,7 +67,7 @@ const usePaymentRegistration = () => {
         const newSearchParams = new URLSearchParams();
         setSearchParams(newSearchParams);
       });
-  }, [type, paymentStatus]);
+  }, [type, paymentStatus, searchParams, setSearchParams, getPaymentStatus]);
 
   return { paymentStatus, orderId };
 };

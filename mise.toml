@@ -220,7 +220,7 @@ run = "pnpm install --frozen-lockfile"
 
 [tasks."frontend:check"]
 description = "Bouw, lint, typecheck, test en prettier-controle van de frontend (wat CI als frontend-poort draait)"
-depends = ["frontend:build", "frontend:lint", "frontend:typecheck", "frontend:test", "frontend:prettier"]
+depends = ["frontend:build", "frontend:lint", "frontend:typecheck", "frontend:test", "frontend:prettier", "frontend:bundelbudget"]
 
 [tasks."frontend:build"]
 description = "Bouw alle frontend-packages"
@@ -249,6 +249,11 @@ run = "pnpm test"
 [tasks."frontend:nginx-real-ip-integratie"]
 description = "Integratietoets (vereist Docker): bewijst met de nginx van het frontend-image dat real-ip.sh het adres van de burger doorgeeft en X-Forwarded-For niet te vervalsen is (#812); niet in mise run test"
 run = "node scripts/nginx-real-ip-integratie.mjs"
+
+[tasks."frontend:bundelbudget"]
+description = "Toets de gzip-grootte per frontendpackage aan frontend/bundelbudget.json (#710); faalt bij overschrijding"
+depends = ["frontend:build"]
+run = "node scripts/frontend-bundelbudget.mjs"
 
 [tasks."frontend:prettier"]
 description = "Controleer de frontend-opmaak met Prettier (zonder te wijzigen)"

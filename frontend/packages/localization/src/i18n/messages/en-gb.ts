@@ -131,6 +131,7 @@ export const EN_GB_MESSAGES: Messages = {
     "caseDetails.contacttimeline.today": "today",
     "caseDetails.contacttimeline.yesterday": "yesterday",
     "messageDetails.sent": "Message sent on {date} at {time}",
+    "decisionsList.title": "What can I arrange",
     "documents.fetchError": "Something went wrong, please try again later.",
     "offline.warning":
       "In order to use {applicationName}, an internet connection is required.",
@@ -291,6 +292,7 @@ export const EN_GB_MESSAGES: Messages = {
     "tableList.viewAll": "View all items ({total})",
     "tableList.fetchError": "Something went wrong, please try again later.",
     "tableList.empty": "There are no items available.",
+    "tableList.link": "View",
     "actionList.title": "What I can arrange",
     "linkList.title": "Also see",
     "documentsList.title": "Documents",

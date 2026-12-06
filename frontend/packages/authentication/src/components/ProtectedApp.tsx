@@ -18,7 +18,7 @@ import IdleTimer from "./IdleTimer";
 import { Paragraph } from "@utrecht/component-library-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { Modal } from "@gemeente-denhaag/modal";
-import SessionContext from "../session/SessionContext";
+import SessionContext from "../session/sessieContext";
 
 export type ProtectedAppProps = {
   autoIdleSessionLogout?: boolean;

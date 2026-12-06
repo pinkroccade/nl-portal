@@ -10,19 +10,22 @@ left to right direction
 note as frontend_rules
   **Frontend-regels**
   package-boundaries: een package importeert een ander alleen via zijn publieke API, nooit via een intern pad (actief)
-  import/no-cycle: geen cyclische imports tussen packages (voorgesteld, niet actief)
+  package-richting: een package importeert alleen een package onder zich: app, user-interface, api, authentication (actief)
+  import/no-cycle: geen cyclische imports tussen packages (actief)
 end note
-api ..> authentication #orange : gat (2)
-app ..> api #orange : gat (1)
-app ..> authentication #orange : gat (2)
-app ..> localization #orange : gat (5)
-app ..> user_interface #orange : gat (8)
-user_interface ..> api #orange : gat (56)
-user_interface ..> authentication #orange : gat (6)
-user_interface ..> localization #orange : gat (21)
+api --> authentication : bewaakt (2)
+app --> api : bewaakt (1)
+app --> authentication : bewaakt (2)
+app --> localization : bewaakt (5)
+app --> user_interface : bewaakt (8)
+user_interface --> api : bewaakt (56)
+user_interface --> authentication : bewaakt (6)
+user_interface --> localization : bewaakt (21)
 legend right
-  oranje gestippeld: de richting van deze import wordt door geen regel bewaakt; het getal is het aantal imports
-  rood gestippeld: onderdeel van een cyclus, ook niet bewaakt
+  zwart: de richting van deze import is toegestaan en wordt door ESLint bewaakt; het getal is het aantal imports
+  oranje gestippeld: de richting van deze import wordt door geen regel bewaakt
+  rood gestippeld: onderdeel van een cyclus
+  rood dik: tegen de toegestane richting in; ESLint laat de build falen
   vulkleur: risico van de multitenancy-migratie (rood hoog, geel middel, groen laag)
 endlegend
 @enduml

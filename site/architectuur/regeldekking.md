@@ -10,12 +10,20 @@ veroudert niet: een test faalt als het gecommitte diagram niet meer klopt met de
 
 ![Frontend: packages en regeldekking](./img/plantuml/frontend.svg)
 
-De frontend wordt nauwelijks bewaakt op richting. ESLint `package-boundaries` regelt alleen *hoe* een package een
-ander importeert (via de publieke API, nooit via een intern pad). Geen enkele regel zegt welk package van welk
-package mag afhangen, of dat cycli verboden zijn. Daarom is elke pijl een gat (oranje, met het aantal imports);
-een pijl die deel is van een cyclus is rood. De regel `import/no-cycle` staat als "voorgesteld, niet actief" en
-springt vanzelf naar "actief" zodra hij in de ESLint-configuratie staat. De bedoelde gelaagdheid tussen de
-packages is bewust niet vastgelegd.
+ESLint bewaakt in de frontend drie dingen, alle in `frontend/eslint-rules/package-boundaries.mjs`: *hoe* een package
+een ander importeert (via de publieke API, nooit via een intern pad), *welke richting* een import mag hebben
+(`app` boven `user-interface` boven `api` boven `authentication`; `localization` is een blad en een library
+importeert `app` nooit) en dat cycli tussen bronbestanden verboden zijn (`import/no-cycle`, ook voor TypeScript). De toegestane richting staat in
+`frontend/eslint-rules/package-direction.mjs`; het diagram leest die lijst, dus een pijl in een toegestane richting is
+"bewaakt" (zwart, met het aantal imports). Een pijl tegen de richting in is "verboden" (rood, dik) en laat de lint
+falen; een pijl die deel is van een cyclus is rood gestippeld. Een pijl zonder dekking (oranje) kan alleen ontstaan
+als de richtingsregel uit de configuratie verdwijnt.
+
+Dekking van `import/no-cycle`, eerlijk: de regel ziet cycli tussen bestanden binnen een package (`.ts`, `.tsx` en `.js`,
+met of zonder extensie en via `index`-bestanden). Een cyclus tussen packages ziet hij niet: een kale import als
+`@nl-portal/nl-portal-api` lost op naar `dist/index.js` (gebouwde uitvoer, buiten de lint) en niet naar de bron. Die
+laag dekt de richtingsregel (`no-restricted-imports`): een import tegen de toegestane richting in laat de lint falen,
+dus een cyclus tussen packages kan niet ontstaan zonder dat die regel faalt.
 
 Omvang en risico komen uit `docs/tenancy-baseline-frontend.json` (voorlopig, uit onderzoek #200). Een package
 zonder regel daar, of een regel voor een package die niet meer bestaat, laat de test in

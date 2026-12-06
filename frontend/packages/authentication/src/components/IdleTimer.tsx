@@ -34,19 +34,25 @@ const calculateTimeoutMilliseconds = (minutes: number) => 1000 * 60 * minutes;
 
 const IdleTimer = ({ idleTimeoutMinutes, onTimeOut }: IdleTimerProps) => {
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const resetTimer = () => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-    }
-
-    timeoutRef.current = setTimeout(
-      onTimeOut,
-      calculateTimeoutMilliseconds(idleTimeoutMinutes),
-    ); // Should be 15 minutes to comply with DigiD requirements
-  };
+  // Altijd de nieuwste callback aanroepen, zonder de teller te herstarten als alleen de callback verandert.
+  const onTimeOutRef = useRef(onTimeOut);
 
   useEffect(() => {
+    onTimeOutRef.current = onTimeOut;
+  }, [onTimeOut]);
+
+  useEffect(() => {
+    const resetTimer = () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+
+      timeoutRef.current = setTimeout(
+        () => onTimeOutRef.current(),
+        calculateTimeoutMilliseconds(idleTimeoutMinutes),
+      ); // Should be 15 minutes to comply with DigiD requirements
+    };
+
     // initiate timeout
     resetTimer();
 
@@ -59,12 +65,12 @@ const IdleTimer = ({ idleTimeoutMinutes, onTimeOut }: IdleTimerProps) => {
     return () => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
-        BASIC_ACTIVITY_EVENTS.forEach((eventType) => {
-          window.removeEventListener(eventType, resetTimer);
-        });
       }
+      BASIC_ACTIVITY_EVENTS.forEach((eventType) => {
+        window.removeEventListener(eventType, resetTimer);
+      });
     };
-  }, []);
+  }, [idleTimeoutMinutes]);
 
   return null;
 };

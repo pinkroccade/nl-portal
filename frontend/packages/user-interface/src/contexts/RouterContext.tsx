@@ -13,7 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import React, { ComponentProps, ReactNode, useMemo, useState } from "react";
+import React, {
+  ComponentProps,
+  ReactNode,
+  useCallback,
+  useMemo,
+  useState,
+} from "react";
 import {
   createBrowserRouter,
   createMemoryRouter,
@@ -77,9 +83,13 @@ export const RouterProvider = ({
     setRoutes(newRoutes);
   };
 
-  const updateNavigationItems = (newNavigationItems: NavigationItem[][]) => {
-    setNavigationItems(newNavigationItems);
-  };
+  // Stabiele identiteit: AppProvider heeft dit als effect-dependency en zou anders bij elke render opnieuw navigatie-items zetten.
+  const updateNavigationItems = useCallback(
+    (newNavigationItems: NavigationItem[][]) => {
+      setNavigationItems(newNavigationItems);
+    },
+    [],
+  );
 
   return (
     <RouterContext.Provider
