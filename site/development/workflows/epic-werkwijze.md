@@ -33,7 +33,7 @@ Bij `to-tickets` legt de grill-sessie drie dingen vast:
   `Closes #<ticket>`: voeg die regel toe zodra het ticket in de integratiebranch is gemerged, en `Closes #<epic>`
   pas bij het laatste ticket. De draft blijft draft tot §7 klaar is.
 - Per ticket een branch en worktree vanaf de integratiebranch. Een uitbesteed ticket (`uitvoerder:opencode`) krijgt
-  die via `mise run agent:uitbesteden -- <issue> --basis <integratiebranch>` (zie `uitbesteden.md`).
+  die via `mise run agent:uitbesteden -- <issue> --basis <integratiebranch>` (zie [Uitbesteden](./uitbesteden.md)).
 - **Per ticket een draft-PR naar de integratiebranch**, vanaf de eerste push. De volledige CI (tests, integratietests,
   pitest, Sonar-dekking) draait daar, niet op de laptop. Zet de integratiebranch bij het aanmaken in
   `on.pull_request.branches` van `.github/workflows/ci.yml`, en haal die regel weg vóór de merge naar `main`.

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Besteed een GitHub-issue uit aan OpenCode met een T-Systems-model (#909). Gebruik:
-//   mise run agent:uitbesteden -- <issue> [--model <id>] [--effort <effort>] [--werkpakket <pad.json>]
+//   mise run agent:uitbesteden -- <issue> [opties]   (alle opties: GEBRUIK onderaan dit bestand)
 // Toetst een werkpakket eerst tegen origin/<basis> (voorcontrole; standaard main, binnen een epic de integratiebranch),
 // zet daarvandaan een worktree en branch klaar, draait OpenCode
 // headless met het werkpakket (of anders het issue) als opdracht, daarna per ronde de autofix (Prettier, ESLint --fix,

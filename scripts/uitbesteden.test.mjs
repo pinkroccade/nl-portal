@@ -536,11 +536,13 @@ test("met een basis (de integratiebranch van een epic) komen voorcontrole en wor
   assert.ok(!aanroepen.some((a) => a.cmd === "git" && a.args.includes("origin/main")), "main speelt dan niet mee");
 });
 
-test("een basis met tekens die geen branchnaam vormen stopt de run vóór er iets gebeurt", async () => {
-  const o = omgeving();
-  const { runner, aanroepen } = nepRunner();
-  await assert.rejects(besteedUit(opties(o, runner, { basis: "x; rm -rf" })), /basis/i);
-  assert.ok(!aanroepen.some((a) => a.cmd === "git" && a.args[0] === "fetch"));
+test("een basis die geen branchnaam is (of als git-optie of refspec gelezen kan worden) stopt de run vóór er iets gebeurt", async () => {
+  for (const basis of ["x; rm -rf", "--upload-pack=x", "main..feat", "main:feat", "-"]) {
+    const o = omgeving();
+    const { runner, aanroepen } = nepRunner();
+    await assert.rejects(besteedUit(opties(o, runner, { basis })), /basis/i, basis);
+    assert.deepEqual(aanroepen, [], `geen enkele aanroep bij ${basis}`);
+  }
 });
 
 test("vóór elke gateronde draait de autofix: frontend of backend alleen als daar iets gewijzigd is, copyright altijd", async () => {
