@@ -22,9 +22,13 @@ val isLib = true
 dependencies {
     implementation(project(":core"))
     implementation(project(":haalcentraal-brp"))
+    implementation(Dependencies.kotlinCoroutines)
 
     testImplementation(testFixtures(project(":core")))
     testImplementation(TestDependencies.springBootTest)
+    testImplementation(TestDependencies.kotlinCoroutines)
+    testImplementation(TestDependencies.okHttp)
+    testImplementation(TestDependencies.okHttpMockWebserver)
 }
 
 val jar: Jar by tasks
