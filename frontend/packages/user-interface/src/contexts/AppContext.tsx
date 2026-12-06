@@ -17,8 +17,8 @@ import {
   GetOpenProductHoofdThemasByProductenDocument,
   GetOpenProductHoofdThemasByProductenQuery,
   GetUnopenedBerichtenCountDocument,
+  PortaalFout,
 } from "@nl-portal/nl-portal-api";
-import { useQuery } from "@apollo/client/react";
 import {
   createContext,
   ReactNode,
@@ -34,6 +34,7 @@ import UserContext from "./UserContext";
 import FullscreenSkeleton from "../components/FullscreenSkeleton";
 import { Features, moduleToestand } from "../utils/frontend-config";
 import { useFrontendConfig } from "./FrontendConfigContext";
+import useModuleQuery from "../hooks/useModuleQuery";
 
 type Themes =
   GetOpenProductHoofdThemasByProductenQuery["getOpenProductHoofdThemasByProducten"];
@@ -42,6 +43,10 @@ interface AppContextType {
   history: string[];
   features: Features | undefined;
   themes: Themes;
+  /** De fout van de themaquery (ADR 0028); het menu blijft dan zonder thema's staan. */
+  themesFout?: PortaalFout;
+  /** De fout van het ophalen van het aantal ongeopende berichten; de teller blijft dan 0. */
+  berichtenFout?: PortaalFout;
   messagesCount: number;
   refetchThemes: () => void;
   refetchMessages: () => void;
@@ -90,9 +95,12 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
     loading: loadingThemes,
     refetch: refetchThemes,
     data: themesData,
-  } = useQuery(GetOpenProductHoofdThemasByProductenDocument, {
-    skip: !themasAan,
-  });
+    fout: themesFout,
+  } = useModuleQuery(
+    "openproduct",
+    GetOpenProductHoofdThemasByProductenDocument,
+    { skip: !themasAan },
+  );
 
   const themes: Themes = useMemo(
     () => themesData?.getOpenProductHoofdThemasByProducten ?? [],
@@ -113,17 +121,18 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
     updateNavigationItems(newNavigationItems);
   }, [features, initNavigationItems, themes, updateNavigationItems]);
 
-  const { refetch: refetchMessages, data: messagesData } = useQuery(
-    GetUnopenedBerichtenCountDocument,
-    {
-      pollInterval: features?.properties?.messageCountPollingInterval || 30000,
-      fetchPolicy: "cache-and-network",
-      skip: !berichtenAan,
-      skipPollAttempt: () => {
-        return !document.hasFocus();
-      },
+  const {
+    refetch: refetchMessages,
+    data: messagesData,
+    fout: berichtenFout,
+  } = useModuleQuery("berichten", GetUnopenedBerichtenCountDocument, {
+    pollInterval: features?.properties?.messageCountPollingInterval || 30000,
+    fetchPolicy: "cache-and-network",
+    skip: !berichtenAan,
+    skipPollAttempt: () => {
+      return !document.hasFocus();
     },
-  );
+  });
 
   const messagesCount = useMemo(
     () => messagesData?.getUnopenedBerichtenCount || 0,
@@ -151,6 +160,8 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
         history,
         features,
         themes,
+        themesFout,
+        berichtenFout,
         messagesCount,
         refetchThemes,
         refetchMessages,

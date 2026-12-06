@@ -22,7 +22,7 @@ import {
   TaakStatus,
   GetPortaalFormulierByIdV2Document,
 } from "@nl-portal/nl-portal-api";
-import { useMutation, useLazyQuery } from "@apollo/client/react";
+import { useMutation } from "@apollo/client/react";
 import { Alert } from "@gemeente-denhaag/alert";
 import { useIntl } from "react-intl";
 import styles from "./TaskDetailsPage.module.scss";
@@ -34,6 +34,7 @@ import PageGrid from "../components/PageGrid";
 import Skeleton from "../components/Skeleton";
 import FoutMelding from "../components/FoutMelding";
 import useModuleQuery from "../hooks/useModuleQuery";
+import useModuleLazyQuery from "../hooks/useModuleLazyQuery";
 import {
   applyNativeSelectsToForm,
   convertPortalFileUploadResult,
@@ -91,10 +92,12 @@ const TaskDetailsPage = () => {
     skip: !id,
   });
 
-  const [
-    getFormByTaskId,
-    { data: formDefinition, loading: formByTaskIdLoading },
-  ] = useLazyQuery(GetFormDefinitionByTaskIdDocument);
+  const {
+    laad: getFormByTaskId,
+    data: formDefinition,
+    loading: formByTaskIdLoading,
+    fout: formFout,
+  } = useModuleLazyQuery("taak", GetFormDefinitionByTaskIdDocument);
   const submitted = task?.getTaakByIdV2?.status !== TaakStatus.Open;
   const loading = taskLoading || formByTaskIdLoading;
 
@@ -114,9 +117,8 @@ const TaskDetailsPage = () => {
     if (!task?.getTaakByIdV2?.portaalformulier) return;
     if (task?.getTaakByIdV2?.status !== TaakStatus.Open) return;
 
-    getFormByTaskId({ variables: { taskId: id } }).catch(() => {
-      // Zonder formulierdefinitie toont de pagina hieronder de melding taskDetails.fetchError.
-    });
+    // laad gooit nooit; zonder formulierdefinitie toont de pagina hieronder de fout.
+    void getFormByTaskId({ taskId: id });
   }, [task, getFormByTaskId, id]);
 
   /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -194,11 +196,15 @@ const TaskDetailsPage = () => {
     return (
       <>
         <BackLink />
-        <Alert
-          variant="error"
-          title={intl.formatMessage({ id: "taskDetails.fetchError" })}
-          text=""
-        />
+        {formFout ? (
+          <FoutMelding fout={formFout} />
+        ) : (
+          <Alert
+            variant="error"
+            title={intl.formatMessage({ id: "taskDetails.fetchError" })}
+            text=""
+          />
+        )}
       </>
     );
   }
