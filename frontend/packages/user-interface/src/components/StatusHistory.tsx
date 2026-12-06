@@ -21,7 +21,7 @@ import {
 } from "@nl-portal/nl-portal-api";
 import { Paragraph } from "@utrecht/component-library-react";
 import { Status } from "@gemeente-denhaag/process-steps";
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "./Skeleton";
 import { useIntl } from "react-intl";
 import { stringToId } from "../utils/string-to-id";
 import styles from "./StatusHistory.module.scss";

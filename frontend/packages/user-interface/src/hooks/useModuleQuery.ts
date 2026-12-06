@@ -1,0 +1,91 @@
+/*
+ * Copyright 2026 PinkRoccade Local Government B.V.
+ *
+ * Licensed under EUPL, Version 1.2 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+import { useCallback, useState } from "react";
+import type { OperationVariables, TypedDocumentNode } from "@apollo/client";
+import { useQuery } from "@apollo/client/react";
+import { PortaalFout, vertaalFout } from "@nl-portal/nl-portal-api";
+import useModule from "./useModule";
+
+export type ModuleQueryOpties<TVariables extends OperationVariables> = Omit<
+  useQuery.Options<unknown, TVariables>,
+  "errorPolicy"
+>;
+
+export interface ModuleQueryResultaat<
+  TData,
+  TVariables extends OperationVariables,
+> {
+  data: TData | undefined;
+  loading: boolean;
+  /** De fout als een van de vier uitkomsten (ADR 0028); er kan tegelijk deeldata zijn. */
+  fout?: PortaalFout;
+  /** De module staat aan maar is verstoord; `<ModuleGate>` toont daarvoor de melding "tijdelijk niet beschikbaar". */
+  degraded: boolean;
+  /** Haalt opnieuw op. Een fout wordt niet ingeslikt maar komt in `fout`; de uitkomst is `true` bij succes. */
+  refetch: (variables?: Partial<TVariables>) => Promise<boolean>;
+}
+
+/**
+ * De ene ingang voor data van een backendmodule (ADR 0028, besluit 1): een Apollo-query met `errorPolicy: "all"`, zodat deeldata
+ * met een fout zichtbaar blijft, en elke fout vertaald naar een van de vier uitkomsten. Staat de module uit, dan gaat er geen
+ * verzoek de deur uit en is de uitkomst "module niet beschikbaar". Toon de uitkomst met `<ModuleList>` of `<FoutMelding>`.
+ */
+export const useModuleQuery = <
+  TData,
+  TVariables extends OperationVariables = OperationVariables,
+>(
+  module: string,
+  query: TypedDocumentNode<TData, TVariables>,
+  opties: ModuleQueryOpties<TVariables> = {} as ModuleQueryOpties<TVariables>,
+): ModuleQueryResultaat<TData, TVariables> => {
+  const { enabled, degraded } = useModule(module);
+  const [refetchFout, setRefetchFout] = useState<PortaalFout>();
+  const resultaat = useQuery(query, {
+    ...opties,
+    skip: !enabled || opties.skip,
+    errorPolicy: "all",
+  } as useQuery.Options<TData, TVariables>);
+  const { refetch: apolloRefetch } = resultaat;
+
+  const refetch = useCallback(
+    async (variables?: Partial<TVariables>) => {
+      try {
+        const { error } = await apolloRefetch(variables);
+        setRefetchFout(error ? vertaalFout(error) : undefined);
+        return !error;
+      } catch (error) {
+        setRefetchFout(vertaalFout(error));
+        return false;
+      }
+    },
+    [apolloRefetch],
+  );
+
+  let fout: PortaalFout | undefined;
+  if (!enabled) fout = { uitkomst: "module-niet-beschikbaar", module };
+  else if (refetchFout) fout = refetchFout;
+  else if (resultaat.error) fout = vertaalFout(resultaat.error);
+
+  return {
+    data: resultaat.data as TData | undefined,
+    loading: enabled && resultaat.loading,
+    fout,
+    degraded,
+    refetch,
+  };
+};
+
+export default useModuleQuery;

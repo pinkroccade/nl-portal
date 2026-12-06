@@ -193,8 +193,8 @@ const EditContactInfoPage = () => {
           error={Boolean(!mutationLoading && mutationCalled && mutationError)}
           onSubmit={(event) => {
             event.preventDefault();
-            onSubmit().catch((error) => {
-              console.error("Error submitting contact info:", error);
+            onSubmit().catch(() => {
+              // De fout staat in mutationError en het formulier toont hem (prop error hierboven).
             });
           }}
           onCancel={() => navigate(paths.account)}

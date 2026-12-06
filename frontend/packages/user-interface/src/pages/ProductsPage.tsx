@@ -13,46 +13,51 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import {
   GetOpenProductenDocument,
   OpenProductProduct,
 } from "@nl-portal/nl-portal-api";
-import { useQuery } from "@apollo/client/react";
 import PageHeader from "../components/PageHeader";
 import PageGrid from "../components/PageGrid";
-import ProductsList from "../components/ProductsList";
+import ModuleList from "../components/ModuleList";
+import Product from "../components/Product";
+import useModuleQuery from "../hooks/useModuleQuery";
 
 const ProductsPage = () => {
-  const { data, loading, error, refetch } = useQuery(GetOpenProductenDocument, {
-    variables: { pageSize: 10 },
-  });
+  const intl = useIntl();
+  const { data, loading, fout, refetch } = useModuleQuery(
+    "openproduct",
+    GetOpenProductenDocument,
+    {
+      variables: { pageSize: 10 },
+    },
+  );
   const producten = data?.getOpenProducten?.content as
     OpenProductProduct[] | undefined;
 
   const onPageChange = async (index: number) => {
-    try {
-      await refetch({ pageNumber: index + 1 });
-    } catch (error) {
-      console.error("Error fetching tasks:", error);
-    }
+    await refetch({ pageNumber: index + 1 });
   };
-
-  console.log("Producten:", producten);
 
   return (
     <PageGrid variant="medium">
       <PageHeader
         title={<FormattedMessage id="pageTitles.products" />}
       ></PageHeader>
-      <ProductsList
+      <ModuleList
         loading={loading}
-        error={Boolean(error)}
-        titleTranslationId={null}
-        products={producten}
-        onChange={onPageChange}
-        index={(data?.getOpenProducten?.number || 1) - 1}
-        indexLimit={(data?.getOpenProducten?.totalPages || 1) - 1}
+        fout={fout}
+        items={producten}
+        renderItem={(product) => (
+          <Product key={product.uuid} product={product} />
+        )}
+        emptyMessage={intl.formatMessage({ id: "productsList.empty" })}
+        pagination={{
+          index: (data?.getOpenProducten?.number || 1) - 1,
+          indexLimit: (data?.getOpenProducten?.totalPages || 1) - 1,
+          onChange: onPageChange,
+        }}
       />
     </PageGrid>
   );

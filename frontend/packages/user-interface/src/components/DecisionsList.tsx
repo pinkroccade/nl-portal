@@ -17,7 +17,7 @@ import { ActionSingle } from "@gemeente-denhaag/action";
 import { useActionLabels } from "@nl-portal/nl-portal-localization";
 import { useIntl } from "react-intl";
 import SectionHeader from "./SectionHeader";
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "./Skeleton";
 import PortalLink from "./PortalLink";
 
 export interface Decisions {

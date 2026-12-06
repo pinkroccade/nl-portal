@@ -15,11 +15,15 @@
  */
 import { Tabs } from "@gemeente-denhaag/tab";
 import { FormattedMessage, useIntl } from "react-intl";
-import CasesList from "../components/CasesList";
+import ModuleList from "../components/ModuleList";
+import Case from "../components/Case";
 import styles from "./CasesPage.module.scss";
 import PageHeader from "../components/PageHeader";
 import { Zaak, GetZakenDocument } from "@nl-portal/nl-portal-api";
-import { useQuery } from "@apollo/client/react";
+import useModuleQuery from "../hooks/useModuleQuery";
+import { useOutletContext } from "react-router";
+import { RouterOutletContext } from "../interfaces/router-outlet-context";
+import { caseHeight, listViewHeight } from "../constants/skeleton";
 import PageGrid from "../components/PageGrid";
 import SearchForm from "../components/SearchForm";
 import { useContext, useState, useTransition } from "react";
@@ -37,9 +41,9 @@ const CasesPage = () => {
   const {
     data: openData,
     loading: openLoading,
-    error: openError,
+    fout: openFout,
     refetch: openRefetch,
-  } = useQuery(GetZakenDocument, {
+  } = useModuleQuery("zaken", GetZakenDocument, {
     variables: {
       isOpen: true,
       pageSize: fetchCasesLength,
@@ -48,9 +52,9 @@ const CasesPage = () => {
   const {
     data: closedData,
     loading: closedLoading,
-    error: closedError,
+    fout: closedFout,
     refetch: closedRefetch,
-  } = useQuery(GetZakenDocument, {
+  } = useModuleQuery("zaken", GetZakenDocument, {
     variables: {
       isOpen: false,
       pageSize: fetchCasesLength,
@@ -59,52 +63,49 @@ const CasesPage = () => {
 
   const openCases = openData?.getZaken.content as Zaak[] | undefined;
   const closedCases = closedData?.getZaken.content as Zaak[] | undefined;
+  const { paths } = useOutletContext<RouterOutletContext>();
+  const subTitle = (totalAmount?: number) =>
+    totalAmount
+      ? intl.formatMessage({ id: "casesList.viewAll" }, { total: totalAmount })
+      : undefined;
+  const openListView = Boolean(
+    openData?.getZaken.totalElements && openData.getZaken.totalElements > 8,
+  );
+  const closedListView = Boolean(
+    closedData?.getZaken.totalElements && closedData.getZaken.totalElements > 8,
+  );
   const searchParam = features?.toggles.casesPartialSearchEnabled
     ? "identificatieContains"
     : "identificatie";
 
   const handleFormSubmit = (searchValue: string) => {
     startTransition(async () => {
-      try {
-        const func = currentTab === 0 ? openRefetch : closedRefetch;
-        setOpenIndex(0);
-        setClosedIndex(0);
-        setSearchValue(searchValue);
-        await func({ [searchParam]: searchValue, page: undefined });
-      } catch (error) {
-        console.error("Error fetching cases:", error);
-      }
+      const func = currentTab === 0 ? openRefetch : closedRefetch;
+      setOpenIndex(0);
+      setClosedIndex(0);
+      setSearchValue(searchValue);
+      await func({ [searchParam]: searchValue, page: undefined });
     });
   };
 
   const onTabChange = (index: number) => {
     startTransition(async () => {
-      try {
-        const func = index === 0 ? openRefetch : closedRefetch;
-        const pageIndex = index === 0 ? openIndex : closedIndex;
-        setCurrentTab(index);
-        await func({
-          [searchParam]: searchValue,
-          page: pageIndex + 1,
-        });
-      } catch (error) {
-        console.error("Error fetching cases:", error);
-      }
+      const func = index === 0 ? openRefetch : closedRefetch;
+      const pageIndex = index === 0 ? openIndex : closedIndex;
+      setCurrentTab(index);
+      await func({
+        [searchParam]: searchValue,
+        page: pageIndex + 1,
+      });
     });
   };
 
   const onPageChange = (index: number) => {
     startTransition(async () => {
-      try {
-        const func = currentTab === 0 ? openRefetch : closedRefetch;
-        if (currentTab === 0) setOpenIndex(index);
-        if (currentTab === 1) setClosedIndex(index);
-        await func({
-          page: index + 1,
-        });
-      } catch (error) {
-        console.error("Error fetching cases:", error);
-      }
+      const func = currentTab === 0 ? openRefetch : closedRefetch;
+      if (!(await func({ page: index + 1 }))) return;
+      if (currentTab === 0) setOpenIndex(index);
+      if (currentTab === 1) setClosedIndex(index);
     });
   };
 
@@ -125,38 +126,60 @@ const CasesPage = () => {
             {
               label: intl.formatMessage({ id: "titles.currentCases" }),
               panelContent: (
-                <CasesList
+                <ModuleList
                   loading={isPending || openLoading}
-                  error={Boolean(openError)}
-                  titleTranslationId={null}
-                  cases={openCases}
-                  totalAmount={openData?.getZaken.totalElements}
-                  index={openIndex}
-                  indexLimit={
-                    !isPending && openData?.getZaken.totalPages
-                      ? openData?.getZaken.totalPages - 1
-                      : undefined
+                  fout={openFout}
+                  items={openCases}
+                  renderItem={(cs) => (
+                    <Case key={cs.uuid} cs={cs} listView={openListView} />
+                  )}
+                  emptyMessage={intl.formatMessage({ id: "casesList.empty" })}
+                  subTitle={subTitle(openData?.getZaken.totalElements)}
+                  href={paths.cases}
+                  layout={openListView ? "lijst" : "raster"}
+                  skeleton={
+                    openListView
+                      ? { aantal: 5, hoogte: listViewHeight }
+                      : { aantal: 2, hoogte: caseHeight }
                   }
-                  onChange={onPageChange}
+                  pagination={{
+                    index: openIndex,
+                    indexLimit:
+                      !isPending && openData?.getZaken.totalPages
+                        ? openData?.getZaken.totalPages - 1
+                        : undefined,
+                    onChange: onPageChange,
+                  }}
                 />
               ),
             },
             {
               label: intl.formatMessage({ id: "titles.completedCases" }),
               panelContent: (
-                <CasesList
+                <ModuleList
                   loading={isPending || closedLoading}
-                  error={Boolean(closedError)}
-                  titleTranslationId={null}
-                  cases={closedCases}
-                  totalAmount={closedData?.getZaken.totalElements}
-                  index={closedIndex}
-                  indexLimit={
-                    !isPending && closedData?.getZaken.totalPages
-                      ? closedData?.getZaken.totalPages - 1
-                      : undefined
+                  fout={closedFout}
+                  items={closedCases}
+                  renderItem={(cs) => (
+                    <Case key={cs.uuid} cs={cs} listView={closedListView} />
+                  )}
+                  emptyMessage={intl.formatMessage({ id: "casesList.empty" })}
+                  subTitle={subTitle(closedData?.getZaken.totalElements)}
+                  href={paths.cases}
+                  layout={closedListView ? "lijst" : "raster"}
+                  skeleton={
+                    closedListView
+                      ? { aantal: 5, hoogte: listViewHeight }
+                      : { aantal: 2, hoogte: caseHeight }
                   }
-                  onChange={onPageChange}
+                  pagination={{
+                    index: closedIndex,
+                    indexLimit:
+                      !isPending && closedData?.getZaken.totalPages
+                        ? closedData?.getZaken.totalPages - 1
+                        : undefined,
+                    onChange: onPageChange,
+                  }}
                 />
               ),
             },

@@ -90,6 +90,7 @@ export const FrontendConfigProvider = ({
         setFeatures(geladen.features);
       })
       .catch((err: unknown) => {
+        // eslint-disable-next-line no-console -- diagnose voor beheer; de gebruiker ziet het foutscherm met herhaalknop (setFout).
         console.error("Failed to load features:", err);
         if (!vervallen) setFout(true);
       });

@@ -13,36 +13,35 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import PageGrid from "../components/PageGrid";
 import PageHeader from "../components/PageHeader";
-import MessagesList from "../components/MessagesList";
+import ModuleList from "../components/ModuleList";
+import Message from "../components/Message";
+import Table from "../components/Table";
 import { Bericht, GetBerichtenDocument } from "@nl-portal/nl-portal-api";
-import { useQuery } from "@apollo/client/react";
 import SearchForm from "../components/SearchForm";
+import { listViewHeight } from "../constants/skeleton";
+import useModuleQuery from "../hooks/useModuleQuery";
 
 const MessagesPage = () => {
   const intl = useIntl();
-  const { data, loading, error, refetch } = useQuery(GetBerichtenDocument, {
-    variables: { pageSize: 10 },
-    fetchPolicy: "cache-and-network",
-  });
+  const { data, loading, fout, refetch } = useModuleQuery(
+    "berichten",
+    GetBerichtenDocument,
+    {
+      variables: { pageSize: 10 },
+      fetchPolicy: "cache-and-network",
+    },
+  );
   const messages = data?.getBerichten.content as Bericht[] | undefined;
 
   const handleFormSubmit = async (searchValue: string) => {
-    try {
-      await refetch({ onderwerp: searchValue });
-    } catch (error) {
-      console.error("Error fetching messages:", error);
-    }
+    await refetch({ onderwerp: searchValue });
   };
 
   const onPageChange = async (index: number) => {
-    try {
-      await refetch({ pageNumber: index + 1 });
-    } catch (error) {
-      console.error("Error fetching messages:", error);
-    }
+    await refetch({ pageNumber: index + 1 });
   };
 
   return (
@@ -55,14 +54,35 @@ const MessagesPage = () => {
         totalElements={data?.getBerichten.totalElements ?? 0}
         onSubmit={handleFormSubmit}
       />
-      <MessagesList
+      <ModuleList
         loading={loading}
-        error={Boolean(error)}
-        messages={messages}
-        indexLimit={
-          data?.getBerichten.totalPages && data.getBerichten.totalPages - 1
+        fout={fout}
+        items={messages}
+        renderItem={(message) => <Message key={message.id} message={message} />}
+        emptyMessage={intl.formatMessage({ id: "messagesList.empty" })}
+        skeleton={{ aantal: 3, hoogte: listViewHeight }}
+        itemsHeader={
+          <Table
+            headers={[
+              {
+                key: "subject",
+                head: true,
+                children: <FormattedMessage id="messagesList.subject" />,
+              },
+              {
+                key: "date",
+                head: true,
+                className: "denhaag-table__cell--align-end",
+                children: <FormattedMessage id="messagesList.date" />,
+              },
+            ]}
+          />
         }
-        onChange={onPageChange}
+        pagination={{
+          indexLimit:
+            data?.getBerichten.totalPages && data.getBerichten.totalPages - 1,
+          onChange: onPageChange,
+        }}
       />
     </PageGrid>
   );

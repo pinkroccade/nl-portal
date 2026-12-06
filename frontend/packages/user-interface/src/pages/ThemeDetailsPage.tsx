@@ -25,9 +25,14 @@ import {
   GetOpenProductQueryVariables,
   GetOpenProductQuery,
 } from "@nl-portal/nl-portal-api";
-import { skipToken, useQuery } from "@apollo/client/react";
-import TasksList from "../components/TasksList";
-import CasesList from "../components/CasesList";
+import ModuleList from "../components/ModuleList";
+import Case from "../components/Case";
+import Task from "../components/Task";
+import FoutMelding from "../components/FoutMelding";
+import useModuleQuery, { ModuleQueryResultaat } from "../hooks/useModuleQuery";
+import { useOutletContext } from "react-router";
+import { RouterOutletContext } from "../interfaces/router-outlet-context";
+import { caseHeight } from "../constants/skeleton";
 import DescriptionList from "../components/DescriptionList";
 import React from "react";
 import { DataMappingItem } from "../interfaces/product-types";
@@ -38,8 +43,9 @@ import useRequiredParams from "../hooks/useRequiredParams";
 interface ThemeDetailsPageProps {
   children?:
     | ((
-        openProduct: ReturnType<
-          typeof useQuery<GetOpenProductQuery, GetOpenProductQueryVariables>
+        openProduct: ModuleQueryResultaat<
+          GetOpenProductQuery,
+          GetOpenProductQueryVariables
         >,
       ) => React.ReactNode)
     | React.ReactNode;
@@ -55,16 +61,13 @@ const ThemeDetailsPage = ({
 }: ThemeDetailsPageProps) => {
   const intl = useIntl();
   const { id } = useRequiredParams<{ id: string }>();
-  const openProduct = useQuery(
-    GetOpenProductDocument,
-    id
-      ? {
-          variables: { id },
-        }
-      : skipToken,
-  );
+  const { paths } = useOutletContext<RouterOutletContext>();
+  const openProduct = useModuleQuery("openproduct", GetOpenProductDocument, {
+    variables: { id },
+    skip: !id,
+  });
 
-  const { data, loading, error } = openProduct;
+  const { data, loading, fout } = openProduct;
   const product = data?.getOpenProduct as OpenProductProduct | undefined;
   const zaken = product?.zaken as Zaak[] | undefined;
   const taken = product?.taken as TaakV2[] | undefined;
@@ -87,33 +90,38 @@ const ThemeDetailsPage = ({
         <BackLink />
         <PageHeader loading={loading} title={product?.naam} />
       </div>
-      <TasksList
+      <ModuleList
         loading={loading}
-        error={Boolean(error)}
         showEmpty={false}
-        titleTranslationId={null}
-        tasks={taken}
+        items={taken}
+        renderItem={(task) => <Task key={task.id} task={task} />}
+        emptyMessage={intl.formatMessage({ id: "tasksList.empty" })}
       />
+      {fout && !loading && <FoutMelding fout={fout} />}
       <ProductDecisionsList
         loading={loading}
         productId={id}
         decisions={product?.decisions}
       />
-      <CasesList
+      <ModuleList
         loading={loading}
-        error={Boolean(error)}
         showEmpty={false}
-        listView={false}
-        cases={zaken}
+        items={zaken}
+        renderItem={(cs) => <Case key={cs.uuid} cs={cs} listView={false} />}
+        title={intl.formatMessage({ id: "casesList.title" })}
+        href={paths.cases}
+        emptyMessage={intl.formatMessage({ id: "casesList.empty" })}
+        layout="raster"
+        skeleton={{ aantal: 2, hoogte: caseHeight }}
       />
       <DescriptionList loading={loading} showEmpty={false} items={details} />
       {children instanceof Function ? children(openProduct) : children}
-      <TasksList
+      <ModuleList
         loading={loading}
         showEmpty={false}
-        error={Boolean(error)}
-        titleTranslationId={null}
-        tasks={taken}
+        items={taken}
+        renderItem={(task) => <Task key={task.id} task={task} />}
+        emptyMessage={intl.formatMessage({ id: "tasksList.empty" })}
       />
     </PageGrid>
   );

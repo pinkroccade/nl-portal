@@ -15,7 +15,10 @@
  */
 import { Alert } from "@gemeente-denhaag/alert";
 import { FormattedMessage, useIntl } from "react-intl";
-import CasesList from "../components/CasesList";
+import ModuleList from "../components/ModuleList";
+import Case from "../components/Case";
+import Task from "../components/Task";
+import Product from "../components/Product";
 import PageHeader from "../components/PageHeader";
 import {
   TaakV2,
@@ -25,8 +28,7 @@ import {
   GetOpenProductenDocument,
   OpenProductProduct,
 } from "@nl-portal/nl-portal-api";
-import { useQuery } from "@apollo/client/react";
-import TasksList from "../components/TasksList";
+import useModuleQuery from "../hooks/useModuleQuery";
 import PageGrid from "../components/PageGrid";
 import { Paragraph } from "@utrecht/component-library-react";
 import { ReactNode, useContext } from "react";
@@ -37,9 +39,9 @@ import AppContext from "../contexts/AppContext";
 import useModule from "../hooks/useModule";
 import ModuleGate from "../components/ModuleGate";
 import SectieFoutgrens from "../components/SectieFoutgrens";
-import ProductsList from "../components/ProductsList";
 import { DEFAULT_LOCALES } from "@nl-portal/nl-portal-localization";
 import QuickLinks from "../components/QuickLinks";
+import { caseHeight } from "../constants/skeleton";
 
 interface OverviewPageProps {
   showNoEmailAlert?: boolean;
@@ -61,32 +63,30 @@ const OverviewPage = ({
   const gevraagdeZaken =
     features?.properties.overviewCurrentCasesPreviewLength ?? 4;
   const fetchCasesLength = zaken.enabled ? gevraagdeZaken : 0;
-  const openproduct = useModule("openproduct");
-  const fetchProductsLength =
-    features?.toggles.openProductEnabled && openproduct.enabled ? 5 : 0;
+  const fetchProductsLength = features?.toggles.openProductEnabled ? 5 : 0;
   const { username, usernameVolmacht, isVolmacht, contact } =
     useContext(UserContext);
   const {
     data: tasksData,
     loading: tasksLoading,
-    error: tasksError,
-  } = useQuery(GetTakenV2Document, {
+    fout: tasksFout,
+  } = useModuleQuery("taak", GetTakenV2Document, {
     variables: { pageSize: fetchTasksLength },
     skip: !fetchTasksLength,
   });
   const {
     data: casesData,
     loading: casesLoading,
-    error: casesError,
-  } = useQuery(GetZakenDocument, {
+    fout: casesFout,
+  } = useModuleQuery("zaken", GetZakenDocument, {
     variables: { pageSize: fetchCasesLength },
     skip: !fetchCasesLength,
   });
   const {
     data: productsData,
     loading: productsLoading,
-    error: productsError,
-  } = useQuery(GetOpenProductenDocument, {
+    fout: productsFout,
+  } = useModuleQuery("openproduct", GetOpenProductenDocument, {
     variables: { pageSize: fetchProductsLength },
     skip: !fetchProductsLength,
   });
@@ -98,6 +98,15 @@ const OverviewPage = ({
   const cases = casesData?.getZaken.content as Zaak[] | undefined;
   const products = productsData?.getOpenProducten?.content as
     OpenProductProduct[] | undefined;
+  // Het totaal in de ondertitel staat er alleen als er meer is dan de voorvertoning laat zien.
+  const meerLink = (
+    id: string,
+    totaal: number | undefined,
+    voorvertoning: number,
+  ) =>
+    totaal && totaal > voorvertoning
+      ? intl.formatMessage({ id }, { total: totaal })
+      : undefined;
   const emailadres = contact?.getUserDigitaleAdressen?.find(
     (a) => a.type === "EMAIL",
   );
@@ -185,17 +194,17 @@ const OverviewPage = ({
       {Boolean(gevraagdeTaken) && (
         <ModuleGate module="taak">
           <SectieFoutgrens>
-            <TasksList
+            <ModuleList
               loading={loading}
-              error={Boolean(tasksError)}
-              tasks={tasks}
-              openInContext={true}
-              totalAmount={
-                tasksData?.getTakenV2.totalElements &&
-                tasksData?.getTakenV2.totalElements > fetchTasksLength
-                  ? tasksData?.getTakenV2.totalElements
-                  : undefined
-              }
+              fout={tasksFout}
+              items={tasks}
+              renderItem={(task) => (
+                <Task key={task.id} task={task} openInContext={true} />
+              )}
+              title={intl.formatMessage({ id: "tasksList.title" })}
+              subTitle={intl.formatMessage({ id: "tasksList.viewAll" })}
+              href={paths.tasks}
+              emptyMessage={intl.formatMessage({ id: "tasksList.empty" })}
             />
           </SectieFoutgrens>
         </ModuleGate>
@@ -203,18 +212,23 @@ const OverviewPage = ({
       {Boolean(gevraagdeZaken) && (
         <ModuleGate module="zaken">
           <SectieFoutgrens>
-            <CasesList
+            <ModuleList
               loading={loading}
-              error={Boolean(casesError)}
-              titleTranslationId="overviewpage.casesTitle"
-              listView={false}
-              cases={cases}
-              totalAmount={
-                casesData?.getZaken.totalElements &&
-                casesData?.getZaken.totalElements > fetchCasesLength
-                  ? casesData?.getZaken.totalElements
-                  : undefined
-              }
+              fout={casesFout}
+              items={cases}
+              renderItem={(cs) => (
+                <Case key={cs.uuid} cs={cs} listView={false} />
+              )}
+              title={intl.formatMessage({ id: "overviewpage.casesTitle" })}
+              subTitle={meerLink(
+                "casesList.viewAll",
+                casesData?.getZaken.totalElements,
+                fetchCasesLength,
+              )}
+              href={paths.cases}
+              emptyMessage={intl.formatMessage({ id: "casesList.empty" })}
+              layout="raster"
+              skeleton={{ aantal: 2, hoogte: caseHeight }}
             />
           </SectieFoutgrens>
         </ModuleGate>
@@ -222,17 +236,21 @@ const OverviewPage = ({
       {features?.toggles.openProductEnabled && (
         <ModuleGate module="openproduct">
           <SectieFoutgrens>
-            <ProductsList
+            <ModuleList
               loading={loading}
-              error={Boolean(productsError)}
-              products={products}
-              totalAmount={
-                productsData?.getOpenProducten.totalElements &&
-                productsData?.getOpenProducten.totalElements >
-                  fetchProductsLength
-                  ? productsData?.getOpenProducten.totalElements
-                  : undefined
-              }
+              fout={productsFout}
+              items={products}
+              renderItem={(product) => (
+                <Product key={product.uuid} product={product} />
+              )}
+              title={intl.formatMessage({ id: "productsList.title" })}
+              subTitle={meerLink(
+                "productsList.viewAll",
+                productsData?.getOpenProducten.totalElements,
+                fetchProductsLength,
+              )}
+              href={paths.products}
+              emptyMessage={intl.formatMessage({ id: "productsList.empty" })}
             />
           </SectieFoutgrens>
         </ModuleGate>

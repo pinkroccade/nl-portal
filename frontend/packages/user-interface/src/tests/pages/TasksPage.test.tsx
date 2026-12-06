@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { MockTasksPage } from "../mock/pages/TasksPage.mock";
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import TestProvider, { testPaths as paths } from "../../providers/TestProvider";
 import { QUERY_GET_TAKEN_V2 } from "@nl-portal/nl-portal-api";
@@ -104,40 +104,64 @@ describe("TasksPage", () => {
     });
   });
 
-  describe("when a search refetch fails", () => {
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
+  const renderMet = (mocks: Parameters<typeof TestProvider>[0]["mocks"]) =>
+    render(
+      <TestProvider
+        mocks={mocks}
+        routes={[
+          {
+            path: paths.tasks,
+            children: [{ index: true, element: <TasksPage /> }],
+          },
+        ]}
+        initialIndex={0}
+        initialEntries={[paths.tasks]}
+      />,
+    );
 
-    it("should report the error through console.error instead of an unhandled rejection (kotlin:S9383/typescript:S9383 pattern)", async () => {
-      // given: handleFormSubmit calls refetch(...) inside a non-async try/catch - before this
-      // fix, the catch block can never see a refetch rejection (the promise it returns is never
-      // awaited), so a failed search silently became an unhandled promise rejection instead of
-      // the intended console.error.
-      const consoleErrorSpy = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => {});
-      const searchErrorMock = {
-        request: {
-          query: QUERY_GET_TAKEN_V2,
-          variables: { title: "faalzoekterm" },
+  describe("bij een koppelingsfout (ADR 0028)", () => {
+    it("toont de melding met het referentienummer uit het backendlog", async () => {
+      renderMet([
+        {
+          request: { query: QUERY_GET_TAKEN_V2 },
+          result: {
+            data: null,
+            errors: [
+              {
+                message: "Objecten API niet bereikbaar",
+                extensions: {
+                  code: "KOPPELING_FOUT",
+                  correlatieId: "3f2a9c1e-7b4d-4e8a-9f60-1c2d3e4f5a6b",
+                },
+              },
+            ],
+          },
         },
-        error: new Error("Network error"),
-      };
+      ]);
 
-      render(
-        <TestProvider
-          mocks={[getTaken({}), searchErrorMock]}
-          routes={[
-            {
-              path: paths.tasks,
-              children: [{ index: true, element: <TasksPage /> }],
-            },
-          ]}
-          initialIndex={0}
-          initialEntries={[paths.tasks]}
-        />,
-      );
+      expect(
+        await screen.findByText(
+          "Het bronsysteem is tijdelijk niet bereikbaar. Probeer het later opnieuw.",
+        ),
+      ).toBeVisible();
+      expect(
+        screen.getByText("3f2a9c1e-7b4d-4e8a-9f60-1c2d3e4f5a6b"),
+      ).toBeVisible();
+    });
+  });
+
+  describe("when a search refetch fails", () => {
+    it("toont de fout aan de gebruiker in plaats van hem in de console te laten verdwijnen", async () => {
+      renderMet([
+        getTaken({}),
+        {
+          request: {
+            query: QUERY_GET_TAKEN_V2,
+            variables: { title: "faalzoekterm" },
+          },
+          error: new Error("Network error"),
+        },
+      ]);
 
       await waitFor(() => {
         expect(screen.getByText("OPEN TAAK 1")).toBeVisible();
@@ -148,13 +172,11 @@ describe("TasksPage", () => {
       });
       fireEvent.click(screen.getByRole("button", { name: "Zoeken" }));
 
-      // then
-      await waitFor(() => {
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
-          "Error fetching tasks:",
-          expect.anything(),
-        );
-      });
+      expect(
+        await screen.findByText(
+          "Er ging iets niet goed, probeer het later opnieuw.",
+        ),
+      ).toBeVisible();
     });
   });
 

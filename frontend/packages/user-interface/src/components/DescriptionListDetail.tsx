@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { HTMLAttributes, ReactNode } from "react";
-import Skeleton from "react-loading-skeleton";
+import Skeleton from "./Skeleton";
 
 interface DescriptionListDetailProps extends HTMLAttributes<HTMLSpanElement> {
   placeholder?: ReactNode;

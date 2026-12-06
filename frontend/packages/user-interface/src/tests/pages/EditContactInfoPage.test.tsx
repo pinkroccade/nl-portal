@@ -88,11 +88,7 @@ describe("EditContactInfoPage", () => {
     });
   });
 
-  it("reports a submit failure through console.error instead of an unhandled rejection (typescript:S9383 pattern)", async () => {
-    const consoleErrorSpy = vi
-      .spyOn(console, "error")
-      .mockImplementation(() => {});
-
+  it("toont een mislukte opslag in het formulier in plaats van in de console (ADR 0028)", async () => {
     const createErrorMock = {
       request: {
         query: CreateUserDigitaleAdresDocument,
@@ -121,12 +117,7 @@ describe("EditContactInfoPage", () => {
     fireEvent.change(input, { target: { value: "test@test.nl" } });
     fireEvent.click(screen.getByRole("button", { name: "Opslaan" }));
 
-    await waitFor(() => {
-      expect(consoleErrorSpy).toHaveBeenCalledWith(
-        "Error submitting contact info:",
-        expect.anything(),
-      );
-    });
+    expect(await screen.findByText("Er is iets misgegaan")).toBeVisible();
   });
 
   itIsAccessible(
