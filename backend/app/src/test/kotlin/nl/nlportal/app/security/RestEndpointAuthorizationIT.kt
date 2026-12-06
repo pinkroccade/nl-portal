@@ -56,7 +56,7 @@ import org.springframework.web.reactive.result.method.annotation.RequestMappingH
  **/
 
 @SpringBootTest(classes = [TestApplication::class])
-// Dezelfde Spring Boot-annotaties als GraphQLEndpointAuthorizationIT, zodat deze klassen één testcontext delen.
+// Dezelfde Spring Boot-annotaties als CorsDefaultIT, zodat deze klassen één testcontext delen.
 @AutoConfigureHttpGraphQlTester
 @AutoConfigureWebTestClient(timeout = "30000")
 @TestInstance(PER_CLASS)

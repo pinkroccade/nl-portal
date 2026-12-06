@@ -104,7 +104,8 @@ object EntryPointScanner {
         }
     }
 
-    private fun joinPath(
+    /** Voegt een klassepad en een methodepad samen tot één volledig pad; [AuthenticatieParameterRegels] gebruikt dezelfde samenvoeging. */
+    internal fun joinPath(
         prefix: String,
         suffix: String,
     ): String {

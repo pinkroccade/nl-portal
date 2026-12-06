@@ -65,6 +65,7 @@ bronnen. Een externe pentest blijft nodig; dit principe vervangt hem niet.
 **Bron:** `N-ASVS-5.0`, `N-BIO2-1.3` (ISO/IEC 27002:2022 8.25 en 8.28)
 
 **Toetsing:** CI-controle: `mise run compliance:check` (traceerbaarheidsmatrix van ASVS-eisen naar guardrail);
+ArchUnit-regel: `AuthenticatieParameterRegels` (elke GraphQL-rootoperatie en REST-handler buiten het publieke pad ontvangt de identiteit, een genest veld zonder identiteit krijgt geen client-argument, ASVS 8.2.1);
 Reviewpunt: [security by design](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#security-by-design)
 
 ### P-02 Tokens en geheimen verlaten de server niet
