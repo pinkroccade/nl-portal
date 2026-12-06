@@ -107,6 +107,7 @@ ingangen (GraphQL-operaties, REST-endpoints, event-listeners) het bereikbaar is.
 | [Betalen (Ogone direct)](#capability-betalen-ogone-direct) | `in-ontwikkeling` | `backend/payment-direct` | 3 |
 | [Persoonsgegevens (BRP)](#capability-persoonsgegevens-brp) | `actief` | `backend/haalcentraal-brp` | 1 |
 | [Bedrijfsgegevens (Handelsregister)](#capability-bedrijfsgegevens-hr) | `actief` | `backend/kvk` | 1 |
+| [Afval](#capability-afval) | `in-ontwikkeling` | `backend/afval` | 0 |
 | [Contactgegevens beheren](#capability-contactgegevens-beheren) | `actief` | `backend/zgw/openklant`, `backend/zgw/verificatie` | 4 |
 | [Klantcontacten inzien](#capability-klantcontacten-inzien) | `actief` | `backend/zgw/openklant` | 1 |
 | [Producten inzien](#capability-producten-inzien) | `in-ontwikkeling` | `backend/zgw/openproduct` | 5 |
@@ -249,6 +250,15 @@ Toont KvK-gegevens van de ingelogde ondernemer.
 | Type | Ingang | Frontend gebruikt | Status | Voorwaarde |
 |---|---|---|---|---|
 | graphql-query | `getBedrijf` | ja | `actief` |  |
+
+<a id="capability-afval"></a>
+### Afval (`afval`)
+
+Toont afvalgegevens bij het adres van de burger (module nog zonder bevraging).
+
+- **Status:** `in-ontwikkeling`
+- **Bewijs:** Moduleskelet achter flag permission.afval.enabled; bevraging volgt in epic #616.
+- **Modules:** `backend/afval`
 
 <a id="capability-contactgegevens-beheren"></a>
 ### Contactgegevens beheren (`contactgegevens-beheren`)

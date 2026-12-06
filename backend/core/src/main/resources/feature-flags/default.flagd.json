@@ -57,6 +57,14 @@
       },
       "defaultVariant": "off"
     },
+    "permission.afval.enabled": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "off"
+    },
     "permission.zaken.enabled": {
       "state": "ENABLED",
       "variants": {
@@ -138,6 +146,14 @@
       "defaultVariant": "off"
     },
     "ops.frontend.overview-maintenance-alert": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "off"
+    },
+    "ops.afval.zoeken-op-verblijfsobject": {
       "state": "ENABLED",
       "variants": {
         "on": true,
