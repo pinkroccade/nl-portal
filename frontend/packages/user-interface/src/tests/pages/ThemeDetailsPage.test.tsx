@@ -13,11 +13,55 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { GetOpenProductDocument } from "@nl-portal/nl-portal-api";
+import TestProvider, { testPaths as paths } from "../../providers/TestProvider";
 import ThemeDetailsPage from "../../pages/ThemeDetailsPage";
 
 describe("ThemeDetailsPage", () => {
   it("is truthy", () => {
     expect(ThemeDetailsPage).toBeTruthy();
+  });
+
+  it("toont bij een koppelingsfout de melding met het referentienummer (ADR 0028)", async () => {
+    render(
+      <TestProvider
+        mocks={[
+          {
+            request: {
+              query: GetOpenProductDocument,
+              variables: { id: "product-1" },
+            },
+            result: {
+              data: null,
+              errors: [
+                {
+                  message: "bronsysteem niet bereikbaar",
+                  extensions: {
+                    code: "KOPPELING_FOUT",
+                    correlatieId: "9b1d2c3e-0000-4000-8000-000000000712",
+                  },
+                },
+              ],
+            },
+          },
+        ]}
+        routes={[{ path: paths.themeDetails(), element: <ThemeDetailsPage /> }]}
+        initialIndex={0}
+        initialEntries={[
+          paths.themeDetails("parkeren", "parkeervergunning", "product-1"),
+        ]}
+      />,
+    );
+
+    expect(
+      await screen.findByText("9b1d2c3e-0000-4000-8000-000000000712"),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Het bronsysteem is tijdelijk niet bereikbaar. Probeer het later opnieuw.",
+      ),
+    ).toBeVisible();
   });
 });

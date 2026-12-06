@@ -14,10 +14,52 @@
  * limitations under the License.
  */
 import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { GetBerichtDocument } from "@nl-portal/nl-portal-api";
+import TestProvider, { testPaths as paths } from "../../providers/TestProvider";
 import MessageDetailsPage from "../../pages/MessageDetailsPage.tsx";
 
 describe("MessageDetailsPage", () => {
   it("is truthy", () => {
     expect(MessageDetailsPage).toBeTruthy();
+  });
+
+  it("toont bij een koppelingsfout de melding met het referentienummer (ADR 0028)", async () => {
+    render(
+      <TestProvider
+        mocks={[
+          {
+            request: {
+              query: GetBerichtDocument,
+              variables: { id: "bericht-1" },
+            },
+            result: {
+              data: null,
+              errors: [
+                {
+                  message: "bronsysteem niet bereikbaar",
+                  extensions: {
+                    code: "KOPPELING_FOUT",
+                    correlatieId: "9b1d2c3e-0000-4000-8000-000000000712",
+                  },
+                },
+              ],
+            },
+          },
+        ]}
+        routes={[{ path: paths.message(), element: <MessageDetailsPage /> }]}
+        initialIndex={0}
+        initialEntries={[paths.message("bericht-1")]}
+      />,
+    );
+
+    expect(
+      await screen.findByText("9b1d2c3e-0000-4000-8000-000000000712"),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        "Het bronsysteem is tijdelijk niet bereikbaar. Probeer het later opnieuw.",
+      ),
+    ).toBeVisible();
   });
 });
