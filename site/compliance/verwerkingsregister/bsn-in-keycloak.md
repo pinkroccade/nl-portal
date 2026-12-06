@@ -30,7 +30,7 @@ in het ID-token (het staat alleen in userinfo).
 
 Per realm staat de workflow `bsn-opruimen` (Keycloak-functie *workflows*, standaard aan in 26.8): na een login verwijdert de workflow het
 burgeraccount, en daarmee de koppeling, na de bewaartermijn (ISO-8601-duur, standaard `PT24H`, minimaal de absolute sessieduur; per realm in te stellen via `KEYCLOAK_BEWAARTERMIJN` bij `mise run keycloak:workflows`, niet in het tenantbestand). De
-workflow wordt per realm gezet met `mise run keycloak:workflows` (zie [Keycloak configuratie](./keycloak.md#bsn-in-de-keycloak-database)).
+workflow wordt per realm gezet met `mise run keycloak:workflows` (zie [Keycloak configuratie](../../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database)).
 Persistente gebruikerssessies blijven aan; het sessie-BSN verdwijnt bij uitloggen of verlopen.
 
 ## Invoer voor het verwerkingsregister
@@ -43,7 +43,7 @@ Veldnamen volgens de AP-uitleg. Overnemen mag; pas aan waar uw situatie afwijkt.
 | Categorieën betrokkenen | Burgers die met DigiD inloggen bij het portaal van de gemeente. Gemachtigden en vertegenwoordigden: het onderzoek betrof alleen een login met één BSN; `legal_subject_id` komt alleen in de sessie als het attribuut er is. |
 | Doeleinden | Het identificeren van de burger bij het inloggen. Keycloak heeft het BSN daarvoor niet blijvend nodig; het bewaart het als bijwerking van het koppelen van een externe identiteit. De grondslag vult de gemeente in. |
 | Bewaartermijn | Koppeling en account: de bewaartermijn (standaard 24 uur, gerekend vanaf de eerste login binnen een termijn) plus het interval van de achtergrondtaak (standaard 12 uur), dus effectief tot ongeveer 36 uur na de login. Sessie: tot uitloggen of verlopen (maximaal 8 uur absoluut) plus enkele minuten. Back-ups en replica's: **niet vastgesteld**, die volgen het beleid van de beheerder. |
-| Categorieën ontvangers | Binnen NL Portal: de backend (haalt het BSN uit userinfo voor de sessie) en beheerders met toegang tot de beheerconsole of de database. Het BSN gaat vanuit de sessie door naar de zaaksystemen (zie [authenticatie](../architectuur/authentication-en-authorization.md)); dat valt buiten deze pagina. |
+| Categorieën ontvangers | Binnen NL Portal: de backend (haalt het BSN uit userinfo voor de sessie) en beheerders met toegang tot de beheerconsole of de database. Het BSN gaat vanuit de sessie door naar de zaaksystemen (zie [authenticatie](../../architectuur/authentication-en-authorization.md)); dat valt buiten deze pagina. |
 | Doorgifte buiten de EER | NL Portal zelf stuurt het BSN niet buiten de EER. Waar Keycloak en de database draaien, bepaalt de beheerder; dat is niet vastgesteld voor uw hosting. Bij de OIDC-koppeling via Signicat is de locatie van die dienst niet onderzocht. |
 | Beveiligingsmaatregelen | Opruiming van het account (hierboven); geen gebruikersevents (`eventsEnabled: false`; ze bevatten naar verwachting de NameID, niet getoetst); BSN niet in het ID-token; toegang tot beheerconsole en database beperkt (de gemeente of hoster regelt dit; niet getoetst in deze repository); versleuteling van de database en het transport: niet vastgesteld. |
 

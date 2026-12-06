@@ -354,8 +354,8 @@ De status per eis en de tellingen hierboven zijn bewust niet gewijzigd: ze besch
 - **Wat open blijft:** back-ups en replica's van de Keycloak-database; of de NameID van echt DigiD het BSN is ([#550](https://github.com/pinkroccade/nl-portal/issues/550));
   de eigenaar van het restrisico, die de gemeente aanwijst.
 - **Uitrol:** de workflow komt niet mee met de realm-import; de beheerder draait `mise run keycloak:workflows` (zie [Keycloak configuratie](../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database)).
-- Invoer voor het verwerkingsregister en de DPIA: [BSN in Keycloak](../hosting-en-configuratie/bsn-in-keycloak.md); onderbouwing van de termijn:
-  [Bewaartermijn van burgeraccounts](../hosting-en-configuratie/bsn-bewaartermijn-onderbouwing.md).
+- Invoer voor het verwerkingsregister en de DPIA: [BSN in Keycloak](verwerkingsregister/bsn-in-keycloak.md); onderbouwing van de termijn:
+  [Bewaartermijn van burgeraccounts](verwerkingsregister/bsn-bewaartermijn-onderbouwing.md).
 
 ## Wat dit rapport wijzigt
 
