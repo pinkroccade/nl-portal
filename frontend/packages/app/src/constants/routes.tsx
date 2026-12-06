@@ -23,6 +23,7 @@ import {
   NoMatchPage,
   OverviewPage,
   TaskDetailsPage,
+  ModuleGate,
   TasksPage,
 } from "@nl-portal/nl-portal-user-interface";
 import { paths } from "./paths";
@@ -41,12 +42,20 @@ export const routes = [
       {
         index: true,
         handle: { label: "breadcrumb.cases" },
-        element: <CasesPage />,
+        element: (
+          <ModuleGate module="zaken" fallback={<Navigate to={paths.noMatch} />}>
+            <CasesPage />
+          </ModuleGate>
+        ),
       },
       {
         path: paths.case(),
         handle: { label: "breadcrumb.cases.details" },
-        element: <CaseDetailsPage />,
+        element: (
+          <ModuleGate module="zaken" fallback={<Navigate to={paths.noMatch} />}>
+            <CaseDetailsPage />
+          </ModuleGate>
+        ),
       },
     ],
   },
@@ -57,12 +66,20 @@ export const routes = [
       {
         index: true,
         handle: { label: "breadcrumb.tasks" },
-        element: <TasksPage />,
+        element: (
+          <ModuleGate module="taak" fallback={<Navigate to={paths.noMatch} />}>
+            <TasksPage />
+          </ModuleGate>
+        ),
       },
       {
         path: paths.task(),
         handle: { label: "breadcrumb.tasks.details" },
-        element: <TaskDetailsPage />,
+        element: (
+          <ModuleGate module="taak" fallback={<Navigate to={paths.noMatch} />}>
+            <TaskDetailsPage />
+          </ModuleGate>
+        ),
       },
     ],
   },
@@ -73,12 +90,26 @@ export const routes = [
       {
         index: true,
         handle: { label: "breadcrumb.messages" },
-        element: <MessagesPage />,
+        element: (
+          <ModuleGate
+            module="berichten"
+            fallback={<Navigate to={paths.noMatch} />}
+          >
+            <MessagesPage />
+          </ModuleGate>
+        ),
       },
       {
         path: paths.message(),
         handle: { label: "breadcrumb.messages.details" },
-        element: <MessageDetailsPage />,
+        element: (
+          <ModuleGate
+            module="berichten"
+            fallback={<Navigate to={paths.noMatch} />}
+          >
+            <MessageDetailsPage />
+          </ModuleGate>
+        ),
       },
     ],
   },

@@ -21,6 +21,29 @@ Evaluatie gebeurt per request met de [evaluatiecontext](./deployment-guide.md#fe
 
 Flags zijn alleen aan of uit. De vrije custom-toggles (`ops.frontend.custom-toggles`, `toggles.custom`) en de vrije eigenschap `properties.custom` bestaan niet meer; staat `nl-portal.frontend.properties.custom` (ook als omgevingsvariabele) nog in de configuratie, of `ops.frontend.custom-toggles` nog in het flagbestand, dan weigert de backend op te starten met een melding die de oude sleutel noemt. `GET /api/public/frontend` levert de velden niet meer. Verwijder de oude instellingen. De controle op het flagbestand kijkt naar de sleutels onder `flags` en draait alleen bij het opstarten: een flag die later via hot-reload (flagd leest het bestand elke 5 seconden opnieuw in) wordt toegevoegd, wordt stil genegeerd. Een flagbestand dat geen geldige JSON of geen geldige UTF-8 is, weigert het opstarten met een duidelijke melding.
 
+## Het antwoord van de frontend-configuratie
+
+Het antwoord is per tenant (de tenant volgt uit de host) en bevat alleen de uitkomst: geen flagdefinitie, evaluatiecontext of foutdetails.
+
+```json
+{
+  "modules": {
+    "openklant": { "enabled": true, "status": "up" },
+    "openproduct": { "enabled": false, "status": "unknown" }
+  },
+  "toggles": { "casesContactMomentsEnabled": true }
+}
+```
+
+| Veld | Betekenis |
+|---|---|
+| `modules.<naam>.enabled` | De module is bruikbaar voor de tenant: flag aan **en** configuratie aanwezig. Dit veld bestond al en blijft werken voor andere frontends. |
+| `modules.<naam>.status` | `up`: de module staat aan en werkt. `degraded`: hij staat aan maar is verstoord. `unknown`: hij staat uit of de gezondheid is niet te beoordelen. Een toevoeging; lees een onbekende waarde als `unknown`. Zolang er geen gezondheidscontrole is, is een module die aan staat `up`. |
+
+**ETag.** Het antwoord heeft een sterke `ETag` over de inhoud van die tenant en `Cache-Control: no-cache`. Een volgend verzoek met `If-None-Match` krijgt HTTP 304 zonder body zolang niets veranderd is; een wijziging van een flag, een module of een status geeft een andere `ETag`. Zo is opnieuw ophalen (bijvoorbeeld bij terugkeer naar het tabblad) goedkoop.
+
+**Module-gebonden toggles (overgang).** `toggles.casesContactMomentsEnabled`, `toggles.openProductEnabled` en `toggles.messageCountEnabled` blijven bestaan, maar staan alleen aan als hun ops-flag aan staat **en** de module die ze bedienen bruikbaar is (`openklant`, `openproduct`, `berichten`). Staat zo'n module niet op de gate, dan beslist de ops-flag alleen. De ops-flag blijft de noodrem. Deze drie toggles vervallen later ten gunste van `modules`; de meegeleverde frontend toont onderdelen al op basis van `modules`. Volg voor het moment van vervallen [ADR 0012](../development/adr/0012-breaking-changes-tot-eerste-productie-release.md) en de release-notes.
+
 ## Module-flags
 
 Een backendmodule staat per tenant aan of uit met een permission-flag `permission.<module>.enabled`. Eén centrale gate beslist per
@@ -30,7 +53,7 @@ betekent uit, configuratie zonder flag is toegestaan (dark uitrollen). De flag i
 evalueren is, en een request zonder tenant, weigeren. Is een module niet bruikbaar, dan geeft een GraphQL-query een fout
 `Module '<module>' is niet beschikbaar` (`extensions.code` is `MODULE_NOT_AVAILABLE`) en een REST-resource HTTP 503; de velden blijven in het
 GraphQL-schema staan. Een endpoint dat niet bij de gate is geregistreerd weigert (deny by default). De `modules`-lijst van
-`GET /api/public/frontend` is per tenant en toont alleen de bruikbare modules. De `ops.*`-flags blijven voor noodremmen. Hoe je een module
+`GET /api/public/frontend` is per tenant en toont elke module op de gate met `enabled` en `status` (zie [het antwoord van de frontend-configuratie](#het-antwoord-van-de-frontend-configuratie)). De `ops.*`-flags blijven voor noodremmen. Hoe je een module
 hierop overzet staat in [het patroon](../development/workflows/module-gate-patroon.md).
 
 Zet de flag voor een tenant aan met targeting op de OIN (zie de [deployment guide](./deployment-guide.md#feature-flags)):

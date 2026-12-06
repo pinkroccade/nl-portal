@@ -21,9 +21,9 @@ import "./styles/nl-portal-design-tokens.css";
 import "./styles/pinkroccade-theme.css";
 import { SessionProvider } from "@nl-portal/nl-portal-authentication";
 import { LocalizationProvider } from "@nl-portal/nl-portal-localization";
-import { ApiProvider } from "@nl-portal/nl-portal-api";
 import {
   AppProvider,
+  FrontendApiProvider,
   FrontendConfigProvider,
   NotificationProvider,
   UserProvider,
@@ -51,7 +51,7 @@ const App = () => {
                 : undefined
             }
           >
-            <ApiProvider
+            <FrontendApiProvider
               graphqlUri={config.GRAPHQL_URI}
               restUri={config.REST_URI}
             >
@@ -62,7 +62,7 @@ const App = () => {
                   </AppProvider>
                 </UserProvider>
               </NotificationProvider>
-            </ApiProvider>
+            </FrontendApiProvider>
           </SessionProvider>
         </FrontendConfigProvider>
       </LocalizationProvider>

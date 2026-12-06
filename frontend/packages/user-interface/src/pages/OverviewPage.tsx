@@ -34,6 +34,9 @@ import UserContext from "../contexts/UserContext";
 import { RouterOutletContext } from "../interfaces/router-outlet-context";
 import { useNavigate, useOutletContext } from "react-router";
 import AppContext from "../contexts/AppContext";
+import useModule from "../hooks/useModule";
+import ModuleGate from "../components/ModuleGate";
+import SectieFoutgrens from "../components/SectieFoutgrens";
 import ProductsList from "../components/ProductsList";
 import { DEFAULT_LOCALES } from "@nl-portal/nl-portal-localization";
 import QuickLinks from "../components/QuickLinks";
@@ -46,14 +49,21 @@ interface OverviewPageProps {
 
 const OverviewPage = ({
   showNoEmailAlert = false,
-  fetchTasksLength = 5,
+  fetchTasksLength: gevraagdeTaken = 5,
   children,
 }: OverviewPageProps) => {
   const intl = useIntl();
   const { features } = useContext(AppContext);
-  const fetchCasesLength =
+  // Een query van een module draait alleen als de module aan staat (zie ook ModuleGate om de sectie).
+  const taken = useModule("taak");
+  const zaken = useModule("zaken");
+  const fetchTasksLength = taken.enabled ? gevraagdeTaken : 0;
+  const gevraagdeZaken =
     features?.properties.overviewCurrentCasesPreviewLength ?? 4;
-  const fetchProductsLength = features?.toggles.openProductEnabled ? 5 : 0;
+  const fetchCasesLength = zaken.enabled ? gevraagdeZaken : 0;
+  const openproduct = useModule("openproduct");
+  const fetchProductsLength =
+    features?.toggles.openProductEnabled && openproduct.enabled ? 5 : 0;
   const { username, usernameVolmacht, isVolmacht, contact } =
     useContext(UserContext);
   const {
@@ -172,47 +182,60 @@ const OverviewPage = ({
       )}
       {children}
       <QuickLinks />
-      {Boolean(fetchTasksLength) && (
-        <TasksList
-          loading={loading}
-          error={Boolean(tasksError)}
-          tasks={tasks}
-          openInContext={true}
-          totalAmount={
-            tasksData?.getTakenV2.totalElements &&
-            tasksData?.getTakenV2.totalElements > fetchTasksLength
-              ? tasksData?.getTakenV2.totalElements
-              : undefined
-          }
-        />
+      {Boolean(gevraagdeTaken) && (
+        <ModuleGate module="taak">
+          <SectieFoutgrens>
+            <TasksList
+              loading={loading}
+              error={Boolean(tasksError)}
+              tasks={tasks}
+              openInContext={true}
+              totalAmount={
+                tasksData?.getTakenV2.totalElements &&
+                tasksData?.getTakenV2.totalElements > fetchTasksLength
+                  ? tasksData?.getTakenV2.totalElements
+                  : undefined
+              }
+            />
+          </SectieFoutgrens>
+        </ModuleGate>
       )}
-      {Boolean(fetchCasesLength) && (
-        <CasesList
-          loading={loading}
-          error={Boolean(casesError)}
-          titleTranslationId="overviewpage.casesTitle"
-          listView={false}
-          cases={cases}
-          totalAmount={
-            casesData?.getZaken.totalElements &&
-            casesData?.getZaken.totalElements > fetchCasesLength
-              ? casesData?.getZaken.totalElements
-              : undefined
-          }
-        />
+      {Boolean(gevraagdeZaken) && (
+        <ModuleGate module="zaken">
+          <SectieFoutgrens>
+            <CasesList
+              loading={loading}
+              error={Boolean(casesError)}
+              titleTranslationId="overviewpage.casesTitle"
+              listView={false}
+              cases={cases}
+              totalAmount={
+                casesData?.getZaken.totalElements &&
+                casesData?.getZaken.totalElements > fetchCasesLength
+                  ? casesData?.getZaken.totalElements
+                  : undefined
+              }
+            />
+          </SectieFoutgrens>
+        </ModuleGate>
       )}
-      {Boolean(fetchProductsLength) && (
-        <ProductsList
-          loading={loading}
-          error={Boolean(productsError)}
-          products={products}
-          totalAmount={
-            productsData?.getOpenProducten.totalElements &&
-            productsData?.getOpenProducten.totalElements > fetchProductsLength
-              ? productsData?.getOpenProducten.totalElements
-              : undefined
-          }
-        />
+      {features?.toggles.openProductEnabled && (
+        <ModuleGate module="openproduct">
+          <SectieFoutgrens>
+            <ProductsList
+              loading={loading}
+              error={Boolean(productsError)}
+              products={products}
+              totalAmount={
+                productsData?.getOpenProducten.totalElements &&
+                productsData?.getOpenProducten.totalElements >
+                  fetchProductsLength
+                  ? productsData?.getOpenProducten.totalElements
+                  : undefined
+              }
+            />
+          </SectieFoutgrens>
+        </ModuleGate>
       )}
     </PageGrid>
   );

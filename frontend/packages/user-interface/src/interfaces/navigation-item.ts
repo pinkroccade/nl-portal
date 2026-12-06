@@ -21,5 +21,7 @@ export type NavigationItem = {
   icon: React.ElementType;
   hasMessagesCount?: boolean;
   themeSlug?: string;
+  /** De backendmodule waar dit menu-item van afhangt; staat de module uit, dan verdwijnt het item. */
+  module?: string;
   showInQuickLinks?: boolean;
 };

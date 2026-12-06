@@ -17,7 +17,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { MockWrapper } from "@nl-portal/nl-portal-localization";
-import { FrontendConfigProvider } from "../../contexts/FrontendConfigContext";
+import {
+  FrontendConfigProvider,
+  useFrontendConfig,
+  VERVERS_DIRECT_MINIMUM_MS,
+  VERVERS_INTERVAL_MS,
+} from "../../contexts/FrontendConfigContext";
 import { LoginKop } from "../../components/LoginKader";
 
 const featuresResponse = {
@@ -133,4 +138,149 @@ describe("FrontendConfigProvider", () => {
       expect(screen.getByText("portaalinhoud")).toBeInTheDocument();
     });
   }, 20_000);
+
+  describe("verversen met If-None-Match", () => {
+    const metModules = (openklant: boolean) => ({
+      ...featuresResponse,
+      modules: { openklant: { enabled: openklant, status: "up" } },
+    });
+
+    const antwoord = (body: unknown, etag: string) =>
+      ({
+        ok: true,
+        status: 200,
+        headers: new Headers({ ETag: etag }),
+        json: () => Promise.resolve(structuredClone(body)),
+      }) as unknown as Response;
+
+    const nietGewijzigd = () =>
+      ({
+        ok: false,
+        status: 304,
+        headers: new Headers(),
+      }) as unknown as Response;
+
+    const Verbruiker = () => {
+      const { features, markeerModuleUit } = useFrontendConfig();
+
+      return (
+        <>
+          <span data-testid="openklant">
+            {String(features?.modules?.openklant?.enabled)}
+          </span>
+          <button onClick={() => markeerModuleUit("openklant")}>markeer</button>
+        </>
+      );
+    };
+
+    const ifNoneMatch = (
+      fetchMock: ReturnType<typeof vi.fn>,
+      aanroep: number,
+    ) =>
+      (fetchMock.mock.calls[aanroep] as [string, RequestInit | undefined])[1]
+        ?.headers;
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("haalt bij terugkeer naar het tabblad hooguit eens per minuut opnieuw op, met de ETag", async () => {
+      const fetchMock = vi.fn(() =>
+        Promise.resolve(antwoord(metModules(true), '"v1"')),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      renderProvider(<Verbruiker />);
+      await screen.findByTestId("openklant");
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      const terugkeer = () =>
+        document.dispatchEvent(new Event("visibilitychange"));
+
+      terugkeer();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      vi.setSystemTime(Date.now() + VERVERS_INTERVAL_MS + 1);
+      terugkeer();
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      expect(ifNoneMatch(fetchMock, 1)).toEqual({ "If-None-Match": '"v1"' });
+
+      terugkeer();
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it("laat de state staan bij een 304 en bij een mislukte verversing", async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(antwoord(metModules(true), '"v1"'))
+        .mockResolvedValueOnce(nietGewijzigd())
+        .mockRejectedValueOnce(new Error("Network error"));
+      vi.stubGlobal("fetch", fetchMock);
+      renderProvider(<Verbruiker />);
+      await screen.findByTestId("openklant");
+
+      for (const verwacht of [2, 3]) {
+        vi.setSystemTime(Date.now() + VERVERS_INTERVAL_MS + 1);
+        document.dispatchEvent(new Event("visibilitychange"));
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(verwacht));
+      }
+
+      expect(screen.getByTestId("openklant")).toHaveTextContent("true");
+    });
+
+    it("vervangt de state als de backend een gewijzigd antwoord geeft", async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(antwoord(metModules(true), '"v1"'))
+        .mockResolvedValueOnce(antwoord(metModules(false), '"v2"'));
+      vi.stubGlobal("fetch", fetchMock);
+      renderProvider(<Verbruiker />);
+      await screen.findByTestId("openklant");
+
+      vi.setSystemTime(Date.now() + VERVERS_INTERVAL_MS + 1);
+      document.dispatchEvent(new Event("visibilitychange"));
+
+      await waitFor(() =>
+        expect(screen.getByTestId("openklant")).toHaveTextContent("false"),
+      );
+    });
+
+    it("markeert een module direct als uit en haalt de configuratie opnieuw op, ook binnen de minuut", async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(antwoord(metModules(true), '"v1"'))
+        .mockResolvedValueOnce(nietGewijzigd());
+      vi.stubGlobal("fetch", fetchMock);
+      renderProvider(<Verbruiker />);
+      await screen.findByTestId("openklant");
+
+      fireEvent.click(screen.getByRole("button", { name: "markeer" }));
+
+      expect(screen.getByTestId("openklant")).toHaveTextContent("false");
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      expect(ifNoneMatch(fetchMock, 1)).toEqual({ "If-None-Match": '"v1"' });
+      // Een 304 vervangt de state niet: de module blijft uit.
+      expect(screen.getByTestId("openklant")).toHaveTextContent("false");
+    });
+
+    it("overspoelt de backend niet bij een storing: direct verversen kan hooguit eens per paar seconden", async () => {
+      const fetchMock = vi.fn(() => Promise.resolve(nietGewijzigd()));
+      fetchMock.mockResolvedValueOnce(antwoord(metModules(true), '"v1"'));
+      vi.stubGlobal("fetch", fetchMock);
+      renderProvider(<Verbruiker />);
+      await screen.findByTestId("openklant");
+
+      fireEvent.click(screen.getByRole("button", { name: "markeer" }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+      fireEvent.click(screen.getByRole("button", { name: "markeer" }));
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      vi.setSystemTime(Date.now() + VERVERS_DIRECT_MINIMUM_MS + 1);
+      fireEvent.click(screen.getByRole("button", { name: "markeer" }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    });
+  });
 });

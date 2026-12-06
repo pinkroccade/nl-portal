@@ -78,6 +78,17 @@ export { default as AppContext } from "./contexts/AppContext";
 export * from "./contexts/AppContext";
 export { default as FrontendConfigContext } from "./contexts/FrontendConfigContext";
 export * from "./contexts/FrontendConfigContext";
+export { default as ModuleGate } from "./components/ModuleGate";
+export { default as SectieFoutgrens } from "./components/SectieFoutgrens";
+export { default as useModule } from "./hooks/useModule";
+export { FrontendApiProvider } from "./providers/FrontendApiProvider";
+export type {
+  Features,
+  FrontendModule,
+  ModuleStatus,
+  ModuleToestand,
+} from "./utils/frontend-config";
+export { moduleToestand } from "./utils/frontend-config";
 export { default as UserContext } from "./contexts/UserContext";
 export * from "./contexts/UserContext";
 export { default as RouterContext } from "./contexts/RouterContext";

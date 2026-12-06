@@ -47,6 +47,10 @@ export const NL_NL_MESSAGES: Messages = {
     "menu.logout": "Uitloggen",
     "menu.menu-open-button": "Menu",
     "menu.menu-close-button": "Sluiten",
+    "module.unavailable": "Tijdelijk niet beschikbaar",
+    "module.unavailable.text":
+      "Dit onderdeel is tijdelijk niet beschikbaar. Probeer het later opnieuw.",
+    "section.error": "Dit onderdeel kan niet worden getoond.",
     "menu.authorized-login-label": "Ingelogd namens",
     "breadcrumb.overview": "Overzicht",
     "breadcrumb.cases": "Mijn zaken",
@@ -125,6 +129,8 @@ export const NL_NL_MESSAGES: Messages = {
     "caseDetails.statusHeader": "Status",
     "caseDetails.detailsHeader": "Details",
     "caseDetails.contactHeader": "Eerdere contactmomenten",
+    "caseDetails.contactError":
+      "De contactmomenten konden niet worden opgehaald.",
     "caseDetails.documentsHeader": "Documenten",
     "caseDetails.showAllDocuments": "Toon alle documenten",
     "caseDetails.fetchError":

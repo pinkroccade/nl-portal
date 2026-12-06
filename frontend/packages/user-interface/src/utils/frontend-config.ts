@@ -13,10 +13,38 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-/** Of een module voor de tenant aan staat (`modules` in `GET /api/public/frontend`). */
+/** De gezondheid van een module; een onbekende waarde van de backend geldt als `unknown`. */
+export type ModuleStatus = "up" | "degraded" | "unknown";
+
+/** Of een module voor de tenant aan staat en hoe gezond hij is (`modules` in `GET /api/public/frontend`). */
 export interface FrontendModule {
   enabled: boolean;
+  /** Ontbreekt bij een backend die nog geen modulestatus levert. */
+  status?: ModuleStatus;
 }
+
+/** De toestand van een module voor de frontend: uit, aan, of aan maar verstoord. */
+export interface ModuleToestand {
+  enabled: boolean;
+  degraded: boolean;
+  status: ModuleStatus;
+}
+
+/** Leest een module uit de configuratie; een module die ontbreekt geldt als uit (fail-closed). */
+export const moduleToestand = (
+  features: Features | undefined,
+  naam: string,
+): ModuleToestand => {
+  const module = features?.modules?.[naam];
+  const enabled = module?.enabled === true;
+  const status: ModuleStatus = !enabled
+    ? "unknown"
+    : module?.status === "degraded"
+      ? "degraded"
+      : "up";
+
+  return { enabled, degraded: status === "degraded", status };
+};
 
 export interface Features {
   theme: {
@@ -86,10 +114,17 @@ const wacht = (ms: number) =>
     setTimeout(resolve, ms);
   });
 
+/** Een geladen configuratie met de `ETag` waarmee hij is opgehaald. */
+export interface GeladenConfig {
+  features: Features;
+  etag: string | null;
+}
+
 const haalConfigOp = async (
   restUri: string,
   timeoutMs: number,
-): Promise<Features> => {
+  etag: string | null = null,
+): Promise<GeladenConfig | null> => {
   const afbreker = new AbortController();
   const timer = setTimeout(() => {
     afbreker.abort(
@@ -102,7 +137,10 @@ const haalConfigOp = async (
     const response = await fetch(`${restUri}/public/frontend`, {
       credentials: "same-origin",
       signal: afbreker.signal,
+      headers: etag ? { "If-None-Match": etag } : undefined,
     });
+
+    if (response.status === 304) return null;
 
     if (!response.ok) {
       const melding = `Frontend config request failed: ${response.status}`;
@@ -113,7 +151,10 @@ const haalConfigOp = async (
     }
 
     try {
-      return (await response.json()) as Features;
+      return {
+        features: (await response.json()) as Features,
+        etag: response.headers?.get("ETag") ?? null,
+      };
     } catch (fout) {
       throw new DefinitieveConfigFout(
         `Frontend config response could not be parsed: ${String(fout)}`,
@@ -124,21 +165,32 @@ const haalConfigOp = async (
   }
 };
 
-export const loadFrontendConfig = async (
+/**
+ * Eén poging om de configuratie te verversen met `If-None-Match`: `null` bij een 304 (ongewijzigd, de state blijft zoals hij
+ * is). Een fout gooit; de aanroeper houdt dan de huidige configuratie.
+ */
+export const vernieuwFrontendConfig = (
+  restUri: string,
+  etag: string | null,
+  timeoutMs: number = STANDAARD_TIMEOUT_MS,
+): Promise<GeladenConfig | null> => haalConfigOp(restUri, timeoutMs, etag);
+
+export const loadFrontendConfigMetEtag = async (
   restUri: string,
   {
     timeoutMs = STANDAARD_TIMEOUT_MS,
     pogingen = STANDAARD_POGINGEN,
     wachttijdMs = STANDAARD_WACHTTIJD_MS,
   }: FrontendConfigOpties = {},
-): Promise<Features> => {
+): Promise<GeladenConfig> => {
   let laatsteFout: unknown;
 
   for (let poging = 0; poging < Math.max(1, pogingen); poging++) {
     if (poging > 0) await wacht(wachttijdMs * 2 ** (poging - 1));
 
     try {
-      return await haalConfigOp(restUri, timeoutMs);
+      // Zonder If-None-Match komt er nooit een 304; null is hier dus niet mogelijk.
+      return (await haalConfigOp(restUri, timeoutMs)) as GeladenConfig;
     } catch (fout) {
       laatsteFout = fout;
 
@@ -149,11 +201,28 @@ export const loadFrontendConfig = async (
   throw laatsteFout;
 };
 
+export const loadFrontendConfig = async (
+  restUri: string,
+  opties?: FrontendConfigOpties,
+): Promise<Features> =>
+  (await loadFrontendConfigMetEtag(restUri, opties)).features;
+
 /**
  * De enige plek waar de publieke configuratie wordt opgehaald en meteen als thema
  * wordt toegepast. AppProvider en UnexpectedErrorPage deden dit allebei zelf;
  * die duplicatie liep het risico op twee verschillende foutgedragingen.
  */
+export const loadAndApplyFrontendConfigMetEtag = async (
+  restUri: string,
+  opties?: FrontendConfigOpties,
+): Promise<GeladenConfig> => {
+  const geladen = await loadFrontendConfigMetEtag(restUri, opties);
+
+  applyFrontendTheme(geladen.features);
+
+  return geladen;
+};
+
 export const loadAndApplyFrontendConfig = async (
   restUri: string,
   opties?: FrontendConfigOpties,
@@ -165,7 +234,7 @@ export const loadAndApplyFrontendConfig = async (
   return features;
 };
 
-const applyFrontendTheme = (features: Features) => {
+export const applyFrontendTheme = (features: Features) => {
   const styleId = "nl-portal-frontend-theme";
   const styleNode =
     document.querySelector<HTMLStyleElement>(`style#${styleId}`) ||
