@@ -12,3 +12,4 @@ ticket [#41](https://github.com/pinkroccade/nl-portal/issues/41) is afgerond.
   (ASVS, RFC's, 5-lagenmodel) met een traceerbaarheidsmatrix van bron naar eis, check en bewijs.
 - [ASVS 5.0-verificatierapport: gedeelde runtime met BFF](asvs-5-verificatierapport-bff.md): toetsing van de
   multitenant runtime en de BFF per ASVS-eis, RFC 10017, NL GOV en de DigiD-eisen, met status, bewijs en bevindingen.
+- [Verwerkingsregister](verwerkingsregister/index.md): invoer voor het verwerkingsregister en de DPIA van de gemeente, per verwerking van NL Portal.
