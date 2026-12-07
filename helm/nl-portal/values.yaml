@@ -44,9 +44,9 @@ backend:
     registry: ghcr.io
     repository: pinkroccade/nl-portal-backend
     # -- Defaults to the chart appVersion.
-    tag: "@sha256:0f45978b69d69e4d1743c123e81d505925e2c8d6080089aac6215cd9fc61a403"
+    tag: ""
     # -- When set, the digest replaces the tag.
-    digest: ""
+    digest: "sha256:0f45978b69d69e4d1743c123e81d505925e2c8d6080089aac6215cd9fc61a403"
     pullPolicy: IfNotPresent
 
   # -- Name of an existing Secret with the keys of `secretKeys` (and the tenant secrets `NL_PORTAL_GEHEIMEN_<OIN>_<NAME>`). Required.
@@ -188,8 +188,8 @@ frontend:
   image:
     registry: ghcr.io
     repository: pinkroccade/nl-portal-frontend
-    tag: "@sha256:f8cff86049c2888c7e0adfc2db645ab56a66fdf77c9dc602aa4596fa46c7861a"
-    digest: ""
+    tag: ""
+    digest: "sha256:f8cff86049c2888c7e0adfc2db645ab56a66fdf77c9dc602aa4596fa46c7861a"
     pullPolicy: IfNotPresent
   # -- GRAPHQL_URI and REST_URI of the SPA: same-origin paths, nginx proxies them to the backend.
   graphqlUri: /graphql
