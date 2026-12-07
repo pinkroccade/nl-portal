@@ -151,5 +151,5 @@ jobs:
                       echo "::notice::Release ${tag} bestaat al; notes ongemoeid gelaten."
                     else
                       # --target maakt de tag op deze commit aan als hij nog niet bestaat (push-pad); een bestaande tag blijft staan.
-                      gh release create "${tag}" --target "${SHA}" --title "nl-portal chart ${VERSION}" --notes-file release-notes.md
+                      gh release create "${tag}" --target "${SHA}" --title "NL Portal Pink edition Helm chart ${VERSION}" --notes-file release-notes.md
                     fi

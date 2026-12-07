@@ -275,7 +275,7 @@ jobs:
                       # De changelog-sectie komt uit de Conventional Commits tussen de vorige tag en de gepromoveerde commit (ADR 0019,
                       # besluit 5). Dezelfde sectie gaat via de bot-PR (job changelog) naar CHANGELOG.md op main.
                       node scripts/versie-uit-tags.mjs changelog "${VERSION}" --ref "${COMMIT}" > release-notes.md
-                      gh release create "${VERSION}" --verify-tag "${latest}" --title "${VERSION}" --notes-file release-notes.md
+                      gh release create "${VERSION}" --verify-tag "${latest}" --title "NL Portal Pink edition ${VERSION}" --notes-file release-notes.md
                     fi
             -   name: Attach the image SBOMs to the GitHub release
                 env:
