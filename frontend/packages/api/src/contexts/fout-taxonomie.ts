@@ -46,6 +46,13 @@ export const FOUTCODE_UITKOMST: Record<string, FoutUitkomst> = {
   GEEN_TOEGANG: "onverwacht",
   BESTAND_TE_GROOT: "onverwacht",
   MIME_TYPE_NIET_TOEGESTAAN: "onverwacht",
+  // Weigeringen van de module afval (#930). Voorlopig zonder eigen gedrag; de pagina Mijn afval (#933) geeft ze een eigen tekst.
+  AFVAL_ADRES_ONBEKEND: "onverwacht",
+  AFVAL_ALLEEN_VOOR_BURGER: "onverwacht",
+  AFVAL_GEEN_ADRES: "onverwacht",
+  AFVAL_INSCHRIJFDATUM_ONTBREEKT: "onverwacht",
+  AFVAL_NIET_BIJ_MACHTIGING: "onverwacht",
+  AFVAL_PERIODE_ONGELDIG: "onverwacht",
 };
 
 // Volgorde bij meerdere GraphQL-fouten in één antwoord: de zwaarste uitkomst wint.

@@ -1,5 +1,11 @@
 # Foutcodes die de browser te zien krijgt (GraphQL extensions.code, REST code). Zie FoutcodesTest.
 # Een code verwijderen of hernoemen breekt de frontend: overleg eerst, werk daarna deze lijst bewust bij.
+graphql: AFVAL_ADRES_ONBEKEND
+graphql: AFVAL_ALLEEN_VOOR_BURGER
+graphql: AFVAL_GEEN_ADRES
+graphql: AFVAL_INSCHRIJFDATUM_ONTBREEKT
+graphql: AFVAL_NIET_BIJ_MACHTIGING
+graphql: AFVAL_PERIODE_ONGELDIG
 graphql: ENDPOINT_NIET_GEREGISTREERD
 graphql: GEEN_TOEGANG
 graphql: KOPPELING_FOUT

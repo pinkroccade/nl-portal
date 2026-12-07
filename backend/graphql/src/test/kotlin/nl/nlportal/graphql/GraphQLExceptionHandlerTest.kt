@@ -25,6 +25,8 @@ import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.KoppelingConfiguratieException
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.KoppelingFoutsoort
+import nl.nlportal.core.fout.BekendeFout
+import nl.nlportal.core.fout.BekendeFoutException
 import nl.nlportal.core.koppeling.KoppelingProblem
 import nl.nlportal.core.modulegate.ModuleNotAvailableException
 import nl.nlportal.core.tenancy.TenantContextMissingException
@@ -181,4 +183,42 @@ class GraphQLExceptionHandlerTest {
             logger.detachAppender(appender)
         }
     }
+
+    @Test
+    fun `een bekende fout geeft de vaste melding en alleen de code, zonder correlatieId, log of oorzaak`() {
+        val logger = LoggerFactory.getLogger(GraphQLExceptionHandler::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().also { it.start() }
+        logger.addAppender(appender)
+        try {
+            val graphqlFout = GraphQLExceptionHandler().resolveException(BekendeFoutException(TestFout.ONBEKEND), env).block()!!.single()
+
+            assertEquals(TestFout.ONBEKEND.melding, graphqlFout.message)
+            assertEquals(mapOf("code" to TestFout.ONBEKEND.code), graphqlFout.extensions)
+            assertFalse(graphqlFout.toSpecification().toString().contains("correlatieId"))
+            assertFalse(graphqlFout.toSpecification().toString().contains("ONBEKENDE_FOUT"))
+            assertTrue(appender.list.isEmpty())
+        } finally {
+            logger.detachAppender(appender)
+        }
+    }
+
+    @Test
+    fun `een subklasse van BekendeFoutException, zoals een module die maakt, wordt ook herkend`() {
+        val graphqlFout = GraphQLExceptionHandler().resolveException(ModuleFoutException(TestFout.ONBEKEND), env).block()!!.single()
+
+        assertEquals(TestFout.ONBEKEND.melding, graphqlFout.message)
+        assertEquals(mapOf("code" to TestFout.ONBEKEND.code), graphqlFout.extensions)
+        assertFalse(graphqlFout.toSpecification().toString().contains("ONBEKENDE_FOUT"))
+    }
+
+    private enum class TestFout(
+        override val code: String,
+        override val melding: String,
+    ) : BekendeFout {
+        ONBEKEND("TESTFOUT_ONBEKEND", "Dit is een bekende fout."),
+    }
+
+    private class ModuleFoutException(
+        fout: TestFout,
+    ) : BekendeFoutException(fout)
 }
