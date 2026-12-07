@@ -44,7 +44,7 @@ overrides:
   # no fixed 12.x release exists, only 13.0.0+, so this pin now crosses a major line.
   "@graphql-tools/utils": 13.2.3 # GHSA-c4qx-w738-7hr3
   source-map-js: 1.2.4 # GHSA-68fv-2mgg-jv7q
-  brace-expansion@1: 1.1.22 # GHSA-6j4f-fj2g-mc7p, GHSA-qhr7-859c-m2p7, GHSA-q2hr-2g5m-vwhr
+  brace-expansion@1: 5.1.2 # GHSA-6j4f-fj2g-mc7p, GHSA-qhr7-859c-m2p7, GHSA-q2hr-2g5m-vwhr
   brace-expansion@5: 5.1.0 # idem, 5.x line (both lines resolve independently in the tree)
   postcss-selector-parser: 7.2.1 # GHSA-rj75-hqrm-r3gf
   "@graphql-tools/executor-legacy-ws": 1.1.39 # GHSA-6fw5-9hq8-w87g
