@@ -169,13 +169,13 @@ services:
 
     nl-portal-keycloak-database:
         container_name: nl-portal-keycloak-database
-        image: postgres:15
+        image: postgres:15@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
         environment:
             POSTGRES_USER: keycloak
             POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?draai eerst mise run dev:setup}
 
     nl-portal-openzaak:
-        image: openzaak/open-zaak:1.31.2
+        image: openzaak/open-zaak:1.31.2@sha256:a4b7d57168ed92f3637d5df638e20bf1a60a74f1abdb60f91b7dcedf09df81f9
         container_name: nl-portal-openzaak
         ports:
             - "127.0.0.1:${OPENZAAK_PORT:-8001}:8001"
@@ -215,7 +215,7 @@ services:
                     - nl-portal-openzaak.test
 
     nl-portal-openzaak-import:
-        image: openzaak/open-zaak:1.31.2
+        image: openzaak/open-zaak:1.31.2@sha256:a4b7d57168ed92f3637d5df638e20bf1a60a74f1abdb60f91b7dcedf09df81f9
         container_name: nl-portal-openzaak-import
         platform: linux/amd64
         profiles:
@@ -234,7 +234,7 @@ services:
             - nl-portal-redis
 
     nl-portal-openzaak-database:
-        image: postgis/postgis:15-3.5
+        image: postgis/postgis:15-3.5@sha256:2a60827705ad26af212f31ca6ed4884f9fa95fffbe7eed5be516fece1bca25f8
         container_name: nl-portal-openzaak-database
         platform: linux/amd64
         profiles:
@@ -245,7 +245,7 @@ services:
             - POSTGRES_DB=openzaak
 
     nl-portal-openklant-2:
-        image: maykinmedia/open-klant:2.19.2
+        image: maykinmedia/open-klant:2.19.2@sha256:f85ef0b31610cbf3ef6c09cbe217f113145e11623aa9ba140abd2e4ffb7bddff
         container_name: nl-portal-openklant-2
         ports:
             - "127.0.0.1:${OPENKLANT_PORT:-8014}:8014"
@@ -275,7 +275,7 @@ services:
             - ./imports/openklant-2/fixtures:/app/src/openklant/fixtures
 
     nl-portal-openklant-2-import:
-        image: maykinmedia/open-klant:2.19.2
+        image: maykinmedia/open-klant:2.19.2@sha256:f85ef0b31610cbf3ef6c09cbe217f113145e11623aa9ba140abd2e4ffb7bddff
         container_name: nl-portal-openklant-2-import
         profiles:
             - openklant
@@ -291,7 +291,7 @@ services:
             - nl-portal-redis
 
     nl-portal-openklant-2-db:
-        image: postgres:15
+        image: postgres:15@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
         container_name: nl-portal-openklant-2-db
         profiles:
             - openklant
@@ -301,7 +301,7 @@ services:
             - POSTGRES_DB=openklant
 
     nl-portal-open-object:
-        image: maykinmedia/open-object:4.3.0
+        image: maykinmedia/open-object:4.3.0@sha256:502b75f194c15efe673d62648e1f5199589dace3368e16ba2af4b99b2a7c3847
         container_name: nl-portal-open-object
         ports:
             - "127.0.0.1:${OPEN_OBJECT_PORT:-8010}:8010"
@@ -337,7 +337,7 @@ services:
             - nl-portal-redis
 
     nl-portal-open-object-celery:
-        image: maykinmedia/open-object:4.3.0
+        image: maykinmedia/open-object:4.3.0@sha256:502b75f194c15efe673d62648e1f5199589dace3368e16ba2af4b99b2a7c3847
         container_name: nl-portal-open-object-celery
         platform: linux/amd64
         profiles:
@@ -350,7 +350,7 @@ services:
         environment: *objects-env
 
     nl-portal-open-object-database:
-        image: postgis/postgis:15-3.5
+        image: postgis/postgis:15-3.5@sha256:2a60827705ad26af212f31ca6ed4884f9fa95fffbe7eed5be516fece1bca25f8
         container_name: nl-portal-open-object-database
         platform: linux/amd64
         profiles:
@@ -361,7 +361,7 @@ services:
             - POSTGRES_DB=objects
 
     nl-portal-open-object-import:
-        image: maykinmedia/open-object:4.3.0
+        image: maykinmedia/open-object:4.3.0@sha256:502b75f194c15efe673d62648e1f5199589dace3368e16ba2af4b99b2a7c3847
         container_name: nl-portal-open-object-import
         platform: linux/amd64
         profiles:
@@ -377,7 +377,7 @@ services:
             - nl-portal-open-object-database
 
     nl-portal-open-notificaties:
-        image: openzaak/open-notificaties:1.17.0
+        image: openzaak/open-notificaties:1.17.0@sha256:5200540e78eb67993760bd9ad98d6c7f174ce61f5122b3e20627a690cbf3dfe0
         container_name: nl-portal-open-notificaties
         ports:
             - "127.0.0.1:${OPEN_NOTIFICATIES_PORT:-8012}:8012"
@@ -410,7 +410,7 @@ services:
             - DISABLE_2FA=true
 
     nl-portal-open-notificaties-import:
-        image: openzaak/open-notificaties:1.17.0
+        image: openzaak/open-notificaties:1.17.0@sha256:5200540e78eb67993760bd9ad98d6c7f174ce61f5122b3e20627a690cbf3dfe0
         container_name: nl-portal-open-notificaties-import
         platform: linux/amd64
         profiles:
@@ -426,7 +426,7 @@ services:
         environment: *notificaties-env
 
     nl-portal-open-notificaties-celery:
-        image: openzaak/open-notificaties:1.17.0
+        image: openzaak/open-notificaties:1.17.0@sha256:5200540e78eb67993760bd9ad98d6c7f174ce61f5122b3e20627a690cbf3dfe0
         container_name: nl-portal-open-notificaties-celery
         platform: linux/amd64
         profiles:
@@ -441,7 +441,7 @@ services:
         environment: *notificaties-env
 
     nl-portal-open-notificaties-database:
-        image: postgis/postgis:15-3.5
+        image: postgis/postgis:15-3.5@sha256:2a60827705ad26af212f31ca6ed4884f9fa95fffbe7eed5be516fece1bca25f8
         container_name: nl-portal-open-notificaties-database
         platform: linux/amd64
         profiles:
@@ -452,7 +452,7 @@ services:
             - POSTGRES_DB=notifications
 
     nl-portal-open-notificaties-rabbitmq:
-        image: rabbitmq:3.13-management
+        image: rabbitmq:3.13-management@sha256:e582c0bc7766f3342496d8485efb5a1df782b5ce3886ad017e2eaae442311f69
         container_name: nl-portal-open-notificaties-rabbitmq
         profiles:
             -   objecten
@@ -461,7 +461,7 @@ services:
             - RABBITMQ_DEFAULT_PASS=${NOTIFICATIES_RABBITMQ_PASSWORD:?draai eerst mise run dev:setup}
 
     nl-portal-openproduct:
-        image: maykinmedia/open-product:1.10.0
+        image: maykinmedia/open-product:1.10.0@sha256:b67402db9256c4067440eaa9d3c856470c54b31c2bd5ef6cc95e46f306570a7a
         container_name: nl-portal-openproduct
         ports:
             - "127.0.0.1:${OPENPRODUCT_PORT:-8015}:8015"
@@ -492,7 +492,7 @@ services:
             - OPENPRODUCT_SUPERUSER_PASSWORD=${OPENPRODUCT_ADMIN_PASSWORD:?draai eerst mise run dev:setup}
 
     nl-portal-openproduct-import:
-        image: maykinmedia/open-product:1.10.0
+        image: maykinmedia/open-product:1.10.0@sha256:b67402db9256c4067440eaa9d3c856470c54b31c2bd5ef6cc95e46f306570a7a
         container_name: nl-portal-openproduct-import
         platform: linux/amd64
         profiles:
@@ -509,7 +509,7 @@ services:
             - nl-portal-redis
 
     nl-portal-openproduct-celery:
-        image: maykinmedia/open-product:1.10.0
+        image: maykinmedia/open-product:1.10.0@sha256:b67402db9256c4067440eaa9d3c856470c54b31c2bd5ef6cc95e46f306570a7a
         container_name: nl-portal-openproduct-celery
         platform: linux/amd64
         profiles:
@@ -518,7 +518,7 @@ services:
         environment: *open-product-env
 
     nl-portal-openproduct-database:
-        image: postgres:17
+        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
         container_name: nl-portal-openproduct-database
         profiles:
             - openproduct
@@ -528,7 +528,7 @@ services:
             - POSTGRES_DB=openproduct
 
     nl-portal-redis:
-        image: redis:6.2.24
+        image: redis:6.2.24@sha256:25e5c748e65892d29c2682a0f42d3b12765f9406cbe8eabe7acdc569f4708542
         container_name: nl-portal-redis
         profiles:
             - openzaak
@@ -577,7 +577,7 @@ services:
         container_name: nl-portal-clamav
         ports:
             - "127.0.0.1:${CLAMAV_PORT:-3310}:3310"
-        image: clamav/clamav:latest
+        image: clamav/clamav:latest@sha256:cc5dfc094ba3afcec914ce00a860e9263d24ac6625131fc69c943cdd2bae5f56
         platform: linux/amd64
         profiles:
             - clamav

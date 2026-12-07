@@ -15,7 +15,7 @@ networks:
 
 services:
     nl-portal-mockserver:
-        image: mockserver/mockserver:5.15.0
+        image: mockserver/mockserver:5.15.0@sha256:0f9ef78c94894ac3e70135d156193b25e23872575d58e2228344964273b4af6b
         container_name: nl-portal-mockserver
         environment:
             MOCKSERVER_INITIALIZATION_JSON_PATH: /config/expectations.json
