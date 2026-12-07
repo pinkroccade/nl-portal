@@ -128,7 +128,7 @@ The table is generated from the comments in `values.yaml` by helm-docs (`mise ru
 | backend.featureFlagContext.environment | string | `""` | Environment name (NLPORTAL_FEATUREFLAGS_CONTEXT_ENVIRONMENT) for `environment` targeting, for example `test` or `productie`; empty: not set. |
 | backend.featureFlags | object | `{}` | Feature flags in flagd format; rendered into a ConfigMap and mounted (NLPORTAL_FEATUREFLAGS_FILE). Empty: the defaults compiled into the image apply (all off). |
 | backend.frontendProperties | object | `{}` | Frontend properties served via GET /api/public/frontend (`NLPORTAL_FRONTEND_PROPERTIES_<NAME>`), by camelCase name. |
-| backend.image.digest | string | `"sha256:0f45978b69d69e4d1743c123e81d505925e2c8d6080089aac6215cd9fc61a403"` | When set, the digest replaces the tag. |
+| backend.image.digest | string | `""` | When set, the digest replaces the tag. |
 | backend.image.pullPolicy | string | `"IfNotPresent"` |  |
 | backend.image.registry | string | `"ghcr.io"` |  |
 | backend.image.repository | string | `"pinkroccade/nl-portal-backend"` |  |
@@ -184,7 +184,7 @@ The table is generated from the comments in `values.yaml` by helm-docs (`mise ru
 | frontend.extraEnv | list | `[]` |  |
 | frontend.graphqlUri | string | `"/graphql"` | GRAPHQL_URI and REST_URI of the SPA: same-origin paths, nginx proxies them to the backend. |
 | frontend.idleTimeoutMinutes | string | `""` | IDLE_TIMEOUT_MINUTES; empty follows the tenant file. |
-| frontend.image.digest | string | `"sha256:f8cff86049c2888c7e0adfc2db645ab56a66fdf77c9dc602aa4596fa46c7861a"` |  |
+| frontend.image.digest | string | `""` |  |
 | frontend.image.pullPolicy | string | `"IfNotPresent"` |  |
 | frontend.image.registry | string | `"ghcr.io"` |  |
 | frontend.image.repository | string | `"pinkroccade/nl-portal-frontend"` |  |
