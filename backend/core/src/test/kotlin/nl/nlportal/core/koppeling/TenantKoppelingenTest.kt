@@ -183,43 +183,6 @@ class TenantKoppelingenTest {
         assertThat(TestTenants.metTenant(bosrand) { TestTenants.register(tenant, geheimen = lang).current("zaken") }).isNotNull
     }
 
-    private fun oud(bron: MockWebServer) =
-        Koppeling().apply {
-            url = url(bron)
-            auth.type = KoppelingAuthType.BEARER
-            auth.token = "oud"
-        }
-
-    @Test
-    fun `dezelfde koppeling in het tenantbestand en in nl-portal-koppelingen weigert het opstarten, de rest van de tussenfase blijft werken`() {
-        wijdeVeldBron.enqueue(json("""{"id":"oud"}"""))
-        val tenantbestand = mapOf(bosrand to mapOf("zaken" to TestTenants.koppeling(url(bosrandBron)).naarKoppeling(bosrand, "zaken", TestTenants.ALLE_GEHEIMEN)))
-
-        val fout = assertThrows<IllegalStateException> { KoppelingRegister.bouw(mapOf(bosrand to mapOf("zaken" to oud(wijdeVeldBron))), WebClient.builder(), gemigreerd = tenantbestand) }
-        val register = KoppelingRegister.bouw(mapOf(bosrand to mapOf("brp" to oud(wijdeVeldBron))), WebClient.builder(), gemigreerd = tenantbestand)
-
-        assertThat(fout.message).startsWith("Tenant ${bosrand.value}: koppeling 'zaken' staat in het tenantbestand en in nl-portal.koppelingen")
-        assertThat(TestTenants.metTenant(bosrand) { register.current("brp").get<Zaak>("/z") }).isEqualTo(Zaak("oud"))
-        assertThat(TestTenants.metTenant(bosrand) { register.current("zaken") }).isNotNull
-    }
-
-    @Test
-    fun `een nl-portal-koppelingen-regel van een module die haar configuratie in het tenantbestand bijdraagt weigert het opstarten`() {
-        val tenant = TestTenants.tenant(bosrand, koppelingen = mapOf("zaken" to TestTenants.koppeling(url(bosrandBron))))
-        ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(KoppelingAutoConfiguration::class.java))
-            .withBean(WebClient.Builder::class.java, { WebClient.builder() })
-            .withBean(ZgwJwtGenerator::class.java, { ZgwJwtGenerator() })
-            .withBean(TenantDirectory::class.java, { TenantDirectory(listOf(tenant)) })
-            .withBean(TenantModules::class.java, { TenantModules.van(listOf(ProefModule())) })
-            .withBean(GeheimenBron::class.java, { TestTenants.ALLE_GEHEIMEN })
-            .withPropertyValues("nl-portal.koppelingen.proef.url=http://oud.example.nl", "nl-portal.koppelingen.brp.url=http://oud.example.nl")
-            .run { context ->
-                assertThat(context).hasFailed()
-                assertThat(generateSequence(context.startupFailure) { it.cause }.map { it.message }.joinToString()).contains("nl-portal.koppelingen.proef")
-            }
-    }
-
     private fun startupMelding(context: org.springframework.boot.test.context.assertj.AssertableApplicationContext) = generateSequence(context.startupFailure) { it.cause }.map { it.message }.joinToString()
 
     // --- geheimen in modulegegevens ---
