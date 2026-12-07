@@ -8,7 +8,7 @@ resource roept de gate zelf niet aan. Het ontwerp staat in
 module op de centrale gate en het voorbeeld voor de andere.
 
 Alle backendmodules staan op de gate. Een controller zonder `@ModuleEndpoint` is niet bereikbaar en laat de build falen
-(`ModuleGateRegels`). De oude module-properties `nl-portal.config.<module>.enabled` bestaan niet meer: de beans van elke module zijn er altijd en de gate beslist per tenant en per request. Staat er nog een oude schakelaar gezet, dan weigert het opstarten met een verwijzing naar de permission-flag (`VervallenSchakelaars`).
+(`ModuleGateRegels`). De beans van elke module zijn er altijd; de gate beslist per tenant en per request.
 
 ## Wat de gate doet
 

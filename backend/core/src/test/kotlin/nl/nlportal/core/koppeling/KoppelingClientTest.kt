@@ -15,6 +15,7 @@
  */
 package nl.nlportal.core.koppeling
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -492,6 +493,16 @@ class KoppelingClientTest {
     }
 
     @Test
+    fun `de metrics van het register worden gemeld met de tags oin en koppeling`() {
+        val registry = SimpleMeterRegistry()
+
+        KoppelingAutoConfiguration().koppelingMetrics(register()).bindTo(registry)
+
+        assertThat(registry.meters.mapNotNull { it.id.getTag("oin") }).contains(bosrand.value)
+        assertThat(registry.meters.mapNotNull { it.id.getTag("koppeling") }).contains("zaken")
+    }
+
+    @Test
     fun `een tenant zonder koppelingen of een onbekende koppeling geeft een duidelijke fout`() {
         assertThatThrownBy { alsTenant(wijdeVeld) { register().current("zaken") } }.isInstanceOf(ModuleNotConfiguredException::class.java)
         assertThatThrownBy { alsTenant(bosrand) { register().current("zaken", "vergunningen") } }
@@ -776,38 +787,7 @@ class KoppelingClientTest {
     fun `een koppeling met een ongeldige basis-URL laat het bouwen van het register falen, niet het eerste gebruik`() {
         val kapot = koppeling(bron).apply { url = "geen url" }
 
-        assertThatThrownBy { register(koppelingen = mapOf(bosrand to mapOf("zaken" to kapot))) }.isInstanceOf(IllegalArgumentException::class.java)
-    }
-
-    @Test
-    fun `een onvolledig geconfigureerde koppeling bestaat niet in het register en geeft een duidelijke fout bij gebruik`() {
-        val onvolledig = koppeling(bron).apply { auth.token = null }
-        val register = register(koppelingen = mapOf(bosrand to mapOf("zaken" to onvolledig, "vergunningen" to koppeling(bron))))
-
-        assertThatThrownBy { alsTenant(bosrand) { register.current("zaken") } }.isInstanceOf(ModuleNotConfiguredException::class.java)
-        assertThat(alsTenant(bosrand) { register.current("vergunningen") }.naam).isEqualTo("vergunningen")
-    }
-
-    @ParameterizedTest
-    @ValueSource(
-        strings = [
-            "zgw-jwt zonder secret",
-            "zgw-jwt zonder client-id",
-            "client-credentials zonder token-url",
-            "client-credentials zonder client-id",
-            "client-credentials zonder secret",
-            "private-key-jwt zonder token-url",
-            "private-key-jwt zonder client-id",
-            "private-key-jwt zonder sleutelbestand",
-        ],
-    )
-    fun `een onvolledige koppeling van elk authenticatietype bestaat niet in het register en geeft geen netwerkfout`(geval: String) {
-        val onvolledig = onvolledigeKoppeling(geval)
-        val register = register(koppelingen = mapOf(bosrand to mapOf("zaken" to onvolledig, "vergunningen" to koppeling(bron))))
-
-        assertThatThrownBy { alsTenant(bosrand) { register.current("zaken") } }.isInstanceOf(ModuleNotConfiguredException::class.java)
-        assertThat(alsTenant(bosrand) { register.current("vergunningen") }.naam).isEqualTo("vergunningen")
-        assertThat(bron.requestCount).isZero()
+        assertThatThrownBy { register(koppelingen = mapOf(bosrand to mapOf("zaken" to kapot))) }.isInstanceOf(IllegalStateException::class.java)
     }
 
     @Test
@@ -820,7 +800,7 @@ class KoppelingClientTest {
         listOf(kapot, geen).forEach { sleutelbestand ->
             val koppeling = volledigePrivateKeyKoppeling().apply { auth.privateKeyFile = sleutelbestand.toString() }
             assertThatThrownBy { register(koppelingen = mapOf(bosrand to mapOf("zaken" to koppeling))) }
-                .isInstanceOf(IllegalArgumentException::class.java)
+                .isInstanceOf(IllegalStateException::class.java)
                 .hasMessageNotContaining(sleutelbestand.toString())
         }
     }

@@ -21,7 +21,6 @@ import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.TenancyAutoConfiguration
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.payment.direct.PAYMENT_DIRECT_MODULE
 import nl.nlportal.payment.direct.api.DirectPaymentController
 import nl.nlportal.payment.direct.client.DirectPaymentClient
@@ -47,10 +46,6 @@ class DirectPaymentAutoConfiguration {
     /** Laat de gate, de frontend-modulelijst en de modulematrix de permission-flag van de module kennen. */
     @Bean
     fun directPaymentModuleFlag(): ModuleFlag = PAYMENT_DIRECT_MODULE
-
-    /** Ook `enabled` is vervallen: de hele oude prefix weigert het opstarten, met een verwijzing naar `modules.payment-direct`. */
-    @Bean
-    fun directPaymentVervallenProperties() = VervallenProperties(DirectPaymentTenantConfiguratie.NAAM, "nl-portal.config.payment.direct")
 
     @Bean
     @ConditionalOnMissingBean(DirectPaymentClient::class)

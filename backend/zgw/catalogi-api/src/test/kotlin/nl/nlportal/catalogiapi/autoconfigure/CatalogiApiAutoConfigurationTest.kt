@@ -17,7 +17,6 @@ package nl.nlportal.catalogiapi.autoconfigure
 
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.catalogiapi.service.CatalogiApiService
@@ -47,24 +46,6 @@ internal class CatalogiApiAutoConfigurationTest {
         metKoppeling.run { context ->
             assertThat(context).hasSingleBean(CatalogiApiClient::class.java)
             assertThat(context).hasSingleBean(CatalogiApiService::class.java)
-        }
-    }
-
-    @Test
-    fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele`() {
-        metKoppeling.run { context ->
-            val vervallen = context.getBean(VervallenProperties::class.java)
-            assertThat(vervallen).isEqualTo(VervallenProperties("catalogiapi", "nl-portal.config.catalogiapi.properties", "koppelingen.catalogiapi"))
-            listOf(
-                mapOf("nl-portal.config.catalogiapi.properties.url" to "http://oud"),
-                mapOf("nl-portal.config.catalogiapi.properties.secret" to "x"),
-                mapOf("NLPORTAL_CONFIG_CATALOGIAPI_PROPERTIES_URL" to "http://oud"),
-                mapOf("NLPORTAL_CONFIG_CATALOGIAPI_PROPERTIES_SECRET" to "x"),
-            ).forEach { oud ->
-                val omgeving = StandardEnvironment().apply { propertySources.addFirst(bron(oud)) }
-                val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
-                assertThat(fout.message).contains("koppelingen.catalogiapi").doesNotContain("modules.catalogiapi", "http://oud")
-            }
         }
     }
 

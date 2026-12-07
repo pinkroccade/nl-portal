@@ -19,7 +19,7 @@ De eenvoudigste manier om de huisstijl aan te passen is het onderdeel `thema` va
 
 `titel` en `favicon` staan al in de backendrespons, maar de frontend past ze nog niet toe: de titel, het favicon en het manifest in `index.html` zijn statisch (vervolg: #835).
 
-De oude, voor alle gemeenten gelijke property `nl-portal.frontend.theme` (`logo` en `style`, ook als omgevingsvariabele `NLPORTAL_FRONTEND_THEME_*`) is vervallen: staat die nog in de configuratie, dan weigert de backend op te starten met een verwijzing naar het tenantbestand. Zie [Tenantbestand, flag en secret store](../hosting-en-configuratie/tenantbestand-flag-en-secret-store.md) voor de opbouw van het bestand.
+Het thema staat per tenant in het tenantbestand (`thema`: logo en stijl). Zie [Tenantbestand, flag en secret store](../hosting-en-configuratie/tenantbestand-flag-en-secret-store.md) voor de opbouw van het bestand.
 
 Een voorbeeld van een design token:
 
