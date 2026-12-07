@@ -56,3 +56,9 @@ overrides:
   zod: 4.6.7 # GHSA-mrhx-c7xc-m3w5
   # braces 3.0.3 (GHSA-vfj7-8cjw-p6xm) has no fixed version published yet - can't override,
   # see site/development/workflows/security.md for the follow-up.
+
+# eslint-plugin-import en eslint-plugin-jsx-a11y geven nog geen ESLint 10 op in hun peer-range, maar werken eronder
+# (gemeten in #977: lint over alle bestanden slaagt). Haal deze regel weg zodra beide ESLint 10 ondersteunen.
+peerDependencyRules:
+  allowedVersions:
+    eslint: "10"

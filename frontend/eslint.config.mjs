@@ -1,6 +1,5 @@
 import globals from "globals";
 import importPlugin from "eslint-plugin-import";
-import reactPlugin from "eslint-plugin-react";
 import hooksPlugin from "eslint-plugin-react-hooks";
 import jsxA11yPlugin from "eslint-plugin-jsx-a11y";
 import typescriptParser from "@typescript-eslint/parser";
@@ -12,7 +11,6 @@ import { browserPlatformConfig } from "./eslint-rules/browser-platform.mjs";
 import { gebruikerstekstConfig } from "./eslint-rules/gebruikerstekst.mjs";
 
 const reactRule = {
-  "react/react-in-jsx-scope": "off",
   "react-hooks/exhaustive-deps": "error",
 };
 
@@ -40,18 +38,11 @@ export default [
     files: ["**/*.js", "**/*.jsx", "**/*.mjs"],
     plugins: {
       import: importPlugin,
-      react: reactPlugin,
       "react-hooks": hooksPlugin,
       "jsx-a11y": jsxA11yPlugin,
     },
-    settings: {
-      react: {
-        version: "detect",
-      },
-    },
     rules: {
       ...jsxA11yPlugin.configs.strict.rules,
-      ...reactPlugin.configs.recommended.rules,
       ...hooksPlugin.configs.recommended.rules,
       ...reactRule,
     },
@@ -61,21 +52,14 @@ export default [
     plugins: {
       "@typescript-eslint": typescriptPlugin,
       import: importPlugin,
-      react: reactPlugin,
       "react-hooks": hooksPlugin,
       "jsx-a11y": jsxA11yPlugin,
     },
     languageOptions: {
       parser: typescriptParser,
     },
-    settings: {
-      react: {
-        version: "detect",
-      },
-    },
     rules: {
       ...jsxA11yPlugin.configs.strict.rules,
-      ...reactPlugin.configs.recommended.rules,
       ...hooksPlugin.configs.recommended.rules,
       ...typescriptPlugin.configs.recommended.rules,
       ...reactRule,

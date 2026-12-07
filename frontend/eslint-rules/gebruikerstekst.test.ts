@@ -35,12 +35,32 @@ function lint(
     .map((message) => message.ruleId as string);
 }
 
+const REGEL = "nl-portal/geen-letterlijke-tekst";
+
 describe("geen letterlijke gebruikerstekst in JSX", () => {
   it.each([
     `export const A = () => <p>Opslaan</p>;`,
     `export const A = () => <div>Zie <b>ook</b></div>;`,
+    `export const A = () => <>Opslaan</>;`,
+    `export const A = () => <p>{"a"}Opslaan</p>;`,
   ])("keurt een letterlijke tekst af: %s", (source) => {
-    expect(lint(source)).toContain("react/jsx-no-literals");
+    expect(lint(source)).toContain(REGEL);
+  });
+
+  it("meldt elke letterlijke tekst apart", () => {
+    expect(
+      lint(`export const A = () => <div><p>Een</p><p>Twee</p></div>;`),
+    ).toEqual([REGEL, REGEL]);
+  });
+
+  it.each([
+    `export const A = () => <p>{" "}</p>;`,
+    `export const A = () => <p>{"a"} {"b"}</p>;`,
+    `export const A = () => <p>&nbsp;</p>;`,
+    `export const A = () => (\n  <p>\n    <b />\n  </p>\n);`,
+    `export const A = () => <input placeholder="x" />;`,
+  ])("laat witruimte, entiteiten en attributen ongemoeid: %s", (source) => {
+    expect(lint(source)).toEqual([]);
   });
 
   it("laat tekst via react-intl toe", () => {
