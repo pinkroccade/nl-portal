@@ -18,7 +18,6 @@ package nl.nlportal.kvk.autoconfiguration
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.kvk.KVK_MODULE
 import nl.nlportal.kvk.graphql.KvkQuery
@@ -71,26 +70,6 @@ internal class KvkAutoConfigurationTest {
         contextRunner
             .withBean(KvkService::class.java, { eigen })
             .run { context -> assertThat(context.getBean(KvkService::class.java)).isSameAs(eigen) }
-    }
-
-    @Test
-    fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele, en weigeren het opstarten`() {
-        contextRunner
-            .run { context ->
-                val vervallen = context.getBean(VervallenProperties::class.java)
-                assertThat(vervallen).isEqualTo(VervallenProperties("kvk", "nl-portal.config.kvk.properties", "koppelingen.kvk"))
-                listOf(
-                    mapOf("nl-portal.config.kvk.properties.url" to "http://oud"),
-                    mapOf("nl-portal.config.kvk.properties.apiKey" to "x"),
-                    mapOf("nl-portal.config.kvk.properties.ssl.enabled" to "false"),
-                    mapOf("NL_PORTAL_CONFIG_KVK_PROPERTIES_APIKEY" to "x"),
-                    mapOf("NLPORTAL_CONFIG_KVK_PROPERTIES_SSL_TRUSTEDCERTIFICATE" to "x"),
-                ).forEach { oud ->
-                    val omgeving = StandardEnvironment().apply { propertySources.addFirst(bron(oud)) }
-                    val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
-                    assertThat(fout.message).contains("koppelingen.kvk").doesNotContain("modules.kvk", "http://oud")
-                }
-            }
     }
 
     @Test

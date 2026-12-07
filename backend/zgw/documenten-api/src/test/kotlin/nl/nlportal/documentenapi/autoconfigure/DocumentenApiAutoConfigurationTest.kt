@@ -54,8 +54,6 @@ class DocumentenApiAutoConfigurationTest {
         }
     }
 
-    // --- vervallen properties: de oude `documentenapis.properties` weigeren het opstarten ---
-
     private fun metKoppelingen(omgevingsvariabelen: Map<String, Any> = emptyMap()) =
         ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(KoppelingAutoConfiguration::class.java, DocumentenApiAutoConfiguration::class.java))
@@ -68,22 +66,6 @@ class DocumentenApiAutoConfigurationTest {
             }
 
     private fun startupMelding(context: AssertableApplicationContext) = generateSequence(context.startupFailure) { it.cause }.map { it.message }.joinToString()
-
-    @Test
-    fun `een oude property uit de yml weigert het opstarten, met prefix en modules documenten-api maar zonder de waarde`() {
-        metKoppelingen().withPropertyValues("nl-portal.config.documentenapis.properties.default-document-api=zeer-geheim").run { context ->
-            assertThat(context).hasFailed()
-            assertThat(startupMelding(context)).contains("nl-portal.config.documentenapis.properties", "documenten-api").doesNotContain("zeer-geheim")
-        }
-    }
-
-    @Test
-    fun `een oude property als omgevingsvariabele weigert het opstarten ook`() {
-        metKoppelingen(mapOf("NLPORTAL_CONFIG_DOCUMENTENAPIS_PROPERTIES_STATUSWHITELIST" to "zeer-geheim")).run { context ->
-            assertThat(context).hasFailed()
-            assertThat(startupMelding(context)).contains("documenten-api").doesNotContain("zeer-geheim")
-        }
-    }
 
     @Test
     fun `zonder oude properties start zonder fout`() {

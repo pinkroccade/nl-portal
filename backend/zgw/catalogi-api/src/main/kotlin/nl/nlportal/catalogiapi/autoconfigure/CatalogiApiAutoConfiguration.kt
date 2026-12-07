@@ -19,7 +19,6 @@ import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.catalogiapi.service.CatalogiApiService
 import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
 import nl.nlportal.core.koppeling.KoppelingRegister
-import nl.nlportal.core.tenancy.VervallenProperties
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean
@@ -32,8 +31,4 @@ class CatalogiApiAutoConfiguration {
 
     @Bean
     fun catalogiApiClient(koppelingRegister: KoppelingRegister): CatalogiApiClient = CatalogiApiClient(koppelingRegister)
-
-    /** De oude `...properties.*` (url, clientId, secret) zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
-    @Bean
-    fun catalogiApiVervallenProperties() = VervallenProperties(CatalogiApiClient.MODULE, "nl-portal.config.catalogiapi.properties", vervanging = "koppelingen.${CatalogiApiClient.MODULE}")
 }

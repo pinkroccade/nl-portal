@@ -57,7 +57,7 @@ object TestBeans {
             "bff-authentication/kotlin/nl/nlportal/bff/BffTestOmgeving.kt" to 1,
             "bff-authentication/kotlin/nl/nlportal/bff/BffVereistTest.kt" to 1,
             "core/kotlin/nl/nlportal/core/koppeling/KoppelingenTest.kt" to 2,
-            "core/kotlin/nl/nlportal/core/koppeling/TenantKoppelingenTest.kt" to 9,
+            "core/kotlin/nl/nlportal/core/koppeling/TenantKoppelingenTest.kt" to 7,
             "core/kotlin/nl/nlportal/core/tenancy/TenancyAutoConfigurationTest.kt" to 1,
             "documenten-api/kotlin/nl/nlportal/documentenapi/autoconfigure/DocumentenApiAutoConfigurationTest.kt" to 3,
             "haalcentraal-brp/kotlin/nl/nlportal/haalcentraalbrp/autoconfiguration/HaalCentraalBrpAutoConfigurationTest.kt" to 1,

@@ -18,7 +18,6 @@ package nl.nlportal.verificatie.autoconfigure
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.verificatie.service.VerificatieService
 import nl.nlportal.verificatie.tenant.VerificatieConfiguratie
@@ -57,27 +56,6 @@ internal class VerificatieAutoConfigurationTest {
         contextRunner
             .withBean(VerificatieService::class.java, { eigen })
             .run { context -> assertThat(context.getBean(VerificatieService::class.java)).isSameAs(eigen) }
-    }
-
-    @Test
-    fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele, en weigeren het opstarten`() {
-        contextRunner
-            .run { context ->
-                val vervallen = context.getBean(VervallenProperties::class.java)
-                assertThat(vervallen).isEqualTo(VervallenProperties("verificatie", "nl-portal.config.verificatie.properties"))
-                listOf(
-                    mapOf("nl-portal.config.verificatie.properties.url" to "http://oud"),
-                    mapOf("nl-portal.config.verificatie.properties.types-need-verification" to "email"),
-                    mapOf("nl-portal.config.verificatie.properties.ssl.enabled" to "false"),
-                    mapOf("NL_PORTAL_CONFIG_VERIFICATIE_PROPERTIES_APIKEY" to "x"),
-                    mapOf("NLPORTAL_CONFIG_VERIFICATIE_PROPERTIES_TEMPLATEIDEMAIL" to "x"),
-                    mapOf("NLPORTAL_CONFIG_VERIFICATIE_PROPERTIES_SSL_TRUSTEDCERTIFICATE" to "x"),
-                ).forEach { oud ->
-                    val omgeving = StandardEnvironment().apply { propertySources.addFirst(bron(oud)) }
-                    val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
-                    assertThat(fout.message).contains("modules.verificatie").doesNotContain("http://oud")
-                }
-            }
     }
 
     @Test

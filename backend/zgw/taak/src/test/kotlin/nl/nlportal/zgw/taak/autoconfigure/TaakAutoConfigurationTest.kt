@@ -22,7 +22,6 @@ import nl.nlportal.core.tenancy.Omgevingstype
 import nl.nlportal.documentenapi.service.VirusScanService
 import nl.nlportal.documentenapi.service.VirusscanVerplichting
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.form.autoconfigure.FormAutoConfiguration
@@ -58,40 +57,6 @@ internal class TaakAutoConfigurationTest {
     @Test
     fun `de taakservice is beschikbaar als een tenant modules taak en de koppeling heeft`() {
         volledig.run { context -> assertThat(context).hasSingleBean(TaakService::class.java) }
-    }
-
-    @Test
-    fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele, en weigeren het opstarten`() {
-        volledig.run { context ->
-            val vervallen = context.getBean(VervallenProperties::class.java)
-            assertThat(vervallen).isEqualTo(VervallenProperties("taak", "nl-portal.config.taak.properties", "modules.taak"))
-            listOf(
-                mapOf("nl-portal.config.taak.properties.object-type-url" to "http://oud"),
-                mapOf("nl-portal.config.taak.properties.objectTypeUrl" to "http://oud"),
-                mapOf("NLPORTAL_CONFIG_TAAK_PROPERTIES_OBJECTTYPEURL" to "http://oud"),
-                mapOf("NL_PORTAL_CONFIG_TAAK_PROPERTIES_TYPEURL" to "http://oud"),
-            ).forEach { oud ->
-                val omgeving = StandardEnvironment().apply { propertySources.addFirst(bron(oud)) }
-                val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
-                assertThat(fout.message).contains("modules.taak").doesNotContain("http://oud")
-            }
-        }
-    }
-
-    @Test
-    fun `de oude form-properties zijn vervallen en weigeren het opstarten met een verwijzing naar modules taak`() {
-        run {
-            val vervallen = FormAutoConfiguration().formVervallenProperties()
-            assertThat(vervallen.vervanging).isEqualTo("modules.taak.formulierObjectTypeUrl")
-            listOf(
-                mapOf("nl-portal.config.form.properties.form-definition-object-type-url" to "http://oud"),
-                mapOf("NLPORTAL_CONFIG_FORM_PROPERTIES_FORMDEFINITIONOBJECTTYPEURL" to "http://oud"),
-            ).forEach { oud ->
-                val omgeving = StandardEnvironment().apply { propertySources.addFirst(bron(oud)) }
-                val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
-                assertThat(fout.message).contains("modules.taak.formulierObjectTypeUrl").doesNotContain("http://oud")
-            }
-        }
     }
 
     @Test

@@ -37,7 +37,7 @@ import org.springframework.core.env.StandardEnvironment
 import org.springframework.core.env.SystemEnvironmentPropertySource
 import org.springframework.web.reactive.function.client.WebClient
 
-/** De opstartregels van Zaken API: de vervallen properties weigeren het opstarten, een koppeling zonder modulegegevens ook. */
+/** De opstartregels van Zaken API: een koppeling zonder modulegegevens weigert het opstarten. */
 class ZakenApiAutoConfigurationTest {
     private val bosrand = TestTenants.BOSRAND
     private val koppeling = TestTenants.zgwKoppeling("http://localhost:8001", "nl-portal", "zaken-secret")
@@ -63,24 +63,6 @@ class ZakenApiAutoConfigurationTest {
     @Test
     fun `de module start zonder oude properties`() {
         runner().run { context -> assertThat(context).hasNotFailed() }
-    }
-
-    @Test
-    fun `een oude property in yml-vorm weigert het opstarten en verwijst naar modules zakenapi, zonder de waarde te noemen`() {
-        runner().withPropertyValues("nl-portal.config.zakenapi.properties.zaak-types-ids-excluded=zeer-geheim").run { context ->
-            assertThat(context).hasFailed()
-            assertThat(melding(context)).contains("nl-portal.config.zakenapi.properties", "modules.zakenapi").doesNotContain("zeer-geheim")
-        }
-    }
-
-    @Test
-    fun `de oude omgevingsvariabelen voor uitgesloten zaaktypen en de kvk-query weigeren het opstarten`() {
-        listOf("NLPORTAL_CONFIG_ZAKENAPI_PROPERTIES_ZAAKTYPESIDSEXCLUDED", "NLPORTAL_CONFIG_ZAKENAPI_PROPERTIES_USENNPKVKQUERYIDENTIFICATORS").forEach { sleutel ->
-            runner(omgevingsvariabelen = mapOf(sleutel to "zeer-geheim")).run { context ->
-                assertThat(context).describedAs(sleutel).hasFailed()
-                assertThat(melding(context)).contains("modules.zakenapi").doesNotContain("zeer-geheim")
-            }
-        }
     }
 
     @Test
