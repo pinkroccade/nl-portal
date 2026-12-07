@@ -15,13 +15,13 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { MAIN_NAV_SECTIONS, COMPLIANCE_SECTION, nav, footerComplianceLink } from "./sections";
+import { MAIN_NAV_SECTIONS, nav } from "./sections";
 
 const SECTION_PATHS = nav.map((n) => n.link);
 
-describe("site navigation structure (ADR 0006)", () => {
-  it("has exactly the five ADR 0006 sections, Compliance last", () => {
-    expect([...MAIN_NAV_SECTIONS, COMPLIANCE_SECTION]).toEqual([
+describe("site navigation structure (ADR 0029)", () => {
+  it("has exactly the five main sections, Compliance last", () => {
+    expect([...MAIN_NAV_SECTIONS]).toEqual([
       "Architectuur",
       "Gebruik & inrichting",
       "Hosting & configuratie",
@@ -30,31 +30,24 @@ describe("site navigation structure (ADR 0006)", () => {
     ]);
   });
 
-  it("puts the four non-Compliance sections in the main nav", () => {
-    const navTitles = nav.map((item) => item.text);
-    expect(navTitles).toEqual([...MAIN_NAV_SECTIONS]);
+  it("puts every main section in the main nav", () => {
+    expect(nav.map((item) => item.text)).toEqual([...MAIN_NAV_SECTIONS]);
   });
 
-  it("never puts Compliance in the main nav", () => {
-    const navTitles = nav.map((item) => item.text);
-    expect(navTitles).not.toContain(COMPLIANCE_SECTION);
-  });
-
-  it("exposes Compliance only as a footer link", () => {
-    expect(footerComplianceLink.text).toBe(COMPLIANCE_SECTION);
-    expect(footerComplianceLink.link).toMatch(/^\/compliance\//);
+  it("links Compliance to its own section", () => {
+    const compliance = nav.find((item) => item.text === "Compliance");
+    expect(compliance?.link).toMatch(/^\/compliance\//);
   });
 });
 
-describe("site config wiring (ADR 0006)", () => {
-  it("has no Compliance sidebar and a sidebar for each main section", async () => {
+describe("site config wiring (ADR 0029)", () => {
+  it("has a sidebar for each main section", async () => {
     const { sidebar } = await import("./sidebar");
     expect(Object.keys(sidebar).sort()).toEqual([...SECTION_PATHS].sort());
-    expect(Object.keys(sidebar)).not.toContain(footerComplianceLink.link);
   });
 
-  it("wires the Compliance footer link in config.ts", async () => {
+  it("no longer puts Compliance in the footer", async () => {
     const config = (await import("./config")).default;
-    expect(config.themeConfig?.footer?.message).toContain(footerComplianceLink.link);
+    expect(config.themeConfig?.footer?.message).toBeUndefined();
   });
 });
