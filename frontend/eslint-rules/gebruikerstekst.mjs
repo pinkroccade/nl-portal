@@ -31,7 +31,7 @@ const geenLetterlijkeTekst = {
     schema: [],
     messages: {
       letterlijk:
-        "Geen letterlijke tekst in JSX: laat gebruikerstekst via react-intl lopen (FormattedMessage of intl.formatMessage). Een bewust letterlijke waarde schrijf je als expressie ({\"NL Portal\"}).",
+        'Geen letterlijke tekst in JSX: laat gebruikerstekst via react-intl lopen (FormattedMessage of intl.formatMessage). Een bewust letterlijke waarde schrijf je als expressie ({"NL Portal"}).',
     },
   },
   create(context) {
