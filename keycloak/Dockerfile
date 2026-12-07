@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # Eigen Keycloak-image van NL Portal: Keycloak met de NL Portal-provider (identity-provider-mappers, zie provider/).
 # Bouwen (vanuit de repo-root): `mise run keycloak:image`; dat bouwt eerst de provider-jar en geeft de versie mee.
 #

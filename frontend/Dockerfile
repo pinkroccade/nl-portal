@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # Build from the frontend/ pnpm workspace root (the app consumes @nl-portal/* via workspace:*).
 #   Local (compose) — compile from source:
 #     docker build -t nl-portal-frontend frontend/
