@@ -16,7 +16,7 @@
 
 import { defineConfig } from "vitepress";
 import { withMermaid } from "vitepress-plugin-mermaid";
-import { nav, footerComplianceLink } from "./sections";
+import { nav } from "./sections";
 import { sidebar } from "./sidebar";
 
 // Mermaid-diagrammen staan as code in de markdown en worden in de browser gerenderd.
@@ -48,7 +48,6 @@ export default withMermaid(defineConfig({
     search: { provider: "local" },
     socialLinks: [{ icon: "github", link: "https://github.com/pinkroccade/nl-portal" }],
     footer: {
-      message: `<a href="${footerComplianceLink.link}">${footerComplianceLink.text}</a>`,
       copyright: "PinkRoccade",
     },
   },

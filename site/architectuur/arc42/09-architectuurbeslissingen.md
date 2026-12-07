@@ -31,8 +31,7 @@ legt vast *dat* en *hoe* beslissingen worden vastgelegd.
 - [`0006-unified-docs-site.md`](../../development/adr/0006-unified-docs-site.md) — **geaccepteerd**. `docs/` en
   `documentation/` (de oude GitBook-export) worden één VitePress-site volgens het
   [Diataxis](https://diataxis.fr/)-framework, met secties Architectuur (arc42-leidend),
-  Gebruik & inrichting, Hosting & configuratie, Development (incl. productmanagement-proces en het
-  release-notes-archief) en een footer-only Compliance-sectie. Root-conventiebestanden
+  Gebruik & inrichting, Hosting & configuratie, Development (incl. productmanagement-proces) en Compliance (in de hoofdnavigatie, ADR 0029). Root-conventiebestanden
   (AGENTS.md, CONTRIBUTING.md, ...) verhuizen niet mee.
 
 - [`0011-mutation-testing-backend-core.md`](../../development/adr/0011-mutation-testing-backend-core.md) — **geaccepteerd**.

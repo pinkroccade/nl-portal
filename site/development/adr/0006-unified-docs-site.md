@@ -2,7 +2,7 @@
 
 ## Status
 
-Geaccepteerd. Zie wayfinder-ticket [#39](https://github.com/pinkroccade/nl-portal/issues/39) op map
+Geaccepteerd, behalve het navigatiedeel: dat is vervangen door [ADR 0029](./0029-compliance-in-hoofdnavigatie.md). Zie wayfinder-ticket [#39](https://github.com/pinkroccade/nl-portal/issues/39) op map
 [#37](https://github.com/pinkroccade/nl-portal/issues/37).
 
 ## Context
