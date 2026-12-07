@@ -11,8 +11,16 @@ geeft de tekstuele toelichting erbij.
   zien, en kan (via een gemachtigde) ook namens iemand anders optreden.
 - **Ketenpartner-medewerker** — gebruikt de frontend om voor hen relevante zaakinformatie te zien.
 
-**Buiten scope** (expliciet, zie
-[`site/architectuur/5-lagenmodel.md`](../5-lagenmodel.md)):
+**Binnen scope.** NL Portal verzorgt de communicatie met klanten (belanghebbenden) en ketenpartners en voorziet in:
+
+- Berichten
+- Taken
+- Inzicht in zaakdossiers
+- Inzicht in Mijn Gegevens (BRP)
+- Track & trace van zaken
+- Inzicht in domeinspecifieke gegevens (in ontwikkeling)
+
+**Buiten scope** (expliciet):
 
 - Informatieverstrekking / CMS
 - Authenticatie zelf (dat is DigiD/eHerkenning/Keycloak, niet NL Portal)

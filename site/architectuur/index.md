@@ -1,5 +1,25 @@
 # Wat is NL Portal
 
+## Leeswijzer architectuur
+
+De architectuur van NL Portal is beschreven volgens [arc42](./arc42/index.md); die documentatie is leidend. Deze
+pagina geeft het productoverzicht en verwijst voor de rest naar de arc42-hoofdstukken.
+
+| Vraag | Waar |
+|---|---|
+| Wat doet NL Portal en voor wie? | [1. Inleiding en doelen](./arc42/01-inleiding-en-doelen.md) |
+| Welke randvoorwaarden en standaarden gelden? | [2. Randvoorwaarden](./arc42/02-randvoorwaarden.md) |
+| Wat is wel en niet in scope, en met welke systemen praat NL Portal? | [3. Context en scope](./arc42/03-context-en-scope.md) |
+| Hoe past NL Portal in Common Ground (5-lagenmodel) en wat zijn de kernkeuzes? | [4. Oplossingsstrategie](./arc42/04-oplossingsstrategie.md) |
+| Uit welke bouwblokken bestaat het systeem, en welke Common Ground-principes gelden? | [5. Bouwblokkenzicht](./arc42/05-bouwblokkenzicht.md) |
+| Hoe verlopen de belangrijkste stromen tijdens runtime? | [6. Runtime-zicht](./arc42/06-runtime-zicht.md) |
+| Hoe wordt het systeem uitgerold? | [7. Verdelingszicht](./arc42/07-verdelingszicht.md) |
+| Welke dwarsdoorsnede-concepten (beveiliging, feature flags, enzovoort) zijn er? | [8. Dwarsdoorsnede-concepten](./arc42/08-dwarsdoorsnede-concepten.md) |
+| Welke besluiten zijn genomen? | [9. Architectuurbeslissingen](./arc42/09-architectuurbeslissingen.md) |
+| Aan welke kwaliteitseisen voldoet het? | [10. Kwaliteitseisen](./arc42/10-kwaliteitseisen.md) |
+| Welke risico's en technische schulden zijn er? | [11. Risico's en technische schulden](./arc42/11-risicos-en-technische-schulden.md) |
+| Wat betekenen de termen? | [12. Glossarium](./arc42/12-glossarium.md) |
+
 ### **Wat is het?**
 
 NL Portal is een open source Mijn Omgeving voor gemeentelijke- én andere overheden. Inwoners en bedrijven kunnen hierop een veilige manier inloggen om informatie te vinden die voor hun relevant is.&#x20;

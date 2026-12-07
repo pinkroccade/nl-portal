@@ -376,3 +376,34 @@ Opvragen van bestanden, contacten, links, locaties, organisaties en prijzen uit 
 | `backend/gradle/license-report` | build-tooling |
 | `backend/product` | verwijderd 2026-10-22; alleen lokale build/-map over (mag weg) |
 <!-- END GENERATED: capabilities -->
+
+## 5.6 Common Ground en Platform Generieke Dienstverlening
+
+NL Portal is ontwikkeld op basis van de [Common Ground](https://commonground.nl/)-principes, een initiatief van de
+Nederlandse gemeentes. De informatiearchitectuurprincipes zijn:
+
+- **Component-gebaseerd**: NL Portal is een onafhankelijk functionerend component. Het fungeert als "Mijn Omgeving"
+  voor burgers en ondernemers, en communiceert met andere componenten via gestandaardiseerde interfaces.
+- **Open**: NL Portal is open source en wordt open ontwikkeld.
+- **Vertrouwd**: informatiebeveiliging staat centraal in de ontwikkeling.
+- **Eenmalige vastlegging**: data-opslag in NL Portal is geminimaliseerd; data wordt opgehaald bij de bron, primair
+  de Common Ground-datalaag en secundair andere gegevensbronnen.
+- **Regie op gegevens**: burgers kunnen gegevens inzien, waar mogelijk aanpassen, verzoeken indienen, taken uitvoeren
+  en berichten ontvangen. Dit is de essentie van NL Portal: inzicht in gegevens en eenvoudige communicatie met de
+  overheid.
+- **Standaarden**: er wordt primair gebruik gemaakt van open standaarden.
+
+NL Portal wordt ingezet als onderdeel van het Platform Generieke Dienstverlening, een Common Ground-initiatief dat
+invulling geeft aan de gedachte van Common Ground. Dit platform bestaat uit een referentiearchitectuur en
+referentiecomponenten, die samen een dienstverleningsplatform vormen. Het omvat onder andere componenten voor het
+bouwen van formulieren, zaakafhandeling, logging, archivering en een portaal.
+
+Twee belangrijke uitgangspunten binnen deze architectuur zijn:
+
+- **Componenten in plaats van monolieten**: hierdoor kunnen in de toekomst componenten worden vervangen zonder het
+  gehele platform te vervangen.
+- **Data gescheiden van business logica**: data zit niet in componenten, maar wordt in een gestandaardiseerd formaat
+  op een gescheiden locatie opgeslagen, wat het eenvoudiger maakt om componenten te vervangen.
+
+Deze architectuur is niet specifiek voor de Nederlandse gemeentes, maar gebaseerd op universele
+architectuurprincipes, waarbij de microservices-architectuur een basis vormt.

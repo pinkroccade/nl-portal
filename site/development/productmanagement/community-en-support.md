@@ -18,4 +18,4 @@ Wil jij ook iets bijdragen? Op de [governance ](./governance.md)pagina wordt mee
 nieuwe features en bugfixes kan toevoegen.
 
 Wil je ook meepraten? We nodigen je graag uit om mee te kijken tijdens een sprintreview of\
-je uit te nodigen voor de NL Portal community op Slack. Stuur hiervoor een mailtje naar [team-nl-portal@ritense.com](mailto:team-nl-portal@ritense.com).
+je uit te nodigen voor de NL Portal community op Slack. Neem hiervoor contact op met E. Wijnhoven ([LinkedIn](https://www.linkedin.com/in/engelbert-wijnhoven-3613055/)).

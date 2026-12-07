@@ -2,7 +2,6 @@
 
 Dit is het C4-applicatiearchitectuurmodel van NL Portal, als [LikeC4](https://likec4.dev)
 DSL-bestanden (`.c4`). Het beschrijft hetzelfde systeem als
-[`site/architectuur`](./applicatiearchitectuur.md) en
 [`site/architectuur/arc42`](./arc42/index.md), maar dan als een navigeerbaar, consistent diagrammodel in plaats van
 losse afbeeldingen.
 
