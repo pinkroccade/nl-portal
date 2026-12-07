@@ -1,7 +1,3 @@
----
-status: needs-review
----
-
 # Deelnemers
 
 NL Portal wordt onderhouden door pinkroccade (oorspronkelijk gebouwd door Ritense, zie
