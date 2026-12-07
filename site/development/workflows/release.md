@@ -3,6 +3,8 @@
 *Diátaxis: how-to.* Promoveer een geteste build tot release: tags `x.y.z`, `x.y`, `x` en `latest`, handtekening, SBOM-attestatie en GitHub Release.
 Hoe het in elkaar zit staat in de [uitleg](./release-uitleg.md); alle namen, invoer en tags in de [referentie](./release-referentie.md).
 
+Dit gaat over het uitbrengen van een versie; een versie uitrollen staat in [de deployment guide](../../hosting-en-configuratie/deployment-guide.md).
+
 Je bouwt niets: elke merge op `main` heeft al een geteste build opgeleverd. Een release kiest een van die builds.
 
 ## Voor je begint
@@ -40,17 +42,35 @@ Je bouwt niets: elke merge op `main` heeft al een geteste build opgeleverd. Een 
    `ci-required` groen is.
 4. **Keur de `release`-environment goed.** Open de run (`gh run list --workflow promote.yml --limit 1`), kies Review deployments en keur goed.
    Pas daarna retagt, ondertekent en publiceert de workflow.
-5. **Controleer het resultaat.** Wacht tot de run groen is (`gh run watch`) en controleer:
+5. **Controleer het resultaat.** Wacht tot de run groen is (`gh run watch`) en controleer beide images: `nl-portal-backend` en
+   `nl-portal-frontend`. Dit is alleen een controle; er hoeft niets ingesteld te worden, de workflow heeft de tags en de handtekening al gezet.
+
+   Controleer eerst de GitHub Release (dit commando hoef je maar een keer te draaien):
 
    ```shell
    gh release view 0.1.0
+   ```
+
+   Controleer het backend-image:
+
+   ```shell
    docker buildx imagetools inspect ghcr.io/pinkroccade/nl-portal-backend:0.1.0 --format '{{.Manifest.Digest}}'
    cosign verify ghcr.io/pinkroccade/nl-portal-backend:0.1.0 \
      --certificate-identity https://github.com/pinkroccade/nl-portal/.github/workflows/promote.yml@refs/heads/main \
      --certificate-oidc-issuer https://token.actions.githubusercontent.com
    ```
 
-   De digest moet gelijk zijn aan die in de job summary van de build. Herhaal dit voor `nl-portal-frontend`.
+   Controleer het frontend-image, met dezelfde `--certificate-identity` en `--certificate-oidc-issuer`:
+
+   ```shell
+   docker buildx imagetools inspect ghcr.io/pinkroccade/nl-portal-frontend:0.1.0 --format '{{.Manifest.Digest}}'
+   cosign verify ghcr.io/pinkroccade/nl-portal-frontend:0.1.0 \
+     --certificate-identity https://github.com/pinkroccade/nl-portal/.github/workflows/promote.yml@refs/heads/main \
+     --certificate-oidc-issuer https://token.actions.githubusercontent.com
+   ```
+
+   De digest van elk image moet gelijk zijn aan die van het betreffende image in de job summary van de build: de backend-digest aan
+   die van `nl-portal-backend`, de frontend-digest aan die van `nl-portal-frontend`.
 
 ## Een oudere build promoveren
 
@@ -74,3 +94,11 @@ Verwijs bij een security-fix in de commit naar de kwetsbaarheid (zie [CONTRIBUTI
 - **De run faalt halverwege:** start dezelfde promotie opnieuw. Dat is veilig: dezelfde digest krijgt dezelfde tags, en een bestaande Release wordt overgeslagen.
 - **"x.y.z is onveranderlijk":** die versie staat al op een andere digest. Kies een nieuwe versie; een gepubliceerde `x.y.z` is niet te verplaatsen.
 - **Een slechte release terugdraaien** is geen pijplijnstap: zet de uitrol (ArgoCD) terug naar de vorige `x.y.z`. `latest` schuift nooit terug.
+
+## Helm-chart
+
+De Helm-chart heeft een eigen versie (`version` in `helm/nl-portal/Chart.yaml`) en een eigen release, los van de app-release. Die loopt via de
+workflow `publish-helm-chart.yml`: een versiebump van de chart op `main` publiceert de chart, net als een tag `chart-nl-portal-<versie>`. Een
+chartversie die al in het register staat, wordt niet opnieuw gepubliceerd. De GitHub Release heet `NL Portal Pink edition Helm chart <versie>`
+en bevat de notes van die chartversie. De wijzigingen per chartversie staan in de
+[changelog van de chart](https://github.com/pinkroccade/nl-portal/blob/main/helm/nl-portal/CHANGELOG.md).
