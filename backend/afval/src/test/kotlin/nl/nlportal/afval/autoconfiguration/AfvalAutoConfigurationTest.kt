@@ -15,24 +15,36 @@
  */
 package nl.nlportal.afval.autoconfiguration
 
+import dev.openfeature.sdk.EvaluationContext
 import nl.nlportal.afval.AFVAL_MODULE
+import nl.nlportal.afval.client.DiftarClient
+import nl.nlportal.afval.service.AfvalService
+import nl.nlportal.core.featureflag.FeatureContextFactory
+import nl.nlportal.core.featureflag.FeatureFlag
+import nl.nlportal.core.featureflag.FeatureFlagProperties
+import nl.nlportal.core.featureflag.FeatureGate
+import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.core.tenancy.VervallenProperties
+import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.haalcentraalbrp.BRP_MODULE
+import nl.nlportal.haalcentraalbrp.service.HaalCentraalBrpService
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
 import org.springframework.core.env.MapPropertySource
 import org.springframework.core.env.StandardEnvironment
 import org.springframework.core.env.SystemEnvironmentPropertySource
 
 internal class AfvalAutoConfigurationTest {
-    // Het skelet leest nog geen tenantgegevens: de koppeling afval komt pas met de bevraging in gebruik.
     private val contextRunner =
         ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(AfvalAutoConfiguration::class.java))
+            .withUserConfiguration(Afhankelijkheden::class.java)
 
     @Test
     fun `de context start met alleen de module-flag van afval`() {
@@ -45,6 +57,40 @@ internal class AfvalAutoConfigurationTest {
                 assertThat(AFVAL_MODULE.koppelingen).containsExactly("afval")
                 assertThat(AFVAL_MODULE.requires).containsExactly(BRP_MODULE)
                 assertThat(AFVAL_MODULE.moduleConfiguratie).isNull()
+            }
+    }
+
+    @Test
+    fun `de context heeft precies één AfvalService en één DiftarClient`() {
+        contextRunner
+            .run { context ->
+                assertThat(context).hasNotFailed()
+                assertThat(context).hasSingleBean(AfvalService::class.java)
+                assertThat(context).hasSingleBean(DiftarClient::class.java)
+            }
+    }
+
+    @Test
+    fun `een eigen AfvalService gaat voor`() {
+        val eigenService = AfvalService(eigenBrp, DiftarClient(TestTenants.register()), Uit(), FeatureContextFactory(FeatureFlagProperties.Context()))
+        contextRunner
+            .withBean(AfvalService::class.java, { eigenService })
+            .run { context ->
+                assertThat(context).hasSingleBean(AfvalService::class.java)
+                assertThat(context.getBean(AfvalService::class.java)).isSameAs(eigenService)
+                assertThat(context).hasSingleBean(DiftarClient::class.java)
+            }
+    }
+
+    @Test
+    fun `een eigen DiftarClient gaat voor`() {
+        val eigenClient = DiftarClient(TestTenants.register())
+        contextRunner
+            .withBean(DiftarClient::class.java, { eigenClient })
+            .run { context ->
+                assertThat(context).hasSingleBean(DiftarClient::class.java)
+                assertThat(context.getBean(DiftarClient::class.java)).isSameAs(eigenClient)
+                assertThat(context).hasSingleBean(AfvalService::class.java)
             }
     }
 
@@ -68,4 +114,30 @@ internal class AfvalAutoConfigurationTest {
 
     // Een omgevingsvariabele (hoofdletters met underscores) wordt als systeemomgeving gelezen, zoals de runtime dat doet.
     private fun bron(waarden: Map<String, String>) = if (waarden.keys.all { it == it.uppercase() }) SystemEnvironmentPropertySource(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, waarden.toMutableMap<String, Any>()) else MapPropertySource("oud", waarden)
+
+    private val eigenBrp = HaalCentraalBrpService(TestTenants.register(), TestTenants.directory())
+
+    /** De feature-gate van de test: elke toggle staat uit. */
+    private class Uit : FeatureGate {
+        override fun isEnabled(
+            flag: FeatureFlag,
+            context: EvaluationContext,
+        ): Boolean = false
+    }
+
+    /** De beans waar de afvalmodule op rekent: het koppelingregister, de BRP-service en de feature-gate; de context leest geen tenantgegevens. */
+    @Configuration
+    internal class Afhankelijkheden {
+        @Bean
+        fun koppelingRegister(): KoppelingRegister = TestTenants.register()
+
+        @Bean
+        fun haalCentraalBrpService(koppelingRegister: KoppelingRegister): HaalCentraalBrpService = HaalCentraalBrpService(koppelingRegister, TestTenants.directory())
+
+        @Bean
+        fun featureGate(): FeatureGate = Uit()
+
+        @Bean
+        fun featureContextFactory(): FeatureContextFactory = FeatureContextFactory(FeatureFlagProperties.Context())
+    }
 }

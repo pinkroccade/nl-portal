@@ -42,6 +42,7 @@ note as tenancy_rules
 end note
 afval --> core #grey
 afval ..> haalcentraal_brp #orange : gat
+afval --> portal_authentication #grey
 bff_authentication --> core #grey
 bff_authentication --> portal_authentication #grey
 form --> core #grey

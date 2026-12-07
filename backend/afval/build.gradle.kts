@@ -23,6 +23,7 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":haalcentraal-brp"))
     implementation(Dependencies.kotlinCoroutines)
+    implementation(Dependencies.kotlinCoroutinesReactor)
 
     testImplementation(testFixtures(project(":core")))
     testImplementation(TestDependencies.springBootTest)
