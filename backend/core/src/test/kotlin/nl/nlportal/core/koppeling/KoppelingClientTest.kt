@@ -15,6 +15,7 @@
  */
 package nl.nlportal.core.koppeling
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
@@ -489,6 +490,16 @@ class KoppelingClientTest {
     @Test
     fun `zonder tenant in de context is er geen koppeling, fail-closed`() {
         assertThatThrownBy { runBlocking { register().current("zaken") } }.isInstanceOf(TenantContextMissingException::class.java)
+    }
+
+    @Test
+    fun `de metrics van het register worden gemeld met de tags oin en koppeling`() {
+        val registry = SimpleMeterRegistry()
+
+        KoppelingAutoConfiguration().koppelingMetrics(register()).bindTo(registry)
+
+        assertThat(registry.meters.mapNotNull { it.id.getTag("oin") }).contains(bosrand.value)
+        assertThat(registry.meters.mapNotNull { it.id.getTag("koppeling") }).contains("zaken")
     }
 
     @Test
