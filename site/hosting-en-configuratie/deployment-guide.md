@@ -1,12 +1,14 @@
 ---
 description: >-
-  Met deze stappen moet het mogelijk worden om de NL Portal app images te
-  deployen naar je gewenste omgeving, mocht dat Azure, AWS of een Kubernetes
-  cluster zijn.
+  Configuratie bij het uitrollen van een bestaande release van de NL Portal
+  images naar je eigen omgeving (Azure, AWS of een Kubernetes-cluster). Het gaat
+  om de configuratie, niet om het maken van een release.
 status: needs-review
 ---
 
 # Deployment guide
+
+Een versie bestaat al zodra een release is gemaakt; hoe dat gaat staat in [een release maken](../development/workflows/release.md). Deze pagina beschrijft hoe je zo'n release inricht en uitrolt.
 
 De NL Portal images (`ghcr.io/pinkroccade/nl-portal-backend` en `ghcr.io/pinkroccade/nl-portal-frontend`) worden volledig geconfigureerd via environment variabelen. De complete, versie-specifieke referentie met inline documentatie vind je in de monorepo, in de bestanden `docker-compose/imports/backend.env` en `docker-compose/imports/frontend.env`. Raadpleeg altijd het bestand dat hoort bij de release die je deployt.
 
