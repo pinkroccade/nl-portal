@@ -1,7 +1,3 @@
----
-status: needs-review
----
-
 # Architectuur
 
 ### Scope
@@ -17,13 +13,13 @@ voor interactie.
 
 ### Common Ground & Platform Generieke Dienstverlening
 
-NL Portal is ontwikkeld op basis van de [Common Ground](https://commonground.nl/) -principes, een initiatief\
+NL Portal is ontwikkeld op basis van de [Common Ground](https://commonground.nl/)-principes, een initiatief\
 van de Nederlandse gemeentes. De informatiearchitectuurprincipes zijn als volgt:
 
 * **Component-gebaseerd**: NL Portal is een onafhankelijk functionerend component.\
   Het fungeert als "Mijn Omgeving" voor burgers en ondernemers, en communiceert met andere\
   componenten via gestandaardiseerde interfaces.
-* **Open**: NL Portal is open source en wordt in een open ontwikkeld.
+* **Open**: NL Portal is open source en wordt open ontwikkeld.
 * **Vertrouwd**: Informatiebeveiliging staat centraal in de ontwikkeling.
 * **Eenmalige vastlegging**: Data-opslag in NL Portal is geminimaliseerd; data wordt\
   opgehaald bij de bron, primair de Common Ground-datalaag en secundair andere gegevensbronnen.

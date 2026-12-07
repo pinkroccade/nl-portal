@@ -1,7 +1,3 @@
----
-status: needs-review
----
-
 # Document filtering
 
 Het is mogelijk om te bepalen welke Documenten een gebruiker te zien krijgt. Documenten worden gefilterd voor dat ze geretourneerd worden. Dezelfde witlijsten gelden bij het downloaden van een document (zaken, berichten en elke andere afnemer van de documenten-API): een document buiten de witlijsten geeft bij een download dezelfde weigering als een document dat niet bestaat, ook als de aanvrager de URL of het id kent.
@@ -18,7 +14,7 @@ witlijst niet is ingesteld. Elke tenant heeft zijn eigen witlijsten.
 ### Opties
 
 De volgende opties zijn van toepassing bij de whitelists en zijn gebaseerd op de 
-[enkelvoudiginfromatieobject](https://openzaak.ritense.opengem.nl/documenten/api/v1/schema/#tag/enkelvoudiginformatieobjecten)
+[enkelvoudiginformatieobject](https://openzaak.ritense.opengem.nl/documenten/api/v1/schema/#tag/enkelvoudiginformatieobjecten)
 Documenten API specificatie.
 
 | Status           | Standaardwaarde |

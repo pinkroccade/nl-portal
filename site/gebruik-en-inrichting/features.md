@@ -1,7 +1,3 @@
----
-status: needs-review
----
-
 # Features
 
 NL Portal heeft veel functionaliteiten out of the box, en is volledig modulair uitbreidbaar. Alle functionaliteiten zijn optioneel en kunnen aan of uitgezet worden.
