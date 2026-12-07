@@ -27,13 +27,17 @@ Bij properties waarvan alleen het voorste deel een koppelteken heeft — zoals `
 Voor Kubernetes bestaat een eigen Helm-chart, `nl-portal`, in de map `helm/nl-portal` van de monorepo (epic [#191](https://github.com/pinkroccade/nl-portal/issues/191)).
 Een tutorial, how-to's (installeren, secrets, modules, upgraden), de referentie en de uitleg staan in de sectie [Deployen op Kubernetes met Helm](./kubernetes/index.md).
 
-### Backend: module-configuratie
+### Backend: modules aanzetten
 
-De functionele modules van de backend (onder andere Zaken API, Catalogi API, Documenten APIs, Open Object, OpenKlant 2, HaalCentraal BRP (`haalcentraal-brp`) en Handelsregister (`kvk`, als omgevingsvariabele `NLPORTAL_CONFIG_KVK_ENABLED`), Berichten, Taak, Prefill, DMN, OpenProduct, betalingen en virusscan) worden per module aangezet met een enable-vlag. Alle modules staan standaard uit.
+De functionele modules van de backend (onder andere Zaken API, Catalogi API, Documenten APIs, Open Object, OpenKlant 2, HaalCentraal BRP (`haalcentraal-brp`), Handelsregister (`kvk`), Berichten, Taak, OpenProduct en betalingen (`payment-direct`)) staan per tenant aan of uit met een **permission-flag** `permission.<module>.enabled` in het flagbestand (zie [Feature flags](#feature-flags)). Het meegeleverde flagbestand zet alle modules uit; per module en per tenant staan de flags, hun afhankelijkheden en de vereisten in de [feature flags-referentie](./feature-flags.md).
+
+Een flag alleen is niet genoeg: een module is pas **bruikbaar** als de tenant ook de koppelingen en de configuratie in het tenantbestand heeft.
+
+De virusscan zet je aan met `NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_ENABLED`; zie hieronder.
 
 **Wanneer is ClamAV verplicht?** Alleen voor functionaliteit waarmee documenten worden geüpload, en dat is nu alleen de taakmodule (bijlagen bij een externe taak). Heeft een tenant met `modules.taak` het omgevingstype `productie` of `acceptatie`, dan weigert de backend te starten zonder virusscan (`NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_ENABLED=true` en de host in `NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_HOSTNAME`; in de Helm-chart `backend.modules.clamav`). Een upload zonder bereikbare scanner wordt daar geweigerd met een 503 (`VIRUSSCAN_NIET_BESCHIKBAAR`). Is de scan verplicht, dan telt ClamAV ook mee in de readiness-probe (`clamav`): valt hij weg, dan gaat de pod uit de Service in plaats van dat uploads pas falen (zie [Beheerpoort](./beheer-modulestatus.md#health-probes-redis-en-clamav)). Zonder taakmodule, of in de omgevingstypen `ontwikkeling` en `test`, is ClamAV optioneel.
 
-Elke module die nog niet naar het tenantbestand is gemigreerd heeft daarnaast eigen properties die met hetzelfde patroon worden gezet: `NLPORTAL_CONFIG_<MODULE>_PROPERTIES_<PROPERTY>`. De Zaken API is gemigreerd: zij heeft alleen nog de enable-vlag, en haar URL, authenticatie en overige gegevens staan per tenant in het [tenantbestand](tenantbestand-flag-en-secret-store.md):
+Elke module die nog niet naar het tenantbestand is gemigreerd heeft daarnaast eigen properties die met hetzelfde patroon worden gezet: `NLPORTAL_CONFIG_<MODULE>_PROPERTIES_<PROPERTY>`. De Zaken API is gemigreerd: zij heeft geen opstartschakelaar meer (alleen de permission-flag `permission.zaken.enabled`), en haar URL, authenticatie en overige gegevens staan per tenant in het [tenantbestand](tenantbestand-flag-en-secret-store.md):
 
 ```shell
 NLPORTAL_CONFIG_ZAKENAPI_ENABLED=true
@@ -58,15 +62,15 @@ modules:
 
 **Let op:** `koppelingen.zakenapi` en `modules.zakenapi` horen bij elkaar: het ene zonder het andere weigert het opstarten, met de OIN van de tenant in de melding. Zijn alle waarden standaard, schrijf dan `modules.zakenapi: {}` (de tenantbestand-loader accepteert dat; het script `mise run dev:setup` kent alleen de uitgeschreven vorm). Het geheim is willekeurig gegenereerd en minstens 32 tekens.
 
-De Catalogi API is ook gemigreerd en heeft per tenant alleen een koppeling (geen `modules.catalogiapi`): `koppelingen.catalogiapi` (auth-type `zgw-jwt`, geheim als `NL_PORTAL_GEHEIMEN_<OIN>_CATALOGIAPI_SECRET`). Staat de module aan en heeft geen enkele tenant die koppeling, dan weigert het opstarten. De oude `NLPORTAL_CONFIG_CATALOGIAPI_PROPERTIES_*` zijn vervallen en weigeren het opstarten zolang ze gezet zijn.
+De Catalogi API is ook gemigreerd en heeft per tenant alleen een koppeling (geen `modules.catalogiapi`): `koppelingen.catalogiapi` (auth-type `zgw-jwt`, geheim als `NL_PORTAL_GEHEIMEN_<OIN>_CATALOGIAPI_SECRET`). Staat de module aan en heeft geen enkele tenant die koppeling, dan weigert het opstarten.
 
 **Let op:** de URL van `koppelingen.catalogiapi` moet gelijk zijn aan de canonieke zaaktype-URL's die de Zaken API opslaat (het deel vóór `/catalogi/api/v1/zaaktypen/`). Het filter `zaaktype__not_in` voor `modules.zakenapi.uitgeslotenZaaktypen` bouwt zijn waarden uit die URL. Wijkt de URL af (bijvoorbeeld een interne of gateway-URL), dan filtert de Zaken API niets en corrigeert alleen de nafilter op zaaktype-UUID: een zaak van een uitgesloten zaaktype wordt dan niet getoond, maar het totaal en het aantal pagina's tellen die zaken nog wel mee. Een tenant met uitgesloten zaaktypen heeft deze koppeling ook nodig; zonder faalt de zakenlijst bij de eerste aanvraag.
 
-De Besluiten API is ook gemigreerd en heeft per tenant alleen een koppeling (geen `modules.besluitenapi`): `koppelingen.besluitenapi` (auth-type `zgw-jwt`, geheim als `NL_PORTAL_GEHEIMEN_<OIN>_BESLUITENAPI_SECRET`). Staat de module aan en heeft geen enkele tenant die koppeling, dan weigert het opstarten. De oude `NLPORTAL_CONFIG_BESLUITENAPI_PROPERTIES_*` zijn vervallen en weigeren het opstarten zolang ze gezet zijn. Besluiten werkt daarmee in een runtime met meer dan één tenant.
+De Besluiten API is ook gemigreerd en heeft per tenant alleen een koppeling (geen `modules.besluitenapi`): `koppelingen.besluitenapi` (auth-type `zgw-jwt`, geheim als `NL_PORTAL_GEHEIMEN_<OIN>_BESLUITENAPI_SECRET`). Staat de module aan en heeft geen enkele tenant die koppeling, dan weigert het opstarten. Besluiten werkt daarmee in een runtime met meer dan één tenant.
 
-OpenKlant is ook gemigreerd: per tenant een koppeling `koppelingen.openklant` (auth-type `api-key` met `headerNaam: Authorization`, geheim als `NL_PORTAL_GEHEIMEN_<OIN>_OPENKLANT_TOKEN` met de waarde `Token <token>`) en `modules.openklant` met de optionele `digitaleAdressenReferentie` en `klantContactCodeRegister` (`zaak`, `product`). Staat de module aan en heeft geen enkele tenant die configuratie, of een tenant de configuratie zonder de koppeling, dan weigert het opstarten. De oude `NLPORTAL_CONFIG_OPENKLANT2_PROPERTIES_*` zijn vervallen en weigeren het opstarten zolang ze gezet zijn. OpenKlant werkt daarmee in een runtime met meer dan één tenant.
+OpenKlant is ook gemigreerd: per tenant een koppeling `koppelingen.openklant` (auth-type `api-key` met `headerNaam: Authorization`, geheim als `NL_PORTAL_GEHEIMEN_<OIN>_OPENKLANT_TOKEN` met de waarde `Token <token>`) en `modules.openklant` met de optionele `digitaleAdressenReferentie` en `klantContactCodeRegister` (`zaak`, `product`). Staat de module aan en heeft geen enkele tenant die configuratie, of een tenant de configuratie zonder de koppeling, dan weigert het opstarten. OpenKlant werkt daarmee in een runtime met meer dan één tenant.
 
-**Let op:** de zaken-functionaliteit vereist dat de Zaken API, Catalogi API én Open Object modules alle drie enabled zijn.
+**Let op:** de zaken-functionaliteit (`permission.zaken.enabled`) vereist ook `permission.documentenapis.enabled` en per tenant de koppelingen `zakenapi`, `catalogiapi` en `objectenapi`. De volledige afhankelijkheden staan in de [feature flags-referentie](./feature-flags.md#afhankelijkheden-tussen-modules).
 
 **Ontbrekende configuratie:** een module die nog niet naar het tenantbestand is gemigreerd controleert zijn verplichte instellingen (URL, `clientId`, `secret` of token) pas bij het eerste gebruik, niet bij het opstarten. Zet je een module aan zonder die instellingen, dan start de backend gewoon op en faalt de eerste aanroep van die module met een foutmelding als `Module 'documentenapis' is not configured: setting 'url' is missing`. Controleer na het aanzetten van een module dus altijd dat een aanroep slaagt; een goede opstart bewijst nog niet dat de configuratie klopt.
 
@@ -196,7 +200,7 @@ Meerdere origins zet je komma-gescheiden in `ALLOWEDORIGINS`. Gebruik `*` voor o
 
 De frontend haalt zijn feature-toggles en -eigenschappen op via `GET /api/public/frontend`, gevuld vanuit `nl-portal.frontend.properties` en de feature flags op de backend. Eigenschappen volgen de relaxed-binding naamconventie.
 
-- Toggles: alle toggles (`messageCountEnabled`, `overviewIntroEnabled`, ...) komen uit feature flags `ops.frontend.*` (zie [Feature flags](#feature-flags) en de [feature flags-referentie](./feature-flags.md)); `nl-portal.frontend.toggles.*` bestaat niet meer.
+- Toggles: alle toggles (`messageCountEnabled`, `overviewIntroEnabled`, ...) komen uit feature flags `ops.frontend.*` (zie [Feature flags](#feature-flags) en de [feature flags-referentie](./feature-flags.md).
 - `nl-portal.frontend.properties.*` — waarden, zoals `messageCountPollingInterval`, `overviewCurrentCasesPreviewLength`, `overviewCurrentTasksPreviewLength`, `themeClass`, de `overviewMaintenanceAlert{Title,Text}{Nl,En}` teksten en de BRP/adres-URL's.
 
 De onderhoudsmelding op de overzichtspagina zet je aan met de flag `ops.frontend.overview-maintenance-alert` en de teksten:
