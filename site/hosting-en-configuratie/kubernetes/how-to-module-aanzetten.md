@@ -6,7 +6,7 @@ Elke module staat standaard uit. Een module aanzetten bestaat uit drie dingen: d
 de geheimen in het Secret. De chart kent geen aan/uit-schakelaar per module meer en controleert de afhankelijkheden niet: de backend bewaakt die zelf.
 
 1. **Zet de flag aan** voor de tenant: `permission.<module>.enabled` in `backend.featureFlags` (flagd-formaat, targeting op de OIN van de tenant), bijvoorbeeld
-   `permission.taak.enabled`. Een module die een andere nodig heeft, werkt pas als ook die aan staat; zie de [module dependency guide](../module-dependency-guide.md).
+   `permission.taak.enabled`. Een module die een andere nodig heeft, werkt pas als ook die aan staat; zie de [feature flags-referentie: afhankelijkheden](../feature-flags.md#afhankelijkheden-tussen-modules).
 
 2. **Vul de modulegegevens in** als de module ze in de chart wil: `backend.modules.clamav.hostname` voor de virusscan. Welke velden dat zijn, staat in de [values-referentie](./referentie-values.md); de chart weigert een
    ingeschakelde module met een ontbrekende verplichte waarde.
@@ -20,6 +20,6 @@ de geheimen in het Secret. De chart kent geen aan/uit-schakelaar per module meer
 5. **Open de egress** van de backend naar de bron ([egress per module](./referentie-infra-vereisten.md#egress-per-module)).
 
 De standaard van `backend.featureFlags` is leeg, dus alle flags uit: na een upgrade verliest een tenant die een module gebruikt die module tot de flag aan staat. Feature flags lever je als YAML onder
-`backend.featureFlags`; de chart maakt er het flagbestand van ([Feature flags](../feature-flags.md), [Module dependency guide](../module-dependency-guide.md)).
+`backend.featureFlags`; de chart maakt er het flagbestand van ([Feature flags](../feature-flags.md), [feature flags-referentie: afhankelijkheden](../feature-flags.md#afhankelijkheden-tussen-modules)).
 
 Controleer daarna `GET /actuator/modulestatus` op de beheerpoort ([Beheerpoort: modulestatus](../beheer-modulestatus.md)), als je `backend.beheer` hebt aangezet.
