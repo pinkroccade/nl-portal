@@ -15,10 +15,12 @@
  */
 
 import { defineConfig } from "vitepress";
+import { withMermaid } from "vitepress-plugin-mermaid";
 import { nav, footerComplianceLink } from "./sections";
 import { sidebar } from "./sidebar";
 
-export default defineConfig({
+// Mermaid-diagrammen staan as code in de markdown en worden in de browser gerenderd.
+export default withMermaid(defineConfig({
   title: "NL Portal",
   description: "NL Portal documentatie",
   srcDir: ".",
@@ -43,9 +45,11 @@ export default defineConfig({
       formatOptions: { dateStyle: "long" },
     },
     sidebar,
+    search: { provider: "local" },
+    socialLinks: [{ icon: "github", link: "https://github.com/pinkroccade/nl-portal" }],
     footer: {
       message: `<a href="${footerComplianceLink.link}">${footerComplianceLink.text}</a>`,
       copyright: "PinkRoccade",
     },
   },
-});
+}));

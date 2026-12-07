@@ -15,7 +15,7 @@ NL Portal verzorgt zelf geen zaakafhandeling, is geen formulierencomponent en fu
 als website of content management systeem. Het werkt echter wel samen met deze componenten\
 voor interactie.
 
-### Common Ground & Platform Generieke Dienstverlening <a href="#platform-generieke-dienstverlening" id="platform-generieke-dienstverlening"></a>
+### Common Ground & Platform Generieke Dienstverlening
 
 NL Portal is ontwikkeld op basis van de [Common Ground](https://commonground.nl/) -principes, een initiatief\
 van de Nederlandse gemeentes. De informatiearchitectuurprincipes zijn als volgt:
