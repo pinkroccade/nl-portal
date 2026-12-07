@@ -67,9 +67,9 @@ jobs:
                     persist-credentials: false
                     fetch-depth: 0 # de versie volgt uit de tags en de commits sinds de laatste tag
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
             -   name: Compute build tag
                 id: v
                 env:
@@ -112,9 +112,9 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
             -   name: Escaleer backend
                 env:
                     GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -227,9 +227,9 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
             -   name: Set up mise
                 uses: ./.github/actions/setup-mise
                 with:
@@ -257,9 +257,9 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
             -   name: Set up mise
                 uses: ./.github/actions/setup-mise
                 with:
