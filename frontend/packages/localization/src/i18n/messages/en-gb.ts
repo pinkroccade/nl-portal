@@ -280,6 +280,8 @@ export const EN_GB_MESSAGES: Messages = {
     "task.ogonebetaling.button": "Pay",
     "task.ogonebetaling.niet-beschikbaar":
       "Paying is not available at the moment.",
+    "task.url.button": "Go to task",
+    "task.url.nieuwVenster": "(opens in a new window)",
     "task.fetchError": "There was an error, try again later.",
     "task.completeTitle": "Action item completed",
     "task.completeDescription": "The action item is successfully completed.",
