@@ -72,6 +72,24 @@ test("a moved or copied upstream file keeps its Ritense header", () => {
   );
 });
 
+test("a copied file counts as a new file: the PinkRoccade header or the source header passes, no header fails", () => {
+  const kopie = { status: "C", oldPath: "backend/core/src/main/kotlin/Old.kt", path: KT, before: RITENSE };
+  assert.deepEqual(checkCopyrightHeaders([{ ...kopie, after: `${PINK}fun nieuw()\n` }]), []);
+  assert.deepEqual(checkCopyrightHeaders([{ ...kopie, after: RITENSE }]), []);
+  const [melding] = checkCopyrightHeaders([{ ...kopie, after: NO_HEADER }]);
+  assert.match(melding, /A\.kt/);
+  assert.match(melding, /nieuw bestand mist de PinkRoccade-kop/);
+});
+
+test("a renamed file with a changed header fails and names the original header", () => {
+  const [melding] = checkCopyrightHeaders([
+    { status: "R", oldPath: "backend/old/A.kt", path: KT, before: RITENSE, after: PINK },
+  ]);
+  assert.match(melding, /A\.kt/);
+  assert.match(melding, /de bestaande kop is gewijzigd/);
+  assert.match(melding, /2015-2026 Den Haag, Ritense/);
+});
+
 test("a changed file that never had a header is left alone", () => {
   assert.deepEqual(checkCopyrightHeaders([{ status: "M", path: KT, before: NO_HEADER, after: NO_HEADER + "\n" }]), []);
 });
@@ -147,6 +165,19 @@ test("cli: a rename of an upstream file with its header unchanged passes", () =>
     git(root, "mv", "backend/core/src/main/kotlin/Old.kt", "backend/core/src/main/kotlin/Moved.kt");
     git(root, "commit", "-q", "-am", "verplaatst");
     assert.equal(cli(root).code, 0);
+  });
+});
+
+test("cli: a small new file that git sees as a copy of an upstream file needs only the PinkRoccade header", () => {
+  withRepo((root, write) => {
+    // Git zoekt kopieën alleen onder bronbestanden die in dezelfde diff gewijzigd zijn.
+    write("backend/core/src/main/kotlin/Old.kt", RITENSE.replace("package nl.nlportal.x", "package nl.nlportal.y"));
+    write("backend/core/src/main/kotlin/New.kt", `${PINK}fun nieuw()\n`);
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "kopie");
+    assert.match(git(root, "diff", "-C", "--name-status", "main"), /^C\d*\s+\S*Old\.kt\s+\S*New\.kt$/m);
+    const uit = cli(root);
+    assert.equal(uit.code, 0, uit.stderr);
   });
 });
 
