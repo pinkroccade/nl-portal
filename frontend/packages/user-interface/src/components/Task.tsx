@@ -21,7 +21,7 @@ import { ButtonLink } from "@gemeente-denhaag/button-link";
 import { ChevronRightIcon } from "@gemeente-denhaag/icons";
 import { Button } from "@gemeente-denhaag/button";
 import { useLinkClickHandler } from "react-router";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import {
   LocaleContext,
   useActionLabels,
@@ -44,6 +44,7 @@ const Task = ({ task, openInContext }: Props) => {
     features?.modules?.["payment-direct"]?.enabled === true;
   const taskUrl = useTaskUrl(task, openInContext) ?? "";
   const handleClick = useLinkClickHandler(taskUrl);
+  const intl = useIntl();
 
   const verloopDatum = task.verloopdatum ?? undefined;
 
@@ -72,9 +73,16 @@ const Task = ({ task, openInContext }: Props) => {
         );
       }
       case TaakSoort.Url: {
+        const urlLinkLabel = `${intl.formatMessage({ id: "task.url.button" })} ${intl.formatMessage({ id: "task.url.nieuwVenster" })}`;
         return (
-          <ButtonLink href={taskUrl} target="_blank">
-            <ChevronRightIcon />
+          <ButtonLink
+            href={taskUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={urlLinkLabel}
+          >
+            <FormattedMessage id="task.url.button" />
+            <ChevronRightIcon aria-hidden="true" />
           </ButtonLink>
         );
       }
