@@ -38,6 +38,7 @@ import SectionHeader from "../components/SectionHeader";
 import Skeleton from "../components/Skeleton";
 import Table from "../components/Table";
 import { listViewHeight } from "../constants/skeleton";
+import styles from "./AfvalPage.module.scss";
 import useModuleQuery from "../hooks/useModuleQuery";
 import { veiligeExterneUrl } from "../utils/externe-url";
 
@@ -363,10 +364,17 @@ const Sectie = ({
               />
             </Paragraph>
           )}
-          <Table
-            headers={headers.map((children) => ({ children }))}
-            rows={rows.map((rij) => rij.map((children) => ({ children })))}
-          />
+          {/* Benoemd scrollgebied: een brede tabel scrolt hier zelf op een smal scherm; browsers maken het met het toetsenbord bereikbaar. */}
+          <div
+            className={styles.afval__tabel}
+            role="region"
+            aria-label={intl.formatMessage({ id: titleId })}
+          >
+            <Table
+              headers={headers.map((children) => ({ children, head: true }))}
+              rows={rows.map((rij) => rij.map((children) => ({ children })))}
+            />
+          </div>
         </>
       )}
     </section>

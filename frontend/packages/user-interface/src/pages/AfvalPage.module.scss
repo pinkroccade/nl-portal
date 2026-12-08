@@ -1,0 +1,14 @@
+@use "../styles/mixins";
+
+.cases {
+  div[role="tabpanel"] {
+    padding: 0;
+    padding-block-start: var(--nlportal-space-block-2xl, 2rem);
+  }
+}
+.afval {
+  // Een brede tabel blijft op een smal scherm binnen de pagina en scrolt zelf (WCAG 1.4.10, reflow).
+  &__tabel {
+    overflow-x: auto;
+  }
+}

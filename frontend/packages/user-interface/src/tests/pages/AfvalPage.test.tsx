@@ -81,6 +81,31 @@ describe("De AfvalPage", () => {
       ]);
     });
 
+    it("geeft elke tabel kolomkoppen en een benoemd scrollgebied", async () => {
+      render(pagina());
+
+      await wacht();
+      expect(
+        screen.getAllByRole("columnheader").map((kop) => kop.textContent),
+      ).toEqual([
+        "Datum",
+        "Afvalsoort",
+        "Gewicht (kg)",
+        "Datum",
+        "Afvalsoort",
+        "Container",
+        "Liters",
+        "Afvalsoort",
+        "Totaal",
+        "Eenheid",
+      ]);
+      expect(
+        screen.getByRole("region", {
+          name: "Wanneer is jouw container (kliko) geleegd?",
+        }),
+      ).toBeVisible();
+    });
+
     it("toont per storting de datum, afvalsoort, container en de liters", async () => {
       render(pagina());
 
