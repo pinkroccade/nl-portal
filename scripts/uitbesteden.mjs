@@ -100,7 +100,7 @@ function leesEnvBestand(pad) {
 
 /**
  * Haalt LLM_API_KEY en LLM_API_BASE op: uit de omgeving, anders ~/.config/nl-portal/llm.env,
- * anders de .env van de hoofdcheckout (die ook security:strix-scan gebruikt).
+ * anders de .env van de hoofdcheckout.
  */
 export function envBronnen({ env, home, hoofd }) {
   return [env, leesEnvBestand(join(home, ".config", "nl-portal", "llm.env")), leesEnvBestand(join(hoofd, ".env"))];
