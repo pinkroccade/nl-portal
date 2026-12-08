@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Guard (ADR 0015): nieuwe bronbestanden dragen de PinkRoccade-kop; in een gewijzigd of verplaatst bestand blijft de
-// bestaande kop gelijk. Een kopie telt als een nieuw bestand (gewone kop of de kop van het bronbestand). Spotless en ESLint accepteren beide koppen en vangen dit
-// dus niet.
+// bestaande kop gelijk. Een kopie telt als een nieuw bestand (gewone kop of de kop van het bronbestand).
+// Spotless en ESLint accepteren beide koppen en vangen dit dus niet.
 // Een PinkRoccade-kop mag wel een ander (eind)jaar krijgen; een Ritense-kop blijft byte-gelijk, jaartal incluis.
 // Toetst op de diff t.o.v. de merge-base met --base (standaard $COPYRIGHT_BASE_REF, anders origin/main), inclusief
 // niet-gecommitte en nieuwe bestanden. Draai via `mise run copyright:check`; `mise run lint` en CI doen dat ook.
@@ -85,7 +85,7 @@ function collect(root, base) {
     if (status === "R" || status === "C") {
       const [from, to] = [fields[i + 1], fields[i + 2]];
       i += 3;
-      if (inScope(to) && read(to) === null) continue;
+      if (!inScope(to) || read(to) === null) continue;
       // Een kopie is een nieuw bestand (zie checkCopyrightHeaders); een hernoeming behoudt zijn oorspronkelijke kop.
       entries.push({ status, path: to, before: show(from), after: read(to) });
     } else {
@@ -109,7 +109,7 @@ function main() {
   const entries = collect(root, base);
   if (args.includes("--fix")) {
     const jaar = new Date().getFullYear();
-    for (const e of entries.filter((x) => x.status === "A")) {
+    for (const e of entries.filter((x) => x.status === "A" || x.status === "C")) {
       const nieuw = voegKopToe(e.after, jaar);
       if (nieuw === e.after) continue;
       writeFileSync(join(root, e.path), nieuw);
