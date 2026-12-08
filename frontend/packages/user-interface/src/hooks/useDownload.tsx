@@ -13,11 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { csrfHeaders } from "@nl-portal/nl-portal-authentication";
+import { useSessieFetch } from "@nl-portal/nl-portal-authentication";
 import { useState } from "react";
 import { PortaalFout, vertaalRestStatus } from "@nl-portal/nl-portal-api";
 
 const useDownload = (href: string, filename?: string) => {
+  const sessieFetch = useSessieFetch();
   const [loading, setLoading] = useState(false);
   // Een mislukte download als een van de vier uitkomsten (ADR 0028); de aanroeper toont hem met <FoutMelding>.
   const [fout, setFout] = useState<PortaalFout>();
@@ -27,11 +28,8 @@ const useDownload = (href: string, filename?: string) => {
     setLoading(true);
     setFout(undefined);
 
-    // eslint-disable-next-line no-restricted-syntax -- binaire download: de respons moet een Blob worden, wat niet via de GraphQL-client van ApiProvider kan. Stuurt wel credentials: "same-origin" en csrfHeaders() mee, net als ApiProvider.
-    const response = await fetch(href, {
-      credentials: "same-origin",
-      headers: csrfHeaders({ url: href }),
-    });
+    // Binaire download: de respons moet een Blob worden, wat niet via de GraphQL-client van ApiProvider kan.
+    const response = await sessieFetch(href);
 
     setLoading(false);
 

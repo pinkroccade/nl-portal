@@ -157,3 +157,7 @@ faalt: die zou bij een noodrem juist de rollout blokkeren.
 `variants` staat, rendert niet meer en geeft een foutmelding met de naam van de flag. Pas je flagbestand aan; `defaultVariant: null` (flagd laat de code-default bepalen) wordt ook geweigerd.
 Wil je de waarschuwing in `NOTES.txt` weg: zet een eigen `frontend.trustedProxies` met alleen de adressen van de ingress (bijvoorbeeld `[10.1.2.3]`), of beperk het verkeer naar de pods met een NetworkPolicy en laat de waarschuwing bewust staan.
 **Opruimen:** niets.
+
+## 0.13.0
+
+De standaard image-tag (`appVersion`) is nu 0.2.0: de gepromoveerde release. Geen wijziging in de values of het contract.

@@ -160,6 +160,7 @@ subprojects {
                 dependency("org.apache.httpcomponents.core5:httpcore5-h2:${Versions.httpCore5}")
                 dependency("org.bouncycastle:bcprov-jdk18on:${Versions.bouncyCastle}")
                 dependency("com.google.guava:guava:${Versions.guava}")
+                dependency("com.graphql-java:graphql-java:${Versions.graphqlJava}")
             }
         }
     }

@@ -4,7 +4,7 @@ Dit is de technische architectuurdocumentatie van NL Portal volgens de
 [arc42](https://arc42.org/)-indeling. Ze vult de bestaande productdocumentatie aan en dupliceert
 die niet:
 
-- [`site/architectuur`](../applicatiearchitectuur.md) beschrijft
+- [`site/architectuur`](../index.md) beschrijft
   het **product** (scope, Common Ground-principes, authenticatie, integratiepatronen) voor een breed
   publiek. Niet gepubliceerd buiten deze repository; zie
   [issue #376](https://github.com/pinkroccade/nl-portal/issues/376).

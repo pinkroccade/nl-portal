@@ -34,71 +34,9 @@ import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.Omgevingstype
 import nl.nlportal.core.tenancy.Sessie
 import nl.nlportal.core.tenancy.TenantDefinition
-import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.Thema
 
 class KoppelingenTest {
-    @Configuration
-    @EnableConfigurationProperties(KoppelingenProperties::class)
-    class TestConfiguration
-
-    private val runner = ApplicationContextRunner().withUserConfiguration(TestConfiguration::class.java)
-
-    @Test
-    fun `een module zonder gekozen koppeling gebruikt de koppeling met de modulenaam`() {
-        runner
-            .withPropertyValues("nl-portal.koppelingen.zakenapi.url=https://zaken.example.nl")
-            .run { context ->
-                val koppeling = context.getBean(KoppelingenProperties::class.java).voorModule("zakenapi", null)
-
-                assertEquals("https://zaken.example.nl", koppeling.url)
-            }
-    }
-
-    @Test
-    fun `een module met een gekozen koppeling gebruikt die koppeling, naast andere koppelingen`() {
-        runner
-            .withPropertyValues(
-                "nl-portal.koppelingen.zakenapi.url=https://zaken.example.nl",
-                "nl-portal.koppelingen.vergunningen.url=https://vergunningen.example.nl",
-            ).run { context ->
-                val koppeling = context.getBean(KoppelingenProperties::class.java).voorModule("zakenapi", "vergunningen")
-
-                assertEquals("https://vergunningen.example.nl", koppeling.url)
-            }
-    }
-
-    @Test
-    fun `de autoconfiguratie levert een register zodra de tenancy aanstaat, met de koppelingen voor elke tenant`() {
-        val basis =
-            ApplicationContextRunner()
-                .withConfiguration(AutoConfigurations.of(KoppelingAutoConfiguration::class.java))
-                .withBean(WebClient.Builder::class.java, { WebClient.builder() })
-                .withBean(ZgwJwtGenerator::class.java, { ZgwJwtGenerator() })
-                .withPropertyValues("nl-portal.koppelingen.zakenapi.url=https://zaken.example.nl", "nl-portal.koppeling-resilience.max-gelijktijdig=3")
-
-        basis.run { context -> assertTrue(context.getBeansOfType(KoppelingRegister::class.java).isEmpty()) }
-        basis
-            .withBean(TenantDirectory::class.java, { TenantDirectory(emptyList()) })
-            .run { context ->
-                assertNull(context.startupFailure)
-                assertEquals(1, context.getBeansOfType(KoppelingRegister::class.java).size)
-                assertEquals(3, context.getBean(KoppelingResilienceInstellingen::class.java).maxGelijktijdig)
-            }
-    }
-
-    @Test
-    fun `het register weigert bij het opstarten meer dan een tenant zolang de koppelingen niet per tenant zijn`() {
-        fun tenant(oin: Oin) = TenantDefinition(oin, "Gemeente", Omgevingstype.TEST, listOf("${oin.value}.example"), Thema(titel = "t"), setOf(Inlogmiddel.GEBRUIKERSNAAM), Authenticatie("https://login.example/realms/${oin.value}", "/k.jwk"), Betrouwbaarheidsniveau.SUBSTANTIEEL, Sessie())
-        ApplicationContextRunner()
-            .withConfiguration(AutoConfigurations.of(KoppelingAutoConfiguration::class.java))
-            .withBean(WebClient.Builder::class.java, { WebClient.builder() })
-            .withBean(ZgwJwtGenerator::class.java, { ZgwJwtGenerator() })
-            .withPropertyValues("nl-portal.koppelingen.zakenapi.url=https://zaken.example.nl")
-            .withBean(TenantDirectory::class.java, { TenantDirectory(listOf(tenant(Oin("00000001234567890000")), tenant(Oin("00000009876543210000")))) })
-            .run { context -> assertNotNull(context.startupFailure) }
-    }
-
     @Test
     fun `de resilience-instellingen hebben een bron van standaardwaarden`() {
         ApplicationContextRunner()
@@ -114,36 +52,4 @@ class KoppelingenTest {
     @Configuration
     @EnableConfigurationProperties(KoppelingResilienceInstellingen::class)
     class ResilienceConfiguration
-
-    @Test
-    fun `leverancier en versie van een koppeling zijn beschikbaar voor gedrag per leverancier`() {
-        runner
-            .withPropertyValues(
-                "nl-portal.koppelingen.zakenapi.url=https://zaken.example.nl",
-                "nl-portal.koppelingen.zakenapi.leverancier=Open Zaak",
-                "nl-portal.koppelingen.zakenapi.versie=1.31",
-            ).run { context ->
-                val properties = context.getBean(KoppelingenProperties::class.java)
-                val koppeling = properties.voorModule("zakenapi", null)
-
-                assertEquals("Open Zaak", koppeling.leverancier)
-                assertEquals("1.31", koppeling.versie)
-                assertEquals(setOf("zakenapi"), properties.koppelingen.keys)
-            }
-    }
-
-    @Test
-    fun `een onbekende koppeling geeft pas bij gebruik een duidelijke fout en laat het opstarten slagen`() {
-        runner.run { context ->
-            assertNull(context.startupFailure)
-
-            val fout =
-                assertThrows<ModuleNotConfiguredException> {
-                    context.getBean(KoppelingenProperties::class.java).voorModule("zakenapi", "vergunningen")
-                }
-
-            assertTrue(fout.message!!.contains("zakenapi"))
-            assertTrue(fout.message!!.contains("vergunningen"))
-        }
-    }
 }

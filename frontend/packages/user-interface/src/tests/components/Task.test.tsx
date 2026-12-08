@@ -27,6 +27,8 @@ const messages = {
   "task.ogonebetaling.button": "Betalen",
   "task.ogonebetaling.niet-beschikbaar":
     "Betalen is op dit moment niet beschikbaar.",
+  "task.url.button": "Naar de taak",
+  "task.url.nieuwVenster": "(opent in een nieuw venster)",
 };
 
 const betaalTaak = {
@@ -41,13 +43,23 @@ const betaalTaak = {
   },
 } as unknown as TaakV2;
 
-const renderTaak = (modules: unknown) => {
-  const paths = { task: (id: string) => `/taken/${id}` };
+const urlTaak = {
+  id: "taak-2",
+  titel: "Document uploaden",
+  soort: TaakSoort.Url,
+  koppeling: { value: null, registratie: "ZAAK" },
+  url: { uri: "https://extern.example.com/taak" },
+} as unknown as TaakV2;
+
+const renderTaak = (modules: unknown, task: TaakV2 = betaalTaak) => {
+  const paths = {
+    task: (id: string) => `/taken/${id}`,
+  };
   const router = createMemoryRouter([
     {
       path: "/",
       element: <Outlet context={{ paths }} />,
-      children: [{ index: true, element: <Task task={betaalTaak} /> }],
+      children: [{ index: true, element: <Task task={task} /> }],
     },
   ]);
 
@@ -91,5 +103,27 @@ describe("Task met een betaling", () => {
     renderTaak({});
 
     expect(screen.queryByRole("button", { name: "Betalen" })).toBeNull();
+  });
+});
+
+describe("Task met een URL", () => {
+  it("geeft de link een toegankelijke naam met de melding over het nieuwe venster", () => {
+    renderTaak({}, urlTaak);
+
+    const link = screen.getByRole("link", {
+      name: /Naar de taak.*nieuw venster/,
+    });
+    expect(link.getAttribute("href")).toBe("https://extern.example.com/taak");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  it("toont de zichtbare tekst en houdt het chevron-icoon buiten de naam", () => {
+    renderTaak({}, urlTaak);
+
+    const link = screen.getByRole("link", { name: /Naar de taak/ });
+    expect(link).toHaveTextContent("Naar de taak");
+    const icoon = link.querySelector("svg");
+    expect(icoon?.getAttribute("aria-hidden")).toBe("true");
   });
 });

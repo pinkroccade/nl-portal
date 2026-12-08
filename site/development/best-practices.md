@@ -1,7 +1,3 @@
----
-status: needs-review
----
-
 # Best practices
 
 In het veelvuldig toepassen van NL Portal zijn een aantal best practices ontdekt. 

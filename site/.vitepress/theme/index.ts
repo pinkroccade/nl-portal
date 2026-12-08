@@ -15,13 +15,12 @@
  */
 
 // The default theme hides `themeConfig.footer` on any page that has a sidebar, which is every page
-// of the four main sections. Compliance is footer-only (ADR 0006), so render the whole footer (logo, link,
-// copyright) here on all pages and hide the default one in custom.css to avoid a duplicate.
+// of the main sections. Render the footer (logo, copyright) here on all pages and hide the default one in
+// custom.css to avoid a duplicate.
 
 import { h } from "vue";
 import DefaultTheme from "vitepress/theme";
 import { withBase, type Theme } from "vitepress";
-import { footerComplianceLink } from "../sections";
 import ArtikelStatus from "./ArtikelStatus.vue";
 import "./custom.css";
 
@@ -34,7 +33,6 @@ export default {
         h("footer", { class: "compliance-footer" }, [
           h("img", { class: "footer-logo footer-logo-light", src: withBase("/logo-light.svg"), alt: "Pink Common Ground" }),
           h("img", { class: "footer-logo footer-logo-dark", src: withBase("/logo-dark.svg"), alt: "Pink Common Ground" }),
-          h("a", { href: withBase(footerComplianceLink.link) }, footerComplianceLink.text),
           h("span", { class: "footer-copyright" }, "PinkRoccade"),
         ]),
     }),

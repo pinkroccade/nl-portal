@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beschikbaarheid, besteedUit, controleerWerkpakket } from "./uitbesteden.mjs";
+import { beschikbaarheid, besteedUit, controleerWerkpakket, procesRunner, voorcontrole } from "./uitbesteden.mjs";
 
 const SLEUTEL = "geheim-sleutel-123";
 const ISSUE = { title: "feat(agent): voeg een verbruikslog toe", body: "Schrijf per run een regel. Geheime brieftekst XYZ." };
@@ -86,7 +86,7 @@ test("rode gates: de herkansing is een verse sessie met het issue, de diff, de g
   assert.equal(oc.length, 2);
   const vervolg = oc[1].args;
   assert.ok(!vervolg.includes("--session"), "geen voortzetting: de herkansing begint met een kleine context");
-  const opdracht = vervolg.at(-1);
+  const opdracht = oc[1].opties.invoer;
   assert.match(opdracht, /src\/a\.ts:3 fout ronde 1/);
   assert.match(opdracht, /voeg een verbruikslog toe/, "het issue zit erin");
   assert.match(opdracht, /\+nieuwe regel/, "de diff zit erin");
@@ -391,7 +391,7 @@ test("met een werkpakket: de opdracht noemt de opdracht, de toegestane bestanden
 
   await besteedUit(opties(o, statusZonderNieuw, { werkpakket: PAKKET }));
 
-  const brief = aanroepen.find((a) => a.cmd === "opencode").args.at(-1);
+  const brief = aanroepen.find((a) => a.cmd === "opencode").opties.invoer;
   for (const deel of [/Exporteer de foutcomponent/, /- x\.ts/, /src\/\*\*\/\*\.test\.ts/, /app-dev blijft ongemoeid/, /lege GRAPHQL_URI/, /mise run scripts:test/, /ESCALATIE:/, /voeg een verbruikslog toe/]) {
     assert.match(brief, deel);
   }
@@ -418,7 +418,7 @@ test("met een werkpakket draait eerst de gerichte test; is die rood, dan volgen 
     gateAanroepen(aanroepen).map((a) => taakVan(a.args)),
     ["scripts:test", "scripts:test", "lint", "test"],
   );
-  assert.match(aanroepen.filter((a) => a.cmd === "opencode")[1].args.at(-1), /1 test faalt/);
+  assert.match(aanroepen.filter((a) => a.cmd === "opencode")[1].opties.invoer, /1 test faalt/);
 });
 
 test("een gewijzigd bestand buiten het werkpakket: geëscaleerd met reden buiten-scope, zonder gates", async () => {
@@ -602,7 +602,7 @@ test("de werkregels zeggen dat de agent de uitvoer van mise run direct uit het t
 
   await besteedUit(opties(o, runner));
 
-  assert.match(aanroepen.find((a) => a.cmd === "opencode").args.at(-1), /Lees de uitvoer van `mise run` direct uit het toolresultaat/);
+  assert.match(aanroepen.find((a) => a.cmd === "opencode").opties.invoer, /Lees de uitvoer van `mise run` direct uit het toolresultaat/);
 });
 
 test("verwijderen: de wrapper haalt de paden vóór de eerste sessie weg met git rm, de brief noemt ze en de scopecontrole telt ze niet als buiten het werkpakket", async () => {
@@ -619,7 +619,7 @@ test("verwijderen: de wrapper haalt de paden vóór de eerste sessie weg met git
   assert.ok(rm >= 0 && rm < oc, "git rm draait vóór de eerste sessie");
   assert.deepEqual(aanroepen[rm].args, ["rm", "-q", "--", "src/a.ts"]);
   assert.match(aanroepen[rm].opties.cwd, /nlp-909-opencode/);
-  assert.match(aanroepen[oc].args.at(-1), /## Al verwijderd door de wrapper\n- src\/a\.ts/);
+  assert.match(aanroepen[oc].opties.invoer, /## Al verwijderd door de wrapper\n- src\/a\.ts/);
 });
 
 test("verwijderen: een pad dat niet op origin/main staat is een bevinding van de voorcontrole; een lege of verkeerde lijst wordt geweigerd", async () => {
@@ -643,4 +643,41 @@ test("beschikbaarheid: ja met sleutel en basis-URL uit een van de bronnen, ander
     assert.match(r.reden, /llm\.env/);
     assert.ok(!r.reden.includes(SLEUTEL));
   }
+});
+
+test("lange gate-uitvoer en diff: de opdracht gaat via stdin naar OpenCode, geen argument wordt lang (Windows: ENAMETOOLONG boven 32767 tekens)", async () => {
+  const o = omgeving();
+  const { runner: basis, aanroepen } = nepRunner({ gates: ["rood", "groen"] });
+  const lang = "x".repeat(100_000);
+  const runner = (cmd, args, opt) => {
+    if (cmd === "git" && args[0] === "diff") return { status: 0, stdout: `diff --git a/x.ts b/x.ts\n+"${lang}"\n`, stderr: "" };
+    const r = basis(cmd, args, opt);
+    return cmd === "mise" && taakVan(args) === "lint" && r.status !== 0 ? { ...r, stderr: `${lang}\n${r.stderr}` } : r;
+  };
+
+  const resultaat = await besteedUit(opties(o, runner));
+
+  assert.equal(resultaat.herkansingen, 1);
+  const oc = aanroepen.filter((a) => a.cmd === "opencode");
+  assert.equal(oc.length, 2);
+  for (const { args } of oc) assert.ok(args.join(" ").length < 1000, `opencode-argumenten zijn kort: ${args.join(" ").length} tekens`);
+  assert.match(oc[1].opties.invoer, /src\/a\.ts:3 fout ronde 1/, "de foutuitvoer zit in de opdracht op stdin");
+});
+
+test("procesRunner geeft invoer via stdin en sluit stdin daarna", async () => {
+  const tekst = `regel 1\n${"é".repeat(50_000)}\n`;
+  const r = await procesRunner(process.execPath, ["-e", "process.stdin.pipe(process.stdout)"], { invoer: tekst });
+  assert.equal(r.status, 0);
+  assert.equal(r.stdout, tekst);
+});
+
+test("voorcontrole: een gerichte test die commits of de werkboom tegen git toetst, is een bevinding met het alternatief", () => {
+  const taken = ["docs:capabilities-check", "docs:capabilities", "helm:docs-touched", "helm:upgrade-notes-check", "scripts:test"];
+  const pakket = { bestanden: ["x.ts"], gerichteTest: ["docs:capabilities-check", "helm:docs-touched", "helm:upgrade-notes-check", "scripts:test"] };
+
+  const { bevindingen } = voorcontrole(pakket, { gevolgd: ["x.ts"], taken });
+
+  assert.equal(bevindingen.length, 3);
+  assert.match(bevindingen[0], /docs:capabilities-check.*docs:capabilities/);
+  assert.ok(!bevindingen.some((b) => b.includes("scripts:test")));
 });

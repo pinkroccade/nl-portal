@@ -17,7 +17,6 @@ package nl.nlportal.openklant.autoconfigure
 
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.openklant.OPENKLANT_MODULE
 import nl.nlportal.openklant.graphql.DigitaleAdresMutation
 import nl.nlportal.openklant.graphql.DigitaleAdresQuery
@@ -36,15 +35,6 @@ class OpenKlantGraphqlAutoConfiguration {
     /** Aan zonder tenant met `modules.openklant` (en de koppeling `openklant`) weigert het opstarten. */
     @Bean
     fun openKlantKoppelingControle(directory: TenantDirectory) = OpenKlantKoppelingControle(directory)
-
-    /** De oude `...properties.*` (twee API-URL's, token, referentie en codeRegister) zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
-    @Bean
-    fun openKlantVervallenProperties() =
-        VervallenProperties(
-            OpenKlantTenantConfiguratie.NAAM,
-            "nl-portal.config.openklant2.properties",
-            vervanging = "koppelingen.${OpenKlantTenantConfiguratie.KOPPELING} en modules.${OpenKlantTenantConfiguratie.NAAM}",
-        )
 
     @Bean
     @ConditionalOnMissingBean(DigitaleAdresQuery::class)

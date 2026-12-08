@@ -65,7 +65,7 @@ Een werkpakket is een JSON-bestand dat de issuetekst vervangt en de bestanden af
 | `bestanden` | Paden of globs (`*`, `**`) die gewijzigd of aangemaakt mogen worden; al het andere is buiten scope |
 | `buitenScope` | Wat bewust niet mag, met de reden |
 | `acceptatie` | Toetsbare criteria, bij voorkeur als test |
-| `gerichteTest` | Mise-taken die vóór de volledige gates draaien |
+| `gerichteTest` | Mise-taken die vóór de volledige gates draaien. Alleen taken die zonder commit werken: OpenCode commit nooit. De voorcontrole weigert `docs:capabilities-check` (laat de agent dan `mise run docs:capabilities` draaien en zet de gegenereerde bestanden in `bestanden`), `helm:docs-touched` en `helm:upgrade-notes-check` |
 | `verwijderen` | Optioneel: bestaande bestanden (geen globs) die de wrapper vóór de eerste sessie met `git rm` weghaalt; OpenCode kan zelf niets verwijderen. Bestanden waarin verwijzingen veranderen, horen in `bestanden` |
 
 Controleer vóór de run:

@@ -19,6 +19,7 @@ zit) en `site/likec4` (het diagrammodel).
 | [E2E-suite en cross-tenant-rapport](./e2e-tenants.md) | Playwright tegen de twee demo-tenants: login in drie browsers, cross-tenant-scenario's en het rapport |
 | [CI-toolchain](./ci-toolchain.md) | Waar CI zijn tools vandaan haalt: per taak declareren, cache, lockfile en ratelimits |
 | [Documentatie onderhouden](./documentatie-onderhoud.md) | Bewerklink, laatst-bijgewerktdatum en de artikelstatus-badge (`outdated`, `needs-review`) |
+| [Projectitems indelen](./project-indelen.md) | De mise-taak `project:indelen` vult Thema, Onderdeel, Fase en Risico in het GitHub-project; wat daarna handwerk blijft |
 | [Feature-spec sjabloon](./feature-spec-template.md) | Kopieer dit in een issue van deze repository |
 
 Begin bij [spec-driven-development.md](./spec-driven-development.md) als je nieuwe functionaliteit

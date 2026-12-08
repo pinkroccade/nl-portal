@@ -38,3 +38,25 @@ Binnen de Common Ground-gemeenschap is gekozen voor _informatiearme_ asynchrone 
 3. Het afhandelcomponent is geabonneerd op notificaties van een bepaald type en wordt op de hoogte gebracht van het feit dat er een nieuw bericht is.
 4. Het afhandelcomponent vraagt het verzoek op uit de Objects API.
 
+
+## Status van de MijnServices-onderdelen
+
+De onderdelen komen van [MijnServices van VNG](https://vng.nl/mijnservices). **A** betekent dat NL Portal het onderdeel
+ondersteunt; **B** betekent dat het nog komt. De indeling is op modulenaam bepaald en wordt bij de review van deze
+pagina per onderdeel nagelopen.
+
+| Onderdeel | Status | Waar in NL Portal | Toelichting |
+|---|---|---|---|
+| MijnZaken | A | `zaken`, `zaken-api`, `catalogi-api` | Track & trace van lopende zaken. Een tweede zaakbron (vergunningen uit RX-Mission) is B ([#615](https://github.com/pinkroccade/nl-portal/issues/615)). |
+| MijnGegevens | A | `haalcentraal-brp`, `kvk` | Inzage in gegevens. Contactvoorkeuren hangen af van Open Klant en zijn B ([#660](https://github.com/pinkroccade/nl-portal/issues/660)). |
+| Notificatieservice | A | `objectenapi` | Informatie-arm notificeren via de Objects API. |
+| MijnContactmomenten | B | `openklant` | De Open Klant-client is nog niet gebouwd ([#681](https://github.com/pinkroccade/nl-portal/issues/681)). |
+| MijnBerichten | A | `berichten` | Inbox met berichten. |
+| MijnTaken | A | `taak` | Taken met een deadline. |
+| MijnProducten | A | `openproduct` | Overzicht van producten en diensten. |
+| MijnActies | B | geen module | Nog niet gebouwd. |
+| MijnPlannen | B | geen module | Nog niet gebouwd. |
+| MijnAgenda | B | geen module | Afsprakenmodule wacht op een vastgestelde API-spec ([#577](https://github.com/pinkroccade/nl-portal/issues/577)). |
+| MijnGesprekken | B | geen module | Nog niet gebouwd. |
+
+Buiten de VNG-lijst: MijnAfval is in ontwikkeling ([#616](https://github.com/pinkroccade/nl-portal/issues/616)) en is B.

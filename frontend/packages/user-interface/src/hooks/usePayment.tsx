@@ -17,6 +17,7 @@ import { DoDirectPaymentDocument } from "@nl-portal/nl-portal-api";
 import { useMutation } from "@apollo/client/react";
 import { useContext, useState } from "react";
 import { LocaleContext } from "@nl-portal/nl-portal-localization";
+import { veiligeExterneUrl } from "../utils/externe-url";
 
 // -- Variables for the Worldline Direct payment request:
 // amount, required, The amount to be paid (float).
@@ -56,7 +57,16 @@ const usePayment = () => {
         returnUrl: paymentRequestPayload.returnUrl || returnUrl.href,
       },
       onCompleted: (data) => {
-        window.location.href = data.doDirectPayment.redirectUrl;
+        const url = veiligeExterneUrl(data.doDirectPayment.redirectUrl);
+        if (!url) {
+          // eslint-disable-next-line no-console -- diagnose voor beheer; de betaling start niet en de laadstatus wordt hersteld.
+          console.error(
+            "Betaal-redirectUrl geweigerd: geen veilige externe URL.",
+          );
+          setLoading(false);
+          return;
+        }
+        window.location.href = url.href;
       },
       onError: () => {
         setLoading(false);

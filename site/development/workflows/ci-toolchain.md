@@ -121,7 +121,8 @@ uitgebrachte release. Per stack (backend en frontend apart) geldt:
 
 Dezelfde `helm-image-*-build`-jobs leveren ook de images voor de job `keycloak-stack` (de smoke-stack met BFF-login en GraphQL, `_smoke-stack.yml` met
 `prebuilt: true`; #524). Die draait bij een wijziging onder `keycloak/` of `docker-compose/` en dwingt daarvoor de bouw af van beide images, ook zonder
-chartwijziging. De job `e2e-tenants` (de Playwright-suite, zie [E2E-suite](./e2e-tenants.md)) hergebruikt dezelfde images en dezelfde workflow met `e2e: true`.
+chartwijziging. De job `e2e-tenants` (de Playwright-suite, zie [E2E-suite](./e2e-tenants.md)) hergebruikt dezelfde images en dezelfde workflow met `e2e: true`;
+hij draait ook bij een backendwijziging en, in de merge queue, bij een frontendwijziging (uitvoer `e2e` van de job `changes`), en dwingt dan ook de bouw van beide images af.
 Keycloak wordt in die jobs in de job zelf uit de bron gebouwd (`smoke:images`): op een PR wordt het niet gepubliceerd, dus er is geen digest om te toetsen.
 De job `keycloak` (provider-tests, integratietest, scan) draait bij elke wijziging onder `keycloak/`. De filters `keycloak` en `stack` in `ci.yml`
 bevatten ook wat die jobs draaien buiten `keycloak/`: `scripts/dev-setup.mjs` en `scripts/lib/{realm,clientsleutel,tenantbestand,brp-demo}.mjs` (realm en

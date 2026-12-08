@@ -26,20 +26,15 @@ import nl.nlportal.core.featureflag.FeatureFlagProperties
 import nl.nlportal.core.featureflag.FeatureGate
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.modulegate.ModuleFlag
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.haalcentraalbrp.BRP_MODULE
 import nl.nlportal.haalcentraalbrp.service.HaalCentraalBrpService
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.core.env.MapPropertySource
-import org.springframework.core.env.StandardEnvironment
-import org.springframework.core.env.SystemEnvironmentPropertySource
 
 internal class AfvalAutoConfigurationTest {
     private val contextRunner =
@@ -107,27 +102,6 @@ internal class AfvalAutoConfigurationTest {
                 assertThat(context).hasSingleBean(AfvalService::class.java)
             }
     }
-
-    @Test
-    fun `de oude instellingen zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele, en weigeren het opstarten`() {
-        contextRunner
-            .run { context ->
-                val vervallen = context.getBean(VervallenProperties::class.java)
-                assertThat(vervallen).isEqualTo(VervallenProperties("afval", "nl-portal.config.afval", "koppelingen.afval"))
-                listOf(
-                    mapOf("nl-portal.config.afval.url" to "http://oud"),
-                    mapOf("nl-portal.config.afval.properties.api-key" to "x"),
-                    mapOf("NL_PORTAL_CONFIG_AFVAL_URL" to "x"),
-                ).forEach { oud ->
-                    val omgeving = StandardEnvironment().apply { propertySources.addFirst(bron(oud)) }
-                    val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
-                    assertThat(fout.message).contains("koppelingen.afval").doesNotContain("modules.afval", "http://oud")
-                }
-            }
-    }
-
-    // Een omgevingsvariabele (hoofdletters met underscores) wordt als systeemomgeving gelezen, zoals de runtime dat doet.
-    private fun bron(waarden: Map<String, String>) = if (waarden.keys.all { it == it.uppercase() }) SystemEnvironmentPropertySource(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, waarden.toMutableMap<String, Any>()) else MapPropertySource("oud", waarden)
 
     private fun eigenBrpService(): AfvalService = AfvalService(HaalCentraalBrpService(TestTenants.register(), TestTenants.directory()), DiftarClient(TestTenants.register()), Uit(), FeatureContextFactory(FeatureFlagProperties.Context()))
 

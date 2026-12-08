@@ -54,6 +54,21 @@ export const csrfToken = (
     : undefined;
 };
 
+/** De HTTP-statussen die een verlopen sessie betekenen: 401, en de 403 van de origin-/CSRF-controle van de BFF. */
+export const SESSIE_VERLOPEN_STATUSSEN: readonly number[] = [401, 403];
+
+/** Of de URL (relatief of absoluut) bij dezelfde origin als `locatie` hoort; een onleesbare URL telt als andere origin. */
+export const isZelfdeOrigin = (
+  url: string | URL,
+  locatie: Pick<Location, "href" | "origin"> = window.location,
+): boolean => {
+  try {
+    return new URL(url, locatie.href).origin === locatie.origin;
+  } catch {
+    return false;
+  }
+};
+
 const VEILIGE_METHODEN = ["GET", "HEAD", "OPTIONS"];
 
 /** Het doel van een aanroep: de URL (relatief of absoluut) en de methode (standaard `GET`). */
@@ -69,11 +84,7 @@ export const csrfHeaders = (
   locatie: Pick<Location, "href" | "origin"> = window.location,
 ): Record<string, string> => {
   if (VEILIGE_METHODEN.includes(method.toUpperCase())) return {};
-  try {
-    if (new URL(url, locatie.href).origin !== locatie.origin) return {};
-  } catch {
-    return {};
-  }
+  if (!isZelfdeOrigin(url, locatie)) return {};
   const token = csrfToken(cookies);
   return token ? { [CSRF_HEADER]: token } : {};
 };

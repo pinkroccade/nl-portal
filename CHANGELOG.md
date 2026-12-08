@@ -1,0 +1,105 @@
+# Changelog
+
+All notable changes to NL Portal are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
+adheres to [Semantic Versioning](https://semver.org/). Sections are generated from Conventional
+Commits by the changelog bot (`scripts/versie-uit-tags.mjs`) (see [ADR 0004](site/development/adr/0004-changelog-release-proces.md))
+at the moment a release is promoted - not maintained incrementally between releases.
+
+## [0.2.0] - 2026-12-07
+
+### ⚠ BREAKING CHANGES
+
+- **frontend-config**: schrap toggles.custom en properties.custom (#713) (#904) (`95cf45f`)
+- **helm**: featureFlagContext.tenant uit de chart; tenant is de OIN van het request (#175) (#633) (`0a1a07e`)
+
+### Added
+
+- **frontend**: lazy queries en contexten via de gedeelde datalaag (#712) (#954) (`749b287`)
+- **frontend**: gedeelde datalaag en fouttaxonomie met zichtbaar referentienummer (#712) (#942) (`a177982`)
+- **agent**: verwijderen in het werkpakket en uitbesteden in de keten (#923) (`8d3be39`)
+- **frontend-config**: modulestatus, ETag en module-bewuste frontend (#665, #666) (#921) (`7e09fc9`)
+- **agent**: besteed bouwwerk uit aan T-Systems-modellen via OpenCode (#909) (#920) (`ad77bce`)
+- **backend**: neem ClamAV op in de readiness-probe als de virusscan verplicht is (#887) (#890) (`faa22ef`)
+- **observability**: maak fouten en storingen per OIN vindbaar (#867) (#882) (`74afd2b`)
+- **form**: objecttype van formulierdefinities per tenant en altijd gecontroleerd (#865) (#873) (`0710c7f`)
+- **frontend**: demothema met merkpalet (#872) (#879) (`2fb530f`)
+- **machtigingsbereik**: machtigingsbereik per tenant (#845) (#876) (`0677392`)
+- **frontend**: eigen inlogpagina, realmafdwinging, digid-simulator en sso met open formulieren (#485) (#832) (`4d78967`)
+- **auth**: BFF-hardening, back-channel logout, Keycloak-CI en Playwright-suite (#499, wave 2) (#781) (`05a6f6d`)
+- **tenancy**: tweede demo-tenant Gemeente Het Wijde Veld (#745) (`b65510e`)
+- **frontend**: blokkeer kale fetch en browseropslag, maak configuratie-ophaling robuust (#717) (`af680ce`)
+- **modulegate**: zet openklant en openproduct op de centrale gate (#664) (#695) (`f756fc3`)
+- **docs**: bewerklink, laatst bijgewerkt en artikelstatus-badge (#694) (#697) (`575f7df`)
+- **frontend**: inlogpagina met een kaart per inlogmiddel (#491) (#691) (`3d88186`)
+- **auth**: yivi als ondersteund inlogmiddel in de BFF-inlogbeslisser (#677) (#688) (`9b5a5b0`)
+- **keycloak**: verid als wallet-inlogmiddel in de lokale demo-setup (#676) (#678) (`a6e577a`)
+- **docker-compose**: taak-demo met BRP-mock, mock Sociaal Portaal en curl-script (#652) (#653) (`36daaa5`)
+- **modulegate**: zet besluiten op de centrale gate (permission.besluiten) (#643) (`31422e3`)
+- **modulegate**: zet de kvk-module op de centrale gate (permission.kvk) (#641) (`53cfaaa`)
+- **modulegate**: zet payment-direct op de centrale gate (permission.payment-direct) (#642) (`bc7e033`)
+- **modulegate**: zet de zaken-module op de centrale gate (permission.zaken) (#640) (`d180ca5`)
+- **modulegate**: zet de taakmodule op de centrale gate (permission.taak) (#521) (#639) (`6b9dce1`)
+- **modulegate**: zet de brp-module op de centrale gate (permission.haalcentraal-brp) (#521) (#634) (`3270bc2`)
+- **modulegate**: centrale modulegate per tenant met permission-flags en modulematrix (#632) (`2ef3ac6`)
+- **helm**: flagbestand per tenant als ConfigMap met evaluatiecontext, testplan en ADR 0014 (#175) (#629) (`baf9929`)
+- **docs**: Pink-huisstijl voor de VitePress-site (#625) (`dc4d771`)
+
+### Changed
+
+- **taak**: gebruik het centrale faalbeleid (#863) (#889) (`6ab4e24`)
+- **koppelingen**: laat brp en kvk het centrale faalbeleid gebruiken (#881) (#885) (`4277524`)
+- **openproduct**: gebruik het centrale faalbeleid (#864) (#884) (`e60baf7`)
+- **openklant**: gebruik het centrale faalbeleid (#862) (#883) (`3c271e4`)
+- **koppeling**: centraal faalbeleid en GEEN_TOEGANG in core (#861) (#880) (`7443626`)
+- **modulegate**: verwijder de oude module-properties en :app-dev (#162, #163) (#831) (`890d6a0`)
+- **backend**: splits common-ground-authentication in bff-authentication en machtigingsbereik (#753) (#830) (`a72f74b`)
+- **openproduct**: migreer naar tenantconfiguratie en KoppelingClient (#516) (#720) (`dca05fc`)
+- **openklant**: migreer naar tenantconfiguratie en KoppelingClient (#515) (#711) (`5ea0949`)
+- **besluiten**: migreer naar tenantconfiguratie en KoppelingClient (#514) (#702) (`d09039a`)
+- **modulegate**: verwijder het overgangsmechanisme (#700) (#701) (`0aaae5e`)
+- **keycloak**: yivi als middel en Ver.iD als broker in de demo-setup (#676) (#689) (`2ab6d8e`)
+- **featureflag**: geen gebruikers-id en geen HMAC in de flagcontext (#627) (`39209ec`)
+
+### Fixed
+
+- **scripts**: tests starten bash en sh van git for windows (#970) (#971) (`fe0f16e`)
+- **ci**: maak build once op main weer groen (#967) (`2f2d24d`)
+- **agent**: opdracht via stdin naar opencode en geen gerichte test die een commit vraagt (#956) (`32774cd`)
+- **e2e**: toets het menu per module in plaats van taken bij elke tenant (#948) (#949) (`f185c6a`)
+- **agent**: besteed uit vanaf de integratiebranch van een epic (#944) (#945) (`cee1721`)
+- **worktree**: verwijder de map ook als git een junction laat staan (#924) (`61e78c4`)
+- **frontend-config**: weiger vervallen custom-instellingen bij de start en rond #907 en #908 af (#713) (#917) (`dca699e`)
+- **helm**: weiger een kapot flagbestand en maak de proxy-fallback zichtbaar (#630) (#916) (`18a894f`)
+- **sessie**: ruim op ondanks verdwenen worktreemap of mislukte verwijdering (#913) (`99f8363`)
+- **frontend**: productlinks in app gebruiken themeDetails met drie parameters (#910) (`fdee2fa`)
+- **frontend**: geef de inlogpagina het thema van de tenant (#895) (#908) (`1ea8bb1`)
+- **frontend**: verberg de betaalknop als de module payment-direct uit staat (#545) (#907) (`09ea296`)
+- **frontend**: geef het adres van de burger door aan de login-limiet (#812) (#906) (`3376be2`)
+- **taak**: uploads alleen met virusscan in productie en acceptatie (#866) (#877) (`901a464`)
+- **documenten-api**: zet een vaste auteur per tenant op geüploade documenten (#848) (#875) (`fa82767`)
+- **frontend**: lever het thema per tenant in plaats van runtimebreed (#716) (#868) (`99eed77`)
+- **backend**: weiger opstarten zonder Redis-host en -wachtwoord in productie en acceptatie (#841) (#859) (`baca2cd`)
+- **graphql**: stuur onbekende fouten niet letterlijk naar de browser (#843) (#857) (`0d35cf5`)
+- **backend**: neem Redis op in de readiness-probe (#840) (#856) (`b3657d3`)
+- **openklant**: de client kan een digitaal adres niet meer zelf als geverifieerd markeren (#853) (#855) (`536b3f8`)
+- **keycloak**: zet legal_subject_id alleen in userinfo, niet in het ID-token (#829) (`5b8bb0b`)
+- **bff**: weiger het opstarten zonder TLS naar Redis bij productie of acceptatie (#799) (#823) (`41dfd84`)
+- **ci**: dien een PR in via de merge queue-mutatie in plaats van auto-merge (#792) (#827) (`39f037f`)
+- **security**: beoordeel en los de hoogrisico-securityissues op (#810) (#815) (`978d9b8`)
+- **keycloak**: toets de kwalificatie van het BSN bij DigiD via OIDC fail-closed (#550) (#766) (`47c1baf`)
+- **ci**: breaking change onder 1.0 verhoogt de minor in plaats van de major (#748) (#749) (`a6c658f`)
+- **keycloak**: maak de NameQualifier-toets van het BSN fail-closed (#550) (#751) (`d9420e6`)
+- **scripts**: werk het pariteitscorpus bij na de witlijst- en tweede-tenantwijziging (#750) (#752) (`5e4a501`)
+- **documenten**: witlijsten ook bij downloads toepassen en uploads begrenzen (#538) (#741) (`aea14ec`)
+- **keycloak**: controleer de NameQualifier van het BSN bij DigiD-login (#742) (`b197931`)
+- **security**: bouw het frontend-image op officieel nginx 1.30.8 en harden het (#737) (#746) (`4b9ee27`)
+- **security**: los de image-scanbevindingen op met apk upgrade en graphql-java 25.2 (#733) (#734) (`46256aa`)
+- **ci**: lees de build-provenance als SLSA v1 in de publish-stap (#731) (#732) (`f6fb826`)
+- **security**: sluit valse CVE-2016-meldingen op spring-session uit (#684, #685, #686, #687) (#723) (`c73cdec`)
+- **ci**: herstel de tests van pre-push-hook en frontend-diagram na #717 (#721) (`8863e50`)
+- **docs**: werk het frontend-diagram bij na de inlogpagina (#491) (#696) (`f18bc0b`)
+- **keycloak**: yivi via ver.id zet geen lege legal_subject_id meer (#677) (#690) (`9f70041`)
+- **deps**: update all non-major dependencies (#662) (`3157227`)
+- **docker-compose**: zaken openen in de demo, Open Klant en Bewoning-mock met inwonende kinderen (#658) (#659) (`bb34d46`)

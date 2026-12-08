@@ -10,4 +10,3 @@ Voor engineers en AI-agents die aan NL Portal werken.
 - [Best practices](./best-practices.md)
 - [Demo-fixtures](./demo-fixtures.md) — werking, gebruik en onderhoud van de demo-data in de compose-stack
 - [Productmanagement](./productmanagement/index.md) — governance, roadmap, community, contributors
-- [Release-notes-archief](./release-notes/index.md) — 1.x.x–4.x.x (bevroren)

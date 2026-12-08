@@ -6,7 +6,7 @@ Voor ops en beheerders die NL Portal installeren en inrichten.
 - [Deployment guide](./deployment-guide.md)
 - [Deployen op Kubernetes met Helm](./kubernetes/index.md): tutorial, how-to's, referentie en uitleg voor de Helm-chart
 - [Feature flags: referentie](./feature-flags.md)
-- [Module dependency guide](./module-dependency-guide.md)
+- [Feature flags-referentie: afhankelijkheden](./feature-flags.md#afhankelijkheden-tussen-modules)
 - [Lokaal draaien met Compose](./lokaal-draaien-met-compose.md): netwerk, eigen API of mock aansluiten, modulestatus lokaal
 - [Connectiviteit](./connectiviteit.md)
 - [Beheerpoort: modulestatus](./beheer-modulestatus.md)
