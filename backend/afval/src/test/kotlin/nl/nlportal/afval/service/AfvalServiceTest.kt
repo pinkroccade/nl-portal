@@ -15,6 +15,10 @@
  */
 package nl.nlportal.afval.service
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import dev.openfeature.sdk.EvaluationContext
 import dev.openfeature.sdk.Value
 import nl.nlportal.afval.client.DiftarClient
@@ -44,6 +48,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.slf4j.LoggerFactory
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -68,11 +73,16 @@ internal class AfvalServiceTest {
     private var blijftDoorverwijzen: Boolean = false
     private val genomenVerzoeken = mutableListOf<Pair<String, Map<String, String>>>()
 
+    private val logAppender = ListAppender<ILoggingEvent>()
+    private val serviceLogger = LoggerFactory.getLogger(AfvalService::class.java) as Logger
+
     private val burger = burger(Inlogmiddel.DIGID)
     private val bedrijf = authenticatie(Vertegenwoordigde.Bedrijf("90012768"), Inlogmiddel.EHERKENNING)
 
     @BeforeEach
     fun setUp() {
+        logAppender.start()
+        serviceLogger.addAppender(logAppender)
         brpServer = MockWebServer().also { it.start() }
         diftarServer = MockWebServer().also { it.start() }
         brpServer.dispatcher =
@@ -106,6 +116,8 @@ internal class AfvalServiceTest {
 
     @AfterEach
     fun tearDown() {
+        serviceLogger.detachAppender(logAppender)
+        logAppender.stop()
         brpServer.shutdown()
         diftarServer.shutdown()
     }
@@ -393,6 +405,20 @@ internal class AfvalServiceTest {
     }
 
     @Test
+    fun `een toggle die niet te evalueren is, logt een waarschuwing met alleen de klassenaam van de fout`() {
+        service = service(NepGate { throw IllegalStateException("flagbron 1234AB onbereikbaar") })
+
+        TestTenants.metTenant { service.afvalVerbruik(burger, 2026) }
+
+        val waarschuwingen = logAppender.list.filter { it.level == Level.WARN }
+        assertThat(waarschuwingen).hasSize(1)
+        val melding = waarschuwingen.single().formattedMessage
+        assertThat(melding).contains("IllegalStateException")
+        assertThat(melding).doesNotContain("1234AB", "flagbron")
+        assertThat(waarschuwingen.single().throwableProxy).isNull()
+    }
+
+    @Test
     fun `toggle aan vraagt alleen met de verblijfsobjectIdentificatie`() {
         gate = NepGate(aan = true)
         service = service(gate)
@@ -538,6 +564,18 @@ internal class AfvalServiceTest {
         val fout = assertFout(AfvalFout.PERIODE_ONGELDIG) { service.afvalVerbruik(burger, 2026) }
 
         assertThat(fout.cause).isNull()
+    }
+
+    @Test
+    fun `een paginalimiet van Diftar logt een waarschuwing zonder persoonsgegevens`() {
+        blijftDoorverwijzen = true
+
+        assertFout(AfvalFout.PERIODE_ONGELDIG) { service.afvalVerbruik(burger, 2026) }
+
+        val waarschuwingen = logAppender.list.filter { it.level == Level.WARN }
+        assertThat(waarschuwingen).hasSize(1)
+        PERSONSGEGEVENS.forEach { assertThat(waarschuwingen.single().formattedMessage).doesNotContain(it) }
+        assertThat(waarschuwingen.single().throwableProxy).isNull()
     }
 
     // Regel 3 en 5: geen persoonsgegevens in de tekstweergave of de melding.
