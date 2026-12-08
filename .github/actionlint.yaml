@@ -6,3 +6,8 @@ paths:
   .github/workflows/_stage-be.yml:
     ignore:
       - 'shellcheck reported issue in this script: SC2046:warning'
+
+# ubuntu-26.04 is een GitHub-hosted runner (sinds de ci-actions-bump, Renovate #960), maar actionlint 1.7.12 kent het label nog niet.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04

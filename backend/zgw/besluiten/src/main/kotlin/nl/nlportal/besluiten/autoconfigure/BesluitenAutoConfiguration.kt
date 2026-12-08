@@ -23,7 +23,6 @@ import nl.nlportal.catalogiapi.service.CatalogiApiService
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
 import nl.nlportal.core.koppeling.KoppelingRegister
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
@@ -38,10 +37,6 @@ class BesluitenAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(BesluitenApiClient::class)
     fun besluitenApiClient(koppelingRegister: KoppelingRegister): BesluitenApiClient = BesluitenApiClient(koppelingRegister)
-
-    /** De oude `...properties.*` (url, clientId, secret) zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
-    @Bean
-    fun besluitenApiVervallenProperties() = VervallenProperties(BesluitenApiClient.MODULE, "nl-portal.config.besluitenapi.properties", vervanging = "koppelingen.${BesluitenApiClient.MODULE}")
 
     @Bean
     @ConditionalOnMissingBean(BesluitenService::class)

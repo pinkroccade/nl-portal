@@ -18,7 +18,6 @@ package nl.nlportal.kvk.autoconfiguration
 import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.modulegate.ModuleFlag
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.kvk.KVK_MODULE
 import nl.nlportal.kvk.graphql.KvkQuery
 import nl.nlportal.kvk.service.KvkService
@@ -42,8 +41,4 @@ class KvkAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(KvkQuery::class)
     fun kvkQuery(kvkService: KvkService): KvkQuery = KvkQuery(kvkService)
-
-    /** De oude `...properties.*` (url, apiKey, ssl) zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
-    @Bean
-    fun kvkVervallenProperties() = VervallenProperties(KvkService.MODULE, "nl-portal.config.kvk.properties", vervanging = "koppelingen.${KvkService.KOPPELING}")
 }

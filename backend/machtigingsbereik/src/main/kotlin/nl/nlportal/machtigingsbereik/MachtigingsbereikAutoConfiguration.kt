@@ -16,7 +16,6 @@
 package nl.nlportal.machtigingsbereik
 
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.context.annotation.Bean
 
@@ -26,15 +25,6 @@ import org.springframework.context.annotation.Bean
  */
 @AutoConfiguration
 class MachtigingsbereikAutoConfiguration {
-    /** De oude `nl-portal.machtigingsbereik.*` (ook `resource-url`) zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
-    @Bean
-    fun machtigingsbereikVervallenProperties() =
-        VervallenProperties(
-            MachtigingsbereikTenantConfiguratie.NAAM,
-            "nl-portal.machtigingsbereik",
-            vervanging = "modules.${MachtigingsbereikTenantConfiguratie.NAAM}",
-        )
-
     @Bean
     fun machtigingsbereik(tenantDirectory: TenantDirectory): Machtigingsbereik = TenantMachtigingsbereik(tenantDirectory)
 }

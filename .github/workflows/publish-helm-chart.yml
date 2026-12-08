@@ -50,9 +50,9 @@ jobs:
                     install: false
                     cache: false # een release-workflow gebruikt geen cache die een andere run kan vergiftigen
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
                     package-manager-cache: false # een releaseworkflow gebruikt geen cache die een andere run kan vullen
             -   name: Log in op ghcr
                 env:
@@ -151,5 +151,5 @@ jobs:
                       echo "::notice::Release ${tag} bestaat al; notes ongemoeid gelaten."
                     else
                       # --target maakt de tag op deze commit aan als hij nog niet bestaat (push-pad); een bestaande tag blijft staan.
-                      gh release create "${tag}" --target "${SHA}" --title "nl-portal chart ${VERSION}" --notes-file release-notes.md
+                      gh release create "${tag}" --target "${SHA}" --title "NL Portal Pink edition Helm chart ${VERSION}" --notes-file release-notes.md
                     fi

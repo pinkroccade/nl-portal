@@ -14,17 +14,16 @@
  * limitations under the License.
  */
 
-// Navigation structure decided in ADR 0006 (site/development/adr/0006-unified-docs-site.md):
-// four sections in the main nav, Compliance reachable only via the footer.
+// Navigatiestructuur volgens ADR 0029 (site/development/adr/0029-compliance-in-hoofdnavigatie.md),
+// die het navigatiedeel van ADR 0006 vervangt: vijf secties in de hoofdnavigatie, Compliance meegerekend.
 
 export const MAIN_NAV_SECTIONS = [
   "Architectuur",
   "Gebruik & inrichting",
   "Hosting & configuratie",
   "Development",
+  "Compliance",
 ] as const;
-
-export const COMPLIANCE_SECTION = "Compliance";
 
 export interface NavLink {
   text: string;
@@ -36,14 +35,10 @@ const SECTION_LINKS: Record<(typeof MAIN_NAV_SECTIONS)[number], string> = {
   "Gebruik & inrichting": "/gebruik-en-inrichting/",
   "Hosting & configuratie": "/hosting-en-configuratie/",
   Development: "/development/",
+  Compliance: "/compliance/",
 };
 
 export const nav: NavLink[] = MAIN_NAV_SECTIONS.map((text) => ({
   text,
   link: SECTION_LINKS[text],
 }));
-
-export const footerComplianceLink: NavLink = {
-  text: COMPLIANCE_SECTION,
-  link: "/compliance/",
-};

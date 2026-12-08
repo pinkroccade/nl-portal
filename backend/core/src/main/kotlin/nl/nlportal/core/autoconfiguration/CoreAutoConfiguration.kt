@@ -32,7 +32,6 @@ import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.SmartInitializingSingleton
 import org.springframework.web.reactive.result.method.annotation.RequestMappingHandlerMapping
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.modulegate.ModuleEndpoints
 import nl.nlportal.core.modulegate.ModuleGateWebFilter
 import org.springframework.boot.autoconfigure.AutoConfiguration
@@ -119,14 +118,6 @@ class CoreAutoConfiguration {
         moduleGezondheid = moduleGezondheid,
         tenantDirectory = { directory.getObject() },
     )
-
-    /** Het thema staat per tenant in het tenantbestand; de runtimebrede `nl-portal.frontend.theme` weigert het opstarten (#716). */
-    @Bean
-    fun frontendThemaVervallenProperties() = VervallenProperties("frontend-thema", "nl-portal.frontend.theme", "het onderdeel `thema` (titel, logo, favicon, stijl) in het tenantbestand")
-
-    /** De vrije objectwaarde `properties.custom` is vervallen (#713); een nog gezette sleutel weigert het opstarten in plaats van stil genegeerd te worden. */
-    @Bean
-    fun frontendCustomVervallenProperties() = VervallenProperties("frontend-custom", "nl-portal.frontend.properties.custom", "geen vervanger: flags zijn alleen aan of uit (ADR 0020 en 0021)")
 
     @Bean
     @ConditionalOnMissingBean(FrontendConfigurationResource::class)

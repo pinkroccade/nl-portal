@@ -15,7 +15,6 @@
  */
 package nl.nlportal.core.koppeling
 
-import io.github.oshai.kotlinlogging.KotlinLogging
 import io.micrometer.core.instrument.MeterRegistry
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.Oin
@@ -61,32 +60,20 @@ class KoppelingRegister internal constructor(
     }
 
     internal companion object {
-        private val logger = KotlinLogging.logger {}
-
         /**
-         * Bouwt het register. [koppelingenPerTenant] is de tussenfase (nog niet gemigreerde modules lezen `nl-portal.koppelingen`):
-         * een onvolledige koppeling blijft dan weg met een waarschuwing. [gemigreerd] komt uit het tenantbestand: een koppeling
-         * die niet te bouwen is weigert het opstarten, met de OIN in de melding (story 14). Dezelfde naam in beide bronnen weigert het
-         * opstarten: een half gemigreerde module valt zo meteen op en gebruikt nooit stil de oude, gedeelde koppeling.
+         * Bouwt het register voor de gemigreerde koppelingen per tenant. Een koppeling die niet te bouwen is weigert het opstarten,
+         * met de OIN in de melding (story 14).
          */
         fun bouw(
-            koppelingenPerTenant: Map<Oin, Map<String, Koppeling>>,
+            gemigreerd: Map<Oin, Map<String, Koppeling>>,
             webClientBuilder: WebClient.Builder,
             resilience: KoppelingResilienceInstellingen = KoppelingResilienceInstellingen(),
             zgwJwtGenerator: ZgwJwtGenerator = ZgwJwtGenerator(),
-            gemigreerd: Map<Oin, Map<String, Koppeling>> = emptyMap(),
         ): KoppelingRegister {
             val factory = KoppelingWebClientFactory(webClientBuilder, zgwJwtGenerator)
-            val tenants = koppelingenPerTenant.keys + gemigreerd.keys
             return KoppelingRegister(
-                tenants.associateWith { oin ->
-                    val dubbel = koppelingenPerTenant[oin].orEmpty().keys.intersect(gemigreerd[oin].orEmpty().keys)
-                    check(dubbel.isEmpty()) {
-                        "Tenant ${oin.value}: koppeling '${dubbel.first()}' staat in het tenantbestand en in nl-portal.koppelingen; haal haar uit nl-portal.koppelingen, de module is gemigreerd"
-                    }
-                    val tussenfase = koppelingenPerTenant[oin].orEmpty().mapNotNull { (naam, koppeling) -> maakClient(factory, oin, naam, koppeling, resilience)?.let { naam to it } }
-                    val eigen = gemigreerd[oin].orEmpty().map { (naam, koppeling) -> naam to maakStrengeClient(factory, oin, naam, koppeling, resilience) }
-                    (tussenfase + eigen).toMap()
+                gemigreerd.mapValues { (oin, koppelingen) ->
+                    koppelingen.map { (naam, koppeling) -> naam to maakStrengeClient(factory, oin, naam, koppeling, resilience) }.toMap()
                 },
             )
         }
@@ -98,18 +85,16 @@ class KoppelingRegister internal constructor(
         fun bouwUitTenants(
             tenants: List<TenantDefinition>,
             bron: GeheimenBron,
-            tussenfase: Map<Oin, Map<String, Koppeling>> = emptyMap(),
             webClientBuilder: WebClient.Builder,
             resilience: KoppelingResilienceInstellingen = KoppelingResilienceInstellingen(),
             zgwJwtGenerator: ZgwJwtGenerator = ZgwJwtGenerator(),
         ): KoppelingRegister {
             tenants.forEach { it.controleerOpstart(bron) }
             return bouw(
-                tussenfase,
+                tenants.associate { tenant -> tenant.oin to tenant.koppelingen.mapValues { (naam, koppeling) -> koppeling.naarKoppeling(tenant.oin, naam, bron) } },
                 webClientBuilder,
                 resilience,
                 zgwJwtGenerator,
-                gemigreerd = tenants.associate { tenant -> tenant.oin to tenant.koppelingen.mapValues { (naam, koppeling) -> koppeling.naarKoppeling(tenant.oin, naam, bron) } },
             )
         }
 
@@ -139,20 +124,6 @@ class KoppelingRegister internal constructor(
             val eigenHeader = koppeling.auth.headerName.takeIf { koppeling.auth.type == KoppelingAuthType.API_KEY }
             return KoppelingClient(naam, oin, basis, factory.webClient(naam, koppeling), KoppelingBewaker(naam, "${oin.value}/$naam", resilience), eigenHeader)
         }
-
-        private fun maakClient(
-            factory: KoppelingWebClientFactory,
-            oin: Oin,
-            naam: String,
-            koppeling: Koppeling,
-            resilience: KoppelingResilienceInstellingen,
-        ): KoppelingClient? =
-            try {
-                bouwClient(factory, oin, naam, koppeling, resilience)
-            } catch (e: ModuleNotConfiguredException) {
-                logger.warn { "Koppeling '$naam' van een tenant is niet geconfigureerd en staat niet in het register: ${e.message}" }
-                null
-            }
 
         private fun basisUrl(
             naam: String,

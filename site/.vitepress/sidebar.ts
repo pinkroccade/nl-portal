@@ -83,8 +83,6 @@ export const sidebar: Record<string, SidebarItem[]> = {
       text: "Architectuur",
       items: [
         { text: "Wat is NL Portal", link: "/architectuur/" },
-        page("architectuur", "applicatiearchitectuur.md"),
-        page("architectuur", "5-lagenmodel.md"),
         page("architectuur", "principes.md"),
         page("architectuur", "authentication-en-authorization.md"),
         page("architectuur", "c4-model.md"),
@@ -122,6 +120,6 @@ export const sidebar: Record<string, SidebarItem[]> = {
     { text: "Workflows", collapsed: true, items: dirItems("development/workflows") },
     { text: "ADR's", collapsed: true, items: dirItems("development/adr") },
     { text: "Productmanagement", collapsed: true, items: dirItems("development/productmanagement") },
-    { text: "Release-notes-archief", collapsed: true, items: dirItems("development/release-notes") },
   ],
+  "/compliance/": [{ text: "Compliance", items: dirItems("compliance") }],
 };

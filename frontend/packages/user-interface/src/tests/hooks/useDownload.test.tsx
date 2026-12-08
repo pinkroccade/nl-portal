@@ -16,6 +16,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import type { MouseEvent } from "react";
+import {
+  SessionContext,
+  type SessionContextInterface,
+} from "@nl-portal/nl-portal-authentication";
+import type { ReactNode } from "react";
 import useDownload from "../../hooks/useDownload";
 
 const klik = () =>
@@ -64,10 +69,10 @@ describe("useDownload", () => {
     });
 
     expect(event.preventDefault).toHaveBeenCalled();
-    expect(fetchMock).toHaveBeenCalledWith("/api/document/1", {
-      credentials: "same-origin",
-      headers: {},
-    });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/document/1");
+    expect(init.credentials).toBe("same-origin");
+    expect(new Headers(init.headers).has("X-XSRF-TOKEN")).toBe(false);
     expect(klikken).toHaveLength(1);
     expect(klikken[0].download).toBe("doc.pdf");
     expect(klikken[0].href).toBe("blob:test");
@@ -119,5 +124,27 @@ describe("useDownload", () => {
 
     expect(klikken).toHaveLength(0);
     expect(result.current.fout).toEqual({ uitkomst: "onverwacht" });
+  });
+
+  it("meldt een verlopen sessie bij een 401", async () => {
+    const markeerVerlopen = vi.fn();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <SessionContext.Provider
+        value={{ markeerVerlopen } as unknown as SessionContextInterface}
+      >
+        {children}
+      </SessionContext.Provider>
+    );
+    fetchMock.mockResolvedValue(new Response("nee", { status: 401 }));
+    const { result } = renderHook(() => useDownload("/x", "a.txt"), {
+      wrapper,
+    });
+
+    await act(async () => {
+      await result.current.onClick(klik());
+    });
+
+    expect(markeerVerlopen).toHaveBeenCalledTimes(1);
+    expect(result.current.fout).toEqual({ uitkomst: "sessie-verlopen" });
   });
 });

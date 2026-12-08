@@ -16,7 +16,6 @@
 package nl.nlportal.afval.autoconfiguration
 
 import nl.nlportal.afval.AFVAL_MODULE
-import nl.nlportal.afval.AfvalKoppeling
 import nl.nlportal.afval.client.DiftarClient
 import nl.nlportal.afval.graphql.AfvalQuery
 import nl.nlportal.afval.service.AfvalService
@@ -26,7 +25,6 @@ import nl.nlportal.core.featureflag.FeatureGate
 import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.modulegate.ModuleFlag
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.haalcentraalbrp.autoconfiguration.HaalCentraalBrpAutoConfiguration
 import nl.nlportal.haalcentraalbrp.service.HaalCentraalBrpService
 import org.springframework.boot.autoconfigure.AutoConfiguration
@@ -63,8 +61,4 @@ class AfvalAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(AfvalQuery::class)
     fun afvalQuery(afvalService: AfvalService): AfvalQuery = AfvalQuery(afvalService)
-
-    /** De oude instellingen onder `nl-portal.config.afval` zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
-    @Bean
-    fun afvalVervallenProperties() = VervallenProperties("afval", "nl-portal.config.afval", vervanging = "koppelingen.${AfvalKoppeling.NAAM}")
 }

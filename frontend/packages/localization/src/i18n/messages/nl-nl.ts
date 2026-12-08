@@ -277,6 +277,8 @@ export const NL_NL_MESSAGES: Messages = {
     "task.ogonebetaling.button": "Betalen",
     "task.ogonebetaling.niet-beschikbaar":
       "Betalen is op dit moment niet beschikbaar.",
+    "task.url.button": "Naar de taak",
+    "task.url.nieuwVenster": "(opent in een nieuw venster)",
     "task.fetchError": "Er ging iets niet goed, probeer het later opnieuw.",
     "task.completeTitle": "Taak is afgerond",
     "task.completeDescription": "De taak is succesvol voltooid.",
@@ -288,6 +290,9 @@ export const NL_NL_MESSAGES: Messages = {
     "task.paymentSuccessTitle": "Gelukt, u heeft betaald.",
     "taskDetails.fetchError":
       "Er ging iets niet goed, probeer het later opnieuw.",
+    "taskDetails.errorTitle": "Het formulier kan niet worden geopend",
+    "taskDetails.errorDescription":
+      "De gegevens van deze taak konden niet worden ingelezen. Probeer het later opnieuw.",
     "taskDetails.completeTitle": "Taak is afgerond",
     "taskDetails.completeDescription": "De taak is succesvol voltooid.",
     "overviewpage.title": "Welkom",

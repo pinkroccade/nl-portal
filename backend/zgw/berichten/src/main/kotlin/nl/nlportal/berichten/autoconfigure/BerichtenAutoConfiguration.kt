@@ -24,7 +24,6 @@ import nl.nlportal.berichten.web.rest.BerichtDocumentResource
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.core.security.config.HttpSecurityConfigurer
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
 import org.springframework.beans.factory.InitializingBean
@@ -37,10 +36,6 @@ class BerichtenAutoConfiguration {
     /** Lets the frontend module list and the module status know the module flag. */
     @Bean
     fun berichtenModuleFlag(): ModuleFlag = BERICHTEN_MODULE
-
-    /** De oude `...berichten.properties.*` (objecttype-URL) is vervallen: staat die nog gezet, dan weigert core het opstarten. */
-    @Bean
-    fun berichtenVervallenProperties() = VervallenProperties("berichten", "nl-portal.config.berichten.properties", vervanging = "modules.berichten")
 
     /** Een tenant met `modules.berichten` zonder `koppelingen.objectenapi` weigert het opstarten, in plaats van pas bij de eerste inwoner te falen. */
     @Bean

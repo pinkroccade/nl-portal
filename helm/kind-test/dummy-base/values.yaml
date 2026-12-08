@@ -2,7 +2,7 @@
 # (KIND_BACKEND_IMAGE / KIND_FRONTEND_IMAGE, zie mise-tasks/helm/kind-install; zonder: de appVersion van de chart): het tenantschema hieronder moet
 # dus bij dat image passen.
 redis:
-  image: redis:8-alpine
+  image: redis:8-alpine@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434
 nl-portal:
   backend:
     existingSecret: nl-portal-backend

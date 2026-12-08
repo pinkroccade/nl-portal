@@ -20,7 +20,6 @@ import nl.nlportal.core.security.config.HttpSecurityConfigurer
 import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.openproduct.client.OpenProductClient
 import nl.nlportal.openproduct.client.OpenProductDmnClient
@@ -47,17 +46,6 @@ class OpenProductAutoConfiguration {
     /** Aan zonder tenant met `modules.openproduct` (en de koppelingen voor producten en producttypen) weigert het opstarten. */
     @Bean
     fun openProductKoppelingControle(directory: TenantDirectory) = OpenProductKoppelingControle(directory)
-
-    /** De oude `...properties.*` (API-URL's, token, DMN en prefill) zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
-    @Bean
-    fun openProductVervallenProperties() =
-        VervallenProperties(
-            OpenProductTenantConfiguratie.NAAM,
-            "nl-portal.config.openproduct.properties",
-            vervanging =
-                "koppelingen.${OpenProductTenantConfiguratie.KOPPELING}, koppelingen.${OpenProductTenantConfiguratie.KOPPELING_PRODUCTTYPEN}, " +
-                    "koppelingen.${OpenProductTenantConfiguratie.KOPPELING_DMN} en modules.${OpenProductTenantConfiguratie.NAAM}",
-        )
 
     @Bean
     @ConditionalOnMissingBean(OpenProductClient::class)

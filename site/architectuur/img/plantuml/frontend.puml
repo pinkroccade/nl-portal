@@ -13,12 +13,12 @@ note as frontend_rules
   package-richting: een package importeert alleen een package onder zich: app, user-interface, api, authentication (actief)
   import/no-cycle: geen cyclische imports tussen packages (actief)
 end note
-api --> authentication : bewaakt (2)
+api --> authentication : bewaakt (3)
 app --> authentication : bewaakt (2)
 app --> localization : bewaakt (5)
 app --> user_interface : bewaakt (9)
 user_interface --> api : bewaakt (62)
-user_interface --> authentication : bewaakt (6)
+user_interface --> authentication : bewaakt (9)
 user_interface --> localization : bewaakt (21)
 legend right
   zwart: de richting van deze import is toegestaan en wordt door ESLint bewaakt; het getal is het aantal imports

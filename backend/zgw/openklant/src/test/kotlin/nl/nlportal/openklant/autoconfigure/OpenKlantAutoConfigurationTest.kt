@@ -17,7 +17,6 @@ package nl.nlportal.openklant.autoconfigure
 
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
 import nl.nlportal.openklant.openKlantGeheimen
@@ -51,24 +50,6 @@ internal class OpenKlantAutoConfigurationTest {
         metKoppeling.run { context ->
             assertThat(context).hasSingleBean(OpenKlant2KlantinteractiesClient::class.java)
             assertThat(context).hasSingleBean(OpenKlant2Service::class.java)
-        }
-    }
-
-    @Test
-    fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele`() {
-        metKoppeling.run { context ->
-            val vervallen = context.getBean(VervallenProperties::class.java)
-            assertThat(vervallen.prefix).isEqualTo("nl-portal.config.openklant2.properties")
-            listOf(
-                mapOf("nl-portal.config.openklant2.properties.token" to "x"),
-                mapOf("nl-portal.config.openklant2.properties.klantinteracties-api-url" to "http://oud"),
-                mapOf("NLPORTAL_CONFIG_OPENKLANT2_PROPERTIES_TOKEN" to "x"),
-                mapOf("NLPORTAL_CONFIG_OPENKLANT2_PROPERTIES_KLANTINTERACTIESAPIURL" to "http://oud"),
-            ).forEach { oud ->
-                val omgeving = StandardEnvironment().apply { propertySources.addFirst(bron(oud)) }
-                val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
-                assertThat(fout.message).contains("modules.openklant").doesNotContain("http://oud")
-            }
         }
     }
 

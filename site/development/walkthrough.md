@@ -16,7 +16,7 @@ zijn input voor een gesprek met de architect of product owner. Alle open punten 
 
 1. NL Portal is een open source "Mijn Omgeving" voor overheden: een burger of ondernemer logt veilig in en
    ziet zijn zaken, taken, berichten en eigen gegevens.
-2. Het is laag 5 (interactielaag) van [Common Ground](../architectuur/5-lagenmodel.md): het toont gegevens
+2. Het is laag 5 (interactielaag) van [Common Ground](../architectuur/arc42/04-oplossingsstrategie.md): het toont gegevens
    die bij de bron blijven, in plaats van ze zelf te bewaren.
 3. Het doet zelf geen zaakafhandeling, formulierbouw, content of notificaties.
 4. Het motto is "create once, use 340 times": één product voor alle overheden, dus configureerbaar en

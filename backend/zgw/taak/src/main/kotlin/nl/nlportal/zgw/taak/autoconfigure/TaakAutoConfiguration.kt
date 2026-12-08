@@ -21,7 +21,6 @@ import nl.nlportal.core.security.config.HttpSecurityConfigurer
 import nl.nlportal.core.tenancy.TenantContext
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.documentenapi.service.VirusScanService
 import nl.nlportal.documentenapi.service.VirusscanVerplichting
@@ -60,10 +59,6 @@ class TaakAutoConfiguration {
      */
     @Bean
     fun taakVirusscanVerplichting(directory: TenantDirectory) = VirusscanVerplichting { directory.tenants.any { it.module(TaakConfiguratie::class) != null && it.omgevingstype.vereistVirusscan() } }
-
-    /** De oude `...properties.*` (objecttype-URL) zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
-    @Bean
-    fun taakVervallenProperties() = VervallenProperties(TaakTenantConfiguratie.NAAM, "nl-portal.config.taak.properties", vervanging = "modules.${TaakTenantConfiguratie.NAAM}")
 
     @Bean
     @ConditionalOnMissingBean(TaakService::class)

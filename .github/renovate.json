@@ -52,6 +52,11 @@
     ],
     "packageRules": [
         {
+            "description": "Eigen images (ghcr.io/pinkroccade/nl-portal-*) niet pinnen op digest: de chart-default is een tag uit de appVersion, en de kind-test laadt lokaal gebouwde images op tag.",
+            "matchPackageNames": ["/^ghcr[.]io/pinkroccade/nl-portal-/"],
+            "pinDigests": false
+        },
+        {
             "description": "Major-updates krijgen elk een eigen, niet-gegroepeerde PR met label \"major\", zonder automerge; zie site/development/workflows/dependency-updates.md.",
             "matchUpdateTypes": ["major"],
             "labels": ["dependencies", "major"],

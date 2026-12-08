@@ -21,15 +21,41 @@
 //
 // Een bewust letterlijke waarde (een merknaam, een symbool) zet je als expressie in JSX
 // (`{"NL Portal"}`) met een reden erbij, of met een eslint-disable en reden.
-import reactPlugin from "eslint-plugin-react";
+//
+// Eigen regel in plaats van `react/jsx-no-literals` (#977): eslint-plugin-react ondersteunt ESLint 10 niet.
+// Gedrag als `jsx-no-literals` met `noStrings: false`: alleen tekst als JSX-kind telt (witruimte en
+// entiteiten zoals &nbsp; niet); string-expressies en attributen blijven buiten beschouwing.
+const geenLetterlijkeTekst = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      letterlijk:
+        'Geen letterlijke tekst in JSX: laat gebruikerstekst via react-intl lopen (FormattedMessage of intl.formatMessage). Een bewust letterlijke waarde schrijf je als expressie ({"NL Portal"}).',
+    },
+  },
+  create(context) {
+    return {
+      JSXText(node) {
+        if (node.value.trim() !== "") {
+          context.report({ node, messageId: "letterlijk" });
+        }
+      },
+    };
+  },
+};
+
+const plugin = {
+  rules: { "geen-letterlijke-tekst": geenLetterlijkeTekst },
+};
 
 export const gebruikerstekstConfig = [
   {
     files: ["packages/*/src/**/*.tsx"],
     ignores: ["packages/*/src/tests/**"],
-    plugins: { react: reactPlugin },
+    plugins: { "nl-portal": plugin },
     rules: {
-      "react/jsx-no-literals": ["error", { noStrings: false }],
+      "nl-portal/geen-letterlijke-tekst": "error",
     },
   },
 ];

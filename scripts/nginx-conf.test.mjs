@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { shellPad } from "./lib/shell.mjs";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -35,15 +36,37 @@ test("de CSP sluit frames, plug-ins, base-injectie en data: in default-src uit",
   for (const regel of ["object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'", "connect-src 'self'"]) assert.ok(csp.includes(regel), regel);
 });
 
-test("de pagina's en de runtime-config dragen de beveiligingsheaders (add_header erft niet door)", () => {
+test("de pagina's, de runtime-config en de assets dragen de beveiligingsheaders (add_header erft niet door)", () => {
   const eigen = locations.filter(({ body }) => body.includes("add_header"));
-  assert.ok(eigen.length >= 2);
+  assert.deepEqual(
+    eigen.map((l) => l.selector).sort(),
+    ["/", "= /config.js", "^~ /assets/"].sort(),
+  );
   for (const { selector, body } of eigen) {
     assert.match(body, /add_header X-Content-Type-Options "nosniff" always;/, selector);
     assert.match(body, /add_header Referrer-Policy "[^"]+" always;/, selector);
     assert.match(body, /add_header Strict-Transport-Security \$hsts always;/, selector);
+    assert.match(
+      body,
+      /add_header Permissions-Policy "accelerometer=\(\), camera=\(\), display-capture=\(\), geolocation=\(\), gyroscope=\(\), magnetometer=\(\), microphone=\(\), midi=\(\), payment=\(\), usb=\(\)" always;/,
+      selector,
+    );
   }
   assert.match(locations.find((l) => l.selector === "/").body, /add_header Content-Security-Policy "\$\{csp\}" always;/);
+});
+
+test("index.html en de runtime-config worden niet gecached: de nonce in de HTML hoort bij één respons en na een deploy hangt geen oude index.html", () => {
+  assert.match(locations.find((l) => l.selector === "/").body, /add_header Cache-Control "no-store" always;/);
+  assert.match(locations.find((l) => l.selector === "= /config.js").body, /add_header Cache-Control "no-store" always;/);
+});
+
+test("de gehashte assets-bundels blijven permanent gecached en vallen nooit terug op de SPA", () => {
+  const assets = locations.find((l) => l.selector === "^~ /assets/");
+  assert.ok(assets, "location ^~ /assets/ ontbreekt");
+  assert.match(assets.body, /add_header Cache-Control "public, max-age=31536000, immutable" always;/);
+  assert.match(assets.body, /root \/usr\/share\/nginx\/html;/);
+  assert.match(assets.body, /try_files \$uri =404;/);
+  assert.doesNotMatch(assets.body, /index\.html|sub_filter|proxy_pass/, "geen SPA-fallback, geen nonce-vervanging en geen proxy");
 });
 
 test("HSTS staat alleen aan als de ingress https meldt", () => {
@@ -135,7 +158,7 @@ function draaiRealIp(lijst) {
     const env = { ...process.env, NGINX_CONF_DIR: map };
     if (lijst === undefined) delete env.NL_PORTAL_FRONTEND_TRUSTED_PROXIES;
     else env.NL_PORTAL_FRONTEND_TRUSTED_PROXIES = lijst;
-    const r = spawnSync("sh", [realIpScript], { env, encoding: "utf8" });
+    const r = spawnSync(shellPad("sh"), [realIpScript], { env, encoding: "utf8" });
     const pad = join(map, "00-real-ip.conf");
     return { status: r.status, stderr: r.stderr, conf: existsSync(pad) ? readFileSync(pad, "utf8") : null };
   } finally {

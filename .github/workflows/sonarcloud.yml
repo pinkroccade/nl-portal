@@ -51,9 +51,9 @@ jobs:
                     persist-credentials: false
                     fetch-depth: 0
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
             -   name: Set up mise (pnpm uit mise.toml)
                 uses: ./.github/actions/setup-mise
                 with:
@@ -66,7 +66,7 @@ jobs:
                 working-directory: frontend
                 run: pnpm test:coverage
             -   name: SonarCloud scan
-                uses: SonarSource/sonarqube-scan-action@c7ee0f9df90b7aa20e8dcf9695dcfe2e7da5b4f2 # v7
+                uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8
                 env:
                     SONAR_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
                 with:
@@ -103,7 +103,7 @@ jobs:
             -   name: Test with coverage
                 run: mise run keycloak:test
             -   name: SonarCloud scan
-                uses: SonarSource/sonarqube-scan-action@c7ee0f9df90b7aa20e8dcf9695dcfe2e7da5b4f2 # v7
+                uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8
                 env:
                     SONAR_TOKEN: ${{ secrets.SONARCLOUD_TOKEN }}
                 with:
@@ -135,9 +135,9 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
             -   name: Escaleer frontend
                 env:
                     GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

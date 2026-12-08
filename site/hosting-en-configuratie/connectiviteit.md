@@ -1,7 +1,3 @@
----
-status: needs-review
----
-
 # Connectiviteit
 
 NL Portal koppelt met alle common ground systemen op laag 1 zoals OpenZaak en de Open Object. Het koppelen van deze systemen verloopt altijd op ongeveer dezelfde manier:
@@ -25,4 +21,4 @@ Ga vervolgens naar het scherm beheer autorisatiegegevens en selecteer daar welke
 
 ![openzaak-autorisaties](./img/openzaak-autorisaties.png)
 
-Vervolgens moet NL Portal geconfigureerd worden om gebruik te maken van de aangemaakte autorisatiegevens. Dit kan met behulp van [environment variabelen](https://en.wikipedia.org/wiki/Environment_variable), of oplossing zoals de [azure key vault](https://azure.microsoft.com/en-us/products/key-vault), of de [aws key management service](https://docs.aws.amazon.com/kms/latest/developerguide/overview.html).
+Vervolgens configureer je de koppeling in het tenantbestand, onder `koppelingen`: daar staan de URL van het systeem, het type authenticatie (bijvoorbeeld `zgw-jwt`) en de client id. Het secret staat niet in het tenantbestand: dat verwijst op naam naar een secret in de secret store. Zie [Tenantbestand, flag en secret store](./tenantbestand-flag-en-secret-store.md) en het voorbeeld in [Document filtering](./document-filtering.md#voorbeeld).

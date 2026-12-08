@@ -17,7 +17,6 @@ package nl.nlportal.zgw.objectenapi.autoconfiguration
 
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
@@ -47,24 +46,6 @@ internal class ObjectsApiAutoConfigurationTest {
         metKoppeling.run { context ->
             assertThat(context).hasSingleBean(ObjectsApiClient::class.java)
             assertThat(context).hasSingleBean(ObjectenApiService::class.java)
-        }
-    }
-
-    @Test
-    fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele`() {
-        metKoppeling.run { context ->
-            val vervallen = context.getBean(VervallenProperties::class.java)
-            assertThat(vervallen).isEqualTo(VervallenProperties("objectenapi", "nl-portal.config.objectenapi.properties", "koppelingen.objectenapi"))
-            listOf(
-                mapOf("nl-portal.config.objectenapi.properties.url" to "http://oud"),
-                mapOf("nl-portal.config.objectenapi.properties.token" to "x"),
-                mapOf("NLPORTAL_CONFIG_OBJECTENAPI_PROPERTIES_URL" to "http://oud"),
-                mapOf("NLPORTAL_CONFIG_OBJECTENAPI_PROPERTIES_TOKEN" to "x"),
-            ).forEach { oud ->
-                val omgeving = StandardEnvironment().apply { propertySources.addFirst(bron(oud)) }
-                val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
-                assertThat(fout.message).contains("koppelingen.objectenapi").doesNotContain("modules.objectenapi", "http://oud")
-            }
         }
     }
 

@@ -18,7 +18,6 @@ package nl.nlportal.payment.direct.autoconfiguration
 import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.koppeling.ZgwJwtGenerator
 import nl.nlportal.payment.direct.configuratie.DirectPaymentTenantConfiguratie
@@ -54,31 +53,7 @@ internal class DirectPaymentAutoConfigurationTest {
     private fun melding(context: AssertableApplicationContext) = generateSequence(context.startupFailure) { it.cause }.map { it.message }.joinToString()
 
     @Test
-    fun `de oude properties van payment-direct zijn vervallen onder de hele prefix, ook enabled`() {
-        contextRunner().run { context ->
-            assertThat(context.getBean(VervallenProperties::class.java))
-                .isEqualTo(VervallenProperties(DirectPaymentTenantConfiguratie.NAAM, "nl-portal.config.payment.direct"))
-        }
-    }
-
-    @Test
     fun `zonder oude properties start de module gewoon`() {
         contextRunner().run { context -> assertThat(context).hasNotFailed() }
-    }
-
-    @Test
-    fun `een oude yml-sleutel weigert het opstarten, ook enabled, met een verwijzing naar modules payment-direct`() {
-        contextRunner(yml = "nl-portal:\n  config:\n    payment:\n      direct:\n        enabled: true\n        properties:\n          psp-id: zeer-geheim\n").run { context ->
-            assertThat(context).hasFailed()
-            assertThat(melding(context)).contains("nl-portal.config.payment.direct", "modules.payment-direct").doesNotContain("zeer-geheim")
-        }
-    }
-
-    @Test
-    fun `een oude omgevingsvariabele weigert het opstarten`() {
-        contextRunner(omgevingsvariabelen = mapOf("NLPORTAL_CONFIG_PAYMENT_DIRECT_ENABLED" to "true", "NLPORTAL_CONFIG_PAYMENT_DIRECT_PROPERTIES_PSPID" to "zeer-geheim")).run { context ->
-            assertThat(context).hasFailed()
-            assertThat(melding(context)).contains("modules.payment-direct").doesNotContain("zeer-geheim")
-        }
     }
 }

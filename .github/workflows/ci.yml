@@ -33,6 +33,9 @@ jobs:
             workflows: ${{ steps.filter.outputs.workflows }}
             keycloak: ${{ steps.filter.outputs.keycloak }}
             stack: ${{ steps.filter.outputs.stack }}
+            # e2e-tenants (#953): op de PR bij een stack- of backendwijziging (loopt parallel aan validate / build-be, kost hooguit ~1 min);
+            # een wijziging in alleen frontendcode toetst de merge queue, zodat de PR-loop niet ~5 min langer wordt door het backendimage.
+            e2e: ${{ steps.filter.outputs.stack == 'true' || steps.filter.outputs.backend == 'true' || (github.event_name == 'merge_group' && steps.filter.outputs.frontend == 'true') }}
             docs: ${{ steps.filter.outputs.docs }}
             docsOnly: ${{ steps.filter.outputs.backend == 'false' && steps.filter.outputs.frontend == 'false' && steps.filter.outputs.scripts == 'false' && steps.filter.outputs.helm == 'false' && steps.filter.outputs.workflows == 'false' && steps.filter.outputs.stack == 'false' && steps.filter.outputs.docs == 'true' }}
         steps:
@@ -191,9 +194,9 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
             -   name: Set up mise
                 uses: ./.github/actions/setup-mise
                 with:
@@ -210,9 +213,9 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
             -   name: Set up mise (helm, helm-docs, kubeconform, helm-unittest, kube-linter)
                 uses: ./.github/actions/setup-mise
                 with:
@@ -253,10 +256,11 @@ jobs:
     #   - een stack die de PR niet raakt (een chart-only PR heeft geen nieuw image) gebruikt het image van de laatste groene build-once-run
     #     op main (de tag <versie>-<sha> uit het artefact build-digests): dat is het image waar de chart bij een merge mee samenkomt.
     # Zie site/development/workflows/ci-toolchain.md.
-    # De images van de PR dienen ook de smoke-stack (keycloak-stack hieronder): wijzigt de PR de stack, dan worden ze ook zonder chartwijziging gebouwd.
+    # De images van de PR dienen ook de smoke-stack (keycloak-stack) en e2e-tenants hieronder: draait e2e (outputs.e2e), dan worden ze ook zonder
+    # chartwijziging gebouwd.
     helm-image-be:
         needs: changes
-        if: ${{ (needs.changes.outputs.helm == 'true' && needs.changes.outputs.backend == 'true') || needs.changes.outputs.stack == 'true' }}
+        if: ${{ (needs.changes.outputs.helm == 'true' && needs.changes.outputs.backend == 'true') || needs.changes.outputs.e2e == 'true' }}
         uses: ./.github/workflows/_stage-be.yml
         with:
             version: 0.0.0-ci
@@ -275,7 +279,7 @@ jobs:
 
     helm-image-fe:
         needs: changes
-        if: ${{ (needs.changes.outputs.helm == 'true' && needs.changes.outputs.frontend == 'true') || needs.changes.outputs.stack == 'true' }}
+        if: ${{ (needs.changes.outputs.helm == 'true' && needs.changes.outputs.frontend == 'true') || needs.changes.outputs.e2e == 'true' }}
         uses: ./.github/workflows/_stage-fe.yml
         with:
             version: 0.0.0-ci
@@ -307,9 +311,9 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
             -   name: Set up mise (helm, chart-testing, kind, kubectl)
                 uses: ./.github/actions/setup-mise
                 with:
@@ -397,9 +401,9 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
             -   name: Set up mise (java uit mise.toml, voor de Keycloak-provider)
                 uses: ./.github/actions/setup-mise
                 with:
@@ -442,7 +446,7 @@ jobs:
     # blijft en een falende browsertest apart zichtbaar is; beide hergebruiken _smoke-stack.yml, dus er is geen tweede stackstart-mechanisme.
     e2e-tenants:
         needs: [changes, helm-image-be-build, helm-image-fe-build]
-        if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && needs.changes.outputs.stack == 'true' }}
+        if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && needs.changes.outputs.e2e == 'true' }}
         permissions:
             contents: read
             packages: read # _smoke-stack.yml vraagt packages: read voor images op digest; hier komen de images uit artefacten
@@ -460,9 +464,9 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
             -   name: Set up mise
                 uses: ./.github/actions/setup-mise
                 with:
@@ -479,9 +483,9 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
             -   name: Set up mise
                 uses: ./.github/actions/setup-mise
                 with:
@@ -501,9 +505,9 @@ jobs:
                     persist-credentials: false
                     fetch-depth: 0
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
             -   name: Set up mise
                 uses: ./.github/actions/setup-mise
                 with:
@@ -522,9 +526,9 @@ jobs:
                 with:
                     persist-credentials: false
             -   name: Set up Node.js
-                uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+                uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
-                    node-version: "24"
+                    node-version: "26"
             -   name: Set up mise
                 uses: ./.github/actions/setup-mise
                 with:

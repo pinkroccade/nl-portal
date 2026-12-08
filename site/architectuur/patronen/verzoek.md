@@ -8,7 +8,20 @@ Een verzoek is de informatie en trigger die mogelijk leidt tot het leveren van e
 
 Het formaat van een verzoek is gestandaardiseerd in een JSON formaat. Het verzoek kan worden aangemaakt via een component naar keuze, in veel gevallen een formulierencomponent, maar ook een scanstraat of een zaakafhandelsysteem van een organisatie kunnen verzoeken indienen.
 
-![verzoek](./img/verzoek.png)_Van verzoek via de zaak naar een product_
+```mermaid
+flowchart LR
+    verzoek["Verzoek"] --> dossier
+    subgraph dossier["ZaakDossier"]
+        zaak["Zaak"]
+        documenten["Documenten"]
+        besluiten["Besluiten"]
+        zaakdetail["ZaakDetail"]
+        objecten["Gerelateerde ZaakObjecten"]
+    end
+    dossier --> product["Product"]
+```
+
+_Van verzoek via de zaak naar een product_
 
 ### Sequence diagram
 
@@ -16,4 +29,21 @@ Indien er documenten (enkelvoudig zaakinformatieobject) horen bij een verzoek, d
 
 De Open Object notificeert de notificatie componenten, die het juiste component in het achterliggende landschap notificeert.
 
-![sequence-diagram-verzoek](./img/sequence-diagram-verzoek.png)_Sequence diagram 'verzoek'_
+```mermaid
+sequenceDiagram
+    title Abstract volgordediagram "Verzoek tot Notificatie"
+    participant A as Aanvraagcomponent
+    participant D as DRC API
+    participant O as Objecten API
+    participant N as Notificatie API
+    activate A
+    A->>D: Post bijlagen
+    A->>O: Post verzoek (met verwijzing naar bijlagen)
+    deactivate A
+    activate O
+    O->>N: Ik besta!
+    deactivate O
+    Note over A,N: Vervolgd in "Van Notificatie tot zaak"
+```
+
+_Sequence diagram 'verzoek'_

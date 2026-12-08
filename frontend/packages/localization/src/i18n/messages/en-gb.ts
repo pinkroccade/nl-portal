@@ -270,6 +270,9 @@ export const EN_GB_MESSAGES: Messages = {
     "tasksList.fetchError": "Something went wrong, please try again later.",
     "tasksList.empty": "There are no open action items.",
     "taskDetails.fetchError": "Something went wrong, please try again later.",
+    "taskDetails.errorTitle": "The form cannot be opened",
+    "taskDetails.errorDescription":
+      "The data for this task could not be read. Please try again later.",
     "taskDetails.completeTitle": "Action item completed",
     "taskDetails.completeDescription":
       "The action item is successfully completed.",
@@ -277,6 +280,8 @@ export const EN_GB_MESSAGES: Messages = {
     "task.ogonebetaling.button": "Pay",
     "task.ogonebetaling.niet-beschikbaar":
       "Paying is not available at the moment.",
+    "task.url.button": "Go to task",
+    "task.url.nieuwVenster": "(opens in a new window)",
     "task.fetchError": "There was an error, try again later.",
     "task.completeTitle": "Action item completed",
     "task.completeDescription": "The action item is successfully completed.",

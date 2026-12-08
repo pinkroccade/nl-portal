@@ -19,7 +19,6 @@ import nl.nlportal.machtigingsbereik.Bereik
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.openproduct.client.OpenProductClient
@@ -63,26 +62,6 @@ internal class OpenProductAutoConfigurationTest {
             assertThat(context).hasSingleBean(OpenProductTypeClient::class.java)
             assertThat(context).hasSingleBean(OpenProductDmnClient::class.java)
             assertThat(context).hasSingleBean(OpenProductService::class.java)
-        }
-    }
-
-    @Test
-    fun `de oude properties zijn vervallen, in yml-schrijfwijze en als omgevingsvariabele`() {
-        metKoppeling.run { context ->
-            val vervallen = context.getBean(VervallenProperties::class.java)
-            assertThat(vervallen.prefix).isEqualTo("nl-portal.config.openproduct.properties")
-            listOf(
-                mapOf("nl-portal.config.openproduct.properties.token" to "x"),
-                mapOf("nl-portal.config.openproduct.properties.product-api-url" to "http://oud"),
-                mapOf("nl-portal.config.openproduct.properties.dmn.secret" to "x"),
-                mapOf("NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_TOKEN" to "x"),
-                mapOf("NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_PRODUCTTYPEAPIURL" to "http://oud"),
-                mapOf("NLPORTAL_CONFIG_OPENPRODUCT_PROPERTIES_PREFILL_TYPEURL" to "http://oud"),
-            ).forEach { oud ->
-                val omgeving = StandardEnvironment().apply { propertySources.addFirst(bron(oud)) }
-                val fout = assertThrows<IllegalStateException>(oud.keys.first()) { vervallen.controleer(omgeving) }
-                assertThat(fout.message).contains("modules.openproduct").doesNotContain("http://oud")
-            }
         }
     }
 

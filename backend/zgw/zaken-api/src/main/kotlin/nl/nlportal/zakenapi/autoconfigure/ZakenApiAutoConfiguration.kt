@@ -19,7 +19,6 @@ import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.VervallenProperties
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.zakenapi.client.ZakenApiClient
@@ -65,8 +64,4 @@ class ZakenApiAutoConfiguration {
     /** Een tenant met `koppelingen.zakenapi` zonder `modules.zakenapi` weigert het opstarten, in plaats van pas bij de eerste inwoner te falen. */
     @Bean
     fun zakenApiModulegegevensControle(tenantDirectory: TenantDirectory) = InitializingBean { controleerKoppelingenHebbenModulegegevens(tenantDirectory) }
-
-    /** De oude `nl-portal.config.zakenapi.properties.*` (url, clientId, secret, zaakTypesIdsExcluded, useNnpKvkQueryIdentificators) zijn vervallen. */
-    @Bean
-    fun zakenApiVervallenProperties() = VervallenProperties(ZakenApiClient.MODULE, "nl-portal.config.zakenapi.properties")
 }

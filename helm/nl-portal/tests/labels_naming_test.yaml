@@ -11,6 +11,10 @@ templates:
   - ingress.yaml
 values:
   - ../ci/full-values.yaml
+# De appVersion staat vast: de tests controleren dat hij in labels en images terechtkomt, niet welke release er draait.
+# Zonder deze regel breekt elke chart-bump (promote) deze suite.
+chart:
+  appVersion: 0.1.0
 release:
   name: rel
 tests:

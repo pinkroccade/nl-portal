@@ -13,7 +13,14 @@ Integraties kunnen worden toegevoegd. De volgende integraties worden meegeleverd
 3. [**HaalCentraal Basisregistratie Persoonsgegevens**](https://haalcentraal.pleio.nl/).  Na inlog met DigiD worden BRP gegevens opgehaald.&#x20;
 4. **HaalCentraal Handelregister**. Na inlog met eHerkenning worden KVK gegevens opgehaald.&#x20;
 5. [**Objects API**](https://vng.nl/projecten/overige-objecten-registratie-api). Voor informatie-arm notificeren van Verzoeken, Taken en Berichten.
-6. [**Keycloak**](https://www.keycloak.org/). Voor authenticatie, eventueel gekoppeld aan SIAM / TMA / DigiD / eHerkenning.
-7. [**OpenKlant 1.0**](https://vng-realisatie.github.io/gemma-zaken/standaard/klantinteracties/index). Voor de opslag van klantgegevens binnen een organisatiedomein.
+6. [**Keycloak**](https://www.keycloak.org/). Voor authenticatie, eventueel gekoppeld aan DigiD / eHerkenning.
+
+### Later ondersteund
+
+Deze integraties zijn nog niet in NL Portal gebouwd:
+
+- [**OpenKlant 1.0**](https://vng-realisatie.github.io/gemma-zaken/standaard/klantinteracties/index). Voor de opslag van klantgegevens binnen een organisatiedomein. De client is nog niet gebouwd ([#681](https://github.com/pinkroccade/nl-portal/issues/681)).
+- Een tweede zaakbron, vergunningen uit RX-Mission ([#615](https://github.com/pinkroccade/nl-portal/issues/615)).
+- De afsprakenmodule voor MijnAgenda; die wacht op een vastgestelde API-spec ([#577](https://github.com/pinkroccade/nl-portal/issues/577)).
 
 &#x20;

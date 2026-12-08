@@ -96,4 +96,70 @@ describe("usePayment", () => {
       );
     });
   });
+
+  it("navigeert niet en herstelt de laadstatus bij een onveilige redirectUrl", async () => {
+    const mockLocation = { href: "https://example.com/oorspronkelijk" };
+    Object.defineProperty(window, "location", {
+      value: mockLocation,
+      writable: true,
+      configurable: true,
+    });
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    const paymentMock = {
+      request: {
+        query: DoDirectPaymentDocument,
+        variables: {
+          amount: 10,
+          identifier: "ideal",
+          orderId: "order-1",
+          reference: "reference-1",
+          langId: "nl_NL",
+          returnUrl: "https://example.com/terugkeer",
+        },
+      },
+      result: {
+        data: {
+          doDirectPayment: {
+            redirectUrl: "http://evil.example/redirect",
+            __typename: "DoDirectPaymentResponse",
+          },
+        },
+      },
+    };
+
+    const { result } = renderHook(() => usePayment(), {
+      wrapper: ({ children }) => (
+        <MockedProvider mocks={[paymentMock]}>
+          <LocaleContext.Provider
+            value={{
+              currentLocale: "nl-NL",
+              supportedLocales: ["nl-NL"],
+              hrefLang: "nl",
+              setCurrentLocale: () => {},
+            }}
+          >
+            {children}
+          </LocaleContext.Provider>
+        </MockedProvider>
+      ),
+    });
+
+    act(() => {
+      result.current.startPayment({
+        amount: 10,
+        identifier: "ideal",
+        orderId: "order-1",
+        reference: "reference-1",
+        returnUrl: "https://example.com/terugkeer",
+      });
+    });
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+    expect(mockLocation.href).toBe("https://example.com/oorspronkelijk");
+    expect(JSON.stringify(consoleError.mock.calls)).not.toContain("evil");
+  });
 });

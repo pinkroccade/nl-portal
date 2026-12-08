@@ -5,9 +5,50 @@ uitwerking (die staat in hoofdstuk 5 e.v.).
 
 ## 4.1 Positie in het Common Ground 5-lagenmodel
 
-NL Portal is bewust **laag 5 (interactielaag)**: het bevat geen eigen "bron"-data, maar haalt die
+Het 5-lagenmodel van Common Ground is een architectuuraanpak ontwikkeld door de Nederlandse gemeenten om de
+gemeentelijke IT-architectuur te moderniseren en efficiënter te maken. Twee belangrijke aspecten zijn:
+
+1. Het scheiden van data en applicaties. Door data in een gestandaardiseerd formaat op te slaan in een datalaag,
+   wordt voorkomen dat die in applicaties zit, waardoor de _lock-in_ op applicaties wordt verminderd én
+   data-duplicering wordt voorkomen.
+2. Het gebruik van componenten in plaats van monolitische silo-applicaties, waardoor componenten vervangbaar zijn
+   en er minder afhankelijkheid ontstaat van één leverancier van een totaaloplossing.
+
+NL Portal is een component binnen dit model, hieronder weergegeven in laag 5, de interactielaag.
+
+```mermaid
+flowchart TB
+    subgraph L5["Laag 5 - Interactie"]
+        NLP["<b>NL Portal</b>"]
+        OF["Open Formulieren"]
+    end
+    subgraph L4["Laag 4 - Business logica"]
+        ID["DigiD en eHerkenning"]
+        IM["Identity Management (Keycloak)"]
+        AM["Access Management (SIAM / Anoigo)"]
+        GZAC["GZAC"]
+        DG["Documentgeneratie"]
+        NN["Notify NL (notificaties)"]
+    end
+    subgraph L3["Laag 3 - Communicatie"]
+        ON["Open Notificaties (RabbitMQ)"]
+    end
+    subgraph L12["Laag 1/2 - Datalaag"]
+        OZ["Open Zaak: zaken, documenten, besluiten, ZTC, AC"]
+        OK["OpenKlant: klant, contactmomenten"]
+        OA["Objects API: verzoeken, taken, zaakobjecten, zaakdetailobjecten"]
+        HC["Haal Centraal BRP"]
+        DMS["Documenten (3rd party DMS)"]
+        DR["Domeinregistratie"]
+    end
+    L5 --> L4 --> L3 --> L12
+```
+
+_5-lagenmodel Common Ground._
+
+Voor NL Portal is dat bewust **laag 5 (interactielaag)**: het bevat geen eigen "bron"-data, maar haalt die
 op bij de datalaag (primair ZGW-bronnen). Dit volgt direct uit twee Common Ground-uitgangspunten
-(zie [`site/architectuur/applicatiearchitectuur.md`](../applicatiearchitectuur.md)):
+(zie [5.6](./05-bouwblokkenzicht.md)):
 componenten in plaats van monolieten, en data gescheiden van business-logica. Consequentie: NL
 Portal is **stateless in persistente zin**: het heeft geen eigen database en bewaart geen kopie van brondata die
 elders leidend is. Vluchtige state mag, en de BFF-sessies staan in Redis, dus Redis is een vereiste voor elke cel (zie ook ADR 0022) ([ADR 0017](../../development/adr/0017-vluchtige-state-toegestaan.md)).

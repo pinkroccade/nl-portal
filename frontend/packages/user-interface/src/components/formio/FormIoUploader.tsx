@@ -20,7 +20,10 @@ import { get } from "lodash-es";
 import { FormField } from "@gemeente-denhaag/form-field";
 import { FormLabel } from "@gemeente-denhaag/form-label";
 import { LocalizationProvider } from "@nl-portal/nl-portal-localization";
-import { csrfHeaders } from "@nl-portal/nl-portal-authentication";
+import {
+  useSession,
+  useSessieFetch,
+} from "@nl-portal/nl-portal-authentication";
 import { FileUpload } from "@gemeente-denhaag/file-upload";
 import { File } from "@gemeente-denhaag/file";
 import { Alert } from "@gemeente-denhaag/alert";
@@ -47,6 +50,8 @@ interface PortalFileUploadProps {
   informatieobjecttype?: string;
   initialValue?: UploadedFile[];
   taakId?: string;
+  /** Form.io rendert dit buiten de React-boom van de app; TaskDetailsPage geeft daarom zijn sessieFetch mee via de Form.io-opties. */
+  sessieFetch?: ReturnType<typeof useSessieFetch>;
 }
 
 export const PortalFileUpload = ({
@@ -61,7 +66,20 @@ export const PortalFileUpload = ({
   informatieobjecttype,
   initialValue = [],
   taakId,
+  sessieFetch: meegegevenSessieFetch,
 }: PortalFileUploadProps) => {
+  const eigenSessieFetch = useSessieFetch();
+  const sessieFetch = meegegevenSessieFetch ?? eigenSessieFetch;
+  const { markeerVerlopen } = useSession();
+
+  useEffect(() => {
+    if (import.meta.env.DEV && !meegegevenSessieFetch && !markeerVerlopen) {
+      // eslint-disable-next-line no-console -- ontwikkelwaarschuwing: een uploader buiten de React-boom zonder meegegeven sessieFetch meldt een verlopen sessie niet.
+      console.warn(
+        "PortalFileUpload draait zonder sessieFetch en buiten een SessionProvider: een 401 of 403 bij het uploaden meldt de sessie niet als verlopen. Geef options.sessieFetch mee aan het Form.io-formulier (zie TaskDetailsPage).",
+      );
+    }
+  }, [meegegevenSessieFetch, markeerVerlopen]);
   const [error, setError] = useState(false);
   const [fileList, setFileList] = useState<UploadedFile[]>(initialValue);
 
@@ -110,11 +128,9 @@ export const PortalFileUpload = ({
 
     setFileList((prev) => (multiple ? [tempItem, ...prev] : [tempItem]));
 
-    // eslint-disable-next-line no-restricted-syntax -- multipart-upload buiten de React-boom (Form.io); stuurt zelf credentials: "same-origin" en csrfHeaders() mee, net als ApiProvider.
-    const upload = fetch(uploadLink, {
+    // Multipart-upload: niet via de GraphQL-client van ApiProvider mogelijk.
+    const upload = sessieFetch(uploadLink, {
       method: "POST",
-      credentials: "same-origin",
-      headers: csrfHeaders({ url: uploadLink, method: "POST" }),
       body: formData,
     })
       .then(async (response) => {
@@ -295,6 +311,7 @@ class FormIoUploader extends FieldComponent {
           informatieobjecttype={this.component.informatieobjecttype || ""}
           initialValue={this.dataValue}
           taakId={this.options.taakId}
+          sessieFetch={this.options.sessieFetch}
         />
       </LocalizationProvider>,
     );
