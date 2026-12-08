@@ -9,7 +9,7 @@ verwerking voor het register staat in [Afval: verwerkingsregister](../../complia
 De termen volgen het [glossarium](../../development/glossarium.md).
 
 ::: warning Wat deze pagina niet doet
-Alles hieronder is gelezen in de code op de integratiebranch `feat/afval-616` (stand 2026-12-08). Er is niet getoetst tegen een echte
+Alles hieronder is gelezen in de broncode van de module `afval`. Er is niet getoetst tegen een echte
 Diftar-API, een echte BRP of een echte cloud gateway. Wat niet is vastgesteld, staat in [Wat niet is vastgesteld](#wat-niet-is-vastgesteld).
 :::
 
