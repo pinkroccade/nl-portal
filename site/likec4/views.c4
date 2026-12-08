@@ -9,7 +9,7 @@ views {
     title 'NL Portal - C2 Containers'
     include *
     include burger, ketenpartner
-    include keycloak, redis, openZaak, openKlant, openObject, openNotificaties, openProduct, haalCentraalBrp, haalCentraalBewoning, clamav
+    include keycloak, redis, openZaak, openKlant, openObject, openNotificaties, openProduct, haalCentraalBrp, haalCentraalBewoning, diftar, clamav
     exclude element.kind = capability
   }
 

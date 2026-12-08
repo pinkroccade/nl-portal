@@ -26,6 +26,7 @@ const MODULE_ELEMENTS = {
   "backend/portal-authentication": `${BACKEND}.portalAuthentication`,
   "backend/haalcentraal-brp": `${BACKEND}.haalCentraalIntegrations.haalcentraalBrp`,
   "backend/kvk": `${BACKEND}.haalCentraalIntegrations.kvk`,
+  "backend/afval": `${BACKEND}.afvalModule`,
   "backend/bff-authentication": `${BACKEND}.bffAuthentication`,
   "backend/machtigingsbereik": `${BACKEND}.machtigingsbereik`,
   "backend/zgw/objectenapi": `${ZGW}.objectenapi`,

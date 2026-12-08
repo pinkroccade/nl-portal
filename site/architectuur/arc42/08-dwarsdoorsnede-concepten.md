@@ -145,6 +145,7 @@ verdwenen of hernoemde code.
 | `MODULE_NIET_GECONFIGUREERD` | De module is voor de tenant niet ingesteld. | `correlatieId` |
 | `TENANT_ONTBREEKT` | Het verzoek heeft geen tenant. | `correlatieId` |
 | `KOPPELING_FOUT` | Een koppeling is niet beschikbaar of niet goed ingesteld. | `correlatieId` |
+| `AFVAL_*` | Een verwachte weigering van de afvalmodule met een vaste melding, zonder `correlatieId`: `AFVAL_ALLEEN_VOOR_BURGER`, `AFVAL_NIET_BIJ_MACHTIGING`, `AFVAL_GEEN_ADRES`, `AFVAL_INSCHRIJFDATUM_ONTBREEKT`, `AFVAL_PERIODE_ONGELDIG`, `AFVAL_ADRES_ONBEKEND`. Zie [Afval (Diftar)](../integraties/afval.md#foutgedrag). | |
 | `ONBEKENDE_FOUT` | Elke fout die de handler niet kent. Vaste melding: "Er ging iets mis. Probeer het later opnieuw." | `correlatieId` |
 
 Het faalbeleid voor bronnen (alleen een 404 is "niet gevonden", elke andere fout gaat door; een lijst slaat een mislukte bron over en markeert dat) staat in ADR 0003 en in `core/koppeling` (`KoppelingFaalbeleid.kt`). Twee ArchUnit-regels (`FaalbeleidRegels`) bewaken het, met een ratchet-lijst voor nog niet gemigreerde klassen.
@@ -224,6 +225,7 @@ via een rolling update wordt uitgerold, niet via hot reload; een andere OpenFeat
   declareert de flags die hij vereist (berichten vereist documentenapis); een uitgeschakelde afhankelijkheid maakt de module
   fail-closed niet beschikbaar; zie [het patroon](../../development/workflows/module-gate-patroon.md). Alle backendmodules staan
   op de gate (#521, #664, [ADR 0026](../../development/adr/0026-least-functionality-in-een-gedeelde-runtime.md)).
+- **Afval**: de permission-flag `permission.afval.enabled` zet de module aan; de ops-flag `ops.afval.zoeken-op-verblijfsobject` (standaard uit) kiest of Diftar op de adresvelden of op het verblijfsobject zoekt. De `AfvalService` evalueert hem één keer per aanroep met de tenantcontext; kan hij niet worden geëvalueerd, dan staat hij uit. Zie [Afval (Diftar)](../integraties/afval.md#featuretoggles-en-configuratie).
 - **Grens**: credentials en andere secrets horen niet in een flag-systeem.
 
 ## 8.9 Tenantscheiding en configuratiemodel
