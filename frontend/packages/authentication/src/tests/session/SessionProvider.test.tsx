@@ -468,6 +468,7 @@ describe("SessionProvider", () => {
 
     /** Rendert met een haalStatus die de antwoorden achter elkaar geeft; het eerste is de status bij het laden. */
     const renderMetAntwoorden = async (
+      navigeer: (url: string) => void,
       ...antwoorden: Array<SessieStatus | Error>
     ) => {
       const haalStatus = vi.fn();
@@ -481,7 +482,7 @@ describe("SessionProvider", () => {
           <IntlProvider locale="nl" messages={MELDINGEN} onError={() => {}}>
             <SessionProvider
               haalStatus={haalStatus}
-              navigeer={vi.fn()}
+              navigeer={navigeer}
               autoIdleSessionLogout={false}
             >
               <Verloop />
@@ -497,7 +498,7 @@ describe("SessionProvider", () => {
     };
 
     it("toont na een 401 de verlopen-melding en de inlogkaarten uit de nieuwe, anonieme status", async () => {
-      await renderMetAntwoorden(ingelogd, anoniem(["digid", "yivi"]));
+      await renderMetAntwoorden(vi.fn(), ingelogd, anoniem(["digid", "yivi"]));
       expect(container.textContent).toBe("pagina");
 
       await markeer();
@@ -510,23 +511,7 @@ describe("SessionProvider", () => {
 
     it("keert na opnieuw inloggen terug naar de pagina waar de burger was toen de sessie verliep", async () => {
       const navigeer = vi.fn();
-      const haalStatus = vi
-        .fn()
-        .mockResolvedValueOnce(ingelogd)
-        .mockResolvedValueOnce(anoniem(["digid", "yivi"]));
-      await act(async () => {
-        root.render(
-          <IntlProvider locale="nl" messages={MELDINGEN} onError={() => {}}>
-            <SessionProvider
-              haalStatus={haalStatus}
-              navigeer={navigeer}
-              autoIdleSessionLogout={false}
-            >
-              <Verloop />
-            </SessionProvider>
-          </IntlProvider>,
-        );
-      });
+      await renderMetAntwoorden(navigeer, ingelogd, anoniem(["digid", "yivi"]));
       window.history.pushState({}, "", "/zaken/123?tab=2");
 
       await markeer();
@@ -538,15 +523,26 @@ describe("SessionProvider", () => {
     });
 
     it("laat de app staan als de sessie nog ingelogd blijkt (een losse 401)", async () => {
-      await renderMetAntwoorden(ingelogd, ingelogd);
+      await renderMetAntwoorden(vi.fn(), ingelogd, ingelogd);
 
       await markeer();
 
       expect(container.textContent).toBe("pagina");
     });
 
+    it("waarschuwt in de console als een 401 komt terwijl de sessie nog geldig is", async () => {
+      const waarschuwing = vi
+        .spyOn(console, "warn")
+        .mockImplementation(() => {});
+      await renderMetAntwoorden(vi.fn(), ingelogd, ingelogd);
+
+      await markeer();
+
+      expect(waarschuwing).toHaveBeenCalledTimes(1);
+    });
+
     it("toont de foutmelding als de sessiestatus niet op te halen is", async () => {
-      await renderMetAntwoorden(ingelogd, new Error("netwerk"));
+      await renderMetAntwoorden(vi.fn(), ingelogd, new Error("netwerk"));
 
       await markeer();
 
@@ -556,6 +552,7 @@ describe("SessionProvider", () => {
 
     it("haalt de status maar één keer op bij meerdere 401's kort na elkaar", async () => {
       const haalStatus = await renderMetAntwoorden(
+        vi.fn(),
         ingelogd,
         anoniem(["digid"]),
       );
@@ -565,6 +562,7 @@ describe("SessionProvider", () => {
         verlopen();
       });
 
+      // 1 laden + 1 controle
       expect(haalStatus).toHaveBeenCalledTimes(2);
     });
   });

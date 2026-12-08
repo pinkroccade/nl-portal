@@ -39,7 +39,15 @@ export const useVerlopenControle = (
     actueel.current
       .haalStatus()
       .then((status) => {
-        if (!status.ingelogd) actueel.current.bijVerlopen(status);
+        if (!status.ingelogd) {
+          actueel.current.bijVerlopen(status);
+          return;
+        }
+        // Een terugkerende 401/403 bij een geldige sessie mag niet volledig stil blijven.
+        // eslint-disable-next-line no-console -- diagnose voor een 401/403 terwijl de sessie nog geldig is
+        console.warn(
+          "401/403 ontvangen terwijl de sessie nog geldig is; de sessie blijft staan.",
+        );
       })
       .catch(() => actueel.current.bijFout())
       .finally(() => {

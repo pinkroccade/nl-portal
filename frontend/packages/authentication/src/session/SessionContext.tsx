@@ -72,6 +72,13 @@ export const SessionProvider = ({
   const [verlopen, setVerlopen] = useState(false);
   const [locatie, setLocatie] = useState<Locatie>(huidigeLocatie);
 
+  /** Toont de inlogpagina voor een anonieme status; het terugkeerpad wijst naar de pagina waar de burger nu is. */
+  const naarAnoniem = (status: SessieStatus) => {
+    setLocatie(huidigeLocatie());
+    setSessie(status);
+    setFase("anoniem");
+  };
+
   useEffect(() => {
     let actief = true;
     haalStatus()
@@ -92,10 +99,11 @@ export const SessionProvider = ({
             "",
             inlogRouteUrl(huidigeLocatie()),
           );
-          setLocatie(huidigeLocatie());
         }
-        setSessie(status);
-        setFase(status.ingelogd ? "ingelogd" : "anoniem");
+        if (status.ingelogd) {
+          setSessie(status);
+          setFase("ingelogd");
+        } else naarAnoniem(status);
       })
       .catch(() => {
         if (actief) setFase("fout");
@@ -110,11 +118,8 @@ export const SessionProvider = ({
   const markeerVerlopen = useVerlopenControle(
     haalStatus,
     (status) => {
-      // Het terugkeerpad wijst naar de pagina waar de burger was, niet naar die van het laden.
-      setLocatie(huidigeLocatie());
-      setSessie(status);
       setVerlopen(true);
-      setFase("anoniem");
+      naarAnoniem(status);
     },
     () => setFase("fout"),
   );
