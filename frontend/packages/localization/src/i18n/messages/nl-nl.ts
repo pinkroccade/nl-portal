@@ -466,6 +466,10 @@ export const NL_NL_MESSAGES: Messages = {
       "Je kunt het afval van een ander nog niet bekijken",
     "afval.fout.AFVAL_NIET_BIJ_MACHTIGING.text":
       "Namens een ander zie je hier nog geen afval. Kijk voor jezelf om jouw eigen afval te zien.",
+    "afval.fout.AFVAL_ALLEEN_VOOR_BURGER.title":
+      "Mijn afval is er alleen voor burgers",
+    "afval.fout.AFVAL_ALLEEN_VOOR_BURGER.text":
+      "Je bent ingelogd namens een organisatie. Afvalgegevens zijn er alleen voor een burger, op het eigen woonadres.",
     "afval.fout.KOPPELING_FOUT.title":
       "Het ophalen van jouw afval is niet gelukt",
     "afval.fout.KOPPELING_FOUT.text":
