@@ -13,15 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import React, {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import ProtectedApp from "../components/ProtectedApp";
 import SessionContext, { type SessionContextInterface } from "./sessieContext";
+import { useVerlopenControle } from "./useVerlopenControle";
 import LoginPagina, { type Melding } from "./LoginPagina";
 import {
   haalSessie,
@@ -77,6 +72,13 @@ export const SessionProvider = ({
   const [verlopen, setVerlopen] = useState(false);
   const [locatie, setLocatie] = useState<Locatie>(huidigeLocatie);
 
+  /** Toont de inlogpagina voor een anonieme status; het terugkeerpad wijst naar de pagina waar de burger nu is. */
+  const naarAnoniem = (status: SessieStatus) => {
+    setLocatie(huidigeLocatie());
+    setSessie(status);
+    setFase("anoniem");
+  };
+
   useEffect(() => {
     let actief = true;
     haalStatus()
@@ -97,10 +99,11 @@ export const SessionProvider = ({
             "",
             inlogRouteUrl(huidigeLocatie()),
           );
-          setLocatie(huidigeLocatie());
         }
-        setSessie(status);
-        setFase(status.ingelogd ? "ingelogd" : "anoniem");
+        if (status.ingelogd) {
+          setSessie(status);
+          setFase("ingelogd");
+        } else naarAnoniem(status);
       })
       .catch(() => {
         if (actief) setFase("fout");
@@ -112,7 +115,14 @@ export const SessionProvider = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const markeerVerlopen = useCallback(() => setVerlopen(true), []);
+  const markeerVerlopen = useVerlopenControle(
+    haalStatus,
+    (status) => {
+      setVerlopen(true);
+      naarAnoniem(status);
+    },
+    () => setFase("fout"),
+  );
 
   const waarde = useMemo<SessionContextInterface | undefined>(
     () =>
