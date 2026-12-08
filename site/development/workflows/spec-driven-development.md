@@ -30,6 +30,9 @@ vul [`site/development/workflows/threat-model-template.md`](./threat-model-templ
 bouwen, niet als afterthought bij de PR. Dit is de "Learn"-stap uit
 [`site/development/workflows/security.md`](./security.md) toegepast op één concrete wijziging.
 
+Bouw je een nieuwe module met een externe bron, volg dan de [blauwdruk nieuwe koppeling](./nieuwe-koppeling.md): de
+registratiechecklist, de opbouw per laag en een epic-sjabloon, met `afval` als referentie.
+
 ### 3. Maintainer-review op de spec, niet pas op de code
 
 Laat de spec goedkeuren vóórdat je begint (`CONTRIBUTING.md`). Dit is de goedkoopste plek om een

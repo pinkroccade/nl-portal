@@ -58,6 +58,7 @@ skill first:
 | Building a feature or fixing a bug | `tdd` |
 | Building or changing a frontend feature (page, query, component, exported prop) | `frontend-slice`, next to `tdd` |
 | Building a well-scoped ticket: known files, an existing mise task as test, no design or security decision | outsource it: werkpakket plus `mise run agent:uitbesteden`, following [uitbesteden.md](site/development/workflows/uitbesteden.md) |
+| Building a new module with an external source (a koppeling) | `tdd` per layer, following the blueprint [nieuwe-koppeling.md](site/development/workflows/nieuwe-koppeling.md) (`afval` is the reference) |
 | Implementing an epic (a spec split into tickets) | `implement-spec`, following [epic-werkwijze.md](site/development/workflows/epic-werkwijze.md) |
 | Investigating a hard bug or a performance regression | `diagnosing-bugs` |
 | Reviewing changes before opening a PR | `code-review` (toetst aan [CODING_STANDARDS.md](./CODING_STANDARDS.md); `security-review` for security-sensitive changes) |
@@ -76,7 +77,7 @@ either: run `research` or `grilling` first to pin down the approach, then build 
 
 Start from [site/development/workflows/spec-driven-development.md](site/development/workflows/spec-driven-development.md)
 (Dutch) rather than jumping straight to code — it ties the spec, threat-model, build and
-architecture-doc-update steps together. Within that workflow: the build step is a `tdd` seam, and any
+architecture-doc-update steps together. Within that workflow: the build step is a `tdd` seam (for a new koppeling: [nieuwe-koppeling.md](site/development/workflows/nieuwe-koppeling.md)), and any
 step that touches `GLOSSARY.md` or an ADR is a `domain-modeling` seam.
 
 ## Before you call it done
