@@ -22,8 +22,14 @@ import {
   within,
 } from "@testing-library/react";
 import { Navigate } from "react-router";
+import { MockedResponse } from "@apollo/client";
 import { AfvalDatumNauwkeurigheid } from "@nl-portal/nl-portal-api";
 import { SessionContext } from "@nl-portal/nl-portal-authentication";
+import {
+  DEFAULT_LOCALES,
+  EN_GB_MESSAGES,
+  NL_NL_MESSAGES,
+} from "@nl-portal/nl-portal-localization";
 import { ArchiveIcon, GridIcon } from "@gemeente-denhaag/icons";
 import AfvalPage from "../../pages/AfvalPage";
 import Menu from "../../components/Menu";
@@ -136,7 +142,7 @@ describe("De AfvalPage", () => {
       await wacht();
 
       const titels = [
-        "Wanneer is jouw container (kliko) geleegd?",
+        "Wanneer is jouw afvalcontainer geleegd?",
         "Stortingen in verzamelcontainers",
         "Totaal per afvalsoort",
       ];
@@ -294,11 +300,17 @@ describe("De AfvalPage", () => {
         contact: false,
       },
       {
+        code: "AFVAL_ALLEEN_VOOR_BURGER",
+        titel: "Mijn afval is er alleen voor burgers",
+        kiezer: false,
+        contact: false,
+      },
+      {
         code: "KOPPELING_FOUT",
         titel: "Het ophalen van jouw afval is niet gelukt",
         kiezer: true,
         contact: true,
-        referentie: "Referentienummer: abc-123",
+        referentie: true,
       },
       {
         code: "MODULE_NOT_AVAILABLE",
@@ -312,6 +324,9 @@ describe("De AfvalPage", () => {
       MockAfvalPage({
         mocks: [getAfvalVerbruikFout(2026, code, "abc-123")],
       });
+    // Het referentienummer staat in een `code`-element, zodat het in één klik te selecteren is.
+    const referentieCode = () =>
+      screen.getByText("abc-123", { selector: "code" });
 
     describe.each(toestanden)("$code", (toestand) => {
       it("toont de melding en alleen de onderdelen uit het schermontwerp", async () => {
@@ -334,7 +349,8 @@ describe("De AfvalPage", () => {
           expect(contactLink()).not.toBeInTheDocument();
         }
         if (toestand.referentie) {
-          expect(screen.getByText(toestand.referentie)).toBeVisible();
+          expect(screen.getByText(/Referentienummer:/)).toBeVisible();
+          expect(referentieCode()).toBeVisible();
         } else {
           expect(
             screen.queryByText(/Referentienummer/),
@@ -347,6 +363,58 @@ describe("De AfvalPage", () => {
         () => screen.findByText(toestand.titel),
       );
     });
+
+    it("toont AFVAL_ALLEEN_VOOR_BURGER als informatiemelding zonder kiezer, link of referentie", async () => {
+      render(pagina("AFVAL_ALLEEN_VOOR_BURGER"));
+
+      expect(
+        await screen.findByText("Mijn afval is er alleen voor burgers"),
+      ).toBeVisible();
+      expect(
+        screen.getByText(
+          "Je bent ingelogd namens een organisatie. Afvalgegevens zijn er alleen voor een burger, op het eigen woonadres.",
+        ),
+      ).toBeVisible();
+      const status = screen.getByRole("status");
+      expect(status).toHaveTextContent("Mijn afval is er alleen voor burgers");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(jaarkiezer()).not.toBeInTheDocument();
+      expect(contactLink()).not.toBeInTheDocument();
+      expect(screen.queryByText(/Referentienummer/)).not.toBeInTheDocument();
+    });
+
+    it("heeft de melding voor AFVAL_ALLEEN_VOOR_BURGER in het Nederlands en het Engels", () => {
+      const nl = NL_NL_MESSAGES[DEFAULT_LOCALES.DUTCH];
+      const en = EN_GB_MESSAGES[DEFAULT_LOCALES.ENGLISH];
+      const melding = (messages: typeof nl) => ({
+        titel: messages["afval.fout.AFVAL_ALLEEN_VOOR_BURGER.title"],
+        tekst: messages["afval.fout.AFVAL_ALLEEN_VOOR_BURGER.text"],
+      });
+
+      expect(melding(nl)).toEqual({
+        titel: "Mijn afval is er alleen voor burgers",
+        tekst:
+          "Je bent ingelogd namens een organisatie. Afvalgegevens zijn er alleen voor een burger, op het eigen woonadres.",
+      });
+      expect(melding(en)).toEqual({
+        titel: "Mijn afval is only for citizens",
+        tekst:
+          "You are logged in on behalf of an organisation. Waste data is only available to citizens, for their own home address.",
+      });
+    });
+
+    it.each(["MODULE_NIET_GECONFIGUREERD", "TENANT_ONTBREEKT"])(
+      "toont de koppelingsfout met de code %s, die geen eigen melding heeft, zoals KOPPELING_FOUT",
+      async (code) => {
+        render(pagina(code));
+
+        expect(
+          await screen.findByText("Het ophalen van jouw afval is niet gelukt"),
+        ).toBeVisible();
+        expect(contactLink()).toHaveAttribute("href", CONTACT_URL);
+        expect(referentieCode()).toBeVisible();
+      },
+    );
 
     it("laat de contactlink weg zonder contactUrl van de gemeente", async () => {
       render(
@@ -628,10 +696,13 @@ describe("Mijn afval in het menu en als route", () => {
     );
   };
 
-  const route = (bedrijf = false) => {
+  const route = (
+    bedrijf = false,
+    mocks: MockedResponse<Record<string, unknown>>[] = [],
+  ) => {
     const provider = (
       <TestProvider
-        mocks={[]}
+        mocks={mocks}
         routes={routes}
         navigationItems={navigationItems}
         initialIndex={0}
@@ -700,6 +771,19 @@ describe("Mijn afval in het menu en als route", () => {
     expect(await screen.findByText("pagina niet gevonden")).toBeVisible();
     expect(
       screen.queryByRole("heading", { name: "Mijn afval" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("meldt een gedegradeerde module één keer: door de ModuleGate, niet nog eens door de pagina", async () => {
+    zetModules({ afval: { enabled: true, status: "degraded" } });
+    route(false, [getAfvalVerbruikFout(2026, "MODULE_NOT_AVAILABLE")]);
+
+    const kop = await screen.findByRole("heading", { name: "Mijn afval" });
+    expect(kop).toBeVisible();
+    const melding = await screen.findByText("Tijdelijk niet beschikbaar");
+    expect(melding).toBeVisible();
+    expect(
+      screen.queryByText("Mijn afval is tijdelijk niet beschikbaar"),
     ).not.toBeInTheDocument();
   });
 

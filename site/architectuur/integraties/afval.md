@@ -9,7 +9,7 @@ verwerking voor het register staat in [Afval: verwerkingsregister](../../complia
 De termen volgen het [glossarium](../../development/glossarium.md).
 
 ::: warning Wat deze pagina niet doet
-Alles hieronder is gelezen in de code op de integratiebranch `feat/afval-616` (stand 2026-12-08). Er is niet getoetst tegen een echte
+Alles hieronder is gelezen in de broncode van de module `afval`. Er is niet getoetst tegen een echte
 Diftar-API, een echte BRP of een echte cloud gateway. Wat niet is vastgesteld, staat in [Wat niet is vastgesteld](#wat-niet-is-vastgesteld).
 :::
 
@@ -38,11 +38,28 @@ flowchart LR
     TB["Tenantbestand<br/>koppelingen.afval, koppelingen.brp"] -.->|"basis-URL en authenticatie"| BFF
 ```
 
-De browser praat alleen met de backend. De backend roept BRP en Diftar aan via de koppeling uit het tenantbestand: `koppelingen.afval` voor
+De browser praat alleen met de backend; de DigiD-sessie leeft in de BFF (de backend), en de browser heeft alleen de sessiecookie. De backend roept BRP en Diftar aan via de koppeling uit het tenantbestand: `koppelingen.afval` voor
 Diftar en de BRP-koppeling van de module `brp`. De tenant volgt uit het request; zonder tenant of zonder die koppeling faalt de aanroep
 gesloten. Uitgaand verkeer loopt via de cloud gateway, die per gemeente de mTLS naar de bron afhandelt
 ([ADR 0021](../../development/adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md)); de app zelf gebruikt geen clientcertificaten. De gateway
 zelf is niet in deze repository getoetst.
+
+## Authenticatie van de koppeling
+
+De koppeling `koppelingen.afval` kiest een `auth.type` in het tenantbestand. Voor Diftar gaat het om drie gevallen, plus `geen` voor de lokale
+ontwikkeltenant:
+
+- **`oauth2-private-key-jwt`**: client credentials met `private_key_jwt`. Per tokenaanvraag maakt de backend een kortlevende, ondertekende
+  `client_assertion` met een unieke `jti`. Het tenantbestand bevat alleen het pad naar het sleutelbestand; de sleutel zelf staat in een bestand dat
+  de secret store aanlevert. Dit is het doel volgens de Diftar-API ([ADR 0001 in diftar-api](https://github.com/pinkroccade/diftar-api/blob/main/docs/adr/0001-client-credentials-security.md)).
+- **`api-key`**: een sleutel in een header. Het tenantbestand bevat alleen een `GeheimVerwijzing`, de naam van het geheim in de secret store. Dit is
+  de huidige situatie bij de eerste gemeente (Ecologium); de overgang naar `oauth2-private-key-jwt` is een open punt
+  ([#938](https://github.com/pinkroccade/nl-portal/issues/938)).
+- **`geen`**: alleen de lokale ontwikkeltenant met de Diftar-mock. In productie authenticeert de cloud gateway per gemeente.
+
+De scopes voor Diftar zijn `diftar.ledigingen.lezen` en `diftar.stortingen.lezen`. Credentials gaan alleen naar een URL onder de basis-URL van
+de koppeling; een `next`-link naar een andere host krijgt geen credentials. De koppelingslaag logt geen headers en geen bodies, en
+`TenantKoppelingAuth.toString` toont geen geheim. Zie ook [R10 in het threat model](./afval-threat-model.md#r10-geheim-of-sleutel-van-de-koppeling).
 
 ## Een bevraging
 
@@ -126,16 +143,24 @@ eigen woonadres, alleen sinds de inschrijfdatum" bestaat daarom alleen in de `Af
 |---|---|---|---|
 | `permission.afval.enabled` | permission | uit | Zet de module aan voor een tenant; vereist `permission.haalcentraal-brp.enabled`. |
 | `ops.afval.zoeken-op-verblijfsobject` | ops | uit | Uit: Diftar zoekt op de adresvelden van het woonadres. Aan: alleen op de verblijfsobject-identificatie. Er is geen terugval: ontbreekt de identificatie, dan volgt `AFVAL_GEEN_ADRES`. Kan de toggle niet worden geëvalueerd, dan staat ze uit. |
-| `koppelingen.afval` (tenantbestand) | koppeling | n.v.t. | Basis-URL en authenticatie van Diftar. |
+| `koppelingen.afval` (tenantbestand) | koppeling | n.v.t. | Basis-URL en authenticatie van Diftar; zie [Authenticatie van de koppeling](#authenticatie-van-de-koppeling). |
 | `modules.afval.contactUrl` (tenantbestand) | instelling | geen | Optioneel. Een absolute https-URL met host en zonder gebruikersgegevens; anders weigert de validatie het tenantbestand. `afvalContactUrl` geeft `null` zonder deze sleutel. |
 
 De toggle wordt één keer per aanroep geëvalueerd, met de context van de tenant van het request. Zie [Feature flags](../../hosting-en-configuratie/feature-flags.md).
 
 ## Foutgedrag
 
-Een weigering van de service gaat met een vaste melding en code naar de browser, zonder log en zonder `correlatieId`. Een fout van een bron gaat via
-de algemene foutafhandeling met de code `KOPPELING_FOUT` en een `correlatieId`. Of elke koppelingsfout ook met dat `correlatieId` in de log staat, is niet vastgesteld: de foutafhandeling logt een `KoppelingException` zelf niet, en de limiet, de circuit breaker en een leeg antwoord zijn in `core/koppeling` niet als gelogd aangetroffen
-(zie [generieke foutafhandeling](../arc42/08-dwarsdoorsnede-concepten.md#83-generieke-foutafhandeling)).
+Een weigering van de service (de codes hieronder met `AFVAL_*`) gaat met een vaste melding en code naar de browser, zonder `correlatieId`. De
+service logt de weigering niet. Een fout van een bron gaat via de algemene foutafhandeling met de code `KOPPELING_FOUT` en een `correlatieId`
+(zie [generieke foutafhandeling](../arc42/08-dwarsdoorsnede-concepten.md#83-generieke-foutafhandeling)). De foutafhandeling logt een
+`KoppelingException` zelf niet. De log komt van `KoppelingClient` in `core/koppeling`, en wat daar gelogd wordt hangt af van de soort fout:
+
+- Een HTTP-fout van de bron, een time-out, een netwerkfout of een onbruikbaar antwoord wordt op WARN gelogd met `referentie <correlatieId>`, dus met
+  dezelfde referentie die de browser krijgt. De logregel noemt de koppeling, de soort en bij een HTTP-fout de statuscode, nooit de inhoud van de fout.
+  Een 404 op de eerste pagina krijgt de browser als `AFVAL_ADRES_ONBEKEND` (zonder `correlatieId`); de WARN-regel van de koppeling staat er wel.
+- Een geweigerde URL (host-binding) wordt op WARN gelogd, zonder referentie.
+- Niet gelogd: de limiet op gelijktijdige aanroepen, de circuit breaker en een leeg antwoord. Voor die fouten krijgt de browser een `correlatieId`
+  die niet in de log staat.
 
 | Code | Wanneer |
 |---|---|
@@ -155,8 +180,9 @@ woonadres `AFVAL_GEEN_ADRES`; een bronfout van de BRP is `KOPPELING_FOUT`.
 Alleen een burger die voor zichzelf handelt krijgt afvalverbruik. De service staat alleen toe: vertegenwoordigde is een burger, inlogmiddel is
 DIGID, YIVI of GEBRUIKERSNAAM, en er is geen machtigingsbereik (fail closed: elke waarde ongelijk aan `null` weigert, ook een lege lijst). Wie namens een ander is ingelogd, krijgt
 `AFVAL_NIET_BIJ_MACHTIGING`; een bedrijf krijgt `AFVAL_ALLEEN_VOOR_BURGER`. Er gaat in beide gevallen geen aanvraag naar de BRP of Diftar.
-Er is in v1 geen verwerkingslog van inzage; die volgt met [#940](https://github.com/pinkroccade/nl-portal/issues/940)
-(zie [R15 in het threat model](./afval-threat-model.md#r15-herleidbaarheid-van-inzage)).
+Er is in v1 geen verwerkingslog van inzage. Afval als gemachtigde ([#939](https://github.com/pinkroccade/nl-portal/issues/939)) is later
+toe te staan, en pas nadat de generieke verwerkingslog van inzage er is ([#940](https://github.com/pinkroccade/nl-portal/issues/940); zie
+[R15 in het threat model](./afval-threat-model.md#r15-herleidbaarheid-van-inzage)).
 
 ## Onvolledige inschrijfdatum
 

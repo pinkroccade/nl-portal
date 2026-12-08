@@ -118,10 +118,8 @@ geen geheimen; ze zijn niet erfbaar uit `base.yaml`, en een headernaam die op ee
 inwoner gaat niet meer naar de BRP; uitgaande clientcertificaten (`ssl`) vervallen omdat de cloud gateway de PKIoverheid-certificaten per gemeente beheert.
 
 De afvalmodule (`afval`) leest het afvalverbruik bij de afvalinzamelaar via `koppelingen.afval` en het woonadres uit de BRP; ze staat aan met de flag
-`permission.afval.enabled` en heeft de BRP-module nodig. `modules.afval` is optioneel en bevat alleen `contactUrl`: de contactpagina van de gemeente,
-waar de pagina Mijn afval naar linkt als het overzicht mogelijk onvolledig is. De waarde moet een absolute `https`-URL met een host zijn, zonder
-gebruikersnaam of wachtwoord, ook in ontwikkeling; een andere waarde weigert het opstarten (de melding noemt het veld, niet de waarde). Zonder
-`contactUrl` toont het portaal de melding zonder link.
+`permission.afval.enabled` en heeft de BRP-module nodig. De instellingen van de module, waaronder `modules.afval.contactUrl`, staan op
+[Afval (Diftar)](../architectuur/integraties/afval.md#featuretoggles-en-configuratie).
 
 De runtime weigert te starten bij een koppeling zonder verplichte velden voor haar `auth.type` (de melding noemt de OIN), een geheim dat geen naam
 is (de waarde zelf wordt nooit getoond), een geheim dat niet in de secret store staat, en een `modules.<naam>` zonder bijbehorende module. Credentials en

@@ -30,6 +30,7 @@ import {
 } from "@nl-portal/nl-portal-api";
 import DescriptionList from "../components/DescriptionList";
 import FoutMelding from "../components/FoutMelding";
+import styles from "../components/FoutMelding.module.scss";
 import Notification, { NotificationProps } from "../components/Notification";
 import PageGrid from "../components/PageGrid";
 import PageHeader from "../components/PageHeader";
@@ -43,7 +44,7 @@ import { veiligeExterneUrl } from "../utils/externe-url";
 
 type Verbruik = GetAfvalVerbruikQuery["afvalVerbruik"];
 
-/** Hoe een weigering van de module afval eruitziet (schermontwerp #926); een code die hier ontbreekt valt terug op `FoutMelding`. */
+/** Hoe een weigering van de module afval eruitziet (schermontwerp #926); een code die hier ontbreekt valt terug op de uitkomst, zie `meldingVoor`. */
 interface Meldingtype {
   variant: NotificationProps["variant"];
   /** De jaarkiezer blijft staan, zodat de inwoner een ander jaar kan kiezen. */
@@ -60,6 +61,7 @@ const MELDINGEN: Record<string, Meldingtype> = {
   AFVAL_ADRES_ONBEKEND: { variant: "warning", contact: true },
   AFVAL_PERIODE_ONGELDIG: { variant: "error", kiezer: true },
   AFVAL_NIET_BIJ_MACHTIGING: { variant: "info" },
+  AFVAL_ALLEEN_VOOR_BURGER: { variant: "info" },
   KOPPELING_FOUT: {
     variant: "error",
     kiezer: true,
@@ -68,16 +70,29 @@ const MELDINGEN: Record<string, Meldingtype> = {
   },
 };
 
-/** De melding bij een fout van de pagina: een bekende weigering uit `MELDINGEN`, of "module uit"; anders `undefined` (algemene weergave). */
+/**
+ * De melding bij een fout van de pagina: eerst een bekende weigering uit `MELDINGEN`, dan een koppelingsfout met een code
+ * zonder eigen melding (zoals `MODULE_NIET_GECONFIGUREERD` en `TENANT_ONTBREEKT`) in de weergave van `KOPPELING_FOUT`, dan
+ * "module uit"; anders `undefined` (algemene weergave).
+ */
 const meldingVoor = (
   fout: PortaalFout,
 ): (Meldingtype & { sleutel: string }) | undefined => {
   const type = fout.code ? MELDINGEN[fout.code] : undefined;
   if (type && fout.code) return { ...type, sleutel: fout.code };
+  if (fout.uitkomst === "koppelingsfout")
+    return { ...MELDINGEN.KOPPELING_FOUT, sleutel: "KOPPELING_FOUT" };
   if (fout.uitkomst === "module-niet-beschikbaar")
     return { variant: "info", sleutel: "MODULE_UIT" };
   return undefined;
 };
+
+/**
+ * Of `ModuleGate` de fout al meldt: bij een gedegradeerde module zet die "tijdelijk niet beschikbaar" boven de pagina, dus
+ * de pagina zet er geen tweede melding "module uit" naast.
+ */
+const alGemeldDoorModuleGate = (fout: PortaalFout, degraded: boolean) =>
+  degraded && meldingVoor(fout)?.sleutel === "MODULE_UIT";
 
 const KIEZER_ID = "afval-belastingjaar";
 const ADRES_ID = "afval-woonadres";
@@ -223,7 +238,13 @@ const Foutweergave = ({
               <Paragraph>
                 <FormattedMessage
                   id="afval.fout.KOPPELING_FOUT.referentienummer"
-                  values={{ referentienummer: fout.correlatieId }}
+                  values={{
+                    referentienummer: (
+                      <code className={styles["fout-melding__referentie"]}>
+                        {fout.correlatieId}
+                      </code>
+                    ),
+                  }}
                 />
               </Paragraph>
             )}
@@ -330,29 +351,36 @@ const Woonadres = ({ verbruik }: { verbruik: Verbruik }) => {
   );
 };
 
-const Sectie = ({
-  titleId,
-  emptyId = "",
-  aantalId,
-  jaar,
-  headers,
-  rows,
-}: {
+/**
+ * Een sectie die leeg kan zijn, noemt in `emptyId` de tekst voor dat geval. Een sectie die de aanroeper alleen met rijen
+ * rendert, geeft geen `emptyId` en toont dan niets bij nul rijen.
+ */
+type SectieProps = {
   titleId: string;
-  emptyId?: string;
   aantalId?: string;
   jaar: number;
   headers: string[];
   rows: string[][];
-}) => {
+} & ({ emptyId: string } | { emptyId?: undefined });
+
+const Sectie = ({
+  titleId,
+  emptyId,
+  aantalId,
+  jaar,
+  headers,
+  rows,
+}: SectieProps) => {
   const intl = useIntl();
   return (
     <section>
       <SectionHeader title={intl.formatMessage({ id: titleId })} />
       {rows.length === 0 ? (
-        <Paragraph>
-          <FormattedMessage id={emptyId} values={{ jaar }} />
-        </Paragraph>
+        emptyId && (
+          <Paragraph>
+            <FormattedMessage id={emptyId} values={{ jaar }} />
+          </Paragraph>
+        )
       ) : (
         <>
           {aantalId && (
@@ -452,7 +480,8 @@ const Gegevens = ({
 
 /**
  * Mijn afval (#933): het afvalverbruik van het eigen woonadres per belastingjaar, op `useModuleQuery` (ADR 0028). De pagina kiest
- * zijn weergave op `fout.code`; een code die ze niet kent valt terug op de algemene weergave van de uitkomst.
+ * zijn weergave op `fout.code` en `fout.uitkomst`; een code die ze niet kent valt terug op de algemene weergave van de uitkomst.
+ * Boven de pagina staat in de route een `ModuleGate`, die een gedegradeerde module al meldt.
  */
 const AfvalPage = () => {
   const intl = useIntl();
@@ -461,6 +490,7 @@ const AfvalPage = () => {
     data: jarenData,
     loading: jarenLoading,
     fout: jarenFout,
+    degraded,
   } = useModuleQuery("afval", GetAfvalBelastingjarenDocument);
   const { data: contactData } = useModuleQuery(
     "afval",
@@ -518,13 +548,13 @@ const AfvalPage = () => {
               </Select>
             </FormField>
           )}
-          {fout ? (
+          {fout && !alGemeldDoorModuleGate(fout, degraded) ? (
             <Foutweergave fout={fout} contactUrl={contactUrl} />
-          ) : verbruikLoading || !verbruik ? (
+          ) : !fout && (verbruikLoading || !verbruik) ? (
             <Laden />
-          ) : (
+          ) : verbruik ? (
             <Gegevens verbruik={verbruik} contactUrl={contactUrl} />
-          )}
+          ) : null}
         </>
       )}
     </PageGrid>
