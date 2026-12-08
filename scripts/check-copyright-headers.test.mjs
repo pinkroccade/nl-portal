@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -191,4 +191,16 @@ test("voegKopToe zet de PinkRoccade-kop met het jaartal boven een nieuw bestand 
 test("voegKopToe laat een bestand met een bestaande kop of een shebang ongemoeid", () => {
   assert.equal(voegKopToe(RITENSE, 2026), RITENSE);
   assert.equal(voegKopToe("#!/usr/bin/env node\nconsole.log(1);\n", 2026), "#!/usr/bin/env node\nconsole.log(1);\n");
+});
+
+test("cli --fix: een nieuw bestand zonder kop dat git als kopie ziet krijgt de PinkRoccade-kop", () => {
+  withRepo((root, write) => {
+    write("backend/core/src/main/kotlin/Old.kt", RITENSE.replace("package nl.nlportal.x", "package nl.nlportal.y"));
+    write("backend/core/src/main/kotlin/New.kt", "package nl.nlportal.x\n\nfun nieuw()\n");
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "kopie zonder kop");
+    assert.equal(cli(root).code, 1);
+    execFileSync("node", [SCRIPT, "--root", root, "--base", "main", "--fix"], { encoding: "utf8", stdio: "pipe" });
+    assert.match(readFileSync(join(root, "backend/core/src/main/kotlin/New.kt"), "utf8"), /PinkRoccade/);
+  });
 });
