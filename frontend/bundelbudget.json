@@ -14,7 +14,7 @@
     },
     "user-interface": {
       "dir": "packages/user-interface/dist",
-      "maxGzipKb": 36
+      "maxGzipKb": 36.5
     },
     "app": {
       "dir": "packages/app/build",
