@@ -64,10 +64,20 @@ for (const tenant of TENANTS) {
         }),
       ).toBeVisible();
 
-      // Opnieuw inloggen: de burger komt terug op de pagina waar de sessie verliep.
+      // Opnieuw inloggen: de burger komt terug op de pagina waar de sessie verliep. Alleen het portaalcookie is gewist; de
+      // Keycloak-sessie leeft nog, dus vraagt Keycloak (prompt=login) om opnieuw te authenticeren met de gebruikersnaam al
+      // ingevuld en zonder invoerveld daarvoor. Alleen het wachtwoord is dan nodig.
       await kiesGebruikersnaam(page);
-      await page.locator("#username").fill(GEBRUIKER);
-      await page.locator("#password").fill(WACHTWOORD);
+      const wachtwoord = page.locator("#password");
+      await expect(wachtwoord).toBeVisible();
+      const gebruikersnaam = page.locator("input#username");
+      if (
+        (await gebruikersnaam.count()) > 0 &&
+        (await gebruikersnaam.isEditable())
+      ) {
+        await gebruikersnaam.fill(GEBRUIKER);
+      }
+      await wachtwoord.fill(WACHTWOORD);
       await page.locator("#kc-login").click();
       await expect(
         page.getByRole("heading", { name: "Mijn gegevens", level: 1 }),
