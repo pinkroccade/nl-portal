@@ -13,12 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
 import { MockedProvider } from "@apollo/client/testing/react";
-import { TaakSoort, TaakV2 } from "@nl-portal/nl-portal-api";
+import {
+  DoDirectPaymentDocument,
+  TaakSoort,
+  TaakV2,
+} from "@nl-portal/nl-portal-api";
 import { LocaleContext } from "@nl-portal/nl-portal-localization";
 import Task from "../../components/Task";
 import AppContext from "../../contexts/AppContext";
@@ -29,6 +33,7 @@ const messages = {
     "Betalen is op dit moment niet beschikbaar.",
   "task.url.button": "Naar de taak",
   "task.url.nieuwVenster": "(opent in een nieuw venster)",
+  "fout.onverwacht": "Er is iets misgegaan. Probeer het later opnieuw.",
 };
 
 const betaalTaak = {
@@ -51,7 +56,37 @@ const urlTaak = {
   url: { uri: "https://extern.example.com/taak" },
 } as unknown as TaakV2;
 
-const renderTaak = (modules: unknown, task: TaakV2 = betaalTaak) => {
+const verwachteReturnUrl = () => {
+  const url = new URL(window.location.href);
+  url.searchParams.set("type", "ogone");
+  url.searchParams.set("category", "psp");
+  return url.href;
+};
+
+const betaalMock = (redirectUrl: string) => ({
+  request: {
+    query: DoDirectPaymentDocument,
+    variables: {
+      amount: 12.5,
+      identifier: "psp",
+      orderId: "taak-1",
+      reference: "kenmerk",
+      langId: "nl_NL",
+      returnUrl: verwachteReturnUrl(),
+    },
+  },
+  result: {
+    data: {
+      doDirectPayment: { redirectUrl, __typename: "DoDirectPaymentResponse" },
+    },
+  },
+});
+
+const renderTaak = (
+  modules: unknown,
+  task: TaakV2 = betaalTaak,
+  mocks: unknown[] = [],
+) => {
   const paths = {
     task: (id: string) => `/taken/${id}`,
   };
@@ -64,7 +99,7 @@ const renderTaak = (modules: unknown, task: TaakV2 = betaalTaak) => {
   ]);
 
   return render(
-    <MockedProvider>
+    <MockedProvider mocks={mocks}>
       <IntlProvider locale="nl" messages={messages} onError={() => {}}>
         <LocaleContext.Provider
           value={{
@@ -84,6 +119,10 @@ const renderTaak = (modules: unknown, task: TaakV2 = betaalTaak) => {
 };
 
 describe("Task met een betaling", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("toont de betaalknop als de module payment-direct aan staat", () => {
     renderTaak({ "payment-direct": { enabled: true } });
 
@@ -103,6 +142,54 @@ describe("Task met een betaling", () => {
     renderTaak({});
 
     expect(screen.queryByRole("button", { name: "Betalen" })).toBeNull();
+  });
+
+  it("toont een foutmelding als de betaalmutatie faalt", async () => {
+    const mislukteBetaling = {
+      request: {
+        query: DoDirectPaymentDocument,
+        variables: {
+          amount: 12.5,
+          identifier: "psp",
+          orderId: "taak-1",
+          reference: "kenmerk",
+          langId: "nl_NL",
+          returnUrl: verwachteReturnUrl(),
+        },
+      },
+      result: {
+        data: null,
+        errors: [
+          {
+            message: "Betaalprovider niet bereikbaar",
+            extensions: { code: "KOPPELING_FOUT" },
+          },
+        ],
+      },
+    };
+    renderTaak({ "payment-direct": { enabled: true } }, betaalTaak, [
+      mislukteBetaling,
+    ]);
+    expect(screen.queryByRole("alert")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Betalen" }));
+
+    const melding = await screen.findByRole("alert");
+    expect(melding.getAttribute("data-uitkomst")).toBe("koppelingsfout");
+  });
+
+  it("toont een onverwachte fout en navigeert niet bij een onveilige redirectUrl", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const hrefVoor = window.location.href;
+    renderTaak({ "payment-direct": { enabled: true } }, betaalTaak, [
+      betaalMock("javascript:alert(1)"),
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Betalen" }));
+
+    const melding = await screen.findByRole("alert");
+    expect(melding.getAttribute("data-uitkomst")).toBe("onverwacht");
+    expect(window.location.href).toBe(hrefVoor);
   });
 });
 
