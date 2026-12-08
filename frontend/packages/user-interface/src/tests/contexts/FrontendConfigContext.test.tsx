@@ -206,7 +206,10 @@ describe("FrontendConfigProvider", () => {
       vi.setSystemTime(Date.now() + VERVERS_INTERVAL_MS + 1);
       terugkeer();
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-      expect(ifNoneMatch(fetchMock, 1)).toEqual({ "If-None-Match": '"v1"' });
+      expect(ifNoneMatch(fetchMock, 1)).toEqual({
+        "If-None-Match": '"v1"',
+        "X-NLP-Achtergrond": "1",
+      });
 
       terugkeer();
       expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -261,7 +264,10 @@ describe("FrontendConfigProvider", () => {
 
       expect(screen.getByTestId("openklant")).toHaveTextContent("false");
       await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-      expect(ifNoneMatch(fetchMock, 1)).toEqual({ "If-None-Match": '"v1"' });
+      expect(ifNoneMatch(fetchMock, 1)).toEqual({
+        "If-None-Match": '"v1"',
+        "X-NLP-Achtergrond": "1",
+      });
       // Een 304 vervangt de state niet: de module blijft uit.
       expect(screen.getByTestId("openklant")).toHaveTextContent("false");
     });

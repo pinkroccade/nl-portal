@@ -55,6 +55,70 @@ class SessieLevensduurTest : BffTestBasis() {
         assertThat(werkt(browser)).isFalse()
     }
 
+    @Test
+    fun `een achtergrondrequest telt niet als activiteit`() {
+        val browser = Browser(bosrand)
+        slaagt(log(bosrand, browser = browser))
+
+        klok.advance(Duration.ofMinutes(10))
+        val poll = get(browser, "/api/test/wie", mapOf(BffNamen.ACHTERGROND_HEADER to "1"))
+        assertThat(poll.status.value()).describedAs("de sessie leeft nog, de poll werkt").isEqualTo(200)
+        klok.advance(Duration.ofMinutes(6))
+
+        assertThat(werkt(browser)).describedAs("de poll heeft de sessie niet verlengd").isFalse()
+    }
+
+    @Test
+    fun `een gewoon request na een achtergrondrequest verlengt de sessie wel`() {
+        val browser = Browser(bosrand)
+        slaagt(log(bosrand, browser = browser))
+
+        klok.advance(Duration.ofMinutes(10))
+        get(browser, "/api/test/wie", mapOf(BffNamen.ACHTERGROND_HEADER to "1"))
+        get(browser, "/api/test/wie")
+        klok.advance(Duration.ofMinutes(6))
+
+        assertThat(werkt(browser)).isTrue()
+    }
+
+    @Test
+    fun `een verlopen sessie wordt ook met de achtergrondheader geweigerd`() {
+        val browser = Browser(bosrand)
+        slaagt(log(bosrand, browser = browser))
+        klok.advance(Duration.ofMinutes(15))
+
+        val poll = get(browser, "/api/test/wie", mapOf(BffNamen.ACHTERGROND_HEADER to "1"))
+
+        assertThat(poll.status.value()).isEqualTo(401)
+        assertThat(BffTestOmgeving.gebeurtenissen.map { it.reden }).contains(Reden.VERLOPEN_INACTIVITEIT)
+    }
+
+    @Test
+    fun `een activiteitsmelding geeft 204 zonder cache en verlengt de sessie`() {
+        val browser = Browser(bosrand)
+        slaagt(log(bosrand, browser = browser))
+
+        klok.advance(Duration.ofMinutes(10))
+        val melding = post(browser, BffNamen.ACTIVITEITPAD, body = null, inhoudstype = null)
+        assertThat(melding.status.value()).isEqualTo(204)
+        assertThat(melding.responseHeaders.cacheControl).contains("no-store")
+        klok.advance(Duration.ofMinutes(6))
+
+        assertThat(werkt(browser)).describedAs("de melding heeft de sessie verlengd").isTrue()
+    }
+
+    @Test
+    fun `een activiteitsmelding zonder sessie geeft 401 en een zonder CSRF-token wordt geweigerd`() {
+        val anoniem = Browser(bosrand)
+        get(anoniem, BffNamen.SESSIEPAD)
+        assertThat(post(anoniem, BffNamen.ACTIVITEITPAD, body = null, inhoudstype = null).status.value()).isEqualTo(401)
+
+        val browser = Browser(bosrand)
+        slaagt(log(bosrand, browser = browser))
+        browser.jar.remove(BffNamen.CSRF_COOKIE)
+        assertThat(post(browser, BffNamen.ACTIVITEITPAD, body = null, inhoudstype = null).status.value()).isEqualTo(403)
+    }
+
     /**
      * T24 (#523): na een verlopen portaalsessie is er geen stille herlogin. De backend stuurt zelf nergens heen (401, geen redirect), een
      * nieuwe login begint met `prompt=login`, en een ID-token van een nog levende IdP-sessie zonder verse inlog (oude `auth_time`) wordt

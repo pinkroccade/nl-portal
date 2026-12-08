@@ -21,6 +21,13 @@
 
 /** Het sessie-endpoint van de backend: zegt of de burger is ingelogd, zonder tokens of BSN. */
 export const SESSIE_PAD = "/api/public/sessie";
+/** Meldt aan de backend dat de burger actief is geweest (`POST`, 204); alleen voor een ingelogde sessie. */
+export const ACTIVITEIT_PAD = "/api/sessie/activiteit";
+/**
+ * Header voor een aanroep die de SPA uit zichzelf doet (zoals een poll), niet door een handeling van de burger. De backend telt
+ * zo'n aanroep niet als activiteit, zodat hij de sessie niet openhoudt.
+ */
+export const ACHTERGROND_HEADER = "X-NLP-Achtergrond";
 export const UITLOG_PAD = "/logout";
 export const CSRF_COOKIE = "__Host-XSRF-TOKEN";
 export const CSRF_HEADER = "X-XSRF-TOKEN";
@@ -34,7 +41,7 @@ export type SessieStatus = {
   inlogmiddel?: string;
   /** Absoluut einde van de sessie (ISO-8601). */
   verlooptOp?: string;
-  /** Na zoveel seconden zonder activiteit verloopt de sessie. */
+  /** Na zoveel seconden zonder activiteit verloopt de sessie; de backend is hierin leidend, de frontend waarschuwt alleen. */
   inactiviteitSeconden?: number;
   /** Alleen als er niet is ingelogd: het pad om in te loggen en de ingeschakelde inlogmiddelen. */
   loginPad?: string;

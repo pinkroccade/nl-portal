@@ -42,6 +42,7 @@ overrides:
   follow-redirects: 1.16.3 # GHSA-8r9p-f939-6h3c, GHSA-q3jh-wrc6-jgq8
   # GHSA-7mx3-vvmw-hjmv's 12.0.1 pin is itself vulnerable to GHSA-c4qx-w738-7hr3 (10.10.1-12.0.1);
   # no fixed 12.x release exists, only 13.0.0+, so this pin now crosses a major line.
+  # De codegen-set (cli 8, plugins 7/8) vraagt utils 13; een oudere cli faalt op createGraphQLError (#1008).
   "@graphql-tools/utils": 13.2.3 # GHSA-c4qx-w738-7hr3
   source-map-js: 1.2.4 # GHSA-68fv-2mgg-jv7q
   brace-expansion@1: 1.1.22 # GHSA-6j4f-fj2g-mc7p, GHSA-qhr7-859c-m2p7, GHSA-q2hr-2g5m-vwhr

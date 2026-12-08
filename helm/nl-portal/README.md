@@ -66,7 +66,7 @@ the pods only pick up the new value on restart: bump `backend.secretVersion` or 
 
 ### Frontend
 
-The frontend needs no secrets: its configuration (`GRAPHQL_URI`, `REST_URI`, `AUTO_IDLE_SESSION_LOGOUT`, `IDLE_TIMEOUT_MINUTES`)
+The frontend needs no secrets: its configuration (`GRAPHQL_URI`, `REST_URI`, `AUTO_IDLE_SESSION_LOGOUT`)
 is public. Use `frontend.extraEnv` for anything else.
 
 ## Ports, probes and the actuator
@@ -183,7 +183,6 @@ The table is generated from the comments in `values.yaml` by helm-docs (`mise ru
 | frontend.containerSecurityContext.readOnlyRootFilesystem | bool | `true` |  |
 | frontend.extraEnv | list | `[]` |  |
 | frontend.graphqlUri | string | `"/graphql"` | GRAPHQL_URI and REST_URI of the SPA: same-origin paths, nginx proxies them to the backend. |
-| frontend.idleTimeoutMinutes | string | `""` | IDLE_TIMEOUT_MINUTES; empty follows the tenant file. |
 | frontend.image.digest | string | `""` |  |
 | frontend.image.pullPolicy | string | `"IfNotPresent"` |  |
 | frontend.image.registry | string | `"ghcr.io"` |  |

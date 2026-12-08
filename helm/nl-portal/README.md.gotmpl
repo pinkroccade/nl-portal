@@ -66,7 +66,7 @@ the pods only pick up the new value on restart: bump `backend.secretVersion` or 
 
 ### Frontend
 
-The frontend needs no secrets: its configuration (`GRAPHQL_URI`, `REST_URI`, `AUTO_IDLE_SESSION_LOGOUT`, `IDLE_TIMEOUT_MINUTES`)
+The frontend needs no secrets: its configuration (`GRAPHQL_URI`, `REST_URI`, `AUTO_IDLE_SESSION_LOGOUT`)
 is public. Use `frontend.extraEnv` for anything else.
 
 ## Ports, probes and the actuator
