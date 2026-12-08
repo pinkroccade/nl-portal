@@ -69,7 +69,6 @@ Dit zijn waarnemingen uit de inventarisatie, geen beoordeling of verplichting.
 6. **Besluiten**: de audittrail met medewerker- en systeemgegevens wordt onverkort doorgegeven aan de browser.
 7. **Prefill-objecten** in de Objecten-API worden niet door NL Portal opgeruimd; bewaartermijn daar: niet vastgesteld.
 8. **Bestandsnamen en vrije invoer**: bestandsnamen van uploads, betaalreferenties en vrije JSON-velden in producten en taken kunnen persoonsgegevens bevatten. De inhoud is niet onderzocht.
-9. **Documentatie die achterloopt**: de pagina [authenticatie en autorisatie](../architectuur/authentication-en-authorization.md) noemt het BSN nog onversleuteld in de Redis-sessie (#796). In de code is de identiteit versleuteld.
 
 ## Niet vastgesteld
 
