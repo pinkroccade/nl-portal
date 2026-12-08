@@ -23,17 +23,11 @@ export type Scalars = {
 
 export type ActiesPage = {
   __typename?: 'ActiesPage';
-  /**  The elements on this page */
   content: Array<OpenProductActie>;
-  /**  The requested page number */
   number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
   numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
   size: Scalars['Int']['output'];
-  /**  The total number of elements */
   totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
   totalPages: Scalars['Int']['output'];
 };
 
@@ -87,17 +81,11 @@ export enum BerichtType {
 
 export type BerichtenPage = {
   __typename?: 'BerichtenPage';
-  /**  The elements on this page */
   content: Array<Bericht>;
-  /**  The requested page number */
   number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
   numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
   size: Scalars['Int']['output'];
-  /**  The total number of elements */
   totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
   totalPages: Scalars['Int']['output'];
 };
 
@@ -157,17 +145,11 @@ export type BesluitDocument = {
 
 export type BesluitPage = {
   __typename?: 'BesluitPage';
-  /**  The elements on this page */
   content: Array<Besluit>;
-  /**  The requested page number */
   number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
   numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
   size: Scalars['Int']['output'];
-  /**  The total number of elements */
   totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
   totalPages: Scalars['Int']['output'];
 };
 
@@ -187,17 +169,11 @@ export type BesluitType = {
 
 export type BestandenPage = {
   __typename?: 'BestandenPage';
-  /**  The elements on this page */
   content: Array<OpenProductBestand>;
-  /**  The requested page number */
   number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
   numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
   size: Scalars['Int']['output'];
-  /**  The total number of elements */
   totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
   totalPages: Scalars['Int']['output'];
 };
 
@@ -374,11 +350,6 @@ export type BrpInOnderzoek = {
   gemeenteVanInschrijving?: Maybe<Scalars['Boolean']['output']>;
   geslacht?: Maybe<Scalars['Boolean']['output']>;
   indicatieCurateleRegister?: Maybe<Scalars['Boolean']['output']>;
-  /**
-   * deprecated(
-   *  reason: "This value is deprecated and should be removed."
-   * )
-   */
   leeftijd?: Maybe<Scalars['Boolean']['output']>;
 };
 
@@ -516,11 +487,6 @@ export type BrpPersoon = {
   imigratie?: Maybe<BrpImigratie>;
   inOnderzoek?: Maybe<BrpInOnderzoek>;
   indicatieCurateleRegister?: Maybe<Scalars['Boolean']['output']>;
-  /**
-   * deprecated(
-   *  reason: "This value is deprecated and should be removed."
-   * )
-   */
   kinderen?: Maybe<Array<BrpKind>>;
   leeftijd?: Maybe<Scalars['Int']['output']>;
   naam?: Maybe<BrpNaam>;
@@ -622,17 +588,11 @@ export type CategorieRelatieForeignKey = {
 
 export type ContactenPage = {
   __typename?: 'ContactenPage';
-  /**  The elements on this page */
   content: Array<OpenProductContact>;
-  /**  The requested page number */
   number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
   numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
   size: Scalars['Int']['output'];
-  /**  The total number of elements */
   totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
   totalPages: Scalars['Int']['output'];
 };
 
@@ -785,33 +745,21 @@ export type HandelsNaam = {
 
 export type LinksPage = {
   __typename?: 'LinksPage';
-  /**  The elements on this page */
   content: Array<OpenProductLink>;
-  /**  The requested page number */
   number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
   numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
   size: Scalars['Int']['output'];
-  /**  The total number of elements */
   totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
   totalPages: Scalars['Int']['output'];
 };
 
 export type LocatiesPage = {
   __typename?: 'LocatiesPage';
-  /**  The elements on this page */
   content: Array<OpenProductLocatie>;
-  /**  The requested page number */
   number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
   numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
   size: Scalars['Int']['output'];
-  /**  The total number of elements */
   totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
   totalPages: Scalars['Int']['output'];
 };
 
@@ -836,19 +784,11 @@ export type MaterieleRegistratie = {
 
 export type Mutation = {
   __typename?: 'Mutation';
-  /**  Create DigitaleAdres for User */
   createUserDigitaleAdres?: Maybe<DigitaleAdresResponse>;
-  /**  Delete DigitaleAdres of User by Id */
   deleteUserDigitaleAdres?: Maybe<Scalars['Boolean']['output']>;
-  /**  Do Worldline Direct payment */
   doDirectPayment: DirectPaymentResponse;
-  /**  Submit a task */
   submitTaakV2: TaakV2;
-  /**  Update product */
   updateProduct?: Maybe<OpenProductProduct>;
-  /**  Update product verbruiks object */
-  updateProductVerbruiksObject: ProductVerbruiksObject;
-  /**  Update DigitaleAdres of User */
   updateUserDigitaleAdres?: Maybe<DigitaleAdresResponse>;
 };
 
@@ -856,8 +796,6 @@ export type Mutation = {
 export type MutationCreateUserDigitaleAdresArgs = {
   digitaleAdresRequest: DigitaleAdresRequestInput;
 };
-
-
 
 
 export type MutationDeleteUserDigitaleAdresArgs = {
@@ -881,17 +819,9 @@ export type MutationUpdateProductArgs = {
 };
 
 
-export type MutationUpdateProductVerbruiksObjectArgs = {
-  id: Scalars['UUID']['input'];
-  submission: Scalars['JSON']['input'];
-};
-
-
 export type MutationUpdateUserDigitaleAdresArgs = {
   digitaleAdresRequest: DigitaleAdresRequestInput;
 };
-
-
 
 export type OgoneBetaling = {
   __typename?: 'OgoneBetaling';
@@ -1364,7 +1294,6 @@ export enum OpenKlant2Landcode {
   Zwitserland = 'ZWITSERLAND'
 }
 
-/**  A Type that represents a Klantinteracties API Partij object */
 export type OpenKlant2Partij = {
   __typename?: 'OpenKlant2Partij';
   betrokkenen?: Maybe<Array<OpenKlant2ForeignKey>>;
@@ -1645,7 +1574,6 @@ export type OpenProductThema = {
   aanmaakDatum: Scalars['ZonedDateTime']['output'];
   beschrijving?: Maybe<Scalars['String']['output']>;
   gepubliceerd?: Maybe<Scalars['Boolean']['output']>;
-  /**  UUID of the hoofdthema, which this thema is related to. */
   hoofdThema?: Maybe<Scalars['UUID']['output']>;
   links?: Maybe<Array<OpenProductLink>>;
   naam: Scalars['String']['output'];
@@ -1702,17 +1630,11 @@ export type OrganisatieIdentificatieInput = {
 
 export type OrganisatiesPage = {
   __typename?: 'OrganisatiesPage';
-  /**  The elements on this page */
   content: Array<OpenProductOrganisatie>;
-  /**  The requested page number */
   number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
   numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
   size: Scalars['Int']['output'];
-  /**  The total number of elements */
   totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
   totalPages: Scalars['Int']['output'];
 };
 
@@ -1737,220 +1659,80 @@ export type PersoonsIdentificatieInput = {
   volledigeNaam?: InputMaybe<Scalars['String']['input']>;
 };
 
-export type PrefillResponse = {
-  __typename?: 'PrefillResponse';
-  formulierUrl: Scalars['String']['output'];
-  hash: Scalars['String']['output'];
-  objectId: Scalars['UUID']['output'];
-};
-
 export type PrijzenPage = {
   __typename?: 'PrijzenPage';
-  /**  The elements on this page */
   content: Array<OpenProductPrijs>;
-  /**  The requested page number */
   number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
   numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
   size: Scalars['Int']['output'];
-  /**  The total number of elements */
   totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
   totalPages: Scalars['Int']['output'];
-};
-
-export type Product = {
-  __typename?: 'Product';
-  documenten: Array<Scalars['String']['output']>;
-  eigenschappen?: Maybe<Scalars['JSON']['output']>;
-  geldigTot?: Maybe<Scalars['LocalDateTime']['output']>;
-  geldigVan: Scalars['LocalDateTime']['output'];
-  id?: Maybe<Scalars['UUID']['output']>;
-  naam: Scalars['String']['output'];
-  parameters?: Maybe<Scalars['JSON']['output']>;
-  productDetails?: Maybe<ProductDetails>;
-  productSubType?: Maybe<Scalars['String']['output']>;
-  productType?: Maybe<ProductType>;
-  status: Scalars['String']['output'];
-  taken: Array<TaakV2>;
-  verbruiksobjecten: Array<ProductVerbruiksObject>;
-  zaken: Array<Zaak>;
-};
-
-export type ProductDetails = {
-  __typename?: 'ProductDetails';
-  data: Array<Scalars['JSON']['output']>;
-  id?: Maybe<Scalars['UUID']['output']>;
-  productInstantie: Scalars['UUID']['output'];
-};
-
-export type ProductPage = {
-  __typename?: 'ProductPage';
-  /**  The elements on this page */
-  content: Array<Product>;
-  /**  The requested page number */
-  number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
-  numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
-  size: Scalars['Int']['output'];
-  /**  The total number of elements */
-  totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
-  totalPages: Scalars['Int']['output'];
-};
-
-export type ProductType = {
-  __typename?: 'ProductType';
-  /**  Get list of available beslistabellen, with their object configurations */
-  beslistabelMappings?: Maybe<Array<Scalars['String']['output']>>;
-  eigenschappen?: Maybe<Scalars['JSON']['output']>;
-  id?: Maybe<Scalars['UUID']['output']>;
-  naam: Scalars['String']['output'];
-  omschrijving?: Maybe<Scalars['String']['output']>;
-  parameters?: Maybe<Scalars['JSON']['output']>;
-  /**  Get list of available forms to prefill, with their object configurations */
-  prefillMappings?: Maybe<Scalars['JSON']['output']>;
-  productSubType?: Maybe<Scalars['String']['output']>;
-  zaaktypen: Array<Scalars['UUID']['output']>;
 };
 
 export type ProductTypesPage = {
   __typename?: 'ProductTypesPage';
-  /**  The elements on this page */
   content: Array<OpenProductProductType>;
-  /**  The requested page number */
   number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
   numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
   size: Scalars['Int']['output'];
-  /**  The total number of elements */
   totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
   totalPages: Scalars['Int']['output'];
-};
-
-export type ProductVerbruiksObject = {
-  __typename?: 'ProductVerbruiksObject';
-  data?: Maybe<Scalars['JSON']['output']>;
-  id?: Maybe<Scalars['UUID']['output']>;
-  productInstantie: Scalars['String']['output'];
-  soort?: Maybe<Scalars['String']['output']>;
 };
 
 export type ProductenPage = {
   __typename?: 'ProductenPage';
-  /**  The elements on this page */
   content: Array<OpenProductProduct>;
-  /**  The requested page number */
   number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
   numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
   size: Scalars['Int']['output'];
-  /**  The total number of elements */
   totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
   totalPages: Scalars['Int']['output'];
 };
 
 export type Query = {
   __typename?: 'Query';
-  /**  Gets the bedrijf data */
   getBedrijf?: Maybe<MaatschappelijkeActiviteit>;
-  /**  Gets a single Bericht by Id */
   getBericht?: Maybe<Bericht>;
   getBerichten: BerichtenPage;
-  getDecision: Array<Scalars['JSON']['output']>;
   getDirectPaymentStatus: DirectPaymentStatus;
-  /**  Get the form definition for a task the authenticated user owns */
   getFormDefinitionByTaskId?: Maybe<FormDefinition>;
-  /**  Get a Open product type by id */
   getOpenProduct?: Maybe<OpenProductProduct>;
-  /**  Get a actie */
   getOpenProductActie?: Maybe<OpenProductActie>;
-  /**  Get decision by actie naam */
   getOpenProductActieDecision: Array<Scalars['JSON']['output']>;
   getOpenProductActiePrefill?: Maybe<OpenProductPrefillResponse>;
-  /**  Get all acties */
   getOpenProductActies: ActiesPage;
-  /**  Get a bestand */
   getOpenProductBestand?: Maybe<OpenProductBestand>;
-  /**  Get all bestanden */
   getOpenProductBestanden: BestandenPage;
-  /**  Get a contact */
   getOpenProductContact?: Maybe<OpenProductContact>;
-  /**  Get all contacten */
   getOpenProductContacten: ContactenPage;
-  /**  Get all hoofd themas */
   getOpenProductHoofdThemas: Array<OpenProductThema>;
-  /**  Get all hoofd themas by producten */
   getOpenProductHoofdThemasByProducten: Array<OpenProductThema>;
-  /**  Get a link */
   getOpenProductLink?: Maybe<OpenProductLink>;
-  /**  Get all links */
   getOpenProductLinks: LinksPage;
-  /**  Get a locatie */
   getOpenProductLocatie?: Maybe<OpenProductLocatie>;
-  /**  Get all locaties */
   getOpenProductLocaties: LocatiesPage;
-  /**  Get a organisatie */
   getOpenProductOrganisatie?: Maybe<OpenProductOrganisatie>;
-  /**  Get all organisaties */
   getOpenProductOrganisaties: OrganisatiesPage;
-  /**  Get a prijs */
   getOpenProductPrijs?: Maybe<OpenProductPrijs>;
-  /**  Get all prijzen */
   getOpenProductPrijzen: PrijzenPage;
-  /**  Get a thema */
   getOpenProductThema?: Maybe<OpenProductThema>;
-  /**  Get thema hierarchy */
   getOpenProductThemaHierarchy: Array<OpenProductThemaHierarchy>;
-  /**  Get taken of a thema, including their parent themas */
   getOpenProductThemaTaken: Array<TaakV2>;
-  /**  Get zaken of a thema, including their parent themas */
   getOpenProductThemaZaken: Array<Zaak>;
-  /**  Get all themas */
   getOpenProductThemas: ThemasPage;
-  /**  Get all themas hierarchy */
   getOpenProductThemasHierarchy: Array<OpenProductThemaHierarchy>;
-  /**  Get a Open product type by id */
   getOpenProductType?: Maybe<OpenProductProductType>;
-  /**  Get all Open product types */
   getOpenProductTypes: ProductTypesPage;
   getOpenProducten: ProductenPage;
-  /**  Get a Open producten type by thema id */
   getOpenProductenByThema: Array<OpenProductProduct>;
-  /**  Gets the persoon data */
   getPersoonV2?: Maybe<BrpPersoon>;
-  /**  Get product by id */
-  getProduct?: Maybe<Product>;
-  getProductDecision: Array<Scalars['JSON']['output']>;
-  /**  Get list of taken by product name */
-  getProductTaken: Array<TaakV2>;
-  /**  Get productType by name */
-  getProductType?: Maybe<ProductType>;
-  /**  Get productTypes where the user has products */
-  getProductTypes: Array<ProductType>;
-  /**  Get list of verbruiksobjecten of product */
-  getProductVerbruiksObjecten: Array<ProductVerbruiksObject>;
-  getProductZaken: Array<Zaak>;
-  getProducten: ProductPage;
-  /**  Get task by id V2 */
   getTaakByIdV2?: Maybe<TaakV2>;
-  /**  Get a list of tasks. Optional filter for zaak V2 */
   getTakenV2: TaakPageV2;
-  /**  Returns the total amount of unopened Berichten */
   getUnopenedBerichtenCount: Scalars['Int']['output'];
-  /**  Get DigitaleAdressen of authenticated user. */
   getUserDigitaleAdressen?: Maybe<Array<DigitaleAdresResponse>>;
   getUserKlantContacten: Array<OpenKlant2Klantcontact>;
-  /**  Gets a zaak by id */
   getZaak: Zaak;
   getZaken: ZaakPage;
-  productPrefill: PrefillResponse;
 };
 
 
@@ -1966,20 +1748,10 @@ export type QueryGetBerichtenArgs = {
 };
 
 
-export type QueryGetDecisionArgs = {
-  dmnVariables?: InputMaybe<Scalars['JSON']['input']>;
-  key: Scalars['String']['input'];
-  productName: Scalars['String']['input'];
-  productTypeId?: InputMaybe<Scalars['UUID']['input']>;
-  sources?: InputMaybe<Scalars['JSON']['input']>;
-};
-
-
 export type QueryGetDirectPaymentStatusArgs = {
   hostedCheckoutId: Scalars['String']['input'];
   identifier: Scalars['String']['input'];
 };
-
 
 
 export type QueryGetFormDefinitionByTaskIdArgs = {
@@ -2145,56 +1917,6 @@ export type QueryGetOpenProductenByThemaArgs = {
 };
 
 
-export type QueryGetProductArgs = {
-  id: Scalars['UUID']['input'];
-};
-
-
-export type QueryGetProductDecisionArgs = {
-  dmnVariables?: InputMaybe<Scalars['JSON']['input']>;
-  key: Scalars['String']['input'];
-  productName: Scalars['String']['input'];
-  productTypeId?: InputMaybe<Scalars['UUID']['input']>;
-  sources?: InputMaybe<Scalars['JSON']['input']>;
-};
-
-
-export type QueryGetProductTakenArgs = {
-  pageSize?: InputMaybe<Scalars['Int']['input']>;
-  productName: Scalars['String']['input'];
-  productSubType?: InputMaybe<Scalars['String']['input']>;
-  productTypeId?: InputMaybe<Scalars['UUID']['input']>;
-};
-
-
-export type QueryGetProductTypeArgs = {
-  productName: Scalars['String']['input'];
-  productTypeId?: InputMaybe<Scalars['UUID']['input']>;
-};
-
-
-export type QueryGetProductVerbruiksObjectenArgs = {
-  productId: Scalars['UUID']['input'];
-};
-
-
-export type QueryGetProductZakenArgs = {
-  isOpen?: InputMaybe<Scalars['Boolean']['input']>;
-  pageSize?: InputMaybe<Scalars['Int']['input']>;
-  productName: Scalars['String']['input'];
-  productTypeId?: InputMaybe<Scalars['UUID']['input']>;
-};
-
-
-export type QueryGetProductenArgs = {
-  pageNumber?: InputMaybe<Scalars['Int']['input']>;
-  pageSize?: InputMaybe<Scalars['Int']['input']>;
-  productName: Scalars['String']['input'];
-  productTypeId?: InputMaybe<Scalars['UUID']['input']>;
-  subProductType?: InputMaybe<Scalars['String']['input']>;
-};
-
-
 export type QueryGetTaakByIdV2Args = {
   id: Scalars['UUID']['input'];
 };
@@ -2220,7 +1942,6 @@ export type QueryGetUserKlantContactenArgs = {
 };
 
 
-
 export type QueryGetZaakArgs = {
   id: Scalars['UUID']['input'];
 };
@@ -2234,15 +1955,6 @@ export type QueryGetZakenArgs = {
   page?: InputMaybe<Scalars['Int']['input']>;
   pageSize?: InputMaybe<Scalars['Int']['input']>;
   zaakTypeUrl?: InputMaybe<Scalars['String']['input']>;
-};
-
-
-export type QueryProductPrefillArgs = {
-  key: Scalars['String']['input'];
-  productName: Scalars['String']['input'];
-  productTypeId?: InputMaybe<Scalars['UUID']['input']>;
-  sources?: InputMaybe<Scalars['JSON']['input']>;
-  staticData?: InputMaybe<Scalars['JSON']['input']>;
 };
 
 export type ResultaatType = {
@@ -2268,11 +1980,6 @@ export enum SoortPartij {
   Contactpersoon = 'CONTACTPERSOON',
   Organisatie = 'ORGANISATIE',
   Persoon = 'PERSOON'
-}
-
-export enum Sort {
-  Asc = 'ASC',
-  Desc = 'DESC'
 }
 
 export type StatusType = {
@@ -2308,17 +2015,11 @@ export type TaakKoppeling = {
 
 export type TaakPageV2 = {
   __typename?: 'TaakPageV2';
-  /**  The elements on this page */
   content: Array<TaakV2>;
-  /**  The requested page number */
   number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
   numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
   size: Scalars['Int']['output'];
-  /**  The total number of elements */
   totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
   totalPages: Scalars['Int']['output'];
 };
 
@@ -2358,17 +2059,11 @@ export type TaakV2 = {
 
 export type ThemasPage = {
   __typename?: 'ThemasPage';
-  /**  The elements on this page */
   content: Array<OpenProductThema>;
-  /**  The requested page number */
   number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
   numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
   size: Scalars['Int']['output'];
-  /**  The total number of elements */
   totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
   totalPages: Scalars['Int']['output'];
 };
 
@@ -2415,17 +2110,11 @@ export type ZaakDetails = {
 
 export type ZaakPage = {
   __typename?: 'ZaakPage';
-  /**  The elements on this page */
   content: Array<Zaak>;
-  /**  The requested page number */
   number: Scalars['Int']['output'];
-  /**  The number of elements on this page */
   numberOfElements: Scalars['Int']['output'];
-  /**  The requested page size */
   size: Scalars['Int']['output'];
-  /**  The total number of elements */
   totalElements: Scalars['Int']['output'];
-  /**  The total number of available pages */
   totalPages: Scalars['Int']['output'];
 };
 

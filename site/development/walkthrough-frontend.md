@@ -154,8 +154,8 @@ Twee controles bewaken dit. Lint (`nl-portal/geen-letterlijke-tekst`, `eslint-ru
 `CasesPage` (`user-interface/src/pages/CasesPage.tsx`) als referentie:
 
 1. De pagina roept `useModuleQuery("zaken", GetZakenDocument, { variables })` aan; het document komt uit `@nl-portal/nl-portal-api`.
-2. De query staat in `api/src/queries/get-zaken.ts`; `pnpm codegen` in `packages/api` genereert de types en
-   documenten. De gegenereerde uitvoer is gecommit; codegen vraagt een bereikbare backend.
+2. De query staat in `api/src/queries/get-zaken.ts`; `mise run frontend:codegen` genereert de types en
+   documenten. De gegenereerde uitvoer is gecommit; codegen leest de schemabestanden van de backend, een draaiende backend is niet nodig.
 3. Feature-toggles uit `AppContext` (bijvoorbeeld `casesPartialSearchEnabled`) bepalen gedrag.
 4. De lijst is de generieke `components/ModuleList` met een `renderItem` die per zaak een `Case` toont; stijl staat in `*.module.scss`.
 5. Mocks en tests staan onder `user-interface/src/tests`.

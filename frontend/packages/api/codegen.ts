@@ -14,12 +14,26 @@
  * limitations under the License.
  */
 import type { CodegenConfig } from "@graphql-codegen/cli";
+import { readFileSync } from "node:fs";
 import { scalarConfig } from "./src/constants/scalars";
+
+const backend = "../../../backend";
+
+// backend/graphql declareert `type Query {}` en `type Mutation {}` leeg (Spring GraphQL accepteert dat, de
+// referentie-parser niet); de modules breiden ze uit. Zonder lege accolades is het geldige SDL.
+const basisschema = readFileSync(
+  `${backend}/graphql/src/main/resources/graphql/schemas.graphqls`,
+  "utf8",
+).replace(/\{\s*\}/g, "");
 
 const config: CodegenConfig = {
   overwrite: true,
   noSilentErrors: true,
-  schema: "http://localhost:8080/graphql",
+  schema: [
+    basisschema,
+    `${backend}/**/src/main/resources/graphql/*.graphqls`,
+    `!${backend}/graphql/**`,
+  ],
   documents: "./src/{fragments,mutations,queries}/**/*.{ts,tsx}",
   generates: {
     "src/generated/types.ts": {
