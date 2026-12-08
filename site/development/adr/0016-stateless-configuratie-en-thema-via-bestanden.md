@@ -2,7 +2,7 @@
 
 ## Status
 
-Geaccepteerd op 2026-11-21, samen met [ADR 0021](./0021-gedeelde-multi-tenant-runtime-met-cellen.md), met twee
+Geaccepteerd op 2026-11-21, samen met [ADR 0021](./0021-gedeelde-multi-tenant-runtime-met-cellen.md), met deze
 wijzigingen:
 
 - **Punt 2 is vervangen door ADR 0021.** Eén deployment bedient meerdere gemeenten (tenants); de tenant wordt
@@ -14,6 +14,15 @@ wijzigingen:
   beschikbaar per tenant via een permission-flag (ADR 0021 besluit 4.3, ADR 0020).
 - **De frontend-`app-dev` is vervallen (#871).** Punten 9 en 10 gelden voor `app`; waar de context en punt
   12 `app-dev` noemen, beschrijven ze de stand van toen.
+- **Punt 3 is voor de stijl aangepast (2026-12-08, #902).** De stijl is geen apart asset achter een `<link>`,
+  maar CSS-tekst in het tenantbestand (`thema.stijl`). `/public/frontend` levert die tekst mee en de frontend
+  zet hem in één inline `<style>` met de CSP-nonce van de pagina (`applyFrontendTheme`). Redenen: het
+  tenantbestand is al de ene bron per tenant (ADR 0021); een asset-endpoint per tenant met versie of hash
+  vraagt backendcode die een kleine stylesheet niet terugverdient; en de pagina heeft de nonce al voor de
+  scripts. Gevolgen: de CSP houdt `style-src 'self' 'nonce-…'`, zonder `'unsafe-inline'`. Externe bronnen
+  via `@import` of `url()` blokkeert de CSP (`default-src 'self'`, `img-src 'self' data:`), ook zolang de CSS-controle
+  uit punt 8 er nog niet is. Voor de stijl is het alternatief "Logo en CSS inline houden als property"
+  daarmee toch gekozen. Het logo valt buiten deze wijziging.
 
 De overige punten (config-files, thema als bestand, fail-fast, validatie, preview, reikwijdte look & feel)
 gelden ongewijzigd, maar per tenant: de waarden staan in het tenantbestand.
