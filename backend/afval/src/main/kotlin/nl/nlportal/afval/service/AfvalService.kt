@@ -77,6 +77,8 @@ class AfvalService(
             belastingjaar = belastingjaar,
             ledigingen = ledigingen.items().filter { inPeriode(it.datumTijd, periode) },
             stortingen = stortingen.items().filter { inPeriode(it.datumTijd, periode) },
+            inschrijfdatum = bereik.inschrijfdatum.datum,
+            inschrijfdatumNauwkeurigheid = bereik.inschrijfdatum.nauwkeurigheid,
             inschrijfdatumOnvolledig = bereik.inschrijfdatum.afgerond && periode.vanaf == bereik.inschrijfdatum.datum,
         )
     }
@@ -109,14 +111,15 @@ class AfvalService(
     }
 
     /**
-     * De inschrijfdatum uit de aanvang adreshouding. Een onvolledige datum wordt naar het einde van de periode afgerond (de laatste
-     * dag van de maand, 31 december van het jaar) en nooit naar beneden: eerder mag het verbruik niet beginnen.
+     * De inschrijfdatum uit de aanvang adreshouding, met de nauwkeurigheid waarop de BRP haar kende. Een onvolledige datum wordt
+     * naar het einde van de periode afgerond (de laatste dag van de maand, 31 december van het jaar) en nooit naar beneden:
+     * eerder mag het verbruik niet beginnen.
      */
     private fun inschrijfdatum(aanvang: AanvangAdreshouding): Inschrijfdatum =
         when (aanvang) {
-            is AanvangAdreshouding.Datum -> Inschrijfdatum(aanvang.datum, afgerond = false)
-            is AanvangAdreshouding.JaarMaand -> Inschrijfdatum(aanvang.jaarMaand.atEndOfMonth(), afgerond = true)
-            is AanvangAdreshouding.Jaar -> Inschrijfdatum(LocalDate.of(aanvang.jaar.value, 12, 31), afgerond = true)
+            is AanvangAdreshouding.Datum -> Inschrijfdatum(aanvang.datum, Nauwkeurigheid.DAG, afgerond = false)
+            is AanvangAdreshouding.JaarMaand -> Inschrijfdatum(aanvang.jaarMaand.atEndOfMonth(), Nauwkeurigheid.MAAND, afgerond = true)
+            is AanvangAdreshouding.Jaar -> Inschrijfdatum(LocalDate.of(aanvang.jaar.value, 12, 31), Nauwkeurigheid.JAAR, afgerond = true)
             AanvangAdreshouding.Onbekend -> throw AfvalException(AfvalFout.INSCHRIJFDATUM_ONTBREEKT)
         }
 
@@ -182,9 +185,13 @@ class AfvalService(
         val laatste: Int,
     )
 
-    /** De inschrijfdatum zoals de service haar gebruikt; [afgerond] is `true` als de BRP haar alleen bij benadering kende. */
+    /**
+     * De inschrijfdatum zoals de service haar gebruikt, met de [nauwkeurigheid] waarop de BRP haar kende; [afgerond] is `true` als
+     * de BRP haar alleen bij benadering kende.
+     */
     private class Inschrijfdatum(
         val datum: LocalDate,
+        val nauwkeurigheid: Nauwkeurigheid,
         val afgerond: Boolean,
     )
 

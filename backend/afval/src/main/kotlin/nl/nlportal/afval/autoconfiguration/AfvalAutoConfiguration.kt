@@ -18,6 +18,7 @@ package nl.nlportal.afval.autoconfiguration
 import nl.nlportal.afval.AFVAL_MODULE
 import nl.nlportal.afval.AfvalKoppeling
 import nl.nlportal.afval.client.DiftarClient
+import nl.nlportal.afval.graphql.AfvalQuery
 import nl.nlportal.afval.service.AfvalService
 import nl.nlportal.core.featureflag.FeatureContextFactory
 import nl.nlportal.core.featureflag.FeatureFlagAutoConfiguration
@@ -57,6 +58,11 @@ class AfvalAutoConfiguration {
         featureGate: FeatureGate,
         featureContextFactory: FeatureContextFactory,
     ): AfvalService = AfvalService(haalCentraalBrpService, diftarClient, featureGate, featureContextFactory)
+
+    /** De GraphQL-oppervlakte van afval (`afvalVerbruik`, `afvalBelastingjaren`); een eigen bean gaat voor. */
+    @Bean
+    @ConditionalOnMissingBean(AfvalQuery::class)
+    fun afvalQuery(afvalService: AfvalService): AfvalQuery = AfvalQuery(afvalService)
 
     /** De oude instellingen onder `nl-portal.config.afval` zijn vervallen: staan ze nog gezet, dan weigert core het opstarten. */
     @Bean

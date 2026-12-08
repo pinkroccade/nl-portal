@@ -102,11 +102,11 @@ model {
   }
   capability afval 'Afval' {
     #in_ontwikkeling
-    description 'Toont afvalgegevens bij het adres van de burger (module nog zonder bevraging).'
+    description 'Toont het afvalverbruik (ledigingen en stortingen) bij het woonadres van de ingelogde burger.'
     metadata {
       status 'in-ontwikkeling'
       modules 'backend/afval'
-      ingangen '0'
+      ingangen '2'
     }
   }
   capability contactgegevensBeheren 'Contactgegevens beheren' {

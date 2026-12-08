@@ -19,11 +19,18 @@ import org.assertj.core.api.Assertions.assertThat
 import java.nio.file.Files
 import java.nio.file.Path
 
+/** Een Kotlin-bronbestand onder `src/main` met het oppervlak (`graphql` of `rest`) van zijn module. */
+data class Bron(
+    val oppervlak: String,
+    val tekst: String,
+)
+
 /**
  * Het contract van de foutcodes (ticket #559): leest uit de bronnen welke codes een GraphQL-fout of REST-antwoord kan dragen.
  * Herkend worden `"code" to "X"` (een extensions- of antwoordmap) en `intern(<fout>, [<melding>,] "X")`, de twee vormen
- * waarmee de handlers een code zetten. Een regel is `<oppervlak>: <code>`; het oppervlak is `graphql` voor de module `graphql`
- * en `rest` voor alle andere.
+ * waarmee de handlers een code zetten, en de enum-items `NAAM("X", ...)` van een enum die `BekendeFout` implementeert (ticket
+ * #931). Een regel is `<oppervlak>: <code>`; het oppervlak is `graphql` voor de module `graphql` en `rest` voor alle andere.
+ * De codes van een `BekendeFout` horen altijd bij `graphql`, in welke module de enum ook staat.
  */
 object Foutcodes {
     private val patronen =
@@ -32,16 +39,28 @@ object Foutcodes {
             Regex("\\bintern\\(\\s*\\w+\\s*,\\s*(?:\"[^\"]*\"\\s*,\\s*)?\"([A-Z][A-Z_]+)\"\\s*\\)"),
         )
 
+    private val enumItem = Regex("\\b[A-Z][A-Z0-9_]*\\(\\s*\"([A-Z][A-Z_]+)\"\\s*,")
+
+    /** Een enum die `BekendeFout` implementeert (`: BekendeFout` of `BekendeFout {`) levert de codes van haar enum-items. */
+    private val implementeertBekendeFout = Regex(":\\s*BekendeFout\\b|\\bBekendeFout\\s*\\{")
+
     /** De codes in de bronteksten per oppervlak, gesorteerd en zonder dubbelen. */
-    fun scan(bronnen: Map<String, String>): List<String> =
+    fun scan(bronnen: List<Bron>): List<String> =
         bronnen
-            .flatMap { (oppervlak, tekst) ->
-                patronen.flatMap { patroon -> patroon.findAll(tekst).map { "$oppervlak: ${it.groupValues[1]}" }.toList() }
+            .flatMap { bron ->
+                val uitHandlers = patronen.flatMap { patroon -> patroon.findAll(bron.tekst).map { "${bron.oppervlak}: ${it.groupValues[1]}" }.toList() }
+                val uitBekendeFout =
+                    if (implementeertBekendeFout.containsMatchIn(bron.tekst)) {
+                        enumItem.findAll(bron.tekst).map { "graphql: ${it.groupValues[1]}" }.toList()
+                    } else {
+                        emptyList()
+                    }
+                uitHandlers + uitBekendeFout
             }.distinct()
             .sorted()
 
-    /** De bronteksten van alle Kotlin-bestanden onder `src/main` van de [modules], samengevoegd per oppervlak. */
-    fun bronnen(modules: List<Path>): Map<String, String> =
+    /** De bronteksten van alle Kotlin-bestanden onder `src/main` van de [modules], per bestand met zijn oppervlak. */
+    fun bronnen(modules: List<Path>): List<Bron> =
         modules
             .flatMap { module ->
                 val oppervlak = if (module.fileName.toString() == "graphql") "graphql" else "rest"
@@ -49,10 +68,9 @@ object Foutcodes {
                 if (!Files.isDirectory(bronmap)) {
                     emptyList()
                 } else {
-                    Files.walk(bronmap).use { paden -> paden.filter { it.toString().endsWith(".kt") }.map { oppervlak to Files.readString(it) }.toList() }
+                    Files.walk(bronmap).use { paden -> paden.filter { it.toString().endsWith(".kt") }.map { Bron(oppervlak, Files.readString(it)) }.toList() }
                 }
-            }.groupBy({ it.first }, { it.second })
-            .mapValues { (_, teksten) -> teksten.joinToString("\n") }
+            }
 
     fun assertGelijk(
         snapshot: List<String>,

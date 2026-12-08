@@ -19,6 +19,7 @@ import graphql.GraphQLError
 import graphql.GraphqlErrorBuilder
 import graphql.schema.DataFetchingEnvironment
 import io.github.oshai.kotlinlogging.KotlinLogging
+import nl.nlportal.core.fout.BekendeFoutException
 import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.KoppelingConfiguratieException
 import nl.nlportal.core.koppeling.KoppelingException
@@ -37,7 +38,8 @@ import java.util.UUID
  * niet met hun melding naar de browser: de browser krijgt een vaste melding, een generieke code en een correlatieId. De log
  * noemt de code, het correlatieId, de klassenaam en de melding van de uitzondering (voor de beheerder), nooit de oorzaak
  * (`cause`) of een stacktrace. Elke andere (onbekende) fout krijgt de code `ONBEKENDE_FOUT`, een vaste melding en een correlatieId; alleen daar gaat de volledige uitzondering (met stacktrace) één keer op ERROR naar de log. `UNAUTHENTICATED` (geen identiteit: de sessie is verlopen of ongeldig) laat de frontend de sessie als
- * verlopen behandelen; `/graphql` geeft daarvoor geen HTTP 401 omdat anonieme queries bestaan.
+ * verlopen behandelen; `/graphql` geeft daarvoor geen HTTP 401 omdat anonieme queries bestaan. Een [BekendeFoutException] is een
+ * verwachte weigering met een vaste melding en code zonder persoonsgegevens: die gaan naar de browser, zonder log of correlatieId.
  */
 class GraphQLExceptionHandler : DataFetcherExceptionResolverAdapter() {
     override fun resolveToSingleError(
@@ -64,6 +66,9 @@ class GraphQLExceptionHandler : DataFetcherExceptionResolverAdapter() {
                 is TenantContextMissingException -> intern(ex, "Niet geautoriseerd", "TENANT_ONTBREEKT")
 
                 is KoppelingConfiguratieException -> intern(ex, "Koppeling is niet beschikbaar", "KOPPELING_FOUT")
+
+                // Een verwachte weigering: de vaste melding en code mogen naar de browser, dus geen log en geen correlatieId.
+                is BekendeFoutException -> Uitkomst(ex.fout.melding, mapOf("code" to ex.fout.code))
 
                 // Onbekend: nooit de letterlijke melding naar de browser (kan een URL, query of identificatie bevatten). Vaste melding, code en referentie; de volledige uitzondering gaat één keer op ERROR naar de log.
                 else -> onbekend(ex, env)
