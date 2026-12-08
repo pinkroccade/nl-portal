@@ -21,7 +21,7 @@ modules:
   ":core":
     omvang: L
     risico: hoog
-    toelichting: Nieuwe tenancy-seam (TenantContext, TenantRegistry), security-resolver per issuer, featureflag-context per tenant.
+    toelichting: Tenancy-seam (TenantContext, TenantDirectory), security-resolver per issuer, featureflag-context per tenant.
     signalen:
       config: Frontend-, security- en featureflag-configuratie is één singleton; moet per tenant uit het register.
       globaal: OpenFeatureAPI is globaal; bedoeld, de tenant zit in de evaluatiecontext (FeatureContextFactory moet die uit de TenantContext halen).

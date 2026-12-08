@@ -35,17 +35,31 @@ class OpenProductTenantConfiguratieTest {
     fun `modules openproduct met de koppelingen voor producten en producttypen is geldig, de DMN-koppeling is optioneel`() {
         val context = ModuleContext(koppelingen = setOf("openproduct", "openproduct-producttypen"))
 
-        assertThat(spi.valideer(OpenProductConfiguratie(), context)).isEmpty()
+        assertThat(spi.valideer(OpenProductConfiguratie(formulierHosts = listOf("formulieren.example.nl")), context)).isEmpty()
     }
 
     @Test
     fun `modules openproduct zonder een van de koppelingen wordt geweigerd zonder een waarde te noemen`() {
-        val config = OpenProductConfiguratie(prefillObjectTypeUrl = "http://geheim.example/objecttype")
+        val config = OpenProductConfiguratie(formulierHosts = listOf("formulieren.example.nl"), prefillObjectTypeUrl = "http://geheim.example/objecttype")
 
         val overtredingen = spi.valideer(config, ModuleContext(koppelingen = setOf("openproduct")))
 
         assertThat(overtredingen).hasSize(1)
         assertThat(overtredingen.single().bericht).contains("openproduct-producttypen").doesNotContain("geheim.example")
         assertThat(spi.valideer(config, ModuleContext(koppelingen = setOf("zakenapi")))).hasSize(2)
+    }
+
+    @Test
+    fun `formulierHosts zonder items, met een schema of met een jokerteken wordt geweigerd zonder de waarde te noemen`() {
+        val context = ModuleContext(koppelingen = setOf("openproduct", "openproduct-producttypen"))
+
+        val leeg = spi.valideer(OpenProductConfiguratie(formulierHosts = emptyList()), context)
+        val schema = spi.valideer(OpenProductConfiguratie(formulierHosts = listOf("https://geheim.example.nl")), context)
+        val joker = spi.valideer(OpenProductConfiguratie(formulierHosts = listOf("ok.example.nl", "*.example.nl")), context)
+
+        assertThat(leeg.map { it.pad }).containsExactly("formulierHosts")
+        assertThat(schema.map { it.pad }).containsExactly("formulierHosts[0]")
+        assertThat(schema.single().bericht).doesNotContain("geheim.example.nl")
+        assertThat(joker.map { it.pad }).containsExactly("formulierHosts[1]")
     }
 }

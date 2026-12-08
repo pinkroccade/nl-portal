@@ -29,6 +29,9 @@ import nl.nlportal.payment.direct.configuratie.DirectPaymentTenantConfiguratie
 object PaymentTestTenants {
     const val PROFIEL = "belastingzaken"
 
+    /** De host van de gehoste betaalpagina in `/data/payment-response.json`. */
+    val REDIRECT_HOSTS = listOf("payment.direct.ecom.preprod.worldline-solutions.com")
+
     /** De webhooksleutel van de testtenant [TestTenants.BOSRAND] in de IT's: sleutel-ID en het geheim waarmee de test de webhook ondertekent. */
     val WEBHOOK_SLEUTEL = "webhook-sleutel-${TestTenants.BOSRAND.value}"
     const val WEBHOOK_GEHEIM = "418f68e5-fcff-413f-9b06-77649ba3c52e"
@@ -61,7 +64,7 @@ object PaymentTestTenants {
     fun tenant(
         oin: Oin,
         bronUrl: String? = null,
-        configuratie: DirectPaymentConfiguratie? = DirectPaymentConfiguratie(profielen = mapOf(PROFIEL to profiel(oin))),
+        configuratie: DirectPaymentConfiguratie? = DirectPaymentConfiguratie(redirectHosts = PaymentTestTenants.REDIRECT_HOSTS, profielen = mapOf(PROFIEL to profiel(oin))),
         apiSleutelId: String = "api-sleutel-${oin.value}",
     ): TenantDefinition =
         TestTenants.tenant(

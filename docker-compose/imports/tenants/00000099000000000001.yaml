@@ -159,11 +159,15 @@ modules:
             zaak: open-zaak
             product: open-product
     openproduct:
+        # De hosts waarnaar een formulier-URL van een productactie mag wijzen (Open Formulieren van deze gemeente): hostnaam in kleine letters, optioneel met poort, geen schema of pad.
+        formulierHosts: [openformulieren-zgw.test.denhaag.nl]
         # Het objecttype waarin de prefill van een productactie als object wordt vastgelegd (Objecten API).
         prefillObjectTypeUrl: http://nl-portal-open-object:8010/api/v2/objecttypes/e3cb704f-4091-40c7-a1ee-e8443e74ed0e
     berichten:
         berichtObjectTypeUrl: http://nl-portal-open-object:8010/api/v2/objecttypes/78731088-430f-49fd-9a4c-80ddd42ded28
     # payment-direct:
+    #     # De host van de gehoste betaalpagina van de provider (niet zijn API-host), voor de redirectUrl naar de browser.
+    #     redirectHosts: [payment.direct.ecom.preprod.worldline-solutions.com]
     #     webhookUrl: https://<domein van de tenant>/api/public/payment/direct/postsale
     #     profielen:
     #         belastingzaken:

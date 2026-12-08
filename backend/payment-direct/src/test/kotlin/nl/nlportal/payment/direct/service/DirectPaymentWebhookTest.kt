@@ -108,8 +108,8 @@ class DirectPaymentWebhookTest {
         val gelijkeSleutel = "gedeelde-sleutel"
         val tenants =
             arrayOf(
-                PaymentTestTenants.tenant(bosrand, configuratie = DirectPaymentConfiguratie(profielen = mapOf("p" to PaymentTestTenants.profiel(bosrand, gelijkeSleutel)))),
-                PaymentTestTenants.tenant(wijdeVeld, configuratie = DirectPaymentConfiguratie(profielen = mapOf("p" to PaymentTestTenants.profiel(wijdeVeld, gelijkeSleutel)))),
+                PaymentTestTenants.tenant(bosrand, configuratie = DirectPaymentConfiguratie(redirectHosts = PaymentTestTenants.REDIRECT_HOSTS, profielen = mapOf("p" to PaymentTestTenants.profiel(bosrand, gelijkeSleutel)))),
+                PaymentTestTenants.tenant(wijdeVeld, configuratie = DirectPaymentConfiguratie(redirectHosts = PaymentTestTenants.REDIRECT_HOSTS, profielen = mapOf("p" to PaymentTestTenants.profiel(wijdeVeld, gelijkeSleutel)))),
             )
 
         val fout = assertThrows<IllegalStateException> { service(*tenants) }
@@ -136,7 +136,7 @@ class DirectPaymentWebhookTest {
 
     @Test
     fun `een tenant zonder moduleconfiguratie of zonder webhooksleutels weigert elke webhook`() {
-        val zonderSleutel = DirectPaymentConfiguratie(profielen = mapOf("p" to PaymentTestTenants.profiel(wijdeVeld, webhookSleutelId = null)))
+        val zonderSleutel = DirectPaymentConfiguratie(redirectHosts = PaymentTestTenants.REDIRECT_HOSTS, profielen = mapOf("p" to PaymentTestTenants.profiel(wijdeVeld, webhookSleutelId = null)))
         val service = service(PaymentTestTenants.tenant(bosrand, configuratie = null), PaymentTestTenants.tenant(wijdeVeld, configuratie = zonderSleutel))
 
         assertThat(verwerk(service, bosrand, koppen(sleutelBosrand, handtekening(geheimBosrand)))).isEqualTo("Request is not valid")

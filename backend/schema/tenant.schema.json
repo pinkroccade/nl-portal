@@ -343,11 +343,19 @@
         "openproduct" : {
           "type" : "object",
           "properties" : {
+            "formulierHosts" : {
+              "type" : "array",
+              "items" : {
+                "type" : "string",
+                "minLength" : 1
+              }
+            },
             "prefillObjectTypeUrl" : {
               "type" : "string",
               "minLength" : 1
             }
           },
+          "required" : [ "formulierHosts" ],
           "additionalProperties" : false
         },
         "payment-direct" : {
@@ -363,6 +371,13 @@
             },
             "toonResultaatPagina" : {
               "type" : "boolean"
+            },
+            "redirectHosts" : {
+              "type" : "array",
+              "items" : {
+                "type" : "string",
+                "minLength" : 1
+              }
             },
             "profielen" : {
               "type" : "object",
@@ -409,7 +424,7 @@
               }
             }
           },
-          "required" : [ "profielen" ],
+          "required" : [ "redirectHosts", "profielen" ],
           "additionalProperties" : false
         },
         "taak" : {

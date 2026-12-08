@@ -97,7 +97,7 @@ class PlantUmlRendererTest {
     }
 
     @Test
-    fun `shows the tenancy seam as a node that is not built yet and lists the proposed rules`() {
+    fun `shows the tenancy seam as a node for what is built and lists the proposed rules`() {
         val puml =
             PlantUmlRenderer.render(
                 mappings,
@@ -111,7 +111,7 @@ class PlantUmlRendererTest {
 
         val literalBackslashN = "\\" + "n"
         assertThat(puml).contains(
-            "[tenancy-seam$literalBackslashN<size:10>TenantContext, TenantRegistry: nog niet gebouwd</size>] as tenancy_seam #white",
+            "[tenancy-seam$literalBackslashN<size:10>TenantContext, TenantDirectory: gebouwd</size>] as tenancy_seam #white",
         )
         assertThat(puml).contains("noOwnWebClient: geen eigen WebClient buiten core (voorgesteld, niet actief)")
         assertThat(puml).contains("noJvmGlobalState: geen JVM-globale toestand (actief)")

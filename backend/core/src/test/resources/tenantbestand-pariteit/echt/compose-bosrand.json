@@ -165,6 +165,9 @@
       }
     },
     "openproduct": {
+      "formulierHosts": [
+        "openformulieren-zgw.test.denhaag.nl"
+      ],
       "prefillObjectTypeUrl": "http://nl-portal-open-object:8010/api/v2/objecttypes/e3cb704f-4091-40c7-a1ee-e8443e74ed0e"
     },
     "berichten": {

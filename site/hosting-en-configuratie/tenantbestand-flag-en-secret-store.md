@@ -195,6 +195,7 @@ modules:
     payment-direct:
         webhookUrl: https://bosrand.example/api/public/payment/direct/postsale   # optioneel
         customTemplateUrl: <hosted checkout-variant>                             # optioneel
+        redirectHosts: [payment.direct.ecom.preprod.worldline-solutions.com]       # verplicht, minstens een
         toonResultaatPagina: false
         profielen:
             belastingzaken:       # naam van het profiel, ook te vinden op pspId
@@ -208,6 +209,11 @@ modules:
                 creditcardAan: false
                 aantalPogingen: 1
 ```
+
+De `redirectUrl` die `doDirectPayment` aan de browser teruggeeft, gaat alleen door als hij `https` is, geen gebruikersinformatie bevat en een host heeft uit `redirectHosts`
+(de gehoste betaalpagina van de provider, niet zijn API-host; bij een poort in de URL moet de lijst de poort noemen). Een item is een hostnaam in kleine letters, optioneel met
+`:poort`, zonder schema, pad of jokerteken; een lege lijst of een ongeldig item weigert het opstarten, zonder de waarde in de melding. Een URL buiten de lijst geeft de
+foutcode `KOPPELING_FOUT` met een referentie en bereikt de frontend niet (ASVS 3.7.2); in een tenant met omgevingstype `ontwikkeling` mag ook `http` naar `localhost`.
 
 De postsale-webhook (`POST /api/public/payment/direct/postsale`) is publiek en anoniem; de handtekening (`X-GCS-Signature`, `X-GCS-KeyId`) is de enige
 controle. De tenant volgt uit het hostdomein waarop de webhook binnenkomt en moet gelijk zijn aan de tenant van de `keyId`: alleen de `webhookSleutelId`'s uit het

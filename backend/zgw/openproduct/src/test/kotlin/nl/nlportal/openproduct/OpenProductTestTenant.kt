@@ -54,7 +54,7 @@ fun openProductKoppelingen(
 /** Een tenant met de koppelingen van OpenProduct naar [url] en `modules.openproduct`. */
 fun openProductTestTenant(
     url: String,
-    configuratie: OpenProductConfiguratie = OpenProductConfiguratie(),
+    configuratie: OpenProductConfiguratie = OpenProductConfiguratie(formulierHosts = listOf("formulieren.example.nl")),
     oin: Oin = BOSRAND,
 ): TenantDefinition =
     TestTenants.tenant(
