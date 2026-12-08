@@ -62,7 +62,7 @@ object PlantUmlRenderer {
                 out.appendLine("  [${label(it, signals, assessment)}] as ${alias(it.modules.first())}${colour(assessment)}")
             }
             if (layer == Layer.CORE && proposedRules.isNotEmpty()) {
-                out.appendLine("  [tenancy-seam\\n<size:10>TenantContext, TenantRegistry: nog niet gebouwd</size>] as tenancy_seam #white")
+                out.appendLine("  [tenancy-seam\\n<size:10>TenantContext, TenantDirectory: gebouwd</size>] as tenancy_seam #white")
             }
             out.appendLine("}")
         }

@@ -33,7 +33,6 @@ object ProposedRules {
             ProposedRule("noOwnWebClient", "geen WebClient.create()/builder() buiten core.koppeling"),
             ProposedRule("noJvmGlobalState", "geen JVM-globale stores (InMemorySecretKeyStore, ThreadLocal, OpenFeatureAPI buiten core.featureflag)"),
             ProposedRule("noNewCoroutineScopes", "geen GlobalScope, CoroutineScope(...) of runBlocking: de tenant valt dan uit de Reactor Context"),
-            ProposedRule("tenantRegistryComplete", "elke tenant levert bij het opstarten een volledig register op"),
         )
 
     fun status(existingRuleNames: Set<String>): List<RuleStatus> = all.map { RuleStatus(it, it.methodName in existingRuleNames) }
