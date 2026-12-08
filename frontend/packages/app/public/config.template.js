@@ -14,6 +14,5 @@
  * limitations under the License.
  */
 window.AUTO_IDLE_SESSION_LOGOUT = "${AUTO_IDLE_SESSION_LOGOUT}";
-window.IDLE_TIMEOUT_MINUTES = "${IDLE_TIMEOUT_MINUTES}";
 window.GRAPHQL_URI = "${GRAPHQL_URI}";
 window.REST_URI = "${REST_URI}";

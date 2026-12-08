@@ -19,6 +19,7 @@ import {
   GetUnopenedBerichtenCountDocument,
   PortaalFout,
 } from "@nl-portal/nl-portal-api";
+import { ACHTERGROND_HEADER } from "@nl-portal/nl-portal-authentication";
 import {
   createContext,
   ReactNode,
@@ -130,6 +131,8 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
     pollInterval: features?.properties?.messageCountPollingInterval || 30000,
     fetchPolicy: "cache-and-network",
     skip: !berichtenAan,
+    // De poll doet de SPA uit zichzelf: de backend telt hem niet als activiteit van de burger en laat de sessie dus verlopen.
+    context: { headers: { [ACHTERGROND_HEADER]: "1" } },
     skipPollAttempt: () => {
       return !document.hasFocus();
     },

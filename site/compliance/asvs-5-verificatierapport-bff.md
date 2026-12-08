@@ -177,7 +177,7 @@ vermeld.
 | 7.2.2 (L1) dynamische tokens | Voldoet | Referentietoken in Redis | - |
 | 7.2.3 (L1) CSPRNG, minstens 128 bit | Voldoet | 256 bit uit `SecureRandom` (`Sessie.kt:53-57`, `BffRedisConfiguration.kt:50`); `RedisAdapterTest`, `RedisSessieIT` (43 tekens base64url) | - |
 | 7.2.4 (L1) nieuw token bij (her)authenticatie | Voldoet | `changeSessionId` bij opslaan (`Sessie.kt:152-154`); `InloggenTest` "het sessie-ID wijzigt bij inloggen ..." en "opnieuw inloggen ... maakt het oude waardeloos" | - |
-| 7.3.1 (L2) inactiviteitstimeout | Voldoet | `SessieBewakingFilter` met injecteerbare `Clock`, sessie-endpoint telt niet als activiteit (`BffFilters.kt:226-258`); TTL als vangnet (`Sessie.kt:164`); `SessieLevensduurTest` | - |
+| 7.3.1 (L2) inactiviteitstimeout | Voldoet | `SessieBewakingFilter` met injecteerbare `Clock`, sessie-endpoint en achtergrondrequests (`X-NLP-Achtergrond`) tellen niet als activiteit (`BffFilters.kt`); TTL als vangnet (`Sessie.kt:164`); `SessieLevensduurTest` | - |
 | 7.3.2 (L2) absolute levensduur | Voldoet | `BffFilters.kt:234`; `SessieLevensduurTest`, `SessieEnUitlogUnitTest` (15 minuten, 8 uur) | - |
 | 7.4.1 (L1) beëindigde sessie onbruikbaar | Voldoet | Uitloggen maakt de sessie ongeldig (`BffAuthenticatie.kt:243-244`); back-channel logout verwijdert uit de gedeelde store en zet een tombstone (`BackchannelLogout.kt:194-235`, `BffFilters.kt:238-242`); `UitloggenTest`, `BackchannelLogoutTest`, `RedisSessieIT` (over twee instanties); e2e "uitloggen ... eindigt ook de Keycloak-sessie" en back-channel | Aflevering door Keycloak is best effort (ADR 0022) |
 | 7.4.2 (L1) sessies weg bij uitgeschakeld account | Niet van toepassing | Er zijn geen accounts in NL Portal; een DigiD-account is buiten bereik | - |

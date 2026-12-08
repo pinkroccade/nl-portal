@@ -203,7 +203,7 @@ class RegistratiePadFilter(
  * Bewaakt de portaalsessie bij elk request: de sessie hoort bij de tenant van de host (een cookie van De Bosrand op Het Wijde
  * Veld wordt geweigerd, met een securityevent), en is niet langer dan de absolute duur geleden aangemaakt noch langer dan de
  * inactiviteitsduur ongebruikt (per tenant, met een injecteerbare [Clock]). Een afgewezen sessie wordt ongeldig gemaakt; het
- * request gaat daarna ongeauthenticeerd verder (401). Het sessie-endpoint telt niet als activiteit, zodat pollen een sessie niet openhoudt.
+ * request gaat daarna ongeauthenticeerd verder (401). Het sessie-endpoint en requests met [BffNamen.ACHTERGROND_HEADER] verversen de laatste activiteit niet, zodat pollen een sessie niet openhoudt; de verlooptijden gelden voor zulke requests wel. De header kan een sessie nooit verlengen: zonder header telt een request als activiteit, met header niet. Een client die hem weglaat of een tussenlaag die hem verwijdert krijgt dus het oude gedrag (de poll houdt de sessie open); de header meesturen kan de eigen sessie alleen eerder laten verlopen.
  */
 class SessieBewakingFilter(
     private val clock: Clock,
@@ -245,6 +245,9 @@ class SessieBewakingFilter(
         }
     }
 
+    /** Het sessie-endpoint en een achtergrondrequest tellen niet als activiteit. */
+    private fun telAlsActiviteit(exchange: ServerWebExchange) = exchange.request.path.value() != BffNamen.SESSIEPAD && exchange.request.headers.getFirst(BffNamen.ACHTERGROND_HEADER) == null
+
     private fun beoordeel(
         exchange: ServerWebExchange,
         chain: WebFilterChain,
@@ -256,7 +259,7 @@ class SessieBewakingFilter(
     ): Mono<Void> {
         val reden = if (uitgelogd) Reden.BACKCHANNEL else gevonden
         return if (reden == null) {
-            if (exchange.request.path.value() != BffNamen.SESSIEPAD) session.attributes[SessieAttributen.LAATSTE_ACTIVITEIT] = nu.toEpochMilli()
+            if (telAlsActiviteit(exchange)) session.attributes[SessieAttributen.LAATSTE_ACTIVITEIT] = nu.toEpochMilli()
             chain.filter(exchange)
         } else {
             val actor = versleuteling.lees(session, oin.value)?.let { Actor(it.issuer, it.subject) }

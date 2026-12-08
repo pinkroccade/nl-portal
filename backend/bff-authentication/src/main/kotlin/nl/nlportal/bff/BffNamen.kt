@@ -32,6 +32,15 @@ object BffNamen {
     const val CALLBACKPAD = "/login/oauth2/code/"
     const val UITLOGPAD = "/logout"
     const val SESSIEPAD = "/api/public/sessie"
+
+    /** Meldt activiteit van de gebruiker zonder iets anders te doen: het filter registreert de activiteit, het endpoint antwoordt 204. Alleen `POST`, dus met Origin-regel en CSRF; alleen voor een ingelogde sessie. */
+    const val ACTIVITEITPAD = "/api/sessie/activiteit"
+
+    /**
+     * Header voor een request dat de SPA uit zichzelf doet, niet door een handeling van de gebruiker (bijvoorbeeld de poll naar
+     * ongelezen berichten). Zo'n request telt niet als activiteit en houdt de sessie dus niet open.
+     */
+    const val ACHTERGROND_HEADER = "X-NLP-Achtergrond"
     const val GRAPHQLPAD = "/graphql"
 
     /** Benoemde CSRF/Origin-uitzondering (exact pad, alleen POST): de postsale-webhook met eigen handtekeningcontrole in de betaalmodule. */

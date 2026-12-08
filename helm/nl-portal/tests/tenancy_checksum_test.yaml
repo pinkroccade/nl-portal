@@ -131,9 +131,8 @@ tests:
       - equal:
           path: data.GRAPHQL_URI
           value: /graphql
-      - equal:
+      - notExists:
           path: data.IDLE_TIMEOUT_MINUTES
-          value: "15"
   - it: de frontend-pods herstarten bij een configwijziging
     template: deployment-frontend.yaml
     asserts:

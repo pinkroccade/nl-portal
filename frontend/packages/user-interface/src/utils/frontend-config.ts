@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { ACHTERGROND_HEADER } from "@nl-portal/nl-portal-authentication";
+
 /** De gezondheid van een module; een onbekende waarde van de backend geldt als `unknown`. */
 export type ModuleStatus = "up" | "degraded" | "unknown";
 
@@ -124,6 +126,7 @@ const haalConfigOp = async (
   restUri: string,
   timeoutMs: number,
   etag: string | null = null,
+  achtergrond = false,
 ): Promise<GeladenConfig | null> => {
   const afbreker = new AbortController();
   const timer = setTimeout(() => {
@@ -137,7 +140,11 @@ const haalConfigOp = async (
     const response = await fetch(`${restUri}/public/frontend`, {
       credentials: "same-origin",
       signal: afbreker.signal,
-      headers: etag ? { "If-None-Match": etag } : undefined,
+      headers: {
+        ...(etag ? { "If-None-Match": etag } : {}),
+        // Een verversing doet de SPA uit zichzelf (terugkeer naar het tabblad): geen activiteit van de burger.
+        ...(achtergrond ? { [ACHTERGROND_HEADER]: "1" } : {}),
+      },
     });
 
     if (response.status === 304) return null;
@@ -173,7 +180,8 @@ export const vernieuwFrontendConfig = (
   restUri: string,
   etag: string | null,
   timeoutMs: number = STANDAARD_TIMEOUT_MS,
-): Promise<GeladenConfig | null> => haalConfigOp(restUri, timeoutMs, etag);
+): Promise<GeladenConfig | null> =>
+  haalConfigOp(restUri, timeoutMs, etag, true);
 
 export const loadFrontendConfigMetEtag = async (
   restUri: string,
