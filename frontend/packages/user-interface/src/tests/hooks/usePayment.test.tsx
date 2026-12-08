@@ -20,6 +20,41 @@ import { LocaleContext } from "@nl-portal/nl-portal-localization";
 import { DoDirectPaymentDocument } from "@nl-portal/nl-portal-api";
 import usePayment from "../../hooks/usePayment";
 
+const betalingsvariabelen = {
+  amount: 10,
+  identifier: "ideal",
+  orderId: "order-1",
+  reference: "reference-1",
+  langId: "nl_NL",
+  returnUrl: "https://example.com/terugkeer",
+};
+
+const betaalVerzoek = {
+  amount: 10,
+  identifier: "ideal",
+  orderId: "order-1",
+  reference: "reference-1",
+  returnUrl: "https://example.com/terugkeer",
+};
+
+const renderPayment = (mocks: unknown[]) =>
+  renderHook(() => usePayment(), {
+    wrapper: ({ children }) => (
+      <MockedProvider mocks={mocks}>
+        <LocaleContext.Provider
+          value={{
+            currentLocale: "nl-NL",
+            supportedLocales: ["nl-NL"],
+            hrefLang: "nl",
+            setCurrentLocale: () => {},
+          }}
+        >
+          {children}
+        </LocaleContext.Provider>
+      </MockedProvider>
+    ),
+  });
+
 describe("usePayment", () => {
   const originalLocation = window.location;
 
@@ -97,7 +132,7 @@ describe("usePayment", () => {
     });
   });
 
-  it("navigeert niet en herstelt de laadstatus bij een onveilige redirectUrl", async () => {
+  it("meldt een onverwachte fout en herstelt de laadstatus bij een onveilige redirectUrl", async () => {
     const mockLocation = { href: "https://example.com/oorspronkelijk" };
     Object.defineProperty(window, "location", {
       value: mockLocation,
@@ -161,5 +196,78 @@ describe("usePayment", () => {
     });
     expect(mockLocation.href).toBe("https://example.com/oorspronkelijk");
     expect(JSON.stringify(consoleError.mock.calls)).not.toContain("evil");
+    expect(result.current.fout).toEqual({ uitkomst: "onverwacht" });
+  });
+
+  it("geeft de uitkomst uit de fouttaxonomie terug als de betaalmutatie faalt", async () => {
+    const mislukteBetaling = {
+      request: {
+        query: DoDirectPaymentDocument,
+        variables: betalingsvariabelen,
+      },
+      result: {
+        data: null,
+        errors: [
+          {
+            message: "Betaalprovider niet bereikbaar",
+            extensions: {
+              code: "KOPPELING_FOUT",
+              correlatieId: "5d0c-4a1e-9b77",
+            },
+          },
+        ],
+      },
+    };
+    const { result } = renderPayment([mislukteBetaling]);
+    expect(result.current.fout).toBeUndefined();
+
+    act(() => {
+      result.current.startPayment(betaalVerzoek);
+    });
+
+    await waitFor(() => {
+      expect(result.current.fout).toEqual({
+        uitkomst: "koppelingsfout",
+        code: "KOPPELING_FOUT",
+        correlatieId: "5d0c-4a1e-9b77",
+      });
+    });
+    expect(result.current.loading).toBe(false);
+  });
+
+  it("wist de fout bij een nieuwe betaalaanroep", async () => {
+    const mislukteBetaling = {
+      request: {
+        query: DoDirectPaymentDocument,
+        variables: betalingsvariabelen,
+      },
+      result: {
+        data: null,
+        errors: [
+          {
+            message: "Betaalprovider niet bereikbaar",
+            extensions: { code: "KOPPELING_FOUT" },
+          },
+        ],
+      },
+    };
+    const { result } = renderPayment([mislukteBetaling, mislukteBetaling]);
+
+    act(() => {
+      result.current.startPayment(betaalVerzoek);
+    });
+    await waitFor(() => {
+      expect(result.current.fout).toEqual({
+        uitkomst: "koppelingsfout",
+        code: "KOPPELING_FOUT",
+      });
+    });
+
+    act(() => {
+      result.current.startPayment(betaalVerzoek);
+    });
+
+    expect(result.current.fout).toBeUndefined();
+    expect(result.current.loading).toBe(true);
   });
 });

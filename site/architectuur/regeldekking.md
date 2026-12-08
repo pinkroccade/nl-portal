@@ -50,8 +50,8 @@ risico (rood hoog, geel middel, groen laag), plus de gedetecteerde signalen:
 | `globaal` | JVM-globale toestand (`ThreadLocal`, `InMemorySecretKeyStore`, `OpenFeatureAPI`, `GlobalScope`). |
 | `anoniem` | Een REST-endpoint onder `/api/public`: zonder token komt de tenant alleen uit het host-domein. |
 
-De knoop `tenancy-seam` in de kern is de nog niet gebouwde tenancy-laag (`TenantContext`, `TenantRegistry`). De
-notitie eronder toont de vijf regels die het multitenancy-onderzoek (#146) voorstelt. Een regel staat als
+De knoop `tenancy-seam` in de kern is de gebouwde tenancy-laag (`TenantContext`, `TenantDirectory`). De
+notitie eronder toont de vier regels die het multitenancy-onderzoek (#146) voorstelt. Een regel staat als
 "voorgesteld, niet actief" tot `ArchitectureRules` een methode met die naam krijgt; hij springt dan vanzelf naar
 "actief".
 

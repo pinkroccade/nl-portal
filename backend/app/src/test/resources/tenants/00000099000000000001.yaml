@@ -120,10 +120,12 @@ modules:
             zaak: open-zaak
             product: open-product
     openproduct:
+        formulierHosts: [formulieren.bosrand.example]
         prefillObjectTypeUrl: http://localhost:56789/api/v2/objecttypes/00000000-0000-0000-0000-000000000005
     berichten:
         berichtObjectTypeUrl: http://localhost:56789/api/v2/objecttypes/00000000-0000-0000-0000-000000000002
     payment-direct:
+        redirectHosts: [payment.direct.ecom.preprod.worldline-solutions.com]
         webhookUrl: http://bosrand.example/api/public/payment/direct/postsale
         profielen:
             belastingzaken:

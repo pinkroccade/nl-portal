@@ -52,7 +52,7 @@ internal class OpenProductAutoConfigurationTest {
     private val metKoppeling = basis.withBean(TenantDirectory::class.java, { TestTenants.directory(openProductTestTenant(URL)) })
     private val zonderConfiguratie = basis.withBean(TenantDirectory::class.java, { TestTenants.directory(TestTenants.tenant()) })
     private val zonderKoppeling =
-        basis.withBean(TenantDirectory::class.java, { TestTenants.directory(TestTenants.tenant(modules = mapOf("openproduct" to OpenProductConfiguratie()))) })
+        basis.withBean(TenantDirectory::class.java, { TestTenants.directory(TestTenants.tenant(modules = mapOf("openproduct" to OpenProductConfiguratie(formulierHosts = listOf("formulieren.example.nl"))))) })
 
     @Test
     fun `clients en services zijn beschikbaar`() {

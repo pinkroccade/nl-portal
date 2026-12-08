@@ -25,12 +25,15 @@ import com.onlinepayments.domain.OrderReferences
 import io.github.oshai.kotlinlogging.KLogger
 import io.github.oshai.kotlinlogging.KotlinLogging
 import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.koppeling.KoppelingFoutsoort
+import nl.nlportal.core.koppeling.RedirectHosts
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.util.ModuleNotConfiguredException
 import nl.nlportal.payment.direct.client.DirectPaymentClient
 import nl.nlportal.payment.direct.configuratie.DirectPaymentConfiguratie
 import nl.nlportal.payment.direct.configuratie.DirectPaymentProfiel
+import nl.nlportal.payment.direct.configuratie.DirectPaymentTenantConfiguratie
 import nl.nlportal.payment.direct.domain.DirectPaymentRequest
 import nl.nlportal.payment.direct.domain.DirectPaymentResponse
 import nl.nlportal.payment.direct.domain.DirectPaymentStatus
@@ -127,13 +130,15 @@ open class DirectPaymentService(
                     checkoutRequest = checkoutRequest,
                 )
 
+            // Alleen een URL naar een bekende betaalpagina van deze tenant gaat naar de frontend (ASVS 3.7.2).
             return DirectPaymentResponse(
-                redirectUrl = response.redirectUrl,
+                redirectUrl = RedirectHosts.toets(DirectPaymentTenantConfiguratie.NAAM, response.redirectUrl, configuratie.redirectHosts, directory, "hostedCheckoutId=${response.hostedCheckoutId}"),
             )
         } catch (ex: Exception) {
             when (ex) {
                 // Nooit het bronantwoord of de oorzaak loggen: alleen koppeling, soort en referentie.
-                is KoppelingException -> logger.error { "Betaling starten mislukt: koppeling '${ex.koppeling}', ${ex.soort}, referentie ${ex.correlatieId}" }
+                // Een geweigerde redirect-URL is al gelogd door RedirectHosts (module, reden en referentie).
+                is KoppelingException -> if (ex.soort != KoppelingFoutsoort.HOST_BINDING) logger.error { "Betaling starten mislukt: koppeling '${ex.koppeling}', ${ex.soort}, referentie ${ex.correlatieId}" }
 
                 // Bekende fouten: de aanroeper of de GraphQL-foutafhandeling regelt de melding (en de log).
                 is ResponseStatusException, is ModuleNotConfiguredException, is TenantContextMissingException -> Unit

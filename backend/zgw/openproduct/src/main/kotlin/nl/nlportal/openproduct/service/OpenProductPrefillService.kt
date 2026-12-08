@@ -24,6 +24,7 @@ import kotlin.Any
 import kotlin.Pair
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.domain.Vertegenwoordigde
+import nl.nlportal.core.koppeling.RedirectHosts
 import nl.nlportal.core.util.Mapper
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.util.requireConfigured
@@ -79,12 +80,21 @@ class OpenProductPrefillService(
             throw IllegalArgumentException("Prefill actie kan niet gevonden worden voor $naam")
         }
 
+        // Eerst toetsen, dan pas een prefill-object aanmaken: een geweigerde URL laat niets achter.
+        val formulierUrl =
+            RedirectHosts.toets(
+                OpenProductTenantConfiguratie.NAAM,
+                acties[0].url,
+                tenantDirectory.module<OpenProductConfiguratie>().formulierHosts,
+                tenantDirectory,
+            )
+
         val prefillData = mutableMapOf<String, Any>()
         prefillData.put(PRODUCT_UUID, productId.toString())
         val json = JsonUnflattener.unflatten(prefillData)
         return hashAndCreateObject(
             json = json,
-            formulierUrl = acties[0].url,
+            formulierUrl = formulierUrl,
             authentication = authentication,
         )
     }

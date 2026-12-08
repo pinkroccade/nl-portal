@@ -29,6 +29,7 @@ import {
 import { useContext } from "react";
 import AppContext from "../contexts/AppContext";
 import usePayment from "../hooks/usePayment";
+import FoutMelding from "./FoutMelding";
 
 interface Props {
   task: TaakV2;
@@ -39,7 +40,7 @@ const Task = ({ task, openInContext }: Props) => {
   const labels = useActionLabels();
   const { currentLocale } = useContext(LocaleContext);
   const { features } = useContext(AppContext);
-  const { startPayment, loading } = usePayment();
+  const { startPayment, loading, fout } = usePayment();
   const betalenBeschikbaar =
     features?.modules?.["payment-direct"]?.enabled === true;
   const taskUrl = useTaskUrl(task, openInContext) ?? "";
@@ -104,12 +105,15 @@ const Task = ({ task, openInContext }: Props) => {
           };
 
           return (
-            <Button
-              onClick={() => startPayment(paymentRequestPayload)}
-              disabled={loading}
-            >
-              <FormattedMessage id="task.ogonebetaling.button" />
-            </Button>
+            <>
+              <Button
+                onClick={() => startPayment(paymentRequestPayload)}
+                disabled={loading}
+              >
+                <FormattedMessage id="task.ogonebetaling.button" />
+              </Button>
+              {fout && <FoutMelding fout={fout} />}
+            </>
           );
         }
     }
