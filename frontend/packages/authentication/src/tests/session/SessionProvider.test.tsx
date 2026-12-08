@@ -459,27 +459,113 @@ describe("SessionProvider", () => {
     expect(container.querySelector("[role=alert]")).not.toBeNull();
   });
 
-  it("toont een melding en een weg terug naar inloggen zodra de backend 401 geeft", async () => {
+  describe("verlopen sessie", () => {
     let verlopen: () => void = () => {};
     const Verloop = () => {
       verlopen = useContext(SessionContext).markeerVerlopen;
       return <span>pagina</span>;
     };
-    await render(
-      Promise.resolve({
-        ...ingelogd,
-        loginPad: "/oauth2/authorization/1",
-        inlogmiddelen: ["digid"],
-      }),
-      vi.fn(),
-      <Verloop />,
-    );
-    expect(container.textContent).toBe("pagina");
 
-    act(() => verlopen());
+    /** Rendert met een haalStatus die de antwoorden achter elkaar geeft; het eerste is de status bij het laden. */
+    const renderMetAntwoorden = async (
+      ...antwoorden: Array<SessieStatus | Error>
+    ) => {
+      const haalStatus = vi.fn();
+      antwoorden.forEach((a) =>
+        haalStatus.mockImplementationOnce(() =>
+          a instanceof Error ? Promise.reject(a) : Promise.resolve(a),
+        ),
+      );
+      await act(async () => {
+        root.render(
+          <IntlProvider locale="nl" messages={MELDINGEN} onError={() => {}}>
+            <SessionProvider
+              haalStatus={haalStatus}
+              navigeer={vi.fn()}
+              autoIdleSessionLogout={false}
+            >
+              <Verloop />
+            </SessionProvider>
+          </IntlProvider>,
+        );
+      });
+      return haalStatus;
+    };
 
-    expect(container.querySelector("[role=alert]")).not.toBeNull();
-    expect(container.textContent).not.toContain("pagina");
-    expect(container.querySelectorAll("button")).toHaveLength(1);
+    const markeer = async () => {
+      await act(async () => verlopen());
+    };
+
+    it("toont na een 401 de verlopen-melding en de inlogkaarten uit de nieuwe, anonieme status", async () => {
+      await renderMetAntwoorden(ingelogd, anoniem(["digid", "yivi"]));
+      expect(container.textContent).toBe("pagina");
+
+      await markeer();
+
+      expect(container.textContent).not.toContain("pagina");
+      expect(container.textContent).toContain("Uw sessie is verlopen.");
+      expect(kaartKnop("Inloggen met DigiD")).toBeDefined();
+      expect(kaartKnop("Inloggen met Yivi")).toBeDefined();
+    });
+
+    it("keert na opnieuw inloggen terug naar de pagina waar de burger was toen de sessie verliep", async () => {
+      const navigeer = vi.fn();
+      const haalStatus = vi
+        .fn()
+        .mockResolvedValueOnce(ingelogd)
+        .mockResolvedValueOnce(anoniem(["digid", "yivi"]));
+      await act(async () => {
+        root.render(
+          <IntlProvider locale="nl" messages={MELDINGEN} onError={() => {}}>
+            <SessionProvider
+              haalStatus={haalStatus}
+              navigeer={navigeer}
+              autoIdleSessionLogout={false}
+            >
+              <Verloop />
+            </SessionProvider>
+          </IntlProvider>,
+        );
+      });
+      window.history.pushState({}, "", "/zaken/123?tab=2");
+
+      await markeer();
+      act(() => kaartKnop("Inloggen met Yivi")!.click());
+
+      expect(navigeer).toHaveBeenCalledWith(
+        `${LOGIN}?inlogmiddel=yivi&returnTo=%2Fzaken%2F123%3Ftab%3D2`,
+      );
+    });
+
+    it("laat de app staan als de sessie nog ingelogd blijkt (een losse 401)", async () => {
+      await renderMetAntwoorden(ingelogd, ingelogd);
+
+      await markeer();
+
+      expect(container.textContent).toBe("pagina");
+    });
+
+    it("toont de foutmelding als de sessiestatus niet op te halen is", async () => {
+      await renderMetAntwoorden(ingelogd, new Error("netwerk"));
+
+      await markeer();
+
+      expect(container.querySelector("[role=alert]")).not.toBeNull();
+      expect(container.textContent).toContain("Sessie niet op te halen.");
+    });
+
+    it("haalt de status maar één keer op bij meerdere 401's kort na elkaar", async () => {
+      const haalStatus = await renderMetAntwoorden(
+        ingelogd,
+        anoniem(["digid"]),
+      );
+
+      await act(async () => {
+        verlopen();
+        verlopen();
+      });
+
+      expect(haalStatus).toHaveBeenCalledTimes(2);
+    });
   });
 });

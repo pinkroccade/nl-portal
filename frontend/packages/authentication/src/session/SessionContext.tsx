@@ -13,15 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import React, {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import ProtectedApp from "../components/ProtectedApp";
 import SessionContext, { type SessionContextInterface } from "./sessieContext";
+import { useVerlopenControle } from "./useVerlopenControle";
 import LoginPagina, { type Melding } from "./LoginPagina";
 import {
   haalSessie,
@@ -112,7 +107,17 @@ export const SessionProvider = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const markeerVerlopen = useCallback(() => setVerlopen(true), []);
+  const markeerVerlopen = useVerlopenControle(
+    haalStatus,
+    (status) => {
+      // Het terugkeerpad wijst naar de pagina waar de burger was, niet naar die van het laden.
+      setLocatie(huidigeLocatie());
+      setSessie(status);
+      setVerlopen(true);
+      setFase("anoniem");
+    },
+    () => setFase("fout"),
+  );
 
   const waarde = useMemo<SessionContextInterface | undefined>(
     () =>
