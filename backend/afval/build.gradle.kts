@@ -26,8 +26,14 @@ dependencies {
     implementation(Dependencies.kotlinCoroutinesReactor)
 
     testImplementation(testFixtures(project(":core")))
+    testImplementation(project(":portal-authentication-test"))
+    testImplementation(project(":bff-authentication-test"))
     testImplementation(TestDependencies.springBootTest)
+    testImplementation(TestDependencies.springBootTestWebClient)
+    testImplementation(TestDependencies.springGraphQLTest)
+    testImplementation(TestDependencies.springSecurityTest)
     testImplementation(TestDependencies.kotlinCoroutines)
+    testImplementation(TestDependencies.mockitoKotlin)
     testImplementation(TestDependencies.okHttp)
     testImplementation(TestDependencies.okHttpMockWebserver)
 }

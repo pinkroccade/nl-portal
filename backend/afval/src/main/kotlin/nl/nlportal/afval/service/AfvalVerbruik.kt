@@ -17,19 +17,24 @@ package nl.nlportal.afval.service
 
 import nl.nlportal.afval.client.Lediging
 import nl.nlportal.afval.client.Storting
+import java.time.LocalDate
 
 /**
  * Het Afvalverbruik van het eigen woonadres in één belastingjaar (ticket #930): de ledigingen en stortingen tussen `vanaf`
- * en `totEnMet` van dat jaar. Met [inschrijfdatumOnvolledig] weet de weergave dat `vanaf` een afronding is van een
- * inschrijfdatum die de BRP alleen bij benadering kent (een jaar en maand, of alleen een jaar).
+ * en `totEnMet` van dat jaar. De [inschrijfdatum] is de datum zoals de service haar gebruikt: bij een onvolledige datum uit de
+ * BRP naar het einde van de periode afgerond, met de [inschrijfdatumNauwkeurigheid] waarop de BRP haar kende. Met
+ * [inschrijfdatumOnvolledig] weet de weergave dat `vanaf` een afronding is van die inschrijfdatum (ticket #931).
  *
- * De [toString] noemt het adres niet: een adres hoort bij een persoon en is een persoonsgegeven.
+ * De [toString] noemt het adres en de inschrijfdatum niet: een adres hoort bij een persoon en samen met de inschrijfdatum is het
+ * een persoonsgegeven.
  */
 data class AfvalVerbruik(
     val adres: AfvalAdres,
     val belastingjaar: Int,
     val ledigingen: List<Lediging>,
     val stortingen: List<Storting>,
+    val inschrijfdatum: LocalDate,
+    val inschrijfdatumNauwkeurigheid: Nauwkeurigheid,
     val inschrijfdatumOnvolledig: Boolean,
 ) {
     override fun toString() =

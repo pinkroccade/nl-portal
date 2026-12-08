@@ -46,6 +46,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
 
@@ -262,6 +263,42 @@ internal class AfvalServiceTest {
         assertThat(diftarPeriodes()).containsOnly("2026-01-01" to "2026-12-31")
     }
 
+    // De inschrijfdatum en haar nauwkeurigheid in het resultaat (ticket #931): per vorm van de aanvang adreshouding één.
+
+    @Test
+    fun `een volledige aanvang adreshouding geeft de datum van de BRP met nauwkeurigheid DAG`() {
+        brpAntwoord = personen(verblijfplaats(datumVan = DATUM_2025_03_10))
+
+        val verbruik = TestTenants.metTenant { service.afvalVerbruik(burger, 2026) }
+
+        assertThat(verbruik.inschrijfdatum).isEqualTo(LocalDate.of(2025, 3, 10))
+        assertThat(verbruik.inschrijfdatumNauwkeurigheid).isEqualTo(Nauwkeurigheid.DAG)
+        assertThat(verbruik.inschrijfdatumOnvolledig).isFalse()
+    }
+
+    @Test
+    fun `JaarMaand geeft de laatste dag van de maand met nauwkeurigheid MAAND, ook als de periode niet met die dag begint`() {
+        brpAntwoord = personen(verblijfplaats(datumVan = JAAR_MAAND_MAART_2025))
+
+        val verbruik = TestTenants.metTenant { service.afvalVerbruik(burger, 2026) }
+
+        assertThat(verbruik.inschrijfdatum).isEqualTo(LocalDate.of(2025, 3, 31))
+        assertThat(verbruik.inschrijfdatumNauwkeurigheid).isEqualTo(Nauwkeurigheid.MAAND)
+        // De inschrijfdatum is en blijft bij benadering bekend; of het verbruik met die dag begint, is een apart gegeven.
+        assertThat(verbruik.inschrijfdatumOnvolledig).isFalse()
+    }
+
+    @Test
+    fun `Jaar geeft 31 december met nauwkeurigheid JAAR, ook als de periode niet met die dag begint`() {
+        brpAntwoord = personen(verblijfplaats(datumVan = JAAR_2025))
+
+        val verbruik = TestTenants.metTenant { service.afvalVerbruik(burger, 2026) }
+
+        assertThat(verbruik.inschrijfdatum).isEqualTo(LocalDate.of(2025, 12, 31))
+        assertThat(verbruik.inschrijfdatumNauwkeurigheid).isEqualTo(Nauwkeurigheid.JAAR)
+        assertThat(verbruik.inschrijfdatumOnvolledig).isFalse()
+    }
+
     // Regel 4e: het bereik.
 
     @Test
@@ -452,6 +489,8 @@ internal class AfvalServiceTest {
         assertThat(verbruik.belastingjaar).isEqualTo(2026)
         assertThat(verbruik.ledigingen.map { it.fractieCode }).containsExactly("L1")
         assertThat(verbruik.stortingen.map { it.fractieCode }).containsExactly("S1")
+        assertThat(verbruik.inschrijfdatum).isEqualTo(LocalDate.of(2015, 1, 1))
+        assertThat(verbruik.inschrijfdatumNauwkeurigheid).isEqualTo(Nauwkeurigheid.DAG)
         assertThat(verbruik.inschrijfdatumOnvolledig).isFalse()
         assertThat(diftarServer.requestCount).isEqualTo(2)
     }
@@ -506,10 +545,20 @@ internal class AfvalServiceTest {
     @Test
     fun `de toString van AfvalVerbruik en AfvalAdres bevat geen persoonsgegevens`() {
         val adres = AfvalAdres("Marktstraat", 12, "A", "bis", "1234AB", "Bosrand")
-        val verbruik = AfvalVerbruik(adres, 2026, emptyList(), emptyList(), true)
+        val verbruik =
+            AfvalVerbruik(
+                adres = adres,
+                belastingjaar = 2026,
+                ledigingen = emptyList(),
+                stortingen = emptyList(),
+                inschrijfdatum = LocalDate.of(2015, 1, 1),
+                inschrijfdatumNauwkeurigheid = Nauwkeurigheid.DAG,
+                inschrijfdatumOnvolledig = true,
+            )
 
         assertThat(adres.toString()).isEqualTo("AfvalAdres(***)")
         assertThat(verbruik.toString()).isEqualTo("AfvalVerbruik(belastingjaar=2026, ledigingen=0, stortingen=0, inschrijfdatumOnvolledig=true)")
+        assertThat(verbruik.toString()).doesNotContain("2015-01-01")
         listOf(adres.toString(), verbruik.toString()).forEach { tekst -> assertThat(tekst).doesNotContain(PERSONSGEGEVENS) }
     }
 

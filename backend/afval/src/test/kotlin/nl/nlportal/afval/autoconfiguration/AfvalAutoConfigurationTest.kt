@@ -18,6 +18,7 @@ package nl.nlportal.afval.autoconfiguration
 import dev.openfeature.sdk.EvaluationContext
 import nl.nlportal.afval.AFVAL_MODULE
 import nl.nlportal.afval.client.DiftarClient
+import nl.nlportal.afval.graphql.AfvalQuery
 import nl.nlportal.afval.service.AfvalService
 import nl.nlportal.core.featureflag.FeatureContextFactory
 import nl.nlportal.core.featureflag.FeatureFlag
@@ -61,18 +62,31 @@ internal class AfvalAutoConfigurationTest {
     }
 
     @Test
-    fun `de context heeft precies één AfvalService en één DiftarClient`() {
+    fun `de context heeft precies één AfvalService, één DiftarClient en één AfvalQuery`() {
         contextRunner
             .run { context ->
                 assertThat(context).hasNotFailed()
                 assertThat(context).hasSingleBean(AfvalService::class.java)
                 assertThat(context).hasSingleBean(DiftarClient::class.java)
+                assertThat(context).hasSingleBean(AfvalQuery::class.java)
+            }
+    }
+
+    @Test
+    fun `een eigen AfvalQuery gaat voor`() {
+        val eigenQuery = AfvalQuery(eigenBrpService())
+        contextRunner
+            .withBean(AfvalQuery::class.java, { eigenQuery })
+            .run { context ->
+                assertThat(context).hasSingleBean(AfvalQuery::class.java)
+                assertThat(context.getBean(AfvalQuery::class.java)).isSameAs(eigenQuery)
+                assertThat(context).hasSingleBean(AfvalService::class.java)
             }
     }
 
     @Test
     fun `een eigen AfvalService gaat voor`() {
-        val eigenService = AfvalService(eigenBrp, DiftarClient(TestTenants.register()), Uit(), FeatureContextFactory(FeatureFlagProperties.Context()))
+        val eigenService = eigenBrpService()
         contextRunner
             .withBean(AfvalService::class.java, { eigenService })
             .run { context ->
@@ -115,7 +129,7 @@ internal class AfvalAutoConfigurationTest {
     // Een omgevingsvariabele (hoofdletters met underscores) wordt als systeemomgeving gelezen, zoals de runtime dat doet.
     private fun bron(waarden: Map<String, String>) = if (waarden.keys.all { it == it.uppercase() }) SystemEnvironmentPropertySource(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, waarden.toMutableMap<String, Any>()) else MapPropertySource("oud", waarden)
 
-    private val eigenBrp = HaalCentraalBrpService(TestTenants.register(), TestTenants.directory())
+    private fun eigenBrpService(): AfvalService = AfvalService(HaalCentraalBrpService(TestTenants.register(), TestTenants.directory()), DiftarClient(TestTenants.register()), Uit(), FeatureContextFactory(FeatureFlagProperties.Context()))
 
     /** De feature-gate van de test: elke toggle staat uit. */
     private class Uit : FeatureGate {
