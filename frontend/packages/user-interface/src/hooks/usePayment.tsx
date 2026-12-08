@@ -13,7 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { DoDirectPaymentDocument } from "@nl-portal/nl-portal-api";
+import {
+  DoDirectPaymentDocument,
+  PortaalFout,
+  vertaalFout,
+} from "@nl-portal/nl-portal-api";
 import { useMutation } from "@apollo/client/react";
 import { useContext, useState } from "react";
 import { LocaleContext } from "@nl-portal/nl-portal-localization";
@@ -38,12 +42,15 @@ interface PaymentRequestPayload {
 
 const usePayment = () => {
   const [loading, setLoading] = useState(false);
+  // Een mislukte betaling blijft niet alleen in de console hangen maar wordt getoond (ADR 0028).
+  const [fout, setFout] = useState<PortaalFout>();
   const [mutateFunction] = useMutation(DoDirectPaymentDocument);
   const { currentLocale } = useContext(LocaleContext);
   const returnUrl = new URL(window.location.href);
   returnUrl.searchParams.set("type", "ogone");
 
   const startPayment = (paymentRequestPayload: PaymentRequestPayload) => {
+    setFout(undefined);
     setLoading(true);
     returnUrl.searchParams.set("category", paymentRequestPayload.identifier);
     // fire-and-forget: success/failure are both already handled via onCompleted/onError below.
@@ -59,17 +66,19 @@ const usePayment = () => {
       onCompleted: (data) => {
         const url = veiligeExterneUrl(data.doDirectPayment.redirectUrl);
         if (!url) {
-          // eslint-disable-next-line no-console -- diagnose voor beheer; de betaling start niet en de laadstatus wordt hersteld.
+          // eslint-disable-next-line no-console -- diagnose voor beheer; de gebruiker ziet de foutmelding (setFout).
           console.error(
             "Betaal-redirectUrl geweigerd: geen veilige externe URL.",
           );
           setLoading(false);
+          setFout({ uitkomst: "onverwacht" });
           return;
         }
         window.location.href = url.href;
       },
-      onError: () => {
+      onError: (error) => {
         setLoading(false);
+        setFout(vertaalFout(error));
       },
     });
   };
@@ -77,6 +86,7 @@ const usePayment = () => {
   return {
     loading,
     startPayment,
+    fout,
   };
 };
 
