@@ -363,10 +363,18 @@ const Sectie = ({
               />
             </Paragraph>
           )}
-          <Table
-            headers={headers.map((children) => ({ children }))}
-            rows={rows.map((rij) => rij.map((children) => ({ children })))}
-          />
+          <div
+            role="region"
+            aria-label={intl.formatMessage({ id: titleId })}
+            // eslint-disable-next-line -- WCAG 1.4.10: een scrollbaar gebied moet met het toetsenbord focusbaar zijn
+            tabIndex={0}
+            style={{ overflowX: "auto" }}
+          >
+            <Table
+              headers={headers.map((children) => ({ children, head: true }))}
+              rows={rows.map((rij) => rij.map((children) => ({ children })))}
+            />
+          </div>
         </>
       )}
     </section>
