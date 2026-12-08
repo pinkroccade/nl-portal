@@ -132,7 +132,7 @@ open class DirectPaymentService(
 
             // Alleen een URL naar een bekende betaalpagina van deze tenant gaat naar de frontend (ASVS 3.7.2).
             return DirectPaymentResponse(
-                redirectUrl = RedirectHosts.toets(DirectPaymentTenantConfiguratie.NAAM, response.redirectUrl, configuratie.redirectHosts, directory),
+                redirectUrl = RedirectHosts.toets(DirectPaymentTenantConfiguratie.NAAM, response.redirectUrl, configuratie.redirectHosts, directory, "hostedCheckoutId=${response.hostedCheckoutId}"),
             )
         } catch (ex: Exception) {
             when (ex) {

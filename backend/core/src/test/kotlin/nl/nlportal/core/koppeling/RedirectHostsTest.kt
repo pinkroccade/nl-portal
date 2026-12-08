@@ -82,6 +82,16 @@ class RedirectHostsTest {
             "https://gebruiker:wachtwoord@pay.example.nl/x",
             "https://pay.example.nl@evil.com/x",
             "https://pay.example.nl\\@evil.com/x",
+            "https:/\\evil.com",
+            "https://evil.com#@pay.example.nl",
+            "https://evil.com?@pay.example.nl",
+            "https://pay.example.nl./",
+            "https://pay%2eexample.nl/",
+            "https://[::1]/",
+            "https://pay.example.nl\t/",
+            " https://pay.example.nl/",
+            "https://pay.example.nl/\n",
+            "https://pay.example.nl:0/",
             "javascript:alert(1)",
             "//pay.example.nl/x",
             "/relatief",
@@ -135,7 +145,7 @@ class RedirectHostsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = ["https://pay.example.nl", "pay.example.nl/pad", "*.example.nl", "*", "Pay.Example.nl", "pay.example.nl:", "pay.example.nl:99999", "", " pay.example.nl", "user@pay.example.nl", "pay_x.nl", "-pay.nl", "pay..nl"])
+    @ValueSource(strings = ["https://pay.example.nl", "pay.example.nl/pad", "*.example.nl", "*", "Pay.Example.nl", "pay.example.nl:", "pay.example.nl:99999", "pay.example.nl:0", "pay.example.nl:065", "", " pay.example.nl", "user@pay.example.nl", "pay_x.nl", "-pay.nl", "pay..nl"])
     fun `een ongeldige hostnaam wordt geweigerd zonder de waarde te noemen`(waarde: String) {
         val overtredingen = RedirectHosts.valideer("redirectHosts", listOf("pay.example.nl", waarde))
 
@@ -147,7 +157,8 @@ class RedirectHostsTest {
     fun `de reden in de log volgt de soort afwijking`() {
         val verwacht =
             mapOf(
-                "niet te parsen %%" to "onbruikbare-url",
+                "https://%%/x" to "onbruikbare-url",
+                "niet te parsen %%" to "ongeldige-tekens",
                 "https://gebruiker@pay.example.nl/x" to "gebruikersinformatie",
                 "http://pay.example.nl/x" to "schema",
                 "https://evil.example.com/x" to "host-niet-in-lijst",
@@ -163,7 +174,7 @@ class RedirectHostsTest {
 
     @Test
     fun `de hoogste poort is geldig en een poort daarboven niet`() {
-        assertThat(RedirectHosts.valideer("h", listOf("pay.example.nl:65535", "pay.example.nl:0"))).isEmpty()
+        assertThat(RedirectHosts.valideer("h", listOf("pay.example.nl:65535", "pay.example.nl:1"))).isEmpty()
         assertThat(RedirectHosts.valideer("h", listOf("pay.example.nl:65536")).map { it.pad }).containsExactly("h[0]")
     }
 
@@ -179,5 +190,25 @@ class RedirectHostsTest {
         assertThat(toegestaan).isEqualTo(http)
         assertThrows<KoppelingException> { TestTenants.metTenant(tenant.oin) { RedirectHosts.toets("betaling", http, hosts, andereTenant) } }
         assertThrows<TenantContextMissingException> { runBlocking { RedirectHosts.toets("betaling", http, hosts, directory) } }
+    }
+
+    @Test
+    fun `de standaardpoort 443 telt onder https als geen poort, in url en lijst`() {
+        assertThat(toets("https://pay.example.nl:443/x")).isEqualTo("https://pay.example.nl:443/x")
+        assertThat(RedirectHosts.toets("betaling", "https://pay.example.nl/x", listOf("pay.example.nl:443"), Omgevingstype.PRODUCTIE)).isEqualTo("https://pay.example.nl/x")
+        assertThrows<KoppelingException> { toets("https://pay.example.nl:444/x") }
+    }
+
+    @Test
+    fun `het schema wordt zonder hoofdletterverschil vergeleken`() {
+        assertThat(toets("HTTPS://pay.example.nl/x")).isEqualTo("HTTPS://pay.example.nl/x")
+        assertThrows<KoppelingException> { toets("HTTP://pay.example.nl/x") }
+    }
+
+    @Test
+    fun `een context komt in de ene logregel`() {
+        assertThrows<KoppelingException> { RedirectHosts.toets("betaling", "https://evil.com/", hosts, Omgevingstype.PRODUCTIE, "hostedCheckoutId=abc") }
+
+        assertThat(appender.list.single().formattedMessage).endsWith(", hostedCheckoutId=abc")
     }
 }

@@ -53,11 +53,14 @@ class DirectPaymentTenantConfiguratieTest {
               secret: $oin.parkeren-geheim
         """.trimIndent()
 
-    private fun laad(modulesBlok: String): TenantFileResult {
+    private fun laad(
+        modulesBlok: String,
+        vulRedirectHostsAan: Boolean = true,
+    ): TenantFileResult {
         Files.writeString(dir.resolve("base.yaml"), "omgevingstype: test\ninlogmiddelen: [gebruikersnaam]\n")
         Files.writeString(
             dir.resolve("$oin.yaml"),
-            "oin: \"$oin\"\nnaam: Gemeente\ndomeinen: [bosrand.example]\nthema:\n  titel: De Bosrand\n$authenticatie$koppelingen\nmodules:\n  payment-direct:\n${metRedirectHosts(modulesBlok).prependIndent("    ")}\n",
+            "oin: \"$oin\"\nnaam: Gemeente\ndomeinen: [bosrand.example]\nthema:\n  titel: De Bosrand\n$authenticatie$koppelingen\nmodules:\n  payment-direct:\n${(if (vulRedirectHostsAan) metRedirectHosts(modulesBlok) else modulesBlok).prependIndent("    ")}\n",
         )
         return TenantFileLoader(modules = modules).load(dir)
     }
@@ -230,5 +233,14 @@ class DirectPaymentTenantConfiguratieTest {
 
         assertThat(overtredingen(resultaat).map { it.first }).containsExactly("modules.payment-direct.redirectHosts[0]")
         assertThat(overtredingen(resultaat).single().second).doesNotContain(waarde)
+    }
+
+    @Test
+    fun `een modulesblok zonder redirectHosts weigert het opstarten met een melding die het veld noemt`() {
+        val resultaat = laad("profielen:\n  a:\n    pspId: A\n    returnUrl: https://bosrand.example/terug", vulRedirectHostsAan = false)
+
+        assertThat(resultaat.violations).isNotEmpty()
+        assertThat(resultaat.violations.map { it.pad + " " + it.bericht }).anyMatch { it.contains("redirectHosts") }
+        assertThat(resultaat.violations.map { it.bericht }).noneMatch { it.contains("com.fasterxml") || it.contains("tools.jackson") || it.contains("Exception") }
     }
 }

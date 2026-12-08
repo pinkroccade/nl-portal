@@ -237,7 +237,7 @@ class DirectPaymentTenantTest {
 
                 assertThat(fout.soort).isEqualTo(KoppelingFoutsoort.HOST_BINDING)
                 assertThat(fout.message).doesNotContain("evil", "wachtwoord", "geheim-pad", "worldline")
-                assertThat(appender.list.last().formattedMessage).contains(fout.correlatieId)
+                assertThat(appender.list.last().formattedMessage).contains(fout.correlatieId, "hostedCheckoutId=123456")
             }
 
             assertThat(appender.list).hasSize(urls.size)
