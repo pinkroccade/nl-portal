@@ -1,0 +1,12 @@
+# E2E (`mise run smoke:stack` met SMOKE_NA=e2e:test): de standaardopzet plus de BRP-mock van De Bosrand met de demo-personen
+# (imports/haalcentraal/), zodat de Playwright-suite kan inloggen als de testpersonen van de DigiD-simulator. De profielen
+# `brp-mock` en `afval` zet de smoke-taak via COMPOSE_PROFILES; hier staat alleen de extra mount.
+#
+#   COMPOSE_PROFILES=brp-mock,afval docker compose -p nlp-smoke -f compose.yaml -f compose.e2e.yaml up -d
+#
+# Zonder Open Zaak e.d. (zie compose.demo.yaml): de e2e toetst alleen login, tenants en Mijn afval tegen de Diftar-mock.
+
+services:
+    nl-portal-haalcentraal-personen:
+        volumes:
+            - ./imports/haalcentraal/personen-test-data.json:/app/Data/test-data.json:ro
