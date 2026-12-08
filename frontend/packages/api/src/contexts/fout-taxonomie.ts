@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { CombinedGraphQLErrors, ServerError } from "@apollo/client";
+import { SESSIE_VERLOPEN_STATUSSEN } from "@nl-portal/nl-portal-authentication";
 
 /** De vier uitkomsten die de burger ziet (ADR 0028, besluit 3). */
 export type FoutUitkomst =
@@ -61,7 +62,7 @@ const ERNST: FoutUitkomst[] = [
  * sessie, 503 en 404 komen van de modulegate. Voor REST-aanroepen met een eigen `fetch` (upload, download).
  */
 export const vertaalRestStatus = (status: number): FoutUitkomst => {
-  if (status === 401 || status === 403) return "sessie-verlopen";
+  if (SESSIE_VERLOPEN_STATUSSEN.includes(status)) return "sessie-verlopen";
   if (status === 404 || status === 503) return "module-niet-beschikbaar";
   return "onverwacht";
 };

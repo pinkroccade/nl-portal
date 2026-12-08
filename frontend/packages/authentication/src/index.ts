@@ -26,3 +26,4 @@ export * from "./session/sessie";
 export { default as ProtectedApp } from "./components/ProtectedApp";
 export { default as useLogout } from "./hooks/useLogout";
 export * from "./utils/format-url-trailing-slash";
+export { default as useSessieFetch } from "./session/useSessieFetch";
