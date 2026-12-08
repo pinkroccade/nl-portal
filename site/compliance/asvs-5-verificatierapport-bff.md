@@ -364,4 +364,3 @@ De status per eis en de tellingen hierboven zijn bewust niet gewijzigd: ze besch
 - De restrisico's die de bestaande documentatie aan "T26" toeschreef, hebben nu een issue: versleuteling van de sessie
   ([#796](https://github.com/pinkroccade/nl-portal/issues/796)) en het BSN in Keycloak
   ([#797](https://github.com/pinkroccade/nl-portal/issues/797)).
-- De [security scan status](security-status.md) wordt door de Strix-workflow gegenereerd en is niet aangepast.

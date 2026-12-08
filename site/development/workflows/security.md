@@ -36,7 +36,6 @@ betekent*. Voor NL Portal:
 | SBOM | Beide | ✅ backend (release-only, zie `site/development/workflows/sbom.md`), **✅ nieuw**: frontend on-demand |
 | Dependency-updates | Beide | ✅ Renovate, zie `site/development/workflows/dependency-updates.md` |
 | Dependency-integriteit (supply-chain) | **Alleen backend** | **✅ nieuw**: Gradle dependency-verificatie (`backend/gradle/verification-metadata.xml`, sha256 per artefact) - zie `site/development/workflows/dependency-updates.md`, sectie 5 |
-| Agentic pentest / DAST op de PR-diff | Beide | **✅ nieuw**: `strix-scan.yml` — zelf-gehost via de [Strix](https://strix.ai) CLI tegen het team's eigen LLM-endpoint (T-Systems LLM Hub), scan-mode `quick`, scope `diff`, `--fail-on high`. Vervangt de gehoste `strix-security`-GitHub App-integratie (die alleen een "setting up"-comment postte); die app moet apart uitgeschakeld worden via GitHub Settings > Integrations, dat is geen CI-wijziging. |
 
 **Concrete bevinding tijdens het schrijven van dit document** (`mise run security:frontend-vuln-scan`,
 2026-10-20): de frontend-dependency-tree bevatte op dat moment een **Critical**-kwetsbaarheid
@@ -61,7 +60,7 @@ mise run security:secrets-scan          # werkt met .gitleaks.toml als allowlist
 mise run security:secrets-scan-history  # scant de historie van HEAD; alleen bevindingen buiten .gitleaks-baseline.json laten falen
 mise run security:frontend-vuln-scan    # SBOM + grype, fail-on high
 mise run security:image-scan -- <image@sha256:...>   # grype op een gepushte image-digest (de poort van build-once en promote), vereist docker login voor ghcr.io
-mise run security:strix-scan   # zelfde agentic DAST-scan als strix-scan.yml; leest de LLM-gegevens uit .env of de omgeving (zie .env.example; de gecommitte strix_config.json verwijst naar die variabelen)
+mise run security:strix-scan   # agentic DAST-scan (alleen lokaal, niet in CI); leest de LLM-gegevens uit .env of de omgeving (zie .env.example; de gecommitte strix_config.json verwijst naar die variabelen)
 ```
 
 ### Image-scan als poort (#648)
