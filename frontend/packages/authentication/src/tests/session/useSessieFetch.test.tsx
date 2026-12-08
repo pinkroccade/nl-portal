@@ -50,8 +50,10 @@ describe("useSessieFetch", () => {
     vi.restoreAllMocks();
   });
 
-  const haalFunctie = (metProvider = true): typeof fetch => {
-    let functie: typeof fetch | undefined;
+  const haalFunctie = (
+    metProvider = true,
+  ): ReturnType<typeof useSessieFetch> => {
+    let functie: ReturnType<typeof useSessieFetch> | undefined;
     const Probe = () => {
       functie = useSessieFetch();
       return null;
@@ -70,7 +72,7 @@ describe("useSessieFetch", () => {
         ),
       ),
     );
-    return functie as typeof fetch;
+    return functie as ReturnType<typeof useSessieFetch>;
   };
 
   it("stuurt credentials same-origin mee", async () => {
@@ -113,6 +115,22 @@ describe("useSessieFetch", () => {
 
     expect(markeerVerlopen).toHaveBeenCalledTimes(1);
     expect(response.status).toBe(401);
+  });
+
+  it("meldt de sessie ook als verlopen bij een 403 (origin-/CSRF-controle van de BFF)", async () => {
+    fetchMock.mockResolvedValue(new Response("nee", { status: 403 }));
+
+    await haalFunctie()("/api/x", { method: "POST" });
+
+    expect(markeerVerlopen).toHaveBeenCalledTimes(1);
+  });
+
+  it("meldt niets bij een 401 van een andere origin", async () => {
+    fetchMock.mockResolvedValue(new Response("nee", { status: 401 }));
+
+    await haalFunctie()("https://elders.example/api/x");
+
+    expect(markeerVerlopen).not.toHaveBeenCalled();
   });
 
   it("meldt niets bij een 200", async () => {

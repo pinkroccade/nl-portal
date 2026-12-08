@@ -14,9 +14,16 @@
  * limitations under the License.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  waitFor,
+} from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import {
+  useSessieFetch,
   SessionContext,
   type SessionContextInterface,
 } from "@nl-portal/nl-portal-authentication";
@@ -188,5 +195,72 @@ describe("PortalFileUpload", () => {
     await waitFor(() => expect(onUploadEnd).toHaveBeenCalled());
     expect(sessieFetch).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("geeft options.sessieFetch via attach() door aan de upload, zodat een 401 de sessie als verlopen meldt", async () => {
+    const markeerVerlopen = vi.fn();
+    fetchMock.mockResolvedValue(new Response("nee", { status: 401 }));
+    const { result } = renderHook(() => useSessieFetch(), {
+      wrapper: ({ children }) => (
+        <SessionContext.Provider
+          value={{ markeerVerlopen } as unknown as SessionContextInterface}
+        >
+          {children}
+        </SessionContext.Provider>
+      ),
+    });
+    const uploader = new FormIoUploader(
+      { type: "portalFileUpload", key: "bijlage", label: "Bijlage" },
+      { taakId: "taak-1", sessieFetch: result.current },
+      {},
+    );
+    const element = document.createElement("div");
+    document.body.appendChild(element);
+    element.innerHTML = uploader.render();
+    await act(async () => {
+      uploader.attach(element);
+    });
+
+    kiesBestand(element);
+
+    await waitFor(() => expect(markeerVerlopen).toHaveBeenCalledTimes(1));
+    uploader.detach();
+    element.remove();
+  });
+
+  it("waarschuwt in dev als de uploader geen sessieFetch kreeg en buiten een SessionProvider draait", () => {
+    const waarschuwing = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    toon();
+
+    expect(waarschuwing).toHaveBeenCalledWith(
+      expect.stringContaining("sessieFetch"),
+    );
+  });
+
+  it("waarschuwt niet als er een SessionProvider is", () => {
+    const waarschuwing = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    render(
+      <SessionContext.Provider
+        value={
+          { markeerVerlopen: vi.fn() } as unknown as SessionContextInterface
+        }
+      >
+        <IntlProvider locale="nl" messages={{}} onError={() => {}}>
+          <PortalFileUpload
+            id="upload"
+            context={{}}
+            multiple
+            onChange={onChange}
+            onUploadStart={onUploadStart}
+            onUploadEnd={onUploadEnd}
+            taakId="taak-1"
+          />
+        </IntlProvider>
+      </SessionContext.Provider>,
+    );
+
+    expect(waarschuwing).not.toHaveBeenCalled();
   });
 });

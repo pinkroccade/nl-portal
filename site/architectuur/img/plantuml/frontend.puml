@@ -13,7 +13,7 @@ note as frontend_rules
   package-richting: een package importeert alleen een package onder zich: app, user-interface, api, authentication (actief)
   import/no-cycle: geen cyclische imports tussen packages (actief)
 end note
-api --> authentication : bewaakt (2)
+api --> authentication : bewaakt (3)
 app --> authentication : bewaakt (2)
 app --> localization : bewaakt (5)
 app --> user_interface : bewaakt (9)

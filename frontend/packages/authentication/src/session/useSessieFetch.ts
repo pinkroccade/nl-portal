@@ -15,24 +15,31 @@
  */
 import { useCallback, useContext } from "react";
 import SessionContext from "./sessieContext";
-import { csrfHeaders } from "./sessie";
+import {
+  csrfHeaders,
+  isZelfdeOrigin,
+  SESSIE_VERLOPEN_STATUSSEN,
+} from "./sessie";
+
+/** Bewust geen `Request`: de headers daarvan zouden stil verdwijnen. */
+type SessieFetch = (
+  input: string | URL,
+  init?: RequestInit,
+) => Promise<Response>;
 
 /**
  * Een `fetch` voor eigen aanroepen naar de BFF (binaire download, multipart-upload) die ApiProvider niet kan doen: stuurt
- * `credentials: "same-origin"` en de CSRF-header mee en meldt een 401 als verlopen sessie, zoals ApiProvider dat voor GraphQL doet.
+ * `credentials: "same-origin"` en de CSRF-header mee en meldt een 401 of 403 als verlopen sessie, zoals ApiProvider dat voor GraphQL doet.
  * De response gaat ongewijzigd terug naar de aanroeper. Buiten een SessionProvider is er niets om te melden: dan is het gewone fetch.
  */
-const useSessieFetch = (): typeof fetch => {
+const useSessieFetch = (): SessieFetch => {
   const { markeerVerlopen } = useContext(SessionContext);
 
-  return useCallback<typeof fetch>(
+  return useCallback<SessieFetch>(
     async (input, init) => {
-      const url = input instanceof Request ? input.url : input;
-      const method =
-        init?.method ?? (input instanceof Request ? input.method : undefined);
       const headers = new Headers(init?.headers);
-      Object.entries(csrfHeaders({ url, method })).forEach(([naam, waarde]) =>
-        headers.set(naam, waarde),
+      Object.entries(csrfHeaders({ url: input, method: init?.method })).forEach(
+        ([naam, waarde]) => headers.set(naam, waarde),
       );
 
       // eslint-disable-next-line no-restricted-syntax -- dit is de ene plek die kale fetch omhult met credentials, CSRF en 401-afhandeling.
@@ -41,7 +48,11 @@ const useSessieFetch = (): typeof fetch => {
         ...init,
         headers,
       });
-      if (response.status === 401) markeerVerlopen?.();
+      if (
+        SESSIE_VERLOPEN_STATUSSEN.includes(response.status) &&
+        isZelfdeOrigin(response.url || input)
+      )
+        markeerVerlopen?.();
       return response;
     },
     [markeerVerlopen],
