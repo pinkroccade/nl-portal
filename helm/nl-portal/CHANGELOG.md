@@ -161,3 +161,11 @@ Wil je de waarschuwing in `NOTES.txt` weg: zet een eigen `frontend.trustedProxie
 ## 0.13.0
 
 De standaard image-tag (`appVersion`) is nu 0.2.0: de gepromoveerde release. Geen wijziging in de values of het contract.
+
+## 0.14.0
+
+**Breaking (values):** `frontend.idleTimeoutMinutes` (`IDLE_TIMEOUT_MINUTES` in de frontend-ConfigMap) is vervallen: de backend is leidend voor de inactiviteitstijd van een sessie, per tenant uit `sessie.inactiviteit` in het tenantbestand (hoogstens 15 minuten). De frontend leest die tijd uit het sessie-endpoint en waarschuwt alleen (#898).
+
+**Toevoegen:** niets.
+**Wijzigen:** een open tabblad verloopt nu echt na de inactiviteitstijd van de tenant: de poll naar ongelezen berichten en de verversing van de frontend-configuratie houden de sessie niet meer open (header `X-NLP-Achtergrond`). Voor wie `frontend.idleTimeoutMinutes` leeg liet verandert verder niets; het schema kent de waarde niet meer.
+**Opruimen:** verwijder `frontend.idleTimeoutMinutes` uit je eigen values; het schema weigert de sleutel nu. Wil je een kortere inactiviteitstijd, zet `sessie.inactiviteit` in het tenantbestand.

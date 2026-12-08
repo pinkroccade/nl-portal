@@ -25,7 +25,6 @@ metadata:
 data:
   AUTO_IDLE_SESSION_LOGOUT: {{ $f.autoIdleSessionLogout | toString | quote }}
   GRAPHQL_URI: {{ $f.graphqlUri | quote }}
-  IDLE_TIMEOUT_MINUTES: {{ $f.idleTimeoutMinutes | toString | quote }}
   NL_PORTAL_BACKEND_UPSTREAM: {{ printf "%s:%v" (include "nl-portal.componentName" (dict "ctx" . "component" "backend")) .Values.backend.service.port | quote }}
   {{- if $trusted }}
   NL_PORTAL_FRONTEND_TRUSTED_PROXIES: {{ join "," $trusted | quote }}

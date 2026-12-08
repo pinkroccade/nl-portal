@@ -19,6 +19,7 @@ import {
   MockWrapper,
 } from "@nl-portal/nl-portal-localization";
 import { MockedResponse } from "@apollo/client/testing";
+import type { ApolloLink } from "@apollo/client";
 import { MockedProvider } from "@apollo/client/testing/react";
 import { Outlet, RouteObject } from "react-router";
 import { Paths, definePaths } from "../interfaces/paths";
@@ -131,15 +132,17 @@ const TestContent = ({
   mocks,
   paths,
   themes,
+  link,
 }: {
   //eslint-disable-next-line @typescript-eslint/no-explicit-any
   mocks: MockedResponse<Record<string, any>>[];
   paths: Paths;
   themes?: Themes;
+  link?: ApolloLink;
 }) => {
   return (
     <MockWrapper>
-      <MockedProvider mocks={mocks}>
+      <MockedProvider mocks={mocks} link={link}>
         <LocalizationProvider>
           <NotificationProvider>
             <UserProvider>
@@ -163,16 +166,19 @@ const TestProvider = ({
   routes,
   initialIndex,
   initialEntries,
+  link,
 }: {
   mocks: MockedResponse<Record<string, unknown>>[];
   paths?: Paths;
   routes: RouteObject[];
   initialIndex?: number;
   initialEntries?: string[];
+  /** Een eigen Apollo-link in plaats van de mock-link, bijvoorbeeld om de context van een aanroep vast te leggen. */
+  link?: ApolloLink;
 }): ReactElement => {
   return (
     <RouterProvider
-      element={<TestContent mocks={mocks} paths={paths} />}
+      element={<TestContent mocks={mocks} paths={paths} link={link} />}
       routes={routes}
       navigationItems={testNavigationItems}
       test={{

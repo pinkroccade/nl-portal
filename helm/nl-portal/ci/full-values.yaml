@@ -68,7 +68,6 @@ frontend:
             labelSelector:
               matchLabels:
                 app.kubernetes.io/component: frontend
-  idleTimeoutMinutes: 15
 ingress:
   enabled: true
   className: nginx

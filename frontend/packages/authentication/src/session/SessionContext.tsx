@@ -36,8 +36,6 @@ export const useSession = () => useContext(SessionContext);
 export type SessionProviderProps = {
   children: React.ReactNode;
   autoIdleSessionLogout?: boolean;
-  /** Valt terug op de inactiviteitstijd van de tenant uit de sessie, en anders op 15 minuten. */
-  idleTimeoutMinutes?: number;
   /** Alleen voor tests. */
   haalStatus?: () => Promise<SessieStatus>;
   navigeer?: (url: string) => void;
@@ -61,7 +59,6 @@ const huidigeLocatie = (): Locatie => ({
 export const SessionProvider = ({
   children,
   autoIdleSessionLogout,
-  idleTimeoutMinutes,
   haalStatus = () => haalSessie(),
   navigeer = (url) => window.location.assign(url),
   loginKop,
@@ -159,11 +156,10 @@ export const SessionProvider = ({
     );
   if (!waarde) return null;
 
-  const idleMinuten =
-    idleTimeoutMinutes ??
-    (sessie?.inactiviteitSeconden
-      ? Math.floor(sessie.inactiviteitSeconden / 60)
-      : undefined);
+  // De backend is leidend voor de inactiviteitstijd (per tenant); ProtectedApp valt terug op 15 minuten.
+  const idleMinuten = sessie?.inactiviteitSeconden
+    ? Math.floor(sessie.inactiviteitSeconden / 60)
+    : undefined;
 
   return (
     <SessionContext.Provider value={waarde}>
