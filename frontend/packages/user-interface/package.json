@@ -30,17 +30,17 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@formio/js": "5.7.2",
+    "@formio/js": "5.7.3",
     "@formio/protected-eval": "2.0.0",
     "@formio/react": "6.2.2",
-    "@gemeente-denhaag/action": "4.4.4",
-    "@gemeente-denhaag/alert": "4.1.5",
+    "@gemeente-denhaag/action": "4.4.5",
+    "@gemeente-denhaag/alert": "4.1.6",
     "@gemeente-denhaag/button": "3.2.0",
     "@gemeente-denhaag/button-group": "^2.1.2",
     "@gemeente-denhaag/button-link": "3.2.3",
     "@gemeente-denhaag/card": "5.2.1",
     "@gemeente-denhaag/checkbox": "^3.2.2",
-    "@gemeente-denhaag/contact-timeline": "4.1.5",
+    "@gemeente-denhaag/contact-timeline": "4.1.6",
     "@gemeente-denhaag/data-badge": "2.2.3",
     "@gemeente-denhaag/descriptionlist": "4.1.2",
     "@gemeente-denhaag/file": "2.7.0",
@@ -61,7 +61,7 @@
     "@gemeente-denhaag/page-index": "^4.1.2",
     "@gemeente-denhaag/pagination": "3.1.2",
     "@gemeente-denhaag/paragraph": "2.2.3",
-    "@gemeente-denhaag/process-steps": "4.3.4",
+    "@gemeente-denhaag/process-steps": "4.3.5",
     "@gemeente-denhaag/quick-links": "1.2.0",
     "@gemeente-denhaag/radio-button": "^3.2.2",
     "@gemeente-denhaag/responsive-content": "2.1.2",
@@ -84,7 +84,7 @@
     "react-loading-skeleton": "^3.5.0"
   },
   "devDependencies": {
-    "@apollo/client": "4.3.8",
+    "@apollo/client": "4.3.9",
     "@nl-portal/nl-portal-api": "workspace:*",
     "@nl-portal/nl-portal-authentication": "workspace:*",
     "@nl-portal/nl-portal-localization": "workspace:*",
@@ -112,7 +112,7 @@
     "wait-on": "^9.5.1"
   },
   "peerDependencies": {
-    "@apollo/client": "4.3.8",
+    "@apollo/client": "4.3.9",
     "@nl-portal/nl-portal-api": "workspace:*",
     "@nl-portal/nl-portal-authentication": "workspace:*",
     "@nl-portal/nl-portal-localization": "workspace:*",
