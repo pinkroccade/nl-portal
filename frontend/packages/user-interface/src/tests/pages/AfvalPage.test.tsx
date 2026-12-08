@@ -113,6 +113,42 @@ describe("De AfvalPage", () => {
       ]);
     });
 
+    it("geeft elke kolomkop de role columnheader", async () => {
+      render(pagina());
+
+      const koppenPerTabel = [
+        ["Datum", "Afvalsoort", "Gewicht (kg)"],
+        ["Datum", "Afvalsoort", "Container", "Liters"],
+        ["Afvalsoort", "Totaal", "Eenheid"],
+      ];
+      const tabellen = await wacht();
+      for (const [index, tabel] of tabellen.entries()) {
+        expect(
+          within(tabel)
+            .getAllByRole("columnheader")
+            .map((kop) => kop.textContent),
+        ).toEqual(koppenPerTabel[index]);
+      }
+    });
+
+    it("zet elke tabel in een benoemde, focusbare region", async () => {
+      render(pagina());
+      await wacht();
+
+      const titels = [
+        "Wanneer is jouw container (kliko) geleegd?",
+        "Stortingen in verzamelcontainers",
+        "Totaal per afvalsoort",
+      ];
+      const regios = screen.getAllByRole("region");
+      expect(regios).toHaveLength(titels.length);
+      for (const [index, region] of regios.entries()) {
+        expect(region).toHaveAccessibleName(titels[index]);
+        expect(region).toHaveAttribute("tabindex", "0");
+        expect(region).toContainElement(tabellen()[index]);
+      }
+    });
+
     it("toont het woonadres en de inschrijfdatum pas na de knop", async () => {
       render(pagina());
       await wacht();
