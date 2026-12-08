@@ -27,8 +27,12 @@ describe("veiligeExterneUrl", () => {
     expect(veiligeExterneUrl("http://localhost:8080")?.hostname).toBe(
       "localhost",
     );
-    expect(veiligeExterneUrl("http://127.0.0.1:8080")).toBeDefined();
-    expect(veiligeExterneUrl("http://app.localhost")).toBeDefined();
+    expect(veiligeExterneUrl("http://127.0.0.1:8080")?.hostname).toBe(
+      "127.0.0.1",
+    );
+    expect(veiligeExterneUrl("http://app.localhost")?.hostname).toBe(
+      "app.localhost",
+    );
   });
 
   it.each([
