@@ -100,7 +100,8 @@ const TaskDetailsPage = () => {
     loading: formByTaskIdLoading,
     fout: formFout,
   } = useModuleLazyQuery("taak", GetFormDefinitionByTaskIdDocument);
-  const submitted = task?.getTaakByIdV2?.status !== TaakStatus.Open;
+  const submitted =
+    !!task?.getTaakByIdV2 && task.getTaakByIdV2.status !== TaakStatus.Open;
   const loading = taskLoading || formByTaskIdLoading;
 
   const { submission, prefillError } = useMemo(() => {
@@ -158,6 +159,19 @@ const TaskDetailsPage = () => {
       <>
         <BackLink />
         <FoutMelding fout={taskFout} />
+      </>
+    );
+  }
+
+  if (!task?.getTaakByIdV2) {
+    return (
+      <>
+        <BackLink />
+        <Alert
+          variant="error"
+          title={intl.formatMessage({ id: "taskDetails.fetchError" })}
+          text=""
+        />
       </>
     );
   }
