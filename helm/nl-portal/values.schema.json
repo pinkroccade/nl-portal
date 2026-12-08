@@ -291,7 +291,6 @@
         "graphqlUri": { "type": "string", "minLength": 1 },
         "restUri": { "type": "string", "minLength": 1 },
         "autoIdleSessionLogout": { "type": "boolean" },
-        "idleTimeoutMinutes": { "type": ["string", "integer"] },
         "trustedProxies": { "type": "array", "items": { "type": "string", "minLength": 1 } },
         "probes": {
           "type": "object",

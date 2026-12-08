@@ -45,11 +45,6 @@ const App = () => {
             loginKop={<LoginKop logo={<HeaderLogo />} />}
             loginVoet={<LoginVoet />}
             autoIdleSessionLogout={config.AUTO_IDLE_SESSION_LOGOUT !== "false"}
-            idleTimeoutMinutes={
-              config.IDLE_TIMEOUT_MINUTES
-                ? Number(config.IDLE_TIMEOUT_MINUTES)
-                : undefined
-            }
           >
             <FrontendApiProvider
               graphqlUri={config.GRAPHQL_URI}

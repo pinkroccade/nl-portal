@@ -18,7 +18,7 @@ app --> authentication : bewaakt (2)
 app --> localization : bewaakt (5)
 app --> user_interface : bewaakt (9)
 user_interface --> api : bewaakt (62)
-user_interface --> authentication : bewaakt (9)
+user_interface --> authentication : bewaakt (10)
 user_interface --> localization : bewaakt (21)
 legend right
   zwart: de richting van deze import is toegestaan en wordt door ESLint bewaakt; het getal is het aantal imports

@@ -27,6 +27,7 @@ import org.springframework.http.CacheControl
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.context.ReactiveSecurityContextHolder
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ServerWebExchange
 import java.time.Instant
@@ -44,7 +45,11 @@ data class SessieStatus(
     val inlogmiddel: String? = null,
     /** Absoluut einde van de sessie (ISO-8601, UTC). */
     val verlooptOp: String? = null,
-    /** Na zoveel seconden zonder activiteit verloopt de sessie; het sessie-endpoint zelf telt niet als activiteit. */
+    /**
+     * Na zoveel seconden zonder activiteit verloopt de sessie. De BFF is leidend: de frontend waarschuwt alleen. Het sessie-endpoint en
+     * requests met `X-NLP-Achtergrond` (zoals de poll naar ongelezen berichten) tellen niet als activiteit; echte gebruikersactiviteit
+     * meldt de frontend met `POST /api/sessie/activiteit`.
+     */
     val inactiviteitSeconden: Long? = null,
     /** Alleen als er niet is ingelogd: het pad om in te loggen (voeg `?inlogmiddel=<middel>&returnTo=<pad>` toe) en de middelen die aan staan. */
     val loginPad: String? = null,
@@ -56,6 +61,15 @@ data class SessieStatus(
 class SessieController(
     private val tenants: TenantDirectory,
 ) {
+    /**
+     * De gebruiker is actief geweest: de frontend meldt dat zo, omdat achtergrondrequests niet tellen. Het endpoint doet zelf niets;
+     * [SessieBewakingFilter] ververst de laatste activiteit bij dit (gewone) request. Een anonieme of verlopen sessie krijgt 401 van de
+     * securityketen;
+     * de identiteitsparameter is er voor de architectuurregel (elke handler buiten `/api/public` ontvangt de identiteit).
+     */
+    @PostMapping(BffNamen.ACTIVITEITPAD)
+    fun activiteit(authentication: PortalAuthentication): ResponseEntity<Void> = ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build()
+
     @GetMapping(BffNamen.SESSIEPAD)
     suspend fun sessie(exchange: ServerWebExchange): ResponseEntity<SessieStatus> {
         val authentication = ReactiveSecurityContextHolder.getContext().awaitFirstOrNull()?.authentication as? PortalAuthentication

@@ -20,7 +20,7 @@ export interface IdleTimerProps {
   onTimeOut: () => void;
 }
 
-const BASIC_ACTIVITY_EVENTS: string[] = [
+export const BASIC_ACTIVITY_EVENTS: string[] = [
   "mousedown",
   "keydown",
   "pointerdown",

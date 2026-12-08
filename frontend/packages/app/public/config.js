@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 window.AUTO_IDLE_SESSION_LOGOUT = "true";
-// De sessie-inactiviteitstijd volgt uit de tenant (sessie-endpoint); leeg laat de backend bepalen.
-window.IDLE_TIMEOUT_MINUTES = "";
 // Same-origin: de backend staat achter hetzelfde domein als de frontend (BFF, ADR 0022).
 window.GRAPHQL_URI = "/graphql";
 window.REST_URI = "/api";

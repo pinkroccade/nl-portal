@@ -131,4 +131,81 @@ describe("ProtectedApp", () => {
       vi.useRealTimers();
     }
   });
+
+  describe("activiteit melden aan de backend", () => {
+    const fetchMock = vi.fn();
+
+    beforeEach(() => {
+      fetchMock
+        .mockReset()
+        .mockResolvedValue(new Response(null, { status: 204 }));
+      vi.stubGlobal("fetch", fetchMock);
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    const aantalMeldingen = () =>
+      fetchMock.mock.calls.filter(
+        ([url, init]) =>
+          url === "/api/sessie/activiteit" && init?.method === "POST",
+      ).length;
+    const beweeg = () =>
+      act(() => void window.dispatchEvent(new Event("keydown")));
+
+    it("meldt activiteit hoogstens eens per minuut", () => {
+      render(15);
+
+      beweeg();
+      expect(aantalMeldingen()).toBe(0);
+
+      act(() => void vi.advanceTimersByTime(60 * 1000));
+      beweeg();
+      beweeg();
+      expect(aantalMeldingen()).toBe(1);
+
+      act(() => void vi.advanceTimersByTime(59 * 1000));
+      beweeg();
+      expect(aantalMeldingen()).toBe(1);
+
+      act(() => void vi.advanceTimersByTime(1000));
+      beweeg();
+      expect(aantalMeldingen()).toBe(2);
+    });
+
+    it("meldt activiteit direct bij Ingelogd blijven", () => {
+      render(5);
+      act(() => void vi.advanceTimersByTime(1));
+
+      const knop = Array.from(container.querySelectorAll("button")).find(
+        (button) => button.textContent === "auth.inactive.stayLoggedIn",
+      );
+      act(() => knop?.click());
+
+      expect(aantalMeldingen()).toBe(1);
+    });
+
+    it("meldt niets als automatisch uitloggen uit staat", () => {
+      render(15, false);
+
+      act(() => void vi.advanceTimersByTime(5 * 60 * 1000));
+      beweeg();
+
+      expect(aantalMeldingen()).toBe(0);
+    });
+
+    it("toont geen fout en blijft werken als het melden mislukt", () => {
+      fetchMock.mockRejectedValue(new Error("offline"));
+      render(15);
+
+      act(() => void vi.advanceTimersByTime(60 * 1000));
+      beweeg();
+
+      expect(aantalMeldingen()).toBe(1);
+      expect(container.textContent).toBe("child");
+    });
+  });
 });

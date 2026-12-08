@@ -15,6 +15,7 @@
  */
 import { PropsWithChildren, useContext, useState } from "react";
 import IdleTimer from "./IdleTimer";
+import useActiviteitMelding from "../session/useActiviteitMelding";
 import { Paragraph } from "@utrecht/component-library-react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { Modal } from "@gemeente-denhaag/modal";
@@ -28,7 +29,8 @@ export type ProtectedAppProps = {
 
 /**
  * Wat alleen een ingelogde burger ziet: de kinderen, met de inactiviteitstimer. Na de inactiviteitstijd van de tenant
- * (hoogstens 15 minuten, DigiD-eis) logt de portal de burger uit; de backend handhaaft dezelfde tijd, dit is de waarschuwing.
+ * (hoogstens 15 minuten, DigiD-eis) logt de portal de burger uit; de backend is leidend en handhaaft dezelfde tijd, dit is de waarschuwing.
+ * Activiteit van de burger meldt deze component aan de backend (`useActiviteitMelding`), want achtergrondrequests tellen daar niet mee.
  */
 export const ProtectedApp = ({
   autoIdleSessionLogout = true,
@@ -39,6 +41,7 @@ export const ProtectedApp = ({
   const { logout } = useContext(SessionContext);
   const [showLogoutWarning, setShowLogoutWarning] = useState(false);
   const intl = useIntl();
+  const meldActiviteit = useActiviteitMelding(autoIdleSessionLogout);
   const waarschuwingNa = idleTimeoutMinutes - 5;
 
   return (
@@ -75,6 +78,7 @@ export const ProtectedApp = ({
                   }),
                   variant: "primary-action",
                   onClick: () => {
+                    meldActiviteit();
                     setShowLogoutWarning(false);
                     toggle();
                   },

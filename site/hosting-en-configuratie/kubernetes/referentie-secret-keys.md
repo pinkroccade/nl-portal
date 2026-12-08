@@ -35,7 +35,7 @@ Een Secret per OIN met de private JWK voor `private_key_jwt` (RSA, minstens 3072
 
 ## Frontend
 
-De frontend heeft geen secrets nodig: zijn configuratie (`GRAPHQL_URI`, `REST_URI`, `AUTO_IDLE_SESSION_LOGOUT`, `IDLE_TIMEOUT_MINUTES`) is openbaar. Gebruik
+De frontend heeft geen secrets nodig: zijn configuratie (`GRAPHQL_URI`, `REST_URI`, `AUTO_IDLE_SESSION_LOGOUT`) is openbaar. Gebruik
 `frontend.extraEnv` voor al het andere.
 
 > De backend-tabel is gegenereerd uit `helm/nl-portal/values.schema.json` (`x-secret` per key) en `values.yaml`; `mise run helm:secret-tabel` ververst hem en
