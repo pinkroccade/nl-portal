@@ -60,6 +60,8 @@ class AfvalQuery(
      */
     @QueryMapping
     suspend fun afvalContactUrl(
+        // Bewust ongebruikt: Spring GraphQL lost het argument op uit de beveiligingscontext en weigert een request zonder ingelogde
+        // gebruiker; zonder deze parameter zou de query ook anoniem antwoorden.
         @Suppress("UNUSED_PARAMETER") authentication: PortalAuthentication,
     ): String? = tenantDirectory().forOin(TenantContext.current())?.module<AfvalConfiguratie>()?.contactUrl
 }

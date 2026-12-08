@@ -15,6 +15,7 @@
  */
 package nl.nlportal.afval.service
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -50,8 +51,9 @@ import java.time.ZoneId
  * [PortalAuthentication] (en het belastingjaar) aan: het adres komt altijd uit de BRP-verblijfplaats van de ingelogde burger,
  * in hetzelfde request, en nooit uit een parameter.
  *
- * De service bewaart niets tussen aanroepen: geen cache en geen BRP- of Diftar-gegevens in een veld. Ze logt niet: het adres,
- * het BSN en de inschrijfdatum zijn persoonsgegeven.
+ * De service bewaart niets tussen aanroepen: geen cache en geen BRP- of Diftar-gegevens in een veld. Ze logt alleen twee
+ * waarschuwingen over een afwijking bij een bron (een niet te evalueren toggle, een paginalimiet van Diftar), met hooguit de
+ * klassenaam van de fout: het adres, het BSN en de inschrijfdatum zijn persoonsgegeven.
  */
 class AfvalService(
     private val brp: HaalCentraalBrpService,
@@ -73,7 +75,7 @@ class AfvalService(
         val adres = diftarAdres(bereik.woonadres)
         val (ledigingen, stortingen) = haal(adres, periode)
         return AfvalVerbruik(
-            adres = AfvalAdres(bereik.woonadres.straat, bereik.woonadres.huisnummer, bereik.woonadres.huisletter, bereik.woonadres.huisnummertoevoeging, bereik.woonadres.postcode, bereik.woonadres.woonplaats),
+            adres = bereik.woonadres.naarAfvalAdres(),
             belastingjaar = belastingjaar,
             ledigingen = ledigingen.items().filter { inPeriode(it.datumTijd, periode) },
             stortingen = stortingen.items().filter { inPeriode(it.datumTijd, periode) },
@@ -142,7 +144,9 @@ class AfvalService(
             featureGate.isEnabled(ZOEK_OP_VERBLIJFSOBJECT, context)
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            // Alleen de klassenaam: de foutmelding kan een adres of tenantgegeven bevatten. Fail-to-off blijft het gedrag.
+            logger.warn { "Toggle ops.afval.zoeken-op-verblijfsobject niet te evalueren (${e::class.simpleName}); zoekt op adresvelden" }
             false
         }
 
@@ -158,6 +162,8 @@ class AfvalService(
                 ledigingen.await() to stortingen.await()
             }
         } catch (_: DiftarPaginaLimietException) {
+            // De foutcode PERIODE_ONGELDIG verbergt deze bronafwijking voor de burger; de beheerder ziet haar hier (geen persoonsgegevens).
+            logger.warn { "Diftar gaf meer pagina's dan de limiet; gemeld als PERIODE_ONGELDIG" }
             throw AfvalException(AfvalFout.PERIODE_ONGELDIG)
         }
 
@@ -176,6 +182,9 @@ class AfvalService(
         val dag = datumTijd.atZoneSameInstant(AMSTERDAM).toLocalDate()
         return !dag.isBefore(periode.vanaf) && !dag.isAfter(periode.totEnMet)
     }
+
+    /** Het eigen adres zoals de burger het ziet; de enige plek waar een [Woonadres] naar een [AfvalAdres] wordt gekopieerd. */
+    private fun Woonadres.naarAfvalAdres(): AfvalAdres = AfvalAdres(straat, huisnummer, huisletter, huisnummertoevoeging, postcode, woonplaats)
 
     /** Het adres en de inschrijfdatum van de ingelogde burger, met het bereik van de belastingjaren; alleen binnen één aanroep. */
     private class Bereik(
@@ -196,6 +205,8 @@ class AfvalService(
     )
 
     companion object {
+        private val logger = KotlinLogging.logger {}
+
         private val AMSTERDAM: ZoneId = ZoneId.of("Europe/Amsterdam")
 
         /** Het aantal jaren vóór het huidige jaar waarover Afvalverbruik nog beschikbaar is. */
