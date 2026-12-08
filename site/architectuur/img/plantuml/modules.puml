@@ -3,7 +3,7 @@ title Modules, lagen en regeldekking
 left to right direction
 package "kern" {
   [:core\n<size:10>omvang L, risico hoog, tenancy: config, globaal, anoniem</size>] as core #F4B6B6
-  [tenancy-seam\n<size:10>TenantContext, TenantRegistry: nog niet gebouwd</size>] as tenancy_seam #white
+  [tenancy-seam\n<size:10>TenantContext, TenantDirectory: gebouwd</size>] as tenancy_seam #white
 }
 package "gedeelde infrastructuur" {
   [:graphql\n<size:10>omvang S, risico laag</size>] as graphql #CFE8CF
@@ -37,7 +37,6 @@ note as tenancy_rules
   noOwnWebClient: geen WebClient.create()/builder() buiten core.koppeling (actief)
   noJvmGlobalState: geen JVM-globale stores (InMemorySecretKeyStore, ThreadLocal, OpenFeatureAPI buiten core.featureflag) (voorgesteld, niet actief)
   noNewCoroutineScopes: geen GlobalScope, CoroutineScope(...) of runBlocking: de tenant valt dan uit de Reactor Context (voorgesteld, niet actief)
-  tenantRegistryComplete: elke tenant levert bij het opstarten een volledig register op (voorgesteld, niet actief)
 end note
 bff_authentication --> core #grey
 bff_authentication --> portal_authentication #grey
