@@ -30,7 +30,7 @@ export type ProtectedAppProps = {
 /**
  * Wat alleen een ingelogde burger ziet: de kinderen, met de inactiviteitstimer. Na de inactiviteitstijd van de tenant
  * (hoogstens 15 minuten, DigiD-eis) logt de portal de burger uit; de backend is leidend en handhaaft dezelfde tijd, dit is de waarschuwing.
- * Activiteit van de burger meldt deze component aan de backend (`useActiviteitMelding`), want achtergrondrequests tellen daar niet mee.
+ * Activiteit van de burger meldt deze component, ook als automatisch uitloggen uit staat, aan de backend (`useActiviteitMelding`), want achtergrondrequests tellen daar niet mee.
  */
 export const ProtectedApp = ({
   autoIdleSessionLogout = true,
@@ -41,7 +41,7 @@ export const ProtectedApp = ({
   const { logout } = useContext(SessionContext);
   const [showLogoutWarning, setShowLogoutWarning] = useState(false);
   const intl = useIntl();
-  const meldActiviteit = useActiviteitMelding(autoIdleSessionLogout);
+  const meldActiviteit = useActiviteitMelding();
   const waarschuwingNa = idleTimeoutMinutes - 5;
 
   return (

@@ -23,36 +23,45 @@ export const MELDING_INTERVAL_MS = 60 * 1000;
 
 /**
  * Houdt de activiteit van de backend gelijk aan die van de burger (de backend is leidend voor de inactiviteitssessie): bij
- * dezelfde gebeurtenissen als `IdleTimer` een `POST` naar het activiteitsendpoint, hoogstens eens per minuut. Geeft een functie
- * terug die direct meldt, voor een expliciete handeling zoals "Ingelogd blijven". Een fout bij het melden toont niets: een
- * verlopen sessie meldt `useSessieFetch` zelf, en een tijdelijke fout loopt bij de volgende melding weer goed.
- * Met `actief = false` wordt er niets geregistreerd en meldt ook de teruggegeven functie niets.
+ * dezelfde gebeurtenissen als `IdleTimer` een `POST` naar het activiteitsendpoint. De eerste activiteit meldt direct; daarna
+ * hoogstens eens per minuut. Activiteit binnen die minuut krijgt een nastuurping aan het einde ervan, zodat de backend nooit
+ * meer dan een minuut achterloopt op de timer van de frontend. Geeft een functie terug die direct meldt, voor een expliciete
+ * handeling zoals "Ingelogd blijven". Een fout bij het melden toont niets: een verlopen sessie meldt `useSessieFetch` zelf, en
+ * een tijdelijke fout loopt bij de volgende melding weer goed. Dit staat los van `autoIdleSessionLogout`: die schakelt alleen
+ * de waarschuwing en het uitloggen in de frontend.
  */
-const useActiviteitMelding = (actief: boolean): (() => void) => {
+const useActiviteitMelding = (): (() => void) => {
   const sessieFetch = useSessieFetch();
   const laatsteMelding = useRef(0);
+  const nastuur = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const meld = useCallback(() => {
-    if (!actief) return;
+    if (nastuur.current) {
+      clearTimeout(nastuur.current);
+      nastuur.current = null;
+    }
     laatsteMelding.current = Date.now();
     sessieFetch(ACTIVITEIT_PAD, { method: "POST" }).catch(() => undefined);
-  }, [actief, sessieFetch]);
+  }, [sessieFetch]);
 
   useEffect(() => {
-    if (!actief) return;
-    // De pagina is net geladen: de requests daarvan telden als activiteit, dus de eerste melding volgt pas na een minuut.
-    laatsteMelding.current = Date.now();
     const bijActiviteit = () => {
-      if (Date.now() - laatsteMelding.current >= MELDING_INTERVAL_MS) meld();
+      const sindsMelding = Date.now() - laatsteMelding.current;
+      if (sindsMelding >= MELDING_INTERVAL_MS) meld();
+      else if (!nastuur.current)
+        nastuur.current = setTimeout(meld, MELDING_INTERVAL_MS - sindsMelding);
     };
     BASIC_ACTIVITY_EVENTS.forEach((type) =>
       window.addEventListener(type, bijActiviteit),
     );
-    return () =>
+    return () => {
       BASIC_ACTIVITY_EVENTS.forEach((type) =>
         window.removeEventListener(type, bijActiviteit),
       );
-  }, [actief, meld]);
+      if (nastuur.current) clearTimeout(nastuur.current);
+      nastuur.current = null;
+    };
+  }, [meld]);
 
   return meld;
 };

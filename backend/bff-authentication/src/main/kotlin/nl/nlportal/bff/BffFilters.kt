@@ -203,7 +203,7 @@ class RegistratiePadFilter(
  * Bewaakt de portaalsessie bij elk request: de sessie hoort bij de tenant van de host (een cookie van De Bosrand op Het Wijde
  * Veld wordt geweigerd, met een securityevent), en is niet langer dan de absolute duur geleden aangemaakt noch langer dan de
  * inactiviteitsduur ongebruikt (per tenant, met een injecteerbare [Clock]). Een afgewezen sessie wordt ongeldig gemaakt; het
- * request gaat daarna ongeauthenticeerd verder (401). Het sessie-endpoint en requests met [BffNamen.ACHTERGROND_HEADER] verversen de laatste activiteit niet, zodat pollen een sessie niet openhoudt; de verlooptijden gelden voor zulke requests wel. De header kan alleen de eigen sessie van de client eerder laten verlopen (hij laat een sessie nooit langer leven), dus de header vertrouwen is veilig.
+ * request gaat daarna ongeauthenticeerd verder (401). Het sessie-endpoint en requests met [BffNamen.ACHTERGROND_HEADER] verversen de laatste activiteit niet, zodat pollen een sessie niet openhoudt; de verlooptijden gelden voor zulke requests wel. De header kan een sessie nooit verlengen: zonder header telt een request als activiteit, met header niet. Een client die hem weglaat of een tussenlaag die hem verwijdert krijgt dus het oude gedrag (de poll houdt de sessie open); de header meesturen kan de eigen sessie alleen eerder laten verlopen.
  */
 class SessieBewakingFilter(
     private val clock: Clock,
