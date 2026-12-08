@@ -7,7 +7,10 @@ staat; voeg een nieuwe term toe zodra een module ernaar vernoemd wordt (zie de
 
 - **Burger** — een natuurlijk persoon die als klant een verzoek indient of heeft ingediend en inzicht
   krijgt via NL Portal; geïdentificeerd met zijn BSN en inloggend met DigiD of een wallet (zoals Yivi).
-  _Vermijd_: inwoner (als rol), aanvrager.
+  _Vermijd_: inwoner (als synoniem), aanvrager.
+- **Inwoner** — een burger die volgens de BRP staat ingeschreven op een woonadres in de gemeente van de tenant.
+  Niet elke burger is inwoner: een burger kan elders wonen en toch het portaal van deze tenant gebruiken.
+  _Vermijd_: burger (als het om de woonplaats gaat), ingezetene.
 - **Bedrijf** — een onderneming, stichting, vereniging of andere niet-natuurlijke partij die als klant
   diensten afneemt; geïdentificeerd met een KvK-nummer (eventueel met vestigingsnummer) en inloggend met
   eHerkenning. In het eHerkenning-afsprakenstelsel heet zij *dienstafnemer*. _Vermijd_: organisatie (als
@@ -111,6 +114,9 @@ staat; voeg een nieuwe term toe zodra een module ernaar vernoemd wordt (zie de
 - **OIN (Organisatie-identificatienummer)** — het twintigcijferige nummer uit het OIN-register van
   Logius dat een tenant uniek identificeert. Bij een herindeling ontstaat een nieuwe organisatie met
   een nieuw OIN, en dus een nieuwe tenant. _Vermijd_: gemeentecode of CBS-code als tenantsleutel.
+- **Gemeentecode** — de viercijferige CBS-code die een gemeente aanduidt. Een tenant die een gemeente is, heeft er
+  één, naast de OIN; de gemeentecode is geen tenantsleutel. De BRP noemt haar bij de gemeente van inschrijving.
+  _Vermijd_: gemeentenummer, CBS-nummer.
 - **Cel** — een groep tenants die dezelfde NL Portal-runtime delen, afgeschermd van andere cellen; ook
   de eenheid waarin een release stapsgewijs wordt uitgerold. Een cel met één tenant is een eigen instantie
   voor die tenant. _Avoid_: cluster, shard, pool.
