@@ -166,9 +166,7 @@ describe("De AfvalPage", () => {
       );
 
       expect(
-        await screen.findByText(
-          "In 2026 is jouw container (kliko) niet geleegd.",
-        ),
+        await screen.findByText("In 2026 is jouw afvalcontainer niet geleegd."),
       ).toBeVisible();
       expect(
         screen.getByText("Stortingen in verzamelcontainers"),
@@ -199,7 +197,7 @@ describe("De AfvalPage", () => {
       ).toBeVisible();
       expect(screen.getByText("Totaal per afvalsoort")).toBeVisible();
       expect(
-        screen.queryByText("In 2026 is jouw container (kliko) niet geleegd."),
+        screen.queryByText("In 2026 is jouw afvalcontainer niet geleegd."),
       ).not.toBeInTheDocument();
       expect(tabellen()).toHaveLength(2);
     });
@@ -208,9 +206,7 @@ describe("De AfvalPage", () => {
       render(MockAfvalPage({ mocks: [getAfvalVerbruik(afvalVerbruik())] }));
 
       expect(
-        await screen.findByText(
-          "In 2026 is jouw container (kliko) niet geleegd.",
-        ),
+        await screen.findByText("In 2026 is jouw afvalcontainer niet geleegd."),
       ).toBeVisible();
       expect(
         screen.getByText("Er zijn in 2026 geen stortingen geregistreerd."),
@@ -224,8 +220,7 @@ describe("De AfvalPage", () => {
     describe("beide leeg", () => {
       itIsAccessible(
         () => MockAfvalPage({ mocks: [getAfvalVerbruik(afvalVerbruik())] }),
-        () =>
-          screen.findByText("In 2026 is jouw container (kliko) niet geleegd."),
+        () => screen.findByText("In 2026 is jouw afvalcontainer niet geleegd."),
       );
     });
   });
@@ -404,9 +399,7 @@ describe("De AfvalPage", () => {
       );
 
       expect(
-        await screen.findByText(
-          "In 2026 is jouw container (kliko) niet geleegd.",
-        ),
+        await screen.findByText("In 2026 is jouw afvalcontainer niet geleegd."),
       ).toBeVisible();
       expect(
         screen.queryByText(/zie je gegevens vanaf/),
@@ -461,9 +454,7 @@ describe("De AfvalPage", () => {
       );
 
       expect(
-        await screen.findByText(
-          "In 2026 is jouw container (kliko) niet geleegd.",
-        ),
+        await screen.findByText("In 2026 is jouw afvalcontainer niet geleegd."),
       ).toBeVisible();
       expect(
         screen.queryByText(/De exacte inschrijfdatum/),

@@ -426,11 +426,11 @@ export const NL_NL_MESSAGES: Messages = {
       "In {jaar} zie je gegevens vanaf {datum}. Dat is de dag dat je op dit adres bent gaan wonen.",
     "afval.periode.onvolledig":
       "De exacte inschrijfdatum op je woonadres is onbekend. Hierdoor worden mogelijk niet alle gegevens getoond. Klopt het niet? Neem dan <contact>contact op met de gemeente</contact>.",
-    "afval.geleegd.title": "Wanneer is jouw container (kliko) geleegd?",
+    "afval.geleegd.title": "Wanneer is jouw afvalcontainer geleegd?",
     "afval.geleegd.datum": "Datum",
     "afval.geleegd.afvalsoort": "Afvalsoort",
     "afval.geleegd.kg": "Gewicht (kg)",
-    "afval.geleegd.empty": "In {jaar} is jouw container (kliko) niet geleegd.",
+    "afval.geleegd.empty": "In {jaar} is jouw afvalcontainer niet geleegd.",
     "afval.geleegd.aantal": "{aantal} keer geleegd",
     "afval.stortingen.title": "Stortingen in verzamelcontainers",
     "afval.stortingen.datum": "Datum",
