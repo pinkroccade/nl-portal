@@ -27,6 +27,11 @@ data class DirectPaymentConfiguratie(
     @NietErfbaar val webhookUrl: String? = null,
     @NietErfbaar val customTemplateUrl: String? = null,
     @NietErfbaar val toonResultaatPagina: Boolean = false,
+    /**
+     * De hosts waarnaar de `redirectUrl` van een betaling mag wijzen (de gehoste betaalpagina van de provider, niet zijn API-host): hostnamen
+     * in kleine letters met optioneel een poort, zonder schema, pad of jokerteken, minstens een. Een URL buiten de lijst bereikt de frontend niet (ASVS 3.7.2).
+     */
+    @NietErfbaar val redirectHosts: List<String>,
     @NietErfbaar val profielen: Map<String, DirectPaymentProfiel>,
 ) {
     /** Het profiel met deze naam, anders het profiel met dit PSP-ID. */

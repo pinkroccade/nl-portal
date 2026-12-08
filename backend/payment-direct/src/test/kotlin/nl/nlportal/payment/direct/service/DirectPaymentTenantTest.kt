@@ -21,6 +21,8 @@ import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import kotlinx.coroutines.runBlocking
 import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.koppeling.KoppelingFoutsoort
+import nl.nlportal.core.koppeling.RedirectHosts
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.util.ModuleNotConfiguredException
@@ -105,6 +107,7 @@ class DirectPaymentTenantTest {
         bosrandBron.enqueue(TestHelper.mockResponseFromFile("/data/payment-response.json"))
         val configuratie =
             DirectPaymentConfiguratie(
+                redirectHosts = PaymentTestTenants.REDIRECT_HOSTS,
                 webhookUrl = "https://bosrand.example/api/public/payment/direct/postsale",
                 customTemplateUrl = "sjabloon.html",
                 toonResultaatPagina = true,
@@ -181,7 +184,7 @@ class DirectPaymentTenantTest {
 
     @Test
     fun `een profiel van een andere tenant bestaat niet voor deze tenant`() {
-        val alleenWijdeVeld = DirectPaymentConfiguratie(profielen = mapOf("parkeren" to PaymentTestTenants.profiel(wijdeVeld)))
+        val alleenWijdeVeld = DirectPaymentConfiguratie(redirectHosts = PaymentTestTenants.REDIRECT_HOSTS, profielen = mapOf("parkeren" to PaymentTestTenants.profiel(wijdeVeld)))
         val service = service(PaymentTestTenants.tenant(bosrand, url(bosrandBron)), PaymentTestTenants.tenant(wijdeVeld, url(wijdeVeldBron), alleenWijdeVeld))
 
         val fout = assertThrows<ResponseStatusException> { TestTenants.metTenant(bosrand) { service.doDirectPayment(verzoek.copy(identifier = "parkeren")) } }
@@ -205,6 +208,62 @@ class DirectPaymentTenantTest {
         assertThrows<TenantContextMissingException> { runBlocking { service.doDirectPayment(verzoek) } }
         assertThrows<TenantContextMissingException> { runBlocking { service.getDirectPaymentStatus(PROFIEL, "1") } }
         assertThat(bosrandBron.requestCount).isZero()
+    }
+
+    private fun antwoordMet(redirectUrl: String) =
+        MockResponse()
+            .addHeader("Content-Type", "application/json; charset=utf-8")
+            .setBody("""{"hostedCheckoutId":"123456","redirectUrl":"$redirectUrl"}""")
+
+    @Test
+    fun `een redirectUrl buiten de redirectHosts van de tenant wordt geweigerd zonder de URL in fout of log`() {
+        val urls =
+            listOf(
+                "https://evil.example.com/hostedcheckout/geheim-pad",
+                "https://payment.direct.ecom.preprod.worldline-solutions.com.evil.example.com/geheim-pad",
+                "http://payment.direct.ecom.preprod.worldline-solutions.com/geheim-pad",
+                "https://gebruiker:wachtwoord@payment.direct.ecom.preprod.worldline-solutions.com/geheim-pad",
+                "geen url %% geheim-pad",
+            )
+        val appender = ListAppender<ILoggingEvent>().apply { start() }
+        val loggers = listOf(DirectPaymentService::class.java, RedirectHosts::class.java).map { LoggerFactory.getLogger(it) as Logger }
+        loggers.forEach { it.addAppender(appender) }
+        try {
+            urls.forEach { url ->
+                bosrandBron.enqueue(antwoordMet(url))
+                val service = service(PaymentTestTenants.tenant(bosrand, url(bosrandBron)))
+
+                val fout = assertThrows<KoppelingException> { TestTenants.metTenant(bosrand) { service.doDirectPayment(verzoek) } }
+
+                assertThat(fout.soort).isEqualTo(KoppelingFoutsoort.HOST_BINDING)
+                assertThat(fout.message).doesNotContain("evil", "wachtwoord", "geheim-pad", "worldline")
+                assertThat(appender.list.last().formattedMessage).contains(fout.correlatieId)
+            }
+
+            assertThat(appender.list).hasSize(urls.size)
+            assertThat(appender.list.map { it.formattedMessage }).allSatisfy { assertThat(it).doesNotContain("evil", "wachtwoord", "geheim-pad", "worldline") }
+        } finally {
+            loggers.forEach { it.detachAppender(appender) }
+        }
+    }
+
+    @Test
+    fun `een redirectUrl naar een host uit de lijst komt ongewijzigd bij de aanroeper, ook met hoofdletters in de host`() {
+        bosrandBron.enqueue(antwoordMet("https://PAYMENT.direct.ecom.preprod.worldline-solutions.com/hostedcheckout/x"))
+        val service = service(PaymentTestTenants.tenant(bosrand, url(bosrandBron)))
+
+        val antwoord = TestTenants.metTenant(bosrand) { service.doDirectPayment(verzoek) }
+
+        assertThat(antwoord.redirectUrl).isEqualTo("https://PAYMENT.direct.ecom.preprod.worldline-solutions.com/hostedcheckout/x")
+    }
+
+    @Test
+    fun `de redirectHosts van een tenant gelden niet voor een andere tenant`() {
+        wijdeVeldBron.enqueue(antwoordMet("https://payment.direct.ecom.preprod.worldline-solutions.com/x"))
+        val eigenHosts = DirectPaymentConfiguratie(redirectHosts = listOf("betalen.wijdeveld.example"), profielen = mapOf(PROFIEL to PaymentTestTenants.profiel(wijdeVeld)))
+        val service = service(PaymentTestTenants.tenant(bosrand, url(bosrandBron)), PaymentTestTenants.tenant(wijdeVeld, url(wijdeVeldBron), eigenHosts))
+
+        assertThrows<KoppelingException> { TestTenants.metTenant(wijdeVeld) { service.doDirectPayment(verzoek) } }
     }
 
     @Test

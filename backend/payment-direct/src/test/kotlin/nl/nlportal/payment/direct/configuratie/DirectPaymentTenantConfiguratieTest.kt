@@ -57,10 +57,13 @@ class DirectPaymentTenantConfiguratieTest {
         Files.writeString(dir.resolve("base.yaml"), "omgevingstype: test\ninlogmiddelen: [gebruikersnaam]\n")
         Files.writeString(
             dir.resolve("$oin.yaml"),
-            "oin: \"$oin\"\nnaam: Gemeente\ndomeinen: [bosrand.example]\nthema:\n  titel: De Bosrand\n$authenticatie$koppelingen\nmodules:\n  payment-direct:\n${modulesBlok.prependIndent("    ")}\n",
+            "oin: \"$oin\"\nnaam: Gemeente\ndomeinen: [bosrand.example]\nthema:\n  titel: De Bosrand\n$authenticatie$koppelingen\nmodules:\n  payment-direct:\n${metRedirectHosts(modulesBlok).prependIndent("    ")}\n",
         )
         return TenantFileLoader(modules = modules).load(dir)
     }
+
+    /** Een blok zonder eigen `redirectHosts` krijgt een geldige lijst, zodat een test alleen weigert waar hij over gaat. */
+    private fun metRedirectHosts(blok: String) = if ("redirectHosts" in blok) blok else "redirectHosts: [pay.example.nl]\n$blok"
 
     private fun overtredingen(result: TenantFileResult) = result.violations.map { it.pad to it.bericht }
 
@@ -197,6 +200,7 @@ class DirectPaymentTenantConfiguratieTest {
     @ValueSource(
         strings = [
             "webhookUrl: https://basis.example/postsale",
+            "redirectHosts: [pay.example.nl]",
             "customTemplateUrl: sjabloon.html",
             "toonResultaatPagina: true",
             "profielen:\n      a:\n        webhookSleutelId: uit-de-basis",
@@ -210,5 +214,21 @@ class DirectPaymentTenantConfiguratieTest {
         val resultaat = TenantFileLoader(modules = modules).load(dir)
 
         assertThat(resultaat.violations.map { it.code }).contains(Code.NIET_ERFBARE_WAARDE_IN_BASIS)
+    }
+
+    @Test
+    fun `een tenantbestand met een lege redirectHosts wordt geweigerd`() {
+        val resultaat = laad("redirectHosts: []\nprofielen:\n  a:\n    pspId: A\n    returnUrl: https://bosrand.example/terug")
+
+        assertThat(overtredingen(resultaat)).containsExactly("modules.payment-direct.redirectHosts" to "Tenant $oin: minstens een host")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["https://pay.example.nl", "pay.example.nl/pad", "*.example.nl", "Pay.Example.nl"])
+    fun `een redirectHosts-item met een schema, pad, jokerteken of hoofdletters wordt geweigerd zonder de waarde te noemen`(waarde: String) {
+        val resultaat = laad("redirectHosts: [\"$waarde\"]\nprofielen:\n  a:\n    pspId: A\n    returnUrl: https://bosrand.example/terug")
+
+        assertThat(overtredingen(resultaat).map { it.first }).containsExactly("modules.payment-direct.redirectHosts[0]")
+        assertThat(overtredingen(resultaat).single().second).doesNotContain(waarde)
     }
 }
