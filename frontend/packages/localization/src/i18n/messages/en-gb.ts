@@ -402,5 +402,70 @@ export const EN_GB_MESSAGES: Messages = {
     "formio.fileUpload.error": "An error occurred while uploading the file.",
     "formio.fileUpload.text": "Drag your file here or",
     "formio.fileUpload.buttonLabel": "Choose a file",
+    "pageTitles.afval": "My waste",
+    "breadcrumb.afval": "My waste",
+    "afval.title": "My waste",
+    "afval.subtitle":
+      "See how much waste you have put out at your home address.",
+    "afval.jaar.label": "Tax year",
+    "afval.adres.title": "Your home address",
+    "afval.adres.woonadres": "Home address",
+    "afval.adres.inschrijfdatum": "Registered since",
+    "afval.adres.uitleg": "We only show the waste of your own home address.",
+    "afval.adres.toon": "Check your home address",
+    "afval.adres.verberg": "Hide your home address",
+    "afval.periode.begint":
+      "In {jaar} you see data from {datum}. That is the day you moved to this address.",
+    "afval.periode.onvolledig":
+      "The exact registration date at your home address is unknown. As a result, not all data may be shown. Is this wrong? Then <contact>contact the municipality</contact>.",
+    "afval.geleegd.title": "When was your bin emptied?",
+    "afval.geleegd.datum": "Date",
+    "afval.geleegd.afvalsoort": "Waste type",
+    "afval.geleegd.kg": "Weight (kg)",
+    "afval.geleegd.empty": "Your bin was not emptied in {jaar}.",
+    "afval.geleegd.aantal": "Emptied {aantal} times",
+    "afval.stortingen.title": "Deposits in collection containers",
+    "afval.stortingen.datum": "Date",
+    "afval.stortingen.afvalsoort": "Waste type",
+    "afval.stortingen.container": "Container",
+    "afval.stortingen.liters": "Litres",
+    "afval.stortingen.empty": "No deposits were registered in {jaar}.",
+    "afval.stortingen.aantal": "{aantal} deposits",
+    "afval.totaal.title": "Total per waste type",
+    "afval.totaal.afvalsoort": "Waste type",
+    "afval.totaal.eenheid": "Unit",
+    "afval.totaal.totaal": "Total",
+    "afval.eenheid.kg": "kg",
+    "afval.eenheid.liter": "litres",
+    "afval.laden": "Loading your waste data",
+    "afval.fout.AFVAL_GEEN_ADRES.title": "No home address was found",
+    "afval.fout.AFVAL_GEEN_ADRES.text":
+      "The personal records database has no home address for you, so we cannot show your waste. Is this wrong?",
+    "afval.fout.AFVAL_INSCHRIJFDATUM_ONTBREEKT.title":
+      "We do not know since when you live here",
+    "afval.fout.AFVAL_INSCHRIJFDATUM_ONTBREEKT.text":
+      "Your home address has no registration date. Without it we show no waste, because waste of previous residents is not yours.",
+    "afval.fout.AFVAL_ADRES_ONBEKEND.title":
+      "Your home address is unknown to the waste registration",
+    "afval.fout.AFVAL_ADRES_ONBEKEND.text":
+      "Your municipality's waste registration does not know your home address. Try again later. Does this keep happening?",
+    "afval.fout.AFVAL_PERIODE_ONGELDIG.title": "We cannot show this tax year",
+    "afval.fout.AFVAL_PERIODE_ONGELDIG.text":
+      "Choose another tax year. The year you chose is before your registration date or in the future.",
+    "afval.fout.AFVAL_NIET_BIJ_MACHTIGING.title":
+      "You cannot view someone else's waste yet",
+    "afval.fout.AFVAL_NIET_BIJ_MACHTIGING.text":
+      "On behalf of someone else you cannot see waste here yet. Act for yourself to see your own waste.",
+    "afval.fout.KOPPELING_FOUT.title": "We could not retrieve your waste data",
+    "afval.fout.KOPPELING_FOUT.text":
+      "Something went wrong at the waste registration. Try again later. Does it go wrong again?",
+    "afval.fout.KOPPELING_FOUT.referentienummer":
+      "Reference number: {referentienummer}",
+    "afval.fout.KOPPELING_FOUT.suffix": "and give them the reference number.",
+    "afval.fout.MODULE_UIT.title": "My waste is temporarily unavailable",
+    "afval.fout.MODULE_UIT.text": "Please try again later.",
+    "afval.fout.contact": "Contact the municipality",
+    "afval.periode.title": "Your data starts at your registration",
+    "afval.periode.onvolledig.title": "Not all data may be shown",
   },
 };

@@ -409,5 +409,74 @@ export const NL_NL_MESSAGES: Messages = {
       "Er is een fout opgetreden tijdens het uploaden van het bestand.",
     "formio.fileUpload.text": "Sleep uw bestand hier of",
     "formio.fileUpload.buttonLabel": "Kies een bestand",
+    "pageTitles.afval": "Mijn afval",
+    "breadcrumb.afval": "Mijn afval",
+    "afval.title": "Mijn afval",
+    "afval.subtitle":
+      "Bekijk hoeveel afval je hebt aangeboden op jouw woonadres.",
+    "afval.jaar.label": "Belastingjaar",
+    "afval.adres.title": "Jouw woonadres",
+    "afval.adres.woonadres": "Woonadres",
+    "afval.adres.inschrijfdatum": "Ingeschreven sinds",
+    "afval.adres.uitleg":
+      "Wij laten alleen het afval van jouw eigen woonadres zien.",
+    "afval.adres.toon": "Controleer jouw woonadres",
+    "afval.adres.verberg": "Verberg jouw woonadres",
+    "afval.periode.begint":
+      "In {jaar} zie je gegevens vanaf {datum}. Dat is de dag dat je op dit adres bent gaan wonen.",
+    "afval.periode.onvolledig":
+      "De exacte inschrijfdatum op je woonadres is onbekend. Hierdoor worden mogelijk niet alle gegevens getoond. Klopt het niet? Neem dan <contact>contact op met de gemeente</contact>.",
+    "afval.geleegd.title": "Wanneer is jouw container (kliko) geleegd?",
+    "afval.geleegd.datum": "Datum",
+    "afval.geleegd.afvalsoort": "Afvalsoort",
+    "afval.geleegd.kg": "Gewicht (kg)",
+    "afval.geleegd.empty": "In {jaar} is jouw container (kliko) niet geleegd.",
+    "afval.geleegd.aantal": "{aantal} keer geleegd",
+    "afval.stortingen.title": "Stortingen in verzamelcontainers",
+    "afval.stortingen.datum": "Datum",
+    "afval.stortingen.afvalsoort": "Afvalsoort",
+    "afval.stortingen.container": "Container",
+    "afval.stortingen.liters": "Liters",
+    "afval.stortingen.empty":
+      "Er zijn in {jaar} geen stortingen geregistreerd.",
+    "afval.stortingen.aantal": "{aantal} stortingen",
+    "afval.totaal.title": "Totaal per afvalsoort",
+    "afval.totaal.afvalsoort": "Afvalsoort",
+    "afval.totaal.eenheid": "Eenheid",
+    "afval.totaal.totaal": "Totaal",
+    "afval.eenheid.kg": "kg",
+    "afval.eenheid.liter": "liter",
+    "afval.laden": "Jouw afval wordt geladen",
+    "afval.fout.AFVAL_GEEN_ADRES.title": "Er is geen woonadres gevonden",
+    "afval.fout.AFVAL_GEEN_ADRES.text":
+      "In de basisregistratie personen staat geen woonadres voor jou. Daarom kunnen wij jouw afval niet laten zien. Klopt dit niet?",
+    "afval.fout.AFVAL_INSCHRIJFDATUM_ONTBREEKT.title":
+      "Wij weten niet sinds wanneer je hier woont",
+    "afval.fout.AFVAL_INSCHRIJFDATUM_ONTBREEKT.text":
+      "Bij jouw woonadres staat geen datum van inschrijving. Zonder die datum laten wij geen afval zien, want het afval van vorige bewoners is niet van jou.",
+    "afval.fout.AFVAL_ADRES_ONBEKEND.title":
+      "Jouw woonadres is niet bekend bij de afvalregistratie",
+    "afval.fout.AFVAL_ADRES_ONBEKEND.text":
+      "De afvalregistratie van de gemeente kent jouw woonadres niet. Probeer het later nog eens. Blijft dit gebeuren?",
+    "afval.fout.AFVAL_PERIODE_ONGELDIG.title":
+      "Dit belastingjaar kunnen wij niet laten zien",
+    "afval.fout.AFVAL_PERIODE_ONGELDIG.text":
+      "Kies een ander belastingjaar. Het jaar dat je koos ligt voor jouw inschrijfdatum of in de toekomst.",
+    "afval.fout.AFVAL_NIET_BIJ_MACHTIGING.title":
+      "Je kunt het afval van een ander nog niet bekijken",
+    "afval.fout.AFVAL_NIET_BIJ_MACHTIGING.text":
+      "Namens een ander zie je hier nog geen afval. Kijk voor jezelf om jouw eigen afval te zien.",
+    "afval.fout.KOPPELING_FOUT.title":
+      "Het ophalen van jouw afval is niet gelukt",
+    "afval.fout.KOPPELING_FOUT.text":
+      "Er ging iets mis bij de afvalregistratie. Probeer het later nog eens. Gaat het weer mis?",
+    "afval.fout.KOPPELING_FOUT.referentienummer":
+      "Referentienummer: {referentienummer}",
+    "afval.fout.KOPPELING_FOUT.suffix": "en geef het referentienummer door.",
+    "afval.fout.MODULE_UIT.title": "Mijn afval is tijdelijk niet beschikbaar",
+    "afval.fout.MODULE_UIT.text": "Probeer het later nog eens.",
+    "afval.fout.contact": "Neem contact op met de gemeente",
+    "afval.periode.title": "Je gegevens beginnen bij je inschrijving",
+    "afval.periode.onvolledig.title": "Mogelijk niet alle gegevens",
   },
 };

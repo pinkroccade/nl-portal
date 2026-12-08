@@ -13,10 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { ReactNode } from "react";
+import { ReactNode, useContext } from "react";
 import { FormattedMessage } from "react-intl";
 import { Paragraph } from "@utrecht/component-library-react";
 import useModule from "../hooks/useModule";
+import UserContext from "../contexts/UserContext";
 
 interface Props {
   /** De modulenaam zoals de backend hem in `modules` meldt, bijvoorbeeld `openklant`. */
@@ -24,16 +25,24 @@ interface Props {
   children?: ReactNode;
   /** Wat er staat als de module uit staat; standaard niets. Voor een route bijvoorbeeld een verwijzing naar de pagina-niet-gevonden. */
   fallback?: ReactNode;
+  /** Alleen voor een burger: bij een bedrijf (eHerkenning, KvK) verdwijnt het onderdeel ook als de module aan staat. */
+  alleenBurger?: boolean;
 }
 
 /**
  * Toont `children` alleen als de module aan staat. Staat hij uit, dan verdwijnt het onderdeel; is hij `degraded`, dan blijft het
  * onderdeel staan met een melding "tijdelijk niet beschikbaar" die hulpsoftware voorleest (`role="status"`), nooit stil weggelaten.
  */
-const ModuleGate = ({ module, children, fallback = null }: Props) => {
+const ModuleGate = ({
+  module,
+  children,
+  fallback = null,
+  alleenBurger = false,
+}: Props) => {
   const { enabled, degraded } = useModule(module);
+  const { isPersoon } = useContext(UserContext);
 
-  if (!enabled) return <>{fallback}</>;
+  if (!enabled || (alleenBurger && !isPersoon)) return <>{fallback}</>;
 
   return (
     <>

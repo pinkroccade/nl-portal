@@ -15,6 +15,7 @@
  */
 import {
   AccountPage,
+  AfvalPage,
   CaseDetailsPage,
   CasesPage,
   EditContactInfoPage,
@@ -108,6 +109,25 @@ export const routes = [
             fallback={<Navigate to={paths.noMatch} />}
           >
             <MessageDetailsPage />
+          </ModuleGate>
+        ),
+      },
+    ],
+  },
+  {
+    path: paths.afval,
+    handle: { label: "breadcrumb.afval" },
+    children: [
+      {
+        index: true,
+        handle: { label: "breadcrumb.afval" },
+        element: (
+          <ModuleGate
+            module="afval"
+            alleenBurger
+            fallback={<Navigate to={paths.noMatch} />}
+          >
+            <AfvalPage />
           </ModuleGate>
         ),
       },

@@ -70,6 +70,7 @@ export const testPaths = definePaths({
   ) => `/${type}/${productTypeSlug}/${id}/wijzig`,
   account: "/account",
   changeContactInfo: (type = ":type") => `/account/wijzig/${type}`,
+  afval: "/afval",
 });
 
 export const testNavigationItems: NavigationItem[][] = [
@@ -161,12 +162,14 @@ const TestProvider = ({
   mocks,
   paths = testPaths,
   routes,
+  navigationItems = testNavigationItems,
   initialIndex,
   initialEntries,
 }: {
   mocks: MockedResponse<Record<string, unknown>>[];
   paths?: Paths;
   routes: RouteObject[];
+  navigationItems?: NavigationItem[][];
   initialIndex?: number;
   initialEntries?: string[];
 }): ReactElement => {
@@ -174,7 +177,7 @@ const TestProvider = ({
     <RouterProvider
       element={<TestContent mocks={mocks} paths={paths} />}
       routes={routes}
-      navigationItems={testNavigationItems}
+      navigationItems={navigationItems}
       test={{
         initialIndex,
         initialEntries,

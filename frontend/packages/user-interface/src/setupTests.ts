@@ -56,6 +56,7 @@ const featuresResponse = {
     berichten: { enabled: true, status: "up" },
     zaken: { enabled: true, status: "up" },
     taak: { enabled: true, status: "up" },
+    afval: { enabled: true, status: "up" },
   },
   toggles: {
     casesContactMomentsEnabled: true,
