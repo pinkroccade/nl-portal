@@ -20,7 +20,7 @@ import { get } from "lodash-es";
 import { FormField } from "@gemeente-denhaag/form-field";
 import { FormLabel } from "@gemeente-denhaag/form-label";
 import { LocalizationProvider } from "@nl-portal/nl-portal-localization";
-import { csrfHeaders } from "@nl-portal/nl-portal-authentication";
+import { useSessieFetch } from "@nl-portal/nl-portal-authentication";
 import { FileUpload } from "@gemeente-denhaag/file-upload";
 import { File } from "@gemeente-denhaag/file";
 import { Alert } from "@gemeente-denhaag/alert";
@@ -47,6 +47,8 @@ interface PortalFileUploadProps {
   informatieobjecttype?: string;
   initialValue?: UploadedFile[];
   taakId?: string;
+  /** Form.io rendert dit buiten de React-boom van de app; TaskDetailsPage geeft daarom zijn sessieFetch mee via de Form.io-opties. */
+  sessieFetch?: typeof fetch;
 }
 
 export const PortalFileUpload = ({
@@ -61,7 +63,10 @@ export const PortalFileUpload = ({
   informatieobjecttype,
   initialValue = [],
   taakId,
+  sessieFetch: meegegevenSessieFetch,
 }: PortalFileUploadProps) => {
+  const eigenSessieFetch = useSessieFetch();
+  const sessieFetch = meegegevenSessieFetch ?? eigenSessieFetch;
   const [error, setError] = useState(false);
   const [fileList, setFileList] = useState<UploadedFile[]>(initialValue);
 
@@ -110,11 +115,9 @@ export const PortalFileUpload = ({
 
     setFileList((prev) => (multiple ? [tempItem, ...prev] : [tempItem]));
 
-    // eslint-disable-next-line no-restricted-syntax -- multipart-upload buiten de React-boom (Form.io); stuurt zelf credentials: "same-origin" en csrfHeaders() mee, net als ApiProvider.
-    const upload = fetch(uploadLink, {
+    // Multipart-upload: niet via de GraphQL-client van ApiProvider mogelijk.
+    const upload = sessieFetch(uploadLink, {
       method: "POST",
-      credentials: "same-origin",
-      headers: csrfHeaders({ url: uploadLink, method: "POST" }),
       body: formData,
     })
       .then(async (response) => {
@@ -295,6 +298,7 @@ class FormIoUploader extends FieldComponent {
           informatieobjecttype={this.component.informatieobjecttype || ""}
           initialValue={this.dataValue}
           taakId={this.options.taakId}
+          sessieFetch={this.options.sessieFetch}
         />
       </LocalizationProvider>,
     );

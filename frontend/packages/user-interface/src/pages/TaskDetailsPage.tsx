@@ -15,6 +15,7 @@
  */
 import { useEffect, useMemo } from "react";
 import { Form } from "@formio/react";
+import { useSessieFetch } from "@nl-portal/nl-portal-authentication";
 import { merge } from "lodash-es";
 import {
   SubmitTaakV2Document,
@@ -66,6 +67,7 @@ const buildPrefillPayload = (submissionData: any) => {
 const TaskDetailsPage = () => {
   const { id } = useParams();
   const intl = useIntl();
+  const sessieFetch = useSessieFetch();
 
   const [submitTaak] = useMutation(SubmitTaakV2Document, {
     update: (cache, { data }) => {
@@ -227,6 +229,7 @@ const TaskDetailsPage = () => {
               noAlerts: true,
               template: "nl-portal",
               taakId: id,
+              sessieFetch,
             } as Record<string, unknown>
           }
         />

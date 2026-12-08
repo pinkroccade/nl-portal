@@ -35,8 +35,11 @@ const API_BOODSCHAP =
   "(@nl-portal/nl-portal-api) lopen, die credentials: 'same-origin' en de " +
   "CSRF-header X-XSRF-TOKEN meestuurt. De benoemde uitzondering is " +
   "loadFrontendConfig in user-interface/src/utils/frontend-config.ts (anonieme " +
-  "GET op /public/frontend). Moet het toch hier: zet er een eslint-disable met " +
-  "reden bij en stuur csrfHeaders() mee.";
+  "GET op /public/frontend). Een binaire download of multipart-upload die " +
+  "ApiProvider niet kan doen: gebruik useSessieFetch() uit " +
+  "@nl-portal/nl-portal-authentication, dat credentials, CSRF en de melding van " +
+  "een verlopen sessie (401) regelt. Moet het toch met kale fetch: zet er een " +
+  "eslint-disable met reden bij en stuur csrfHeaders() mee.";
 
 const opslagBoodschap = (naam) =>
   `Geen ${naam} in packages/**: de sessie leeft in een http-only cookie en ` +

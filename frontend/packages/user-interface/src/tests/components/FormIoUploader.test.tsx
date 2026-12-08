@@ -16,6 +16,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
+import {
+  SessionContext,
+  type SessionContextInterface,
+} from "@nl-portal/nl-portal-authentication";
 import FormIoUploader, {
   PortalFileUpload,
 } from "../../components/formio/FormIoUploader";
@@ -100,7 +104,7 @@ describe("PortalFileUpload", () => {
     expect(url).toBe("/api/taak/taak-1/document/content");
     expect(init.method).toBe("POST");
     expect(init.credentials).toBe("same-origin");
-    expect(init.headers).toEqual({ "X-XSRF-TOKEN": "token-1" });
+    expect(new Headers(init.headers).get("X-XSRF-TOKEN")).toBe("token-1");
     expect((init.body as FormData).get("informatieobjecttype")).toBe(
       "/type/z1",
     );
@@ -130,5 +134,59 @@ describe("PortalFileUpload", () => {
 
     await waitFor(() => expect(onUploadEnd).toHaveBeenCalled());
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith([]));
+  });
+
+  it("meldt een verlopen sessie bij een 401 en verwijdert het bestand", async () => {
+    const markeerVerlopen = vi.fn();
+    fetchMock.mockResolvedValue(new Response("nee", { status: 401 }));
+    const { container } = render(
+      <SessionContext.Provider
+        value={{ markeerVerlopen } as unknown as SessionContextInterface}
+      >
+        <IntlProvider locale="nl" messages={{}} onError={() => {}}>
+          <PortalFileUpload
+            id="upload"
+            context={{}}
+            multiple
+            onChange={onChange}
+            onUploadStart={onUploadStart}
+            onUploadEnd={onUploadEnd}
+            taakId="taak-1"
+          />
+        </IntlProvider>
+      </SessionContext.Provider>,
+    );
+
+    kiesBestand(container);
+
+    await waitFor(() => expect(onUploadEnd).toHaveBeenCalled());
+    expect(markeerVerlopen).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith([]));
+  });
+
+  it("gebruikt een meegegeven sessieFetch, voor gebruik buiten de React-boom van Form.io", async () => {
+    const sessieFetch = vi
+      .fn()
+      .mockResolvedValue(new Response("nee", { status: 401 }));
+    const { container } = render(
+      <IntlProvider locale="nl" messages={{}} onError={() => {}}>
+        <PortalFileUpload
+          id="upload"
+          context={{}}
+          multiple
+          onChange={onChange}
+          onUploadStart={onUploadStart}
+          onUploadEnd={onUploadEnd}
+          taakId="taak-1"
+          sessieFetch={sessieFetch}
+        />
+      </IntlProvider>,
+    );
+
+    kiesBestand(container);
+
+    await waitFor(() => expect(onUploadEnd).toHaveBeenCalled());
+    expect(sessieFetch).toHaveBeenCalledTimes(1);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
