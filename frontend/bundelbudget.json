@@ -10,7 +10,7 @@
     },
     "localization": {
       "dir": "packages/localization/dist",
-      "maxGzipKb": 10.5
+      "maxGzipKb": 12
     },
     "user-interface": {
       "dir": "packages/user-interface/dist",

@@ -43,6 +43,7 @@ export const paths = definePaths({
     productTypeSlug = ":productTypeSlug",
     id = ":id",
   ) => `/${slug}/${productTypeSlug}/${id}/wijzigen`,
+  afval: "/afval",
   account: "/account",
   changeContactInfo: (type = ":type") => `/account/wijzig/${type}`,
 });

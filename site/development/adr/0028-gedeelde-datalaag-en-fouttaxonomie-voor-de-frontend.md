@@ -148,3 +148,27 @@ elke fout dezelfde zin, ook als het onderdeel nooit bij zijn gemeente hoorde.
 - **Bewust nog op `useLazyQuery`:** `ProductDecisionList` (prefill, stuurt door op de data van het antwoord; toont zijn fout al met
   `<FoutMelding>`) en `usePaymentRegistration` (vertaalt het antwoord naar een betaalstatus, een fout is `FAILURE`). `laad`
   geeft alleen een boolean terug.
+
+## Aanvulling: de backendcode voor een pagina (#933, 2026-12-08)
+
+**Aanleiding.** De module afval weigert met vaste codes (`AFVAL_GEEN_ADRES`, `AFVAL_PERIODE_ONGELDIG` en vier andere; de
+backend levert ze sinds #931 als `extensions.code` via `BekendeFoutException`). Het schermontwerp van Mijn afval (#926) geeft elke
+code een eigen tekst, soms met een contactlink, en laat bij twee codes de jaarkiezer staan. Met alleen de vier uitkomsten van
+besluit 3 kan de pagina die codes niet uit elkaar houden.
+
+**Besluit (product owner).** `PortaalFout` krijgt een optioneel veld `code`: de `extensions.code` van de fout die `vertaalFout`
+kiest (bij meerdere fouten de zwaarste), ongewijzigd. Daarmee:
+
+- blijven de vier uitkomsten de enige taxonomie voor de algemene weergave (`<FoutMelding>`, `<ModuleList>`); er komt geen vijfde
+  uitkomst per module;
+- herkent een pagina een code die zij kent en toont zij haar eigen tekst; een code die zij niet kent, toont zij via de uitkomst,
+  zoals elke andere pagina;
+- houdt elke code een regel in `FOUTCODE_UITKOMST`, zodat de mappingtest op `foutcodes.snapshot` blijft gelden. De zes
+  `AFVAL_*`-codes staan op "onverwacht": de terugval als een andere plek dan Mijn afval ze toch krijgt.
+
+**Overwogen.** Een vijfde uitkomst "bekende weigering", waarbij de algemene weergave de vaste melding van de backend toont: verworpen,
+omdat de schermteksten (B1, nl en en, met contactlink) in `localization` horen en niet in de backend. Een eigen `errorLink` per
+module: verworpen, één vertaling blijft het uitgangspunt van dit ADR.
+
+**Gevolg.** Een pagina die op `code` stuurt, test elke code die zij kent en de terugval. De code is een vaste waarde zonder
+persoonsgegevens; de backend garandeert dat voor `BekendeFout`.

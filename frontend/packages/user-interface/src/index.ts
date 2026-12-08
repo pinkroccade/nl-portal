@@ -59,6 +59,7 @@ export { default as useInput } from "./hooks/useInput";
 export * from "./hooks/useInput";
 
 export { default as AccountPage } from "./pages/AccountPage";
+export { default as AfvalPage } from "./pages/AfvalPage";
 export { default as CaseDetailsPage } from "./pages/CaseDetailsPage";
 export { default as CasesPage } from "./pages/CasesPage";
 export { default as EditContactInfoPage } from "./pages/EditContactInfoPage";

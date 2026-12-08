@@ -65,7 +65,7 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
   const { features } = useFrontendConfig();
   const { initNavigationItems, updateNavigationItems } =
     useContext(RouterContext);
-  const { isLoading: loadingUser } = useContext(UserContext);
+  const { isLoading: loadingUser, isPersoon } = useContext(UserContext);
 
   const history = useMemo<string[]>(() => {
     const stored = JSON.parse(
@@ -114,12 +114,13 @@ export const AppProvider = ({ children }: MessagesProviderProps) => {
       group.filter(
         (item) =>
           (!item.themeSlug || activeThemes.includes(item.themeSlug)) &&
-          (!item.module || moduleToestand(features, item.module).enabled),
+          (!item.module || moduleToestand(features, item.module).enabled) &&
+          (!item.alleenBurger || isPersoon),
       ),
     );
 
     updateNavigationItems(newNavigationItems);
-  }, [features, initNavigationItems, themes, updateNavigationItems]);
+  }, [features, initNavigationItems, isPersoon, themes, updateNavigationItems]);
 
   const {
     refetch: refetchMessages,

@@ -19,6 +19,7 @@ import {
   CheckCircleIcon,
   GridIcon,
   InboxIcon,
+  TrashIcon,
   UserIcon,
 } from "@gemeente-denhaag/icons";
 import { paths } from "./paths";
@@ -50,6 +51,16 @@ export const menuItems: NavigationItem[][] = [
       path: paths.cases,
       icon: ArchiveIcon,
       module: "zaken",
+    },
+  ],
+  // Mijn afval is een domeinspecifieke module en staat daarom in een eigen groep, gescheiden door een lijn.
+  [
+    {
+      titleTranslationKey: "afval",
+      path: paths.afval,
+      icon: TrashIcon,
+      module: "afval",
+      alleenBurger: true,
     },
   ],
   [

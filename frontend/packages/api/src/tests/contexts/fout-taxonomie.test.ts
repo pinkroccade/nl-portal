@@ -53,7 +53,11 @@ describe("fouttaxonomie (ADR 0028)", () => {
       vertaalFout(
         graphqlFout({ code: "KOPPELING_FOUT", correlatieId: "c0ffee-1" }),
       ),
-    ).toEqual({ uitkomst: "koppelingsfout", correlatieId: "c0ffee-1" });
+    ).toEqual({
+      uitkomst: "koppelingsfout",
+      code: "KOPPELING_FOUT",
+      correlatieId: "c0ffee-1",
+    });
   });
 
   it.each([
@@ -71,7 +75,11 @@ describe("fouttaxonomie (ADR 0028)", () => {
   it("geeft het correlatieId ook bij een onverwachte fout mee", () => {
     expect(
       vertaalFout(graphqlFout({ code: "ONBEKENDE_FOUT", correlatieId: "x-9" })),
-    ).toEqual({ uitkomst: "onverwacht", correlatieId: "x-9" });
+    ).toEqual({
+      uitkomst: "onverwacht",
+      code: "ONBEKENDE_FOUT",
+      correlatieId: "x-9",
+    });
   });
 
   it.each([
@@ -83,6 +91,28 @@ describe("fouttaxonomie (ADR 0028)", () => {
   ])("vertaalt HTTP-status %i naar %s", (status, uitkomst) => {
     expect(vertaalFout(serverFout(status)).uitkomst).toBe(uitkomst);
     expect(vertaalRestStatus(status)).toBe(uitkomst);
+  });
+
+  it("geeft de code van de zwaarste fout ongewijzigd mee, ook als de code onbekend is", () => {
+    const fout = new CombinedGraphQLErrors({
+      data: null,
+      errors: [
+        { message: "a", extensions: { code: "AFVAL_GEEN_ADRES" } },
+        { message: "b", extensions: { code: "KOPPELING_FOUT" } },
+        { message: "c", extensions: { code: "IETS_NIEUWS" } },
+      ],
+    });
+    expect(vertaalFout(fout).code).toBe("KOPPELING_FOUT");
+    expect(vertaalFout(graphqlFout({ code: "IETS_NIEUWS" })).code).toBe(
+      "IETS_NIEUWS",
+    );
+  });
+
+  it("laat de code weg zonder extensions.code, bij HTTP-fouten en netwerkfouten", () => {
+    expect(vertaalFout(graphqlFout({}))).toEqual({ uitkomst: "onverwacht" });
+    expect(vertaalFout(serverFout(503))).toEqual({
+      uitkomst: "module-niet-beschikbaar",
+    });
   });
 
   it("vertaalt een netwerkfout naar onverwacht", () => {
