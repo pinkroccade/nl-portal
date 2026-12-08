@@ -27,6 +27,7 @@ De backend is Gradle-modules per verantwoordelijkheid (`backend/settings.gradle.
   `openklant`, `taak`, `berichten`, `verificatie`, `objectenapi`, `catalogi-api`, `openproduct`. Dit zijn de modules met de hoogste wijzigingsfrequentie (zie
   hoofdstuk 11) en het onderwerp van de sterkste bevindingen uit de architectuurreview.
 - **Haal Centraal-integraties** — `haalcentraal-brp` (BRP), `kvk` (handelsregister).
+- **Afval** — `afval`: het afvalverbruik van het eigen woonadres van de burger. De `AfvalService` haalt het woonadres uit `haalcentraal-brp` (`getWoonadres`) en vraagt ledigingen en stortingen op bij Diftar via de `DiftarClient` en de koppeling `afval`. De module is bruikbaar met `permission.afval.enabled` en vereist de BRP-module. Zie [Afval (Diftar)](../integraties/afval.md); in het model: `afvalModule -> haalcentraalBrp` en `afvalModule -> diftar` (view `backendComponents`).
 - **Payment** — `payment-direct`, betaalprovider-integratie.
 - **Portal authentication** (`portal-authentication`) — alleen het identiteitsmodel: `Gebruiker` (wie logt in),
   `Vertegenwoordigde` (namens wie; burger of bedrijf) en `PortalAuthentication`, dat alle modules uit de sessie lezen

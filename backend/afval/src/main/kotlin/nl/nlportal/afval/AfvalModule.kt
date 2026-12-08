@@ -24,8 +24,8 @@ object AfvalKoppeling {
 }
 
 /**
- * De permission-flag van de afvalmodule: `permission.afval.enabled`. Afval heeft per gemeente alleen een koppeling
- * (`koppelingen.afval`) en geen `modules.afval`; de module is bruikbaar voor een tenant met die koppeling (ADR 0021, 0026).
+ * De permission-flag van de afvalmodule: `permission.afval.enabled`. Afval heeft per gemeente een koppeling
+ * (`koppelingen.afval`) en een optioneel `modules.afval` (alleen `contactUrl`); de module is bruikbaar voor een tenant met die koppeling (ADR 0021, 0026).
  * De BRP-module is een harde afhankelijkheid: het woonadres komt uit de BRP.
  */
 val AFVAL_MODULE = ModuleFlag("afval", requires = listOf(BRP_MODULE), koppelingen = setOf(AfvalKoppeling.NAAM))
