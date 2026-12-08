@@ -141,6 +141,10 @@ modules:
     brp:
         # Doelbinding BRP per gemeente; leeg of weglaten geeft de standaardvelden en alle woonplaatsen.
         toegestaneWoonplaatsenBewoning: []
+    afval:
+        # Optioneel: de contactpagina van de gemeente waar de pagina Mijn afval naar linkt als het overzicht mogelijk onvolledig is.
+        # Zonder deze waarde toont het portaal de melding zonder link.
+        contactUrl: https://www.example.nl/contact
     zakenapi:
         nnpKvkQueryIdentificatoren: false
     taak:

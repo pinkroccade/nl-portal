@@ -107,7 +107,7 @@ ingangen (GraphQL-operaties, REST-endpoints, event-listeners) het bereikbaar is.
 | [Betalen (Ogone direct)](#capability-betalen-ogone-direct) | `in-ontwikkeling` | `backend/payment-direct` | 3 |
 | [Persoonsgegevens (BRP)](#capability-persoonsgegevens-brp) | `actief` | `backend/haalcentraal-brp` | 1 |
 | [Bedrijfsgegevens (Handelsregister)](#capability-bedrijfsgegevens-hr) | `actief` | `backend/kvk` | 1 |
-| [Afval](#capability-afval) | `in-ontwikkeling` | `backend/afval` | 2 |
+| [Afval](#capability-afval) | `in-ontwikkeling` | `backend/afval` | 3 |
 | [Contactgegevens beheren](#capability-contactgegevens-beheren) | `actief` | `backend/zgw/openklant`, `backend/zgw/verificatie` | 4 |
 | [Klantcontacten inzien](#capability-klantcontacten-inzien) | `actief` | `backend/zgw/openklant` | 1 |
 | [Producten inzien](#capability-producten-inzien) | `in-ontwikkeling` | `backend/zgw/openproduct` | 5 |
@@ -264,6 +264,7 @@ Toont het afvalverbruik (ledigingen en stortingen) bij het woonadres van de inge
 |---|---|---|---|---|
 | graphql-query | `afvalVerbruik` | nee | `in-ontwikkeling` |  |
 | graphql-query | `afvalBelastingjaren` | nee | `in-ontwikkeling` |  |
+| graphql-query | `afvalContactUrl` | nee | `in-ontwikkeling` |  |
 
 <a id="capability-contactgegevens-beheren"></a>
 ### Contactgegevens beheren (`contactgegevens-beheren`)

@@ -133,6 +133,7 @@ capabilities:
     ingangen:
       - {type: graphql-query, naam: afvalVerbruik, frontend_gebruikt: false}
       - {type: graphql-query, naam: afvalBelastingjaren, frontend_gebruikt: false}
+      - {type: graphql-query, naam: afvalContactUrl, frontend_gebruikt: false}
 
   - id: contactgegevens-beheren
     naam: Contactgegevens beheren

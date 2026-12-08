@@ -163,6 +163,16 @@
     "modules" : {
       "type" : "object",
       "properties" : {
+        "afval" : {
+          "type" : "object",
+          "properties" : {
+            "contactUrl" : {
+              "type" : "string",
+              "minLength" : 1
+            }
+          },
+          "additionalProperties" : false
+        },
         "berichten" : {
           "type" : "object",
           "properties" : {

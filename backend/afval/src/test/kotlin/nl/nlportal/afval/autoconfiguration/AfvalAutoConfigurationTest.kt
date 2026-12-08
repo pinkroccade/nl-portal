@@ -69,7 +69,7 @@ internal class AfvalAutoConfigurationTest {
 
     @Test
     fun `een eigen AfvalQuery gaat voor`() {
-        val eigenQuery = AfvalQuery(eigenBrpService())
+        val eigenQuery = AfvalQuery(eigenBrpService()) { TestTenants.directory() }
         contextRunner
             .withBean(AfvalQuery::class.java, { eigenQuery })
             .run { context ->

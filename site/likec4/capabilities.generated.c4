@@ -106,7 +106,7 @@ model {
     metadata {
       status 'in-ontwikkeling'
       modules 'backend/afval'
-      ingangen '2'
+      ingangen '3'
     }
   }
   capability contactgegevensBeheren 'Contactgegevens beheren' {
