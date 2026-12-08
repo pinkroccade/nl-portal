@@ -22,6 +22,7 @@ import {
   vertaalFout,
 } from "@nl-portal/nl-portal-api";
 import FoutMelding from "./FoutMelding";
+import { veiligeExterneUrl } from "../utils/externe-url";
 
 interface Props {
   loading: boolean;
@@ -50,7 +51,19 @@ const ProductDecisionsList = ({
     })
       .then((result) => {
         const data = result?.data;
-        window.location.href = `${data?.getOpenProductActiePrefill?.formulierUrl}?initial_data_reference=${data?.getOpenProductActiePrefill?.objectId}`;
+        const prefill = data?.getOpenProductActiePrefill;
+        const url = veiligeExterneUrl(prefill?.formulierUrl ?? "", {
+          initial_data_reference: String(prefill?.objectId ?? ""),
+        });
+        if (!url) {
+          // eslint-disable-next-line no-console -- diagnose voor beheer; de gebruiker ziet de foutmelding (setFout).
+          console.error(
+            "Prefill-formulierURL geweigerd: geen veilige externe URL.",
+          );
+          setFout({ uitkomst: "onverwacht" });
+          return;
+        }
+        window.location.href = url.href;
       })
       .catch((error) => {
         setFout(vertaalFout(error));
