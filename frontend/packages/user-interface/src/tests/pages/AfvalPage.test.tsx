@@ -397,7 +397,7 @@ describe("De AfvalPage", () => {
           "Je bent ingelogd namens een organisatie. Afvalgegevens zijn er alleen voor een burger, op het eigen woonadres.",
       });
       expect(melding(en)).toEqual({
-        titel: "Mijn afval is only for citizens",
+        titel: "My waste is only for citizens",
         tekst:
           "You are logged in on behalf of an organisation. Waste data is only available to citizens, for their own home address.",
       });

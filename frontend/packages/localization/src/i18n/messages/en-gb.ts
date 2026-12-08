@@ -457,7 +457,7 @@ export const EN_GB_MESSAGES: Messages = {
     "afval.fout.AFVAL_NIET_BIJ_MACHTIGING.text":
       "On behalf of someone else you cannot see waste here yet. Act for yourself to see your own waste.",
     "afval.fout.AFVAL_ALLEEN_VOOR_BURGER.title":
-      "Mijn afval is only for citizens",
+      "My waste is only for citizens",
     "afval.fout.AFVAL_ALLEEN_VOOR_BURGER.text":
       "You are logged in on behalf of an organisation. Waste data is only available to citizens, for their own home address.",
     "afval.fout.KOPPELING_FOUT.title": "We could not retrieve your waste data",

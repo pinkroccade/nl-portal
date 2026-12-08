@@ -153,7 +153,7 @@ afkortingen (C1/C2/C3, ADR, SBOM, ...), en de `/codebase-design`-skill voor de a
 - **Verblijfsobject** — het kleinste gebruiksdeel van een gebouw met een eigen functie (bijvoorbeeld een woning),
   zoals de BAG het registreert. Elke lediging en storting hoort bij precies één verblijfsobject.
   _Vermijd_: adresseerbaar object (ruimer begrip: ook standplaats en ligplaats), pand.
-- **Fractie** — de soort afval die apart wordt ingezameld, zoals rest, GFT of PMD. _Vermijd_: afvalsoort, afvalstroom.
+- **Fractie** — de soort afval die apart wordt ingezameld, zoals rest, GFT of PMD. _Vermijd_: afvalstroom. In de inwonerstaal (B1) heet een fractie "afvalsoort"; "fractie" blijft de term in het domein.
 - **Lediging** — het eenmalig legen van de minicontainer van een verblijfsobject. _Vermijd_: dump, aanbieding.
 - **Storting** — het eenmalig deponeren van afval in een verzamelcontainer met de afvalpas van een verblijfsobject.
   _Vermijd_: inworp.
