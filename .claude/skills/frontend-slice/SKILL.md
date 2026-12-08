@@ -12,7 +12,7 @@ vangen wat een tool kan vangen; dit zijn de oordeelsregels die overblijven. Acht
 Elke stap is af als zijn uitvoer bestaat en de test van dat pakket groen is.
 
 1. Query in `api/src/queries`.
-2. `pnpm codegen` in `packages/api` (vraagt een draaiende backend); commit de gegenereerde uitvoer.
+2. `mise run frontend:codegen` (of `pnpm codegen` in `packages/api`); codegen leest de schemabestanden onder `backend/**/src/main/resources/graphql`, een draaiende backend is niet nodig. Commit de gegenereerde uitvoer; `frontend:codegen-check` (onderdeel van `lint`) faalt als die achterloopt.
 3. Pagina in `user-interface/src/pages`, data via `useModuleQuery` ([ADR 0028](../../../site/development/adr/0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md)).
 4. Route en menu-item in `app/src/constants`.
 5. Mocks en tests in `src/tests`.
