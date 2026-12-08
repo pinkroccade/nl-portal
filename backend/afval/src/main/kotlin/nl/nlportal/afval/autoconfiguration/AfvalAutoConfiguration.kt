@@ -25,8 +25,10 @@ import nl.nlportal.core.featureflag.FeatureGate
 import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.modulegate.ModuleFlag
+import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.haalcentraalbrp.autoconfiguration.HaalCentraalBrpAutoConfiguration
 import nl.nlportal.haalcentraalbrp.service.HaalCentraalBrpService
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean
@@ -57,8 +59,11 @@ class AfvalAutoConfiguration {
         featureContextFactory: FeatureContextFactory,
     ): AfvalService = AfvalService(haalCentraalBrpService, diftarClient, featureGate, featureContextFactory)
 
-    /** De GraphQL-oppervlakte van afval (`afvalVerbruik`, `afvalBelastingjaren`); een eigen bean gaat voor. */
+    /** De GraphQL-oppervlakte van afval (`afvalVerbruik`, `afvalBelastingjaren`, `afvalContactUrl`); een eigen bean gaat voor. */
     @Bean
     @ConditionalOnMissingBean(AfvalQuery::class)
-    fun afvalQuery(afvalService: AfvalService): AfvalQuery = AfvalQuery(afvalService)
+    fun afvalQuery(
+        afvalService: AfvalService,
+        tenantDirectory: ObjectProvider<TenantDirectory>,
+    ): AfvalQuery = AfvalQuery(afvalService, tenantDirectory)
 }

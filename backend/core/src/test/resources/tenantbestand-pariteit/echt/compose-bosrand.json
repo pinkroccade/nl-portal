@@ -148,6 +148,9 @@
     "brp": {
       "toegestaneWoonplaatsenBewoning": []
     },
+    "afval": {
+      "contactUrl": "https://www.example.nl/contact"
+    },
     "zakenapi": {
       "nnpKvkQueryIdentificatoren": false
     },

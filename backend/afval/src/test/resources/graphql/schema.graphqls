@@ -6,6 +6,9 @@ type Query {
 
     # De belastingjaren waarover Afvalverbruik beschikbaar is voor de ingelogde burger.
     afvalBelastingjaren: AfvalBelastingjaren!
+
+    # De contactpagina van de gemeente bij een mogelijk onvolledig overzicht (modules.afval.contactUrl, ticket #1003); null als de gemeente er geen heeft.
+    afvalContactUrl: String
 }
 
 type AfvalVerbruik {

@@ -18,6 +18,7 @@ package nl.nlportal.afval.graphql
 import com.jayway.jsonpath.PathNotFoundException
 import nl.nlportal.afval.AFVAL_MODULE
 import nl.nlportal.afval.service.AfvalFout
+import nl.nlportal.afval.tenant.AfvalConfiguratie
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.TenantKoppelingAuth
@@ -58,6 +59,7 @@ import java.util.concurrent.TimeUnit
  * De GraphQL-oppervlakte van afval (ticket #931) van request tot en met antwoord: een echte
  * [nl.nlportal.afval.service.AfvalService] en een echte [nl.nlportal.afval.client.DiftarClient] tegen een [MockWebServer]
  * voor de BRP en een voor Diftar. Testpersoon: BSN 999994001, adres 1234AB 12, Verblijfsobject 0518010000123456.
+ * [afvalContactUrl] (ticket #1003) leest alleen het tenantbestand.
  */
 @SpringBootTest
 @AutoConfigureHttpGraphQlTester
@@ -113,11 +115,13 @@ internal class AfvalQueryIT(
             }"""
 
         private const val JAREN_QUERY = "query { afvalBelastingjaren { eerste laatste } }"
+        private const val CONTACT_URL_QUERY = "query { afvalContactUrl }"
     }
 
     /**
      * De tenant van de gedeelde testhulp ([EenTenantTestConfiguratie]), met de koppelingen `brp` en `afval` naar de
-     * mockservers; elk request draagt de identiteit die de test zet en draait als die tenant (zoals de tenantresolutie dat doet).
+     * mockservers en `modules.afval.contactUrl`; elk request draagt de identiteit die de test zet en draait als die tenant
+     * (zoals de tenantresolutie dat doet).
      */
     @TestConfiguration
     class TenantConfiguratie : EenTenantTestConfiguratie() {
@@ -129,7 +133,11 @@ internal class AfvalQueryIT(
                             "brp" to TestTenants.koppeling(brpServer.url("/brp").toString(), TenantKoppelingAuth(TenantKoppelingAuthType.GEEN)),
                             "afval" to TestTenants.koppeling(diftarServer.url("/v1").toString(), TenantKoppelingAuth(TenantKoppelingAuthType.GEEN)),
                         ),
-                    modules = mapOf("brp" to BrpConfiguratie()),
+                    modules =
+                        mapOf(
+                            "brp" to BrpConfiguratie(),
+                            "afval" to AfvalConfiguratie(contactUrl = "https://www.example.nl/contact"),
+                        ),
                 ),
             )
     }
@@ -238,6 +246,45 @@ internal class AfvalQueryIT(
         assertThat(jaren.requiredAt("/laatste")?.intValue()).isEqualTo(ditJaar)
         assertThat(brpVerzoeken()).isEqualTo(1)
         assertThat(diftarVerzoeken()).isEmpty()
+    }
+
+    @Test
+    @WithBurgerUser(BSN)
+    fun `afvalContactUrl geeft de contactlink van de tenant, zonder de BRP of Diftar aan te roepen`() {
+        val contactUrl =
+            httpGraphQlTester
+                .document(CONTACT_URL_QUERY)
+                .execute()
+                .errors()
+                .verify()
+                .path("afvalContactUrl")
+                .entity(String::class.java)
+                .get()!!
+
+        assertThat(contactUrl).isEqualTo("https://www.example.nl/contact")
+        assertThat(brpVerzoeken()).isZero()
+        assertThat(diftarVerzoeken()).isEmpty()
+    }
+
+    @Test
+    @WithBedrijfUser(kvkNummer = "90012768")
+    fun `een bedrijf krijgt de contactlink ook, zonder de BRP of Diftar aan te roepen`() {
+        val contactUrl = contactUrl()
+
+        assertThat(contactUrl).isEqualTo("https://www.example.nl/contact")
+        assertThat(brpVerzoeken()).isZero()
+        assertThat(diftarVerzoeken()).isEmpty()
+    }
+
+    @Test
+    @WithBurgerUser(BSN)
+    fun `afvalContactUrl is niet beschikbaar als de modulevlag uit staat`() {
+        vlaggen.zet(AFVAL_MODULE, aan = false, gate = moduleGate)
+
+        fout(CONTACT_URL_QUERY, emptyMap()) { melding, extensions ->
+            assertThat(melding).isEqualTo("Module 'afval' is niet beschikbaar")
+            assertThat(extensions).containsEntry("code", "MODULE_NOT_AVAILABLE")
+        }
     }
 
     @Test
@@ -418,6 +465,16 @@ internal class AfvalQueryIT(
         verbruik: JsonNode,
         pad: String,
     ): Instant = OffsetDateTime.parse(verbruik.requiredAt(pad).stringValue()).toInstant()
+
+    private fun contactUrl(): String =
+        httpGraphQlTester
+            .document(CONTACT_URL_QUERY)
+            .execute()
+            .errors()
+            .verify()
+            .path("afvalContactUrl")
+            .entity(String::class.java)
+            .get()!!
 
     private fun jaren(): JsonNode =
         httpGraphQlTester
