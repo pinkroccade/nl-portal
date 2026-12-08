@@ -303,8 +303,9 @@ bestaande naam is een opdracht aan het genoemde ticket; de naam is een voorstel,
 ### R15. Herleidbaarheid van inzage
 
 - **Dreiging**: achteraf is niet vast te stellen wie het Afvalverbruik van een adres heeft ingezien.
-- **Aanwezig**: elke koppelingsfout heeft een `correlatieId` in de log; Diftar ziet alleen de client van de
-  gemeente.
+- **Aanwezig**: een fout van de bron (HTTP-fout, time-out, netwerkfout, onbruikbaar antwoord) staat met het
+  `correlatieId` in de log; de limiet op gelijktijdige aanroepen, de circuit breaker en een leeg antwoord staan er niet in
+  (zie [Afval (Diftar)](./afval.md)). Diftar ziet alleen de client van de gemeente.
 - **Maatregel**: in v1 ziet alleen de burger zijn eigen gegevens; een verwerkingslog is daarvoor niet nodig. Voor
   inzage door een gemachtigde (#939) komt eerst de generieke verwerkingslog (#940).
 - **Bewijs**: geen eigen test in deze epic; R3 bewijst dat een gemachtigde in v1 niets ziet.
