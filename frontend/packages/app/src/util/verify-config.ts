@@ -15,18 +15,17 @@
  */
 import { config } from "../constants/config";
 
-const verifyConfig = () => {
-  if (!config.GRAPHQL_URI) {
-    console.log("GRAPHQL_URI is not set");
-    return null;
+/** De naam van de eerste lege of ontbrekende variabele, of undefined als de configuratie compleet is. */
+const verifyConfig = (): string | undefined => {
+  const ontbrekend = (["GRAPHQL_URI", "REST_URI"] as const).find(
+    (naam) => !config[naam],
+  );
+
+  if (ontbrekend) {
+    console.error(`${ontbrekend} is not set`);
   }
 
-  if (!config.REST_URI) {
-    console.log("REST_URI is not set");
-    return null;
-  }
-
-  return true;
+  return ontbrekend;
 };
 
 export default verifyConfig;
