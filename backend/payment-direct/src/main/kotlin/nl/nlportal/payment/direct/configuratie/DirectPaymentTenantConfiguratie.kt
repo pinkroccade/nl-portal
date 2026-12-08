@@ -15,6 +15,7 @@
  */
 package nl.nlportal.payment.direct.configuratie
 
+import nl.nlportal.core.koppeling.RedirectHosts
 import nl.nlportal.core.tenancy.ModuleContext
 import nl.nlportal.core.tenancy.ModuleOvertreding
 import nl.nlportal.core.tenancy.TenantModuleConfiguratie
@@ -30,6 +31,7 @@ class DirectPaymentTenantConfiguratie : TenantModuleConfiguratie<DirectPaymentCo
     ): List<ModuleOvertreding> =
         buildList {
             if (configuratie.profielen.isEmpty()) add(ModuleOvertreding("profielen", "minstens een profiel"))
+            addAll(RedirectHosts.valideer("redirectHosts", configuratie.redirectHosts))
             configuratie.profielen.forEach { (naam, profiel) ->
                 if (profiel.koppelingNaam() !in context.koppelingen) {
                     add(ModuleOvertreding("profielen.$naam.koppeling", "de koppeling staat niet onder koppelingen"))

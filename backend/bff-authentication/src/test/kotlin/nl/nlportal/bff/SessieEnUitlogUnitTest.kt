@@ -55,6 +55,7 @@ data class TaakConfiguratieVoorTest(
 )
 
 data class OpenProductConfiguratieVoorTest(
+    val formulierHosts: List<String> = emptyList(),
     val prefillObjectTypeUrl: String? = null,
 )
 

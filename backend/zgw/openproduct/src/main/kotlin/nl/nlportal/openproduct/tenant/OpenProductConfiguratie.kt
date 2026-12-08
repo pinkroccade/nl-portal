@@ -15,8 +15,10 @@
  */
 package nl.nlportal.openproduct.tenant
 
+import nl.nlportal.core.koppeling.RedirectHosts
 import nl.nlportal.core.tenancy.ModuleContext
 import nl.nlportal.core.tenancy.ModuleOvertreding
+import nl.nlportal.core.tenancy.NietErfbaar
 import nl.nlportal.core.tenancy.TenantModuleConfiguratie
 
 /**
@@ -25,6 +27,11 @@ import nl.nlportal.core.tenancy.TenantModuleConfiguratie
  * gemeente is ingericht.
  */
 data class OpenProductConfiguratie(
+    /**
+     * De hosts waarnaar een formulier-URL van een productactie mag wijzen (de Open Formulieren van deze gemeente): hostnamen in kleine letters met
+     * optioneel een poort, zonder schema, pad of jokerteken, minstens een. Een URL buiten de lijst bereikt de frontend niet (ASVS 3.7.2).
+     */
+    @NietErfbaar val formulierHosts: List<String>,
     /** Het objecttype (Objecten API) waarin de prefill van een productactie als object wordt vastgelegd; zonder objecttype is prefill niet mogelijk. */
     val prefillObjectTypeUrl: String? = null,
 )
@@ -41,7 +48,8 @@ class OpenProductTenantConfiguratie : TenantModuleConfiguratie<OpenProductConfig
     ): List<ModuleOvertreding> =
         listOf(KOPPELING, KOPPELING_PRODUCTTYPEN)
             .filter { it !in context.koppelingen }
-            .map { ModuleOvertreding("prefillObjectTypeUrl", "vereist de koppeling '$it' onder koppelingen") }
+            .map { ModuleOvertreding("prefillObjectTypeUrl", "vereist de koppeling '$it' onder koppelingen") } +
+            RedirectHosts.valideer("formulierHosts", configuratie.formulierHosts)
 
     companion object {
         /** De koppeling met de Producten API. */
