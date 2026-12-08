@@ -14,6 +14,7 @@ zit) en `site/likec4` (het diagrammodel).
 | [Epic-werkwijze](./epic-werkwijze.md) | Een epic met agents bouwen: integratiebranch, CI-poort per ticket, route per risicoklasse |
 | [Uitbesteden](./uitbesteden.md) | Bouwwerk van een afgebakend ticket naar een T-Systems-model: werkpakket, voorcontrole, autofix, rework en review |
 | [Een release maken](./release.md) | How-to: een geteste build promoveren tot release; zie ook [uitleg](./release-uitleg.md) en [referentie](./release-referentie.md) |
+| [Nieuwe koppeling](./nieuwe-koppeling.md) | Blauwdruk op basis van afval: registratiechecklist, opbouw per laag, testaanpak, toggle-patroon en epic-sjabloon |
 | [Module-flag](./module-gate-patroon.md) | Een backendmodule per request aan of uit zetten met een feature flag |
 | [Performancetesten](./performance-testing.md) | Lokaal meten met k6, baseline bijwerken en de nachtelijke resultaten lezen |
 | [E2E-suite en cross-tenant-rapport](./e2e-tenants.md) | Playwright tegen de twee demo-tenants: login in drie browsers, cross-tenant-scenario's en het rapport |
