@@ -12,6 +12,11 @@ boundary die dit werkblad verdient.
   erbij?_
 - **Data die de boundary oversteekt**: _welke velden/gegevenscategorieën (bijv. BSN, BRP-gegevens,
   documentinhoud)?_
+- **Doelbinding (verplicht)**: welke persoonsgegevens gaan naar een externe partij, en klopt dat voor de gemeente van
+  de tenant? Voorbeeld: in epic #616 ging het adres van een inwoner van een andere gemeente naar de Diftar van deze
+  gemeente (zie #1042).
+- **Foutafhandeling (verplicht)**: wordt elke fout van de koppeling in de GraphQL-foutafhandeling naar een eigen
+  foutcode gemapt, zodat nooit `ONBEKENDE_FOUT` met stacktrace ontstaat?
 
 ## STRIDE
 

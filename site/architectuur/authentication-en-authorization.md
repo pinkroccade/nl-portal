@@ -76,7 +76,7 @@ Deze punten zijn bewust niet verstopt; elk heeft een issue. De volledige lijst m
 [arc42 8.1](./arc42/08-dwarsdoorsnede-concepten.md#81-authenticatie-en-autorisatie) en de toetsing per eis in het
 [ASVS 5.0-verificatierapport](../compliance/asvs-5-verificatierapport-bff.md).
 
-- BSN onversleuteld in de Redis-sessie ([#796](https://github.com/pinkroccade/nl-portal/issues/796)); BSN in de Keycloak-database: opgeruimd na een bewaartermijn ([#797](https://github.com/pinkroccade/nl-portal/issues/797), zie [Keycloak configuratie](../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database)); back-ups niet gedekt.
+- BSN in de Keycloak-database: opgeruimd na een bewaartermijn ([#797](https://github.com/pinkroccade/nl-portal/issues/797), zie [Keycloak configuratie](../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database)); back-ups niet gedekt.
 - Login-limiet per IP deelt een teller achter de ingress bij lege `trusted-proxies` ([#795](https://github.com/pinkroccade/nl-portal/issues/795)).
 - DigiD-NameQualifier en Signicat-BSN niet getoetst tegen echt verkeer ([#550](https://github.com/pinkroccade/nl-portal/issues/550)).
 - WebKit-login in de CI-stack niet bewezen ([#788](https://github.com/pinkroccade/nl-portal/issues/788)); Redis-geheugenalarm ontbreekt ([#785](https://github.com/pinkroccade/nl-portal/issues/785)).

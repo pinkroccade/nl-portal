@@ -5,6 +5,10 @@
 Geaccepteerd. Beslissing 1 (publicatie-trigger) deels vervangen door [ADR 0009](./0009-strix-scan-handmatig-losgekoppelde-publicatie.md):
 de CI-stap draait niet meer op elke push naar `main`, maar na elke handmatige scan.
 
+## Herziening (#1035)
+
+Beslissing 1 en 2 zijn ingetrokken en ADR 0009 is vervallen: de Strix-pipeline, de publicatie van severity-aantallen en `security-status.md` bestaan niet meer. Het beschreven proces was nog onvoldoende ingericht, en publiceren brengt een securityrisico mee. Het doel blijft transparantie, maar beheersbaar en als accurate weergave van wat we feitelijk doen. De uitwerking is open. Voorwaarde voor een nieuwe uitwerking: eerst vaststellen wat we publiceren in samenhang met de DPIA en het verwerkingsregister, en welk securityrisico publiceren meebrengt. Beslissing 3 en 4 (registry-strategie) blijven ongewijzigd van kracht. De lokale taak `mise run security:strix-scan` blijft bestaan.
+
 ## Context
 
 Twee losse vragen kwamen tegelijk op: (1) Strix-scanresultaten worden nu wel in CI uitgevoerd maar

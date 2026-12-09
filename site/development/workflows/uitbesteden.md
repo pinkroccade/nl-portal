@@ -43,11 +43,12 @@ ontwikkelaar zonder die sleutel merkt niets van uitbesteden: alles gebeurt dan i
 
 | Stap | Wie | Waarom |
 |---|---|---|
-| Werkpakket schrijven | Sonnet-subagent; Opus bij `security`-tickets of werk dat over lagen heen gaat | De kwaliteit van het werkpakket bepaalt de run. De voorcontrole vangt alleen de mechanische fouten. |
+| Regie (orchestratie: branches, gh, runs, PR) | Sonnet; Opus alleen als subagent voor het threat model, de securityreview en werk over lagen heen | Mechanisch werk. In epic #616 draaide de orchestrator op Opus (1075 beurten, ~214k context per beurt) en kostte die meer tokens dan alle GLM-runs samen. Eén sessie per ticket, met het werkpakket als brief, geen lange epic-sessie met contextresets. |
+| Werkpakket schrijven | Sonnet-subagent; de regisseur schrijft zelf geen werkpakketten. Opus alleen bij `security`-tickets of werk dat over lagen heen gaat | De kwaliteit van het werkpakket bepaalt de run. De voorcontrole vangt alleen de mechanische fouten. |
 | Bouwen | GLM-5.4 high (standaard voor rol `bouwen`) | Minstens zo goed als medium, en toch sneller en goedkoper |
 | Mechanische fouten | De autofix in de harness: Prettier, ESLint `--fix`, Spotless, copyright-kop | Geen LLM-werk; in de benchmark kwamen alle herkansingen van #900 hiervandaan |
 | Kleine restfout na de gates | Haiku- of Sonnet-subagent in de worktree (rework) | Een OpenCode-herkansing kost een verse sessie plus alle gates (5–10 minuten) |
-| Review van de diff | Opus | In de benchmark vond alleen de Opus-review de subtiele fouten, zoals een crash die de eigen test wegmockte |
+| Review van de diff | Sonnet per ticket: toetst de diff aan de genummerde regels van het threat model. Opus bij security-tickets en voor één review per epic op ontbrekende controles | In de benchmark vond alleen de Opus-review de subtiele fouten, zoals een crash die de eigen test wegmockte. Dat Sonnet per ticket volstaat, is een voorstel en geen feit: een proef met Sonnet op de epic-diff van #616 moet uitwijzen of het volstaat. |
 | Commit en PR | Regisseur | Na de review |
 
 DeepSeek-V4.1-Flash low (rol `mechanisch`) is snel en heel goedkoop, maar had op elk ticket een correctie nodig en
@@ -80,7 +81,8 @@ Controleer vóór de run:
    regel `ESCALATIE: <reden>`.
 5. **Gebruikers.** Wie leest wat de opdracht wijzigt? Zoek de gebruikers van elk symbool dat verandert
    (`codegraph_explore`). Een type dat met een bestand wordt vergeleken (zoals `EntryPoint` met
-   `docs/capabilities.yaml`) blijft dan ongemoeid, of de opdracht noemt het bestand.
+   `docs/capabilities.yaml`) blijft dan ongemoeid, of de opdracht noemt het bestand. De fan-outcontrole
+   (zie "Een run") vangt dit voor bekende koppelingen automatisch.
 6. **Wat verdwijnt.** Lees een bestand dat de opdracht verwijdert of vervangt helemaal, niet alleen het commentaar
    erboven. Zet het daarna in `verwijderen`.
 
@@ -119,6 +121,14 @@ De harness (`scripts/uitbesteden.mjs`) doet dit:
    en `mise run test`.
 6. Standaard volgt bij rode gates **één herkansing** in een verse sessie (`--herkansingen 0|1|2`).
 
+Met #1050 komen daar drie dingen bij:
+
+- De harness haalt `origin/main` op, zodat `copyright:check` tegen die basis draait.
+- Een herkansing heeft een timeout van 20 minuten, korter dan die van de eerste sessie.
+- De voorcontrole doet een fan-outcontrole met `mise-tasks/agent/fanout.json`. Staat een pad uit `bestanden` als
+  trigger in dat bestand, dan moeten de gevolgbestanden die daar bij horen ook in `bestanden` staan. Ontbreken ze,
+  dan meldt de voorcontrole dat als bevinding. De lijst groeit mee met de bekende koppelingen.
+
 OpenCode, de autofix en de gates draaien met `MISE_LOG_LEVEL=error`, zodat waarschuwingen van mise de toolresultaten en gatelogs niet vullen.
 
 Elke fase schrijft naar een voortgangsmap onder `~/.local/state/nl-portal/runs/`. Elke run schrijft één regel in het
@@ -128,9 +138,9 @@ verbruikslog; `mise run agent:verbruik` vat dat log samen.
 
 | Uitkomst | Volgende stap |
 |---|---|
-| `klaar-voor-review` | Laat Opus de diff reviewen (`git -C <worktree> diff`). Kleine correcties gaan naar een Haiku- of Sonnet-subagent; daarna commit en PR. |
+| `klaar-voor-review` | Laat de diff reviewen door de rol uit "Wie doet wat" (`git -C <worktree> diff`): Sonnet per ticket, Opus bij security-tickets. Kleine correcties gaan naar een Haiku- of Sonnet-subagent; daarna commit en PR. |
 | `geescaleerd (gates-rood)` | Lees het gatelog dat de run noemt. Een kleine restfout gaat naar rework door een Haiku- of Sonnet-subagent. Een inhoudelijke fout betekent: werkpakket aanscherpen en opnieuw draaien. |
-| `geescaleerd (agent)` | De agent zag een besluit of een probleem dat buiten het werkpakket valt. Beoordeel de melding: dat is regiewerk. |
+| `geescaleerd (agent)` | De agent zag een besluit of een probleem dat buiten het werkpakket valt. Beoordeel de melding: dat is regiewerk. Ligt de oorzaak in een gate die al op de basis rood is, of in een verouderde basis, dan is het geen werkpakketfout: los het op in de harness of omgeving. |
 | `geescaleerd (buiten-scope)` | Ontbrak het bestand in het werkpakket, vul het dan aan en draai opnieuw. Was de wijziging overbodig, draai dan opnieuw met een scherpere opdracht. |
 | `geescaleerd (timeout)` | Het ticket is te groot of de opdracht te vaag: knip het op. |
 

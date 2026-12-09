@@ -2,7 +2,7 @@
 
 ## Status
 
-Geaccepteerd.
+Vervallen. De pipeline (`strix-scan.yml`, `publish-security-status.yml`) en de pagina `security-status.md` zijn verwijderd (#1035): het proces was nog onvoldoende ingericht en publiceren van scanresultaten brengt een securityrisico mee dat eerst scherp moet zijn. Zie de herziening bij [ADR 0008](./0008-security-transparantie-en-registry-strategie.md). Voorwaarde voor een nieuwe uitwerking: eerst vaststellen wat we publiceren in samenhang met de DPIA en het verwerkingsregister, en welk securityrisico publiceren meebrengt.
 
 ## Context
 

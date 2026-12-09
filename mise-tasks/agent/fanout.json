@@ -1,0 +1,12 @@
+[
+  {
+    "trigger": "backend/architecture-test/src/test/resources/foutcodes.snapshot",
+    "gevolgen": ["frontend/packages/api/src/contexts/fout-taxonomie.ts"],
+    "reden": "een nieuwe of gewijzigde foutcode moet in de frontend-foutentaxonomie"
+  },
+  {
+    "trigger": "docker-compose/imports/tenants/00000099000000000001.yaml",
+    "gevolgen": ["backend/core/src/test/resources/tenantbestand-pariteit/echt/compose-bosrand.json"],
+    "reden": "een nieuwe koppeling in het tenantbestand moet in het pariteitsbestand compose-bosrand"
+  }
+]

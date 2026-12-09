@@ -105,7 +105,6 @@ maar de afdwinging zit in de backend.
 
 | Punt | Effect | Issue |
 |---|---|---|
-| BSN onversleuteld in de Redis-sessie; de AES-GCM uit ADR 0022 is niet gebouwd | Wie Redis kan lezen, leest BSN's. Mitigaties: ACL, TLS, geen persistentie, TTL. Vóór de eerste productie-uitrol op te lossen of als restrisico te aanvaarden | [#796](https://github.com/pinkroccade/nl-portal/issues/796) |
 | BSN in de Keycloak-database (NameID en sessienotities) | Workflow `bsn-opruimen` verwijdert het burgeraccount na de bewaartermijn (standaard 24 uur, effectief tot ~36 uur); back-ups niet gedekt; zie [Keycloak configuratie](../../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database) | [#797](https://github.com/pinkroccade/nl-portal/issues/797) |
 | WebKit in de CI-stack | De login in WebKit is niet bewezen zolang de stack geen https spreekt | [#788](https://github.com/pinkroccade/nl-portal/issues/788) |
 | Geen alarmregel op het Redis-geheugen | De backend levert de gauge, de alarmregel is platforminrichting. Bij `noeviction` vallen logins uit als Redis vol zit | [#785](https://github.com/pinkroccade/nl-portal/issues/785) |

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beschikbaarheid, besteedUit, controleerWerkpakket, procesRunner, voorcontrole } from "./uitbesteden.mjs";
+import { STANDAARDTIMEOUTS, beschikbaarheid, besteedUit, controleerWerkpakket, procesRunner, voorcontrole } from "./uitbesteden.mjs";
 
 const SLEUTEL = "geheim-sleutel-123";
 const ISSUE = { title: "feat(agent): voeg een verbruikslog toe", body: "Schrijf per run een regel. Geheime brieftekst XYZ." };
@@ -329,6 +329,32 @@ test("elke gate en elke OpenCode-sessie krijgt een timeout; de gates schrijven h
   }
 });
 
+test("de eerste sessie krijgt timeouts.sessieMs en de herkansing na rode gates timeouts.herkansingMs (standaard 20 minuten); de melding noemt de timeout van die sessie", async () => {
+  // [timeouts van de aanroeper, welke sessie loopt vast, verwachte timeout per sessie, minuten in de melding]
+  for (const [timeouts, vastlopers, verwacht, minuten] of [
+    [undefined, 1, [40 * 60_000], 40],
+    [{ sessieMs: 1111, gateMs: 2222 }, 2, [1111, 20 * 60_000], 20],
+    [{ sessieMs: 1111, gateMs: 2222, herkansingMs: 5 * 60_000 }, 2, [1111, 5 * 60_000], 5],
+  ]) {
+    const o = omgeving();
+    const { runner: basis } = nepRunner({ gates: ["rood"] });
+    const sessieTimeouts = [];
+    const runner = (cmd, args, opt) => {
+      if (cmd !== "opencode") return basis(cmd, args, opt);
+      sessieTimeouts.push(opt.timeoutMs);
+      return sessieTimeouts.length === vastlopers ? { status: null, stdout: "", stderr: "", timedOut: true } : basis(cmd, args, opt);
+    };
+
+    const resultaat = await besteedUit(opties(o, runner, { timeouts }));
+
+    assert.deepEqual(sessieTimeouts, verwacht, `sessies bij ${JSON.stringify(timeouts) ?? "standaard"}`);
+    assert.equal(resultaat.reden, "timeout");
+    const log = readFileSync(join(resultaat.voortgang, "voortgang.log"), "utf8");
+    assert.ok(log.includes(`einde opencode-sessie ${vastlopers}: timeout na ${minuten} min`), log);
+  }
+  assert.equal(STANDAARDTIMEOUTS.herkansingMs, 20 * 60_000);
+});
+
 test("een gate die de timeout overschrijdt: geëscaleerd met reden timeout, zonder herkansing", async () => {
   const o = omgeving();
   const { runner, aanroepen } = nepRunner({ timeout: ["test"] });
@@ -533,7 +559,27 @@ test("met een basis (de integratiebranch van een epic) komen voorcontrole en wor
   assert.ok(git("ls-tree").args.includes("origin/feat/afval-616"));
   const add = aanroepen.find((a) => a.cmd === "git" && a.args[0] === "worktree" && a.args[1] === "add");
   assert.equal(add.args.at(-1), "origin/feat/afval-616");
-  assert.ok(!aanroepen.some((a) => a.cmd === "git" && a.args.includes("origin/main")), "main speelt dan niet mee");
+  assert.ok(!aanroepen.some((a) => a.cmd === "git" && a.args.includes("origin/main")), "main is dan niet de basis van voorcontrole of worktree");
+});
+
+test("met een basis anders dan main haalt de run ook origin/main op (copyright:check toetst tegen een actuele main); bij main blijft het bij één fetch", async () => {
+  const fetches = (aanroepen) => aanroepen.filter((a) => a.cmd === "git" && a.args[0] === "fetch").map((a) => a.args.slice(1));
+
+  const o = omgeving();
+  const { runner, aanroepen } = nepRunner();
+  await besteedUit(opties(o, runner, { werkpakket: PAKKET, basis: "epic/x" }));
+  assert.deepEqual(
+    fetches(aanroepen),
+    [
+      ["origin", "epic/x", "--quiet"],
+      ["origin", "main", "--quiet"],
+    ],
+  );
+
+  const hoofd = omgeving();
+  const opMain = nepRunner();
+  await besteedUit(opties(hoofd, opMain.runner, { werkpakket: PAKKET }));
+  assert.deepEqual(fetches(opMain.aanroepen), [["origin", "main", "--quiet"]], "geen tweede fetch van main");
 });
 
 test("een basis die geen branchnaam is (of als git-optie of refspec gelezen kan worden) stopt de run vóór er iets gebeurt", async () => {
@@ -680,4 +726,58 @@ test("voorcontrole: een gerichte test die commits of de werkboom tegen git toets
   assert.equal(bevindingen.length, 3);
   assert.match(bevindingen[0], /docs:capabilities-check.*docs:capabilities/);
   assert.ok(!bevindingen.some((b) => b.includes("scripts:test")));
+});
+
+const FANOUT = [
+  { trigger: "backend/arch/snapshot/a.snapshot", gevolgen: ["frontend/taxonomie.ts", "frontend/melding.ts"], reden: "een nieuwe of gewijzigde foutcode moet in de frontend-foutentaxonomie" },
+];
+
+test("fan-out: zonder trigger in bestanden geen bevinding; met trigger maar zonder gevolg een bevinding die trigger, ontbrekend pad en reden noemt; met trigger en gevolgen geen", () => {
+  const gevolgd = [...FANOUT[0].gevolgen, FANOUT[0].trigger, "x.ts"];
+  const controle = (bestanden) => voorcontrole({ bestanden, gerichteTest: [] }, { gevolgd, taken: [], fanout: FANOUT }).bevindingen;
+
+  assert.deepEqual(controle(["x.ts"]), []);
+  assert.deepEqual(controle(["frontend/taxonomie.ts"]), [], "een gevolg zonder trigger is gewoon werk");
+
+  const bevindingen = controle(["x.ts", FANOUT[0].trigger]);
+  // Per ontbrekend gevolg één bevinding.
+  assert.equal(bevindingen.length, 2);
+  for (const [i, gevolg] of FANOUT[0].gevolgen.entries()) {
+    assert.match(bevindingen[i], /backend\/arch\/snapshot\/a\.snapshot/, "de trigger");
+    assert.ok(bevindingen[i].includes(gevolg), `${gevolg} in: ${bevindingen[i]}`);
+    assert.match(bevindingen[i], /frontend-foutentaxonomie/, "de reden");
+  }
+
+  assert.deepEqual(controle(["x.ts", FANOUT[0].trigger, ...FANOUT[0].gevolgen]), []);
+  assert.deepEqual(controle(["x.ts", FANOUT[0].trigger, "frontend/taxonomie.ts", "frontend/melding.ts"]), []);
+  // Een glob dekt een trigger of gevolg net als een letterlijk pad.
+  assert.deepEqual(controle(["x.ts", "backend/arch/**/*.snapshot", "frontend/**"]), []);
+  const [bevinding] = controle(["x.ts", "backend/arch/**/*.snapshot", "frontend/taxonomie.ts"]);
+  assert.ok(bevinding.includes("frontend/melding.ts"), "de glob dekt de trigger, maar niet beide gevolgen");
+});
+
+test("mise-tasks/agent/fanout.json is geldig en laadt standaard: een array met per koppeling een trigger, een niet-lege gevolgen-lijst en een reden", () => {
+  const fanout = JSON.parse(readFileSync(new URL("../mise-tasks/agent/fanout.json", import.meta.url), "utf8"));
+
+  assert.ok(Array.isArray(fanout));
+  assert.deepEqual(
+    fanout.map((k) => k.trigger),
+    [
+      "backend/architecture-test/src/test/resources/foutcodes.snapshot",
+      "docker-compose/imports/tenants/00000099000000000001.yaml",
+    ],
+  );
+  for (const { trigger, gevolgen, reden } of fanout) {
+    assert.ok(typeof trigger === "string" && trigger, "trigger ontbreekt");
+    assert.ok(Array.isArray(gevolgen) && gevolgen.length > 0, `gevolgen van ${trigger} zijn leeg`);
+    assert.ok(typeof reden === "string" && reden.trim(), `reden van ${trigger} ontbreekt`);
+
+    // Zonder eigen regels laadt de voorcontrole dit bestand.
+    const { bevindingen } = voorcontrole({ bestanden: [trigger], gerichteTest: [] }, { gevolgd: [trigger, ...gevolgen], taken: [] });
+    assert.equal(bevindingen.length, gevolgen.length);
+    for (const bevinding of bevindingen) {
+      for (const deel of [trigger, ...gevolgen, reden]) assert.ok(bevinding.includes(deel), `${deel} in: ${bevinding}`);
+    }
+    assert.deepEqual(voorcontrole({ bestanden: [trigger, ...gevolgen], gerichteTest: [] }, { gevolgd: [trigger, ...gevolgen], taken: [] }).bevindingen, []);
+  }
 });

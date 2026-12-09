@@ -11,6 +11,15 @@ const SESSIE = fileURLToPath(new URL("../mise-tasks/sessie/opruimen", import.met
 const WORKTREE = fileURLToPath(new URL("../mise-tasks/worktree/opruimen", import.meta.url));
 const BASH = shellPad("bash");
 
+// Deze tests draaien bash-scripten. Bepaal eenmalig of die shell op deze machine werkt: onder Windows zonder
+// WSL-distributie komt `bash` uit System32 en faalt elke aanroep (#1050). Werkt bash niet, dan slaan we de tests
+// over in plaats van ze rood te melden.
+const BASH_ONBRUIKBAAR = (() => {
+  const r = spawnSync(BASH, ["-c", "true"]);
+  return Boolean(r.error) || r.status !== 0;
+})();
+const OVERSLAAN = { skip: BASH_ONBRUIKBAAR && "bash werkt niet op deze machine" };
+
 function git(cwd, ...args) {
   const r = spawnSync("git", args, { cwd, encoding: "utf8" });
   if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
@@ -54,7 +63,7 @@ exec bash "${WORKTREE.replaceAll("\\", "/")}" "$3"
   return { hoofd, paden, draai, worktrees: () => git(hoofd, "worktree", "list", "--porcelain") };
 }
 
-test("een worktree waarvan de map weg is, wordt afgemeld en de rest gaat door", () => {
+test("een worktree waarvan de map weg is, wordt afgemeld en de rest gaat door", OVERSLAAN, () => {
   const { paden, draai, worktrees } = opzet(["fix/weg-1", "fix/blijft-2"]);
   rmSync(paden["fix/weg-1"], { recursive: true, force: true });
 
@@ -66,7 +75,7 @@ test("een worktree waarvan de map weg is, wordt afgemeld en de rest gaat door", 
   assert.equal(existsSync(paden["fix/blijft-2"]), false);
 });
 
-test("een vergrendelde worktree zonder map blijft staan en komt onder werk zonder PR", () => {
+test("een vergrendelde worktree zonder map blijft staan en komt onder werk zonder PR", OVERSLAAN, () => {
   const { hoofd, paden, draai, worktrees } = opzet(["fix/slot-3"]);
   git(hoofd, "worktree", "lock", "--reason", "claude agent (pid 9820)", paden["fix/slot-3"]);
   rmSync(paden["fix/slot-3"], { recursive: true, force: true });
@@ -78,7 +87,7 @@ test("een vergrendelde worktree zonder map blijft staan en komt onder werk zonde
   assert.match(r.stdout, /Werk zonder PR[\s\S]*fix\/slot-3: .*vergrendeld \(claude agent \(pid 9820\)\)/);
 });
 
-test("een mislukte verwijdering stopt de rest niet en wordt aan het eind gemeld", () => {
+test("een mislukte verwijdering stopt de rest niet en wordt aan het eind gemeld", OVERSLAAN, () => {
   const { paden, draai, worktrees } = opzet(["fix/a-faalt-4", "fix/b-gaat-door-5"], { faalt: ["a-faalt-4"] });
 
   const r = draai("--ja");
@@ -91,7 +100,7 @@ test("een mislukte verwijdering stopt de rest niet en wordt aan het eind gemeld"
 
 // pnpm legt node_modules/<pakket> onder Windows als junction aan. Git laat die bij worktree remove staan en geeft
 // toch exit 0; de map moet dan alsnog weg, zonder het doel van de junction te raken.
-test("worktree:opruimen verwijdert een worktree met een junction helemaal en laat het doel staan", () => {
+test("worktree:opruimen verwijdert een worktree met een junction helemaal en laat het doel staan", OVERSLAAN, () => {
   const { hoofd, paden } = opzet(["fix/junction-6"]);
   const doel = join(hoofd, "..", "doel");
   mkdirSync(doel);

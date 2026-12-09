@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -70,6 +70,24 @@ test("a moved or copied upstream file keeps its Ritense header", () => {
     checkCopyrightHeaders([{ status: "R", oldPath: "backend/old/A.kt", path: KT, before: RITENSE, after: RITENSE }]),
     [],
   );
+});
+
+test("a copied file counts as a new file: the PinkRoccade header or the source header passes, no header fails", () => {
+  const kopie = { status: "C", oldPath: "backend/core/src/main/kotlin/Old.kt", path: KT, before: RITENSE };
+  assert.deepEqual(checkCopyrightHeaders([{ ...kopie, after: `${PINK}fun nieuw()\n` }]), []);
+  assert.deepEqual(checkCopyrightHeaders([{ ...kopie, after: RITENSE }]), []);
+  const [melding] = checkCopyrightHeaders([{ ...kopie, after: NO_HEADER }]);
+  assert.match(melding, /A\.kt/);
+  assert.match(melding, /nieuw bestand mist de PinkRoccade-kop/);
+});
+
+test("a renamed file with a changed header fails and names the original header", () => {
+  const [melding] = checkCopyrightHeaders([
+    { status: "R", oldPath: "backend/old/A.kt", path: KT, before: RITENSE, after: PINK },
+  ]);
+  assert.match(melding, /A\.kt/);
+  assert.match(melding, /de bestaande kop is gewijzigd/);
+  assert.match(melding, /2015-2026 Den Haag, Ritense/);
 });
 
 test("a changed file that never had a header is left alone", () => {
@@ -150,6 +168,19 @@ test("cli: a rename of an upstream file with its header unchanged passes", () =>
   });
 });
 
+test("cli: a small new file that git sees as a copy of an upstream file needs only the PinkRoccade header", () => {
+  withRepo((root, write) => {
+    // Git zoekt kopieën alleen onder bronbestanden die in dezelfde diff gewijzigd zijn.
+    write("backend/core/src/main/kotlin/Old.kt", RITENSE.replace("package nl.nlportal.x", "package nl.nlportal.y"));
+    write("backend/core/src/main/kotlin/New.kt", `${PINK}fun nieuw()\n`);
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "kopie");
+    assert.match(git(root, "diff", "-C", "--name-status", "main"), /^C\d*\s+\S*Old\.kt\s+\S*New\.kt$/m);
+    const uit = cli(root);
+    assert.equal(uit.code, 0, uit.stderr);
+  });
+});
+
 test("voegKopToe zet de PinkRoccade-kop met het jaartal boven een nieuw bestand zonder kop", () => {
   const met = voegKopToe(NO_HEADER, 2026);
   assert.match(met, /^\/\*\n \* Copyright 2026 PinkRoccade Local Government B\.V\.\n/);
@@ -160,4 +191,16 @@ test("voegKopToe zet de PinkRoccade-kop met het jaartal boven een nieuw bestand 
 test("voegKopToe laat een bestand met een bestaande kop of een shebang ongemoeid", () => {
   assert.equal(voegKopToe(RITENSE, 2026), RITENSE);
   assert.equal(voegKopToe("#!/usr/bin/env node\nconsole.log(1);\n", 2026), "#!/usr/bin/env node\nconsole.log(1);\n");
+});
+
+test("cli --fix: een nieuw bestand zonder kop dat git als kopie ziet krijgt de PinkRoccade-kop", () => {
+  withRepo((root, write) => {
+    write("backend/core/src/main/kotlin/Old.kt", RITENSE.replace("package nl.nlportal.x", "package nl.nlportal.y"));
+    write("backend/core/src/main/kotlin/New.kt", "package nl.nlportal.x\n\nfun nieuw()\n");
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "kopie zonder kop");
+    assert.equal(cli(root).code, 1);
+    execFileSync("node", [SCRIPT, "--root", root, "--base", "main", "--fix"], { encoding: "utf8", stdio: "pipe" });
+    assert.match(readFileSync(join(root, "backend/core/src/main/kotlin/New.kt"), "utf8"), /PinkRoccade/);
+  });
 });

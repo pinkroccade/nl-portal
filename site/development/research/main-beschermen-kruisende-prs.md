@@ -54,7 +54,7 @@ Alleen `ci-required` is verplicht. De job heeft `if: always()` en vouwt de uitko
 | `build-once.yml` en de `build-and-publish-*`-workflows | push op `main`, PR en release (niet per workflow uitgespit) | nee |
 | `dependency-check.yml`, `frontend-vulnerability-scan.yml` | `schedule` (wekelijks), `workflow_dispatch` | nee |
 
-Niet per workflow nagelezen: `build-once.yml`, `mutation-testing.yml`, `performance.yml`, `strix-scan.yml`, `periodic-maintenance.yml`, `publish-*`, `promote.yml`, `release-cut.yml`. Geen daarvan staat in de verplichte checks, en `ci-required` verwijst er niet naar.
+Niet per workflow nagelezen: `build-once.yml`, `mutation-testing.yml`, `performance.yml`, `periodic-maintenance.yml`, `publish-*`, `promote.yml`, `release-cut.yml`. Geen daarvan staat in de verplichte checks, en `ci-required` verwijst er niet naar.
 
 ### Hoe `mise run pr:merge` zich gedraagt
 

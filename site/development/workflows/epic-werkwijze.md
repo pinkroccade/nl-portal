@@ -46,6 +46,12 @@ Bij `to-tickets` legt de grill-sessie drie dingen vast:
 
 ## 3. Route per ticket
 
+- **Review vóór de merge in de integratiebranch**: elke ticket-PR, ook docs en frontend, wordt gereviewd voordat hij
+  gemerged wordt. Bij #1009 en #1010 gebeurde dat erna, en epic #1012 leverde daardoor ruim 10 nazorgtickets op.
+- **Reviewrol (voorstel, nog niet besloten)**: Sonnet per ticket, en één keer per epic Opus voor de securityreview.
+  Tot een proef met Sonnet op de epic-diff van #616 uitwijst of dat volstaat, blijft de tabel hieronder leidend. De
+  onderbouwing staat in [Uitbesteden](./uitbesteden.md).
+
 | Stap | `risico:laag` | `risico:hoog` |
 |---|---|---|
 | Bouwen | bouwer (Sonnet, Skill `tdd`) | bouwer (Sonnet, Skill `tdd`) |
