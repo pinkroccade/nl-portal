@@ -610,13 +610,15 @@ run = "node scripts/sonar-issues.mjs"
 # duidelijke fout in plaats van een stack die onder je vandaan wordt vervangen.
 
 [tasks."perf:stack-up"]
-description = "Start de compose-stack (demo) met de perf-overlay zonder tracing (baseline; backend en frontend uit de sources)"
+description = "Start de compose-stack (demo) met de perf-overlay zonder tracing (baseline; backend en frontend uit de sources); bouwt het Keycloak-image eerst"
+depends = ["keycloak:image"]
 dir = "docker-compose"
 shell = "bash -c"
 run = 'NL_PORTAL_NETWORK=nl-portal-perf docker compose -p nl-portal-perf -f compose.yaml -f compose.demo.yaml -f compose.perf.yaml up -d --build'
 
 [tasks."perf:stack-up-tracing"]
-description = "Start de compose-stack (demo) met de perf-overlay, OTel-agent en Tempo (100% tracing, diagnose)"
+description = "Start de compose-stack (demo) met de perf-overlay, OTel-agent en Tempo (100% tracing, diagnose); bouwt het Keycloak-image eerst"
+depends = ["keycloak:image"]
 dir = "docker-compose"
 shell = "bash -c"
 run = 'NL_PORTAL_NETWORK=nl-portal-perf PERF_JAVA_AGENT=true PERF_OTEL_SDK_DISABLED=false COMPOSE_PROFILES=tracing docker compose -p nl-portal-perf -f compose.yaml -f compose.demo.yaml -f compose.perf.yaml up -d --build'

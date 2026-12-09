@@ -24,7 +24,7 @@ Vereist Docker. Van een lege stack tot een vergelijking met de baseline:
 ```shell
 mise run dev:setup            # verse secrets; daarna altijd met lege volumes starten
 mise run perf:stack-down      # oude volumes weg (wachtwoorden passen anders niet meer)
-mise run perf:stack-up        # compose-stack met de perf-overlay, zonder tracing
+mise run perf:stack-up        # bouwt eerst het Keycloak-image, start dan de compose-stack met de perf-overlay, zonder tracing
 mise run perf:wacht           # tot Keycloak, de imports en de backend klaar zijn
 mise run perf:seed            # 10 testgebruikers met zaken, documenten en taken
 PERF_PASSWORD=perf-wachtwoord PERF_CLIENT_ID=nl-portal-perf mise run perf:meet       # 3 runs, profiel load

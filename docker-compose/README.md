@@ -198,6 +198,6 @@ quickstart eerst. In CI: `.github/workflows/_smoke-stack.yml` (#524); in `build-
 
 - Keycloak, realm en inlogmiddelen: [keycloak.md](../site/hosting-en-configuratie/keycloak.md)
 - Demo-fixtures bijwerken: [demo-fixtures.md](../site/development/demo-fixtures.md)
-- Performancetesten (`compose.perf.yaml`): [performance-testing.md](../site/development/workflows/performance-testing.md)
+- Performancetesten (`compose.perf.yaml`; `mise run perf:stack-up` bouwt het Keycloak-image zelf, een aparte `keycloak:image` is daar niet nodig): [performance-testing.md](../site/development/workflows/performance-testing.md)
 - Productie-inrichting: [deployment guide](../site/hosting-en-configuratie/deployment-guide.md)
 - Op Windows: zet `core.autocrlf` op `false`, anders falen de init-scripts op `\r`.
