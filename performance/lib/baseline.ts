@@ -95,3 +95,32 @@ export function ongeldigeRuns(runs: Metingen[]): number[] {
     Object.values(run).some((meting) => meting.foutpercentage > ONGELDIG_FOUTPERCENTAGE) ? [index] : [],
   );
 }
+
+/** Boven dit mediane foutpercentage per operation faalt de nachtelijke workflow (signaal: de stack of de backend is stuk). */
+export const FOUT_GRENS_PROCENT = 1;
+
+export interface Bewaking {
+  /** Indices van runs die niet meetellen (zie [ongeldigeRuns]). */
+  ongeldig: number[];
+  /** Bevindingen die de workflow laten falen; leeg als de run gezond is. */
+  fouten: string[];
+}
+
+/**
+ * Oordeelt of de runs gezond genoeg zijn om met de baseline te vergelijken. Zonder één geldige run is er niets om mee
+ * te vergelijken en faalt de workflow; met geldige runs faalt hij als de mediaan van een operation boven
+ * [FOUT_GRENS_PROCENT] zit. Een groene run betekent zo dat de stack gemeten is, niet alleen dat k6 gestart is.
+ */
+export function bewaak(runs: Metingen[]): Bewaking {
+  const ongeldig = ongeldigeRuns(runs);
+  const geldig = runs.filter((_, index) => !ongeldig.includes(index));
+  if (geldig.length === 0) {
+    const reden = runs.length === 0 ? "Geen runs" : `Alle ${runs.length} runs`;
+    return { ongeldig, fouten: [`${reden} mislukt (meer dan ${ONGELDIG_FOUTPERCENTAGE}% fouten): niet vergeleken met de baseline`] };
+  }
+  const fouten = Object.keys(geldig[0] ?? {}).flatMap((operatie) => {
+    const huidig = mediaan(geldig.map((run) => run[operatie]?.foutpercentage ?? 0));
+    return huidig > FOUT_GRENS_PROCENT ? [`${operatie}: ${huidig}% fouten (grens ${FOUT_GRENS_PROCENT}%)`] : [];
+  });
+  return { ongeldig, fouten };
+}

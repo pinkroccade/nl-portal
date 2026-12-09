@@ -84,6 +84,31 @@ broncode, seedt, meet 3 keer met profiel load en zet de vergelijking als tabel i
 Een verslechtering verschijnt als waarschuwing (`::warning::`) boven de summary; de workflow blijft groen.
 De k6-summaries staan als artifact `k6-summaries` bij de run.
 
+## Bewaking: een gebroken run valt op
+
+Een verslechtering signaleert alleen, maar een gebroken run is geen verslechtering. Drie lagen zorgen dat
+dat niet ongemerkt blijft (#1071; de aanleiding was een nachtelijke run die 16 nachten achter elkaar faalde
+zonder dat iemand het zag):
+
+- **Nachtelijk faalt de workflow bij een gebroken run.** Faalt de stackstart of de seed, dan faalt die stap zelf. Zijn alle
+  runs mislukt (een operation boven 5% fouten, zie `ONGELDIG_FOUTPERCENTAGE`), dan faalt `perf:vergelijk`
+  zonder te vergelijken met de baseline. Zijn er wel geldige runs maar ligt de mediaan van een operation boven
+  1% fouten (`FOUT_GRENS_PROCENT` in `performance/lib/baseline.ts`), dan faalt hij ook. Een gewone
+  verslechtering (p95, doorvoer) blijft een waarschuwing.
+- **Een falende nacht wordt gemeld.** De job `meld` in `performance.yml` opent bij een rode run één issue
+  met het label `perf-nachtrun` (`mise run perf:meld failure`). Staat er al een open issue, dan komt er geen
+  tweede en geen comment: de workflow-historie toont de volgende rode nachten. De eerste groene nacht sluit
+  het issue weer (`perf:meld success`). Een geannuleerde run meldt niets.
+  Test de melding met de workflow-input `testfout` (Actions, "Run workflow"): die laat de run
+  opzettelijk falen. `PERF_MELD_DROOG=1 mise run perf:meld failure` toont lokaal wat er zou gebeuren.
+- **De PR-CI draait een perf-smoke.** De job `perf-smoke` in `ci.yml` (onderdeel van `ci-required`) draait bij
+  wijzigingen aan `performance/`, `docker-compose/`, `keycloak/`, de perf-taken, het opstartpad van backend en
+  frontend en `performance.yml`: dezelfde stack als de nachtelijke run, de seed en één k6-smoke (BFF-login en
+  één GraphQL-aanroep als `burger-001`). Een PR die de perf-stack breekt faalt zo in de PR.
+  Dit is bewust niet `_smoke-stack.yml`: die start de quickstart-compose, zonder perf-overlay, perf-seed en
+  BRP-perfdata. Hergebruik had dat script voor twee doelen moeten parametriseren; nu delen de PR-job en de
+  nachtelijke run de mise-taken. De prijs is een tweede build van backend en frontend uit de bron in de PR.
+
 Een waarschuwing is een signaal, geen oordeel: kijk of hij de volgende nacht terugkomt voordat je zoekt.
 Komt hij terug, bisect dan op de commits sinds de laatste groene nacht en gebruik tracing (hieronder) voor
 het waarom.

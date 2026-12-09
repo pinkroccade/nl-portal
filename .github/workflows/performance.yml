@@ -4,10 +4,17 @@ name: Performance (k6)
 # belasting, 3 runs, mediaan vergeleken met performance/baseline/load.json. Signalerend, niet blokkerend
 # (ADR 0018): een verslechtering wordt een waarschuwing in de workflow-summary. De baseline verandert
 # alleen via een PR (mise run perf:baseline, zie site/development/workflows/performance-testing.md).
+# Wel blokkerend voor een gebroken run (#1071): faalt de stack, de seed of de meting (alle runs mislukt, of een mediaan boven 1% fouten),
+# dan wordt de workflow rood en opent de job meld een issue (zonder tweede issue bij herhaling, sluiten bij de eerste groene nacht).
 on:
     schedule:
         -   cron: "0 2 * * *"
     workflow_dispatch:
+        inputs:
+            testfout:
+                description: "Laat de run opzettelijk falen om de melding te testen (maakt een issue aan, of laat een open issue staan)."
+                type: boolean
+                default: false
 
 permissions:
     contents: read
@@ -38,6 +45,11 @@ jobs:
                 run: mise run perf:wacht
             -   name: Seed de perf-data
                 run: mise run perf:seed
+            -   name: Laat de run opzettelijk falen (alleen om de melding te testen)
+                if: ${{ inputs.testfout }}
+                run: |
+                    echo "::error::Opzettelijke fout (input testfout)"
+                    exit 1
             -   name: Meet (3 runs, profiel load)
                 run: mise run perf:meet
             -   name: Vergelijk met de baseline
@@ -52,3 +64,29 @@ jobs:
             -   name: Stop de perf-stack
                 if: always()
                 run: mise run perf:stack-down
+
+    # Meldt de uitkomst van k6 (#1071): een issue met label perf-nachtrun bij falen, gesloten bij de eerstvolgende groene run.
+    # Een geannuleerde run (concurrency) zegt niets en meldt niets.
+    meld:
+        needs: k6
+        if: ${{ always() && (needs.k6.result == 'failure' || needs.k6.result == 'success') }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            contents: read
+            issues: write
+        steps:
+            -   name: Checkout
+                uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+            -   name: Set up mise (de meld-taak gebruikt alleen gh van de runner)
+                uses: ./.github/actions/setup-mise
+                with:
+                    install: "false"
+            -   name: Meld de uitkomst
+                env:
+                    GH_TOKEN: ${{ github.token }}
+                    RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+                    UITKOMST: ${{ needs.k6.result }}
+                run: mise run perf:meld "${UITKOMST}"
