@@ -42,6 +42,9 @@ overnemen; ontstaat er een controle voor, dan verhuist de regel daarheen.
 
 - `Closes #n` alleen als de acceptatiecriteria gehaald zijn. Is er iets open gebleven, dan staat `Refs #n` in de
   body en zegt de PR wat nog moet.
+- Een bewering in de PR-beschrijving (bijvoorbeeld "tabelkoppen zijn `th`" of "elke tabel staat in een scrollgebied")
+  is in de diff terug te vinden. De reviewer controleert er minstens één steekproefsgewijs. De beschrijving van #1010
+  meldde zo'n bewering die de code niet deed (WCAG 1.3.1 en 1.4.10, #1013).
 
 ## Reviewpunten bij de architectuurprincipes
 
