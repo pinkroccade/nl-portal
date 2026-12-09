@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ongeldigeRuns, samenvatting, vergelijk } from "./baseline.ts";
+import { bewaak, ongeldigeRuns, samenvatting, vergelijk } from "./baseline.ts";
 
 // Vorm van `k6 run --summary-export`: submetrics per `name`-tag bestaan alleen als er een threshold op staat.
 const k6Export = {
@@ -69,4 +69,30 @@ test("een run waarin een operation vrijwel alleen fouten geeft is ongeldig en te
 test("een operation met een paar procent fouten is nog een geldige run", () => {
   const meteenFout = { getZaken: { p95Ms: 200, foutpercentage: 4.9, doorvoerPerSeconde: 10 } };
   assert.deepEqual(ongeldigeRuns([meteenFout]), []);
+});
+
+const meting = (foutpercentage: number) => ({ getZaken: { p95Ms: 200, foutpercentage, doorvoerPerSeconde: 10 } });
+
+test("bewaking: runs zonder fouten geven geen bevinding", () => {
+  assert.deepEqual(bewaak([meting(0), meting(0.5), meting(0)]), { ongeldig: [], fouten: [] });
+});
+
+test("bewaking: een mediaan boven de foutgrens van 1% laat de workflow falen", () => {
+  const { fouten } = bewaak([meting(2), meting(3), meting(0)]);
+  assert.equal(fouten.length, 1);
+  assert.match(fouten[0] ?? "", /getZaken.*2%/);
+});
+
+test("bewaking: één mislukte run naast geldige runs is geen bevinding, wel ongeldig", () => {
+  assert.deepEqual(bewaak([meting(0), meting(100), meting(0)]), { ongeldig: [1], fouten: [] });
+});
+
+test("bewaking: als alle runs mislukt zijn faalt de workflow en is er niets om mee te vergelijken", () => {
+  const { ongeldig, fouten } = bewaak([meting(100), meting(100)]);
+  assert.deepEqual(ongeldig, [0, 1]);
+  assert.match(fouten[0] ?? "", /Alle 2 runs/);
+});
+
+test("bewaking: zonder runs faalt de workflow", () => {
+  assert.equal(bewaak([]).fouten.length, 1);
 });

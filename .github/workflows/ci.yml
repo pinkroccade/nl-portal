@@ -33,6 +33,7 @@ jobs:
             workflows: ${{ steps.filter.outputs.workflows }}
             keycloak: ${{ steps.filter.outputs.keycloak }}
             stack: ${{ steps.filter.outputs.stack }}
+            perf: ${{ steps.filter.outputs.perf }}
             # e2e-tenants (#953): op de PR bij een stack- of backendwijziging (loopt parallel aan validate / build-be, kost hooguit ~1 min);
             # een wijziging in alleen frontendcode toetst de merge queue, zodat de PR-loop niet ~5 min langer wordt door het backendimage.
             e2e: ${{ steps.filter.outputs.stack == 'true' || steps.filter.outputs.backend == 'true' || (github.event_name == 'merge_group' && steps.filter.outputs.frontend == 'true') }}
@@ -128,6 +129,21 @@ jobs:
                             - '.github/workflows/_smoke-stack.yml'
                             - '.github/workflows/_stage-kc.yml'
                             - '.github/workflows/_image-build.yml'
+                        # De perf-stack (compose.perf.yaml bovenop de demo-compose, perf-seed en k6-smoke; #1071): een wijziging die hem kan breken.
+                        perf:
+                            - 'performance/**'
+                            - 'docker-compose/**'
+                            - 'keycloak/**'
+                            - 'mise-tasks/perf/**'
+                            - 'mise-tasks/keycloak/**'
+                            - 'scripts/dev-setup.mjs'
+                            - 'scripts/lib/**'
+                            # De startketen van de backend en de frontend: wat de container bouwt en hoe hij opstart.
+                            - 'backend/Dockerfile'
+                            - 'backend/docker-resources/**'
+                            - 'backend/app/src/main/**'
+                            - 'frontend/Dockerfile'
+                            - '.github/workflows/performance.yml'
                         docs:
                             - 'docs/**'
                             - 'site/**'
@@ -455,6 +471,38 @@ jobs:
             prebuilt: true
             e2e: true
 
+    # Perf-smoke (#1071): de stack van de nachtelijke perf-run (demo-compose met compose.perf.yaml, backend en frontend uit de bron), de perf-seed en
+    # één BFF-login met één GraphQL-aanroep (k6 smoke.ts). Een PR die de perf-stack breekt valt zo op in de PR en niet pas na weken in de nachtelijke
+    # run. Bewust niet _smoke-stack.yml: die draait de quickstart-compose (andere services, geen perf-overlay, geen perf-seed of BRP-perfdata) en
+    # parametriseren daarvoor zou dat script voor twee doelen verbouwen. Wel dezelfde mise-taken als performance.yml, dus geen tweede definitie.
+    perf-smoke:
+        needs: changes
+        if: ${{ needs.changes.outputs.perf == 'true' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 45
+        env:
+            PERF_PASSWORD: perf-wachtwoord
+            PERF_USERNAME: burger-001
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+            -   name: Set up mise (k6, node en java uit mise.toml)
+                uses: ./.github/actions/setup-mise
+            -   name: Genereer de dev-omgeving (willekeurige secrets)
+                run: mise run dev:setup
+            -   name: Start de perf-stack (zonder tracing)
+                run: mise run perf:stack-up
+            -   name: Wacht tot de stack klaar is
+                run: mise run perf:wacht
+            -   name: Seed de perf-data
+                run: mise run perf:seed
+            -   name: Smoke (BFF-login en GraphQL als burger-001)
+                run: mise run perf:smoke
+            -   name: Stop de perf-stack
+                if: always()
+                run: mise run perf:stack-down
+
     java-version-consistent:
         needs: changes
         if: ${{ needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true' || needs.changes.outputs.scripts == 'true' || needs.changes.outputs.docs == 'true' }}
@@ -675,7 +723,7 @@ jobs:
                 run: mise run helm:upgrade-notes-check
 
     ci-required:
-        needs: [changes, validate, test-scripts, java-version-consistent, mise-shell-consistent, copyright-headers, capabilities-docs-fresh, compliance-register-consistent, docs-site, workflows-lint, helm-chart, helm-chart-version, helm-image-be-build, helm-image-fe-build, helm-chart-install, chart-docs-touched, keycloak, keycloak-stack, e2e-tenants]
+        needs: [changes, validate, test-scripts, java-version-consistent, mise-shell-consistent, copyright-headers, capabilities-docs-fresh, compliance-register-consistent, docs-site, workflows-lint, helm-chart, helm-chart-version, helm-image-be-build, helm-image-fe-build, helm-chart-install, chart-docs-touched, keycloak, keycloak-stack, e2e-tenants, perf-smoke]
         if: always()
         runs-on: ubuntu-latest
         steps:
@@ -700,6 +748,7 @@ jobs:
                     KEYCLOAK_RESULT: ${{ needs.keycloak.result }}
                     KEYCLOAK_STACK_RESULT: ${{ needs.keycloak-stack.result }}
                     E2E_TENANTS_RESULT: ${{ needs.e2e-tenants.result }}
+                    PERF_SMOKE_RESULT: ${{ needs.perf-smoke.result }}
                 run: |
                     echo "::notice::changes result = ${CHANGES_RESULT}"
                     echo "::notice::validate result = ${VALIDATE_RESULT}"
@@ -718,6 +767,7 @@ jobs:
                     echo "::notice::keycloak result = ${KEYCLOAK_RESULT}"
                     echo "::notice::keycloak-stack result = ${KEYCLOAK_STACK_RESULT}"
                     echo "::notice::e2e-tenants result = ${E2E_TENANTS_RESULT}"
+                    echo "::notice::perf-smoke result = ${PERF_SMOKE_RESULT}"
                     # Faalt changes (bijvoorbeeld het paths-filter in een queue-groep), dan worden alle jobs eronder overgeslagen en telt
                     # dat elders als groen: zonder deze controle merget de queue dan alles ongetest.
                     if [ "${CHANGES_RESULT}" != "success" ]; then
@@ -775,6 +825,9 @@ jobs:
                       exit 1
                     fi
                     if [ "${E2E_TENANTS_RESULT}" = "failure" ] || [ "${E2E_TENANTS_RESULT}" = "cancelled" ]; then
+                      exit 1
+                    fi
+                    if [ "${PERF_SMOKE_RESULT}" = "failure" ] || [ "${PERF_SMOKE_RESULT}" = "cancelled" ]; then
                       exit 1
                     fi
 
