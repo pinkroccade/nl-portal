@@ -1,9 +1,8 @@
 /**
- * Seed voor de perf-stack: N testgebruikers in Keycloak (met BSN), de perf-only client en per gebruiker
+ * Seed voor de perf-stack: N testgebruikers in Keycloak (met BSN, inlogmiddel en acr) en per gebruiker
  * vaste zaken, documenten en taken via de Open Zaak- en Objecten-API. Draai via `mise run perf:seed`.
  * Herhaald draaien is veilig: wat er al staat wordt overgeslagen.
  */
-import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { maakPlan, type Plan, type PlanGebruiker } from "./plan.ts";
 import { zgwToken } from "./zgw-token.ts";
@@ -90,22 +89,28 @@ async function seedKeycloak(config: Config, gebruikers: PlanGebruiker[]) {
   const kop = { Authorization: `Bearer ${await adminToken(config)}`, "Content-Type": "application/json" };
   const admin = `${url}/admin/realms/${realm}`;
 
-  const client = JSON.parse(readFileSync(new URL("./keycloak/nl-portal-perf-client.json", import.meta.url), "utf8"));
-  const bestaand = await json(await fetch(`${admin}/clients?clientId=${client.clientId}`, { headers: kop }), "Client zoeken");
-  if (bestaand.length === 0) {
-    await json(await fetch(`${admin}/clients`, { method: "POST", headers: kop, body: JSON.stringify(client) }), "Client aanmaken");
-    console.log(`Keycloak-client ${client.clientId} aangemaakt`);
-  } else {
-    console.log(`Keycloak-client ${client.clientId} bestond al`);
-  }
-
   let nieuw = 0;
   for (const { username, bsn } of gebruikers) {
     const gevonden = await json(
       await fetch(`${admin}/users?username=${username}&exact=true`, { headers: kop }),
       `Gebruiker ${username} zoeken`,
     );
-    if (gevonden.length > 0) continue;
+    const attributen = { bsn: [bsn], authenticationMethod: ["digid"], inlogmiddel: ["gebruikersnaam"], acr: ["Basis"] };
+    if (gevonden.length > 0) {
+      // Een eerdere seed kende inlogmiddel en acr nog niet; zonder die attributen weigert de BFF de login.
+      const bestaand = gevonden[0];
+      if (!bestaand.attributes?.inlogmiddel) {
+        await json(
+          await fetch(`${admin}/users/${bestaand.id}`, {
+            method: "PUT",
+            headers: kop,
+            body: JSON.stringify({ ...bestaand, attributes: { ...bestaand.attributes, ...attributen } }),
+          }),
+          `Gebruiker ${username} bijwerken`,
+        );
+      }
+      continue;
+    }
     const gebruiker = {
       username,
       enabled: true,
@@ -113,7 +118,8 @@ async function seedKeycloak(config: Config, gebruikers: PlanGebruiker[]) {
       firstName: "Burger",
       lastName: username.slice("burger-".length),
       email: `${username}@perf.example.org`,
-      attributes: { bsn: [bsn], authenticationMethod: ["digid"] },
+      // De BFF leest inlogmiddel, acr en bsn uit deze attributen (mappers test-inlogmiddel, test-acr en test-bsn in het realm).
+      attributes: attributen,
       credentials: [{ type: "password", value: config.wachtwoord, temporary: false }],
     };
     await json(

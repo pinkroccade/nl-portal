@@ -19,7 +19,7 @@ export function journeyThresholds(operaties: readonly string[]): Record<string, 
   const thresholds: Record<string, string[]> = {
     http_req_failed: ["rate<0.01"],
     checks: ["rate>0.99"],
-    "http_req_duration{name:keycloak_token}": ["p(95)<2000"],
+    "http_req_duration{name:bff_login_callback}": ["p(95)<2000"],
   };
   // Op elke submetric een threshold: alleen dan neemt k6 hem op in de summary-export (zie baseline.ts).
   for (const operatie of operaties) {

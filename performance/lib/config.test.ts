@@ -4,26 +4,27 @@ import { gebruikerVoorVu, loadConfig, loadUserPool } from "./config.ts";
 
 const CREDENTIALS = { PERF_USERNAME: "gebruiker", PERF_PASSWORD: "wachtwoord" };
 
-test("gebruikt de lokale compose-stack als er geen URL's zijn opgegeven", () => {
+test("gebruikt de lokale compose-stack met tenant De Bosrand als er niets is opgegeven", () => {
   const config = loadConfig(CREDENTIALS);
 
+  assert.equal(config.backendUrl, "http://localhost:8080");
   assert.equal(config.graphqlUrl, "http://localhost:8080/graphql");
-  assert.equal(config.tokenUrl, "http://localhost:8082/realms/nlportal/protocol/openid-connect/token");
-  assert.equal(config.clientId, "nl-portal");
+  assert.equal(config.host, "debosrand.localhost:3000");
+  assert.equal(config.oin, "00000099000000000001");
 });
 
-test("laat de URL's en de client overschrijven via de omgeving", () => {
+test("laat backend, tenanthost en OIN overschrijven via de omgeving", () => {
   const config = loadConfig({
     ...CREDENTIALS,
     PERF_BACKEND_URL: "http://backend:8080/",
-    PERF_KEYCLOAK_URL: "http://keycloak:8082/auth/",
-    PERF_REALM: "ander",
-    PERF_CLIENT_ID: "perf",
+    PERF_TENANT_HOST: "hetwijdeveld.localhost:3000",
+    PERF_TENANT_OIN: "00000099000000000002",
   });
 
+  assert.equal(config.backendUrl, "http://backend:8080");
   assert.equal(config.graphqlUrl, "http://backend:8080/graphql");
-  assert.equal(config.tokenUrl, "http://keycloak:8082/auth/realms/ander/protocol/openid-connect/token");
-  assert.equal(config.clientId, "perf");
+  assert.equal(config.host, "hetwijdeveld.localhost:3000");
+  assert.equal(config.oin, "00000099000000000002");
 });
 
 test("faalt zonder gebruikersnaam of wachtwoord, en noemt de ontbrekende variabele", () => {

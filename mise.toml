@@ -312,7 +312,7 @@ tools = { k6 = "{{vars.k6}}" }
 run = "k6 run performance/scenarios/smoke.ts"
 
 [tasks."perf:journeys"]
-description = "Draai de read-only journeys (inloggen, zakenlijst, zaakdetail, taken, profiel) met profiel PERF_PROFILE (standaard smoke). Vereist PERF_PASSWORD en geseede gebruikers"
+description = "Draai de read-only journeys (zakenlijst, zaakdetail, taken, profiel; de login gebeurt eenmalig in setup) met profiel PERF_PROFILE (standaard smoke). Vereist PERF_PASSWORD en geseede gebruikers"
 tools = { k6 = "{{vars.k6}}" }
 run = "k6 run performance/scenarios/journeys.ts"
 
