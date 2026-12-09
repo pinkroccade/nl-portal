@@ -71,6 +71,26 @@ class FaalbeleidRegelsProofTest {
     }
 
     @Test
+    fun `the enum rule fails on a class and an object that implement BekendeFout`() {
+        assertThatThrownBy { regels.alleenEnumsImplementerenBekendeFout().check(violating()) }
+            .isInstanceOf(AssertionError::class.java)
+            .hasMessageContaining("OpenFout")
+            .hasMessageContaining("LosFout")
+    }
+
+    @Test
+    fun `the enum rule passes for an enum that implements BekendeFout`() {
+        regels.alleenEnumsImplementerenBekendeFout().check(clean())
+    }
+
+    @Test
+    fun `the interface BekendeFout itself is left out of the enum rule`() {
+        val metInterface = ClassFileImporter().importPackages("$base.faalclean", "nl.nlportal.core.fout")
+
+        regels.alleenEnumsImplementerenBekendeFout().check(metInterface)
+    }
+
+    @Test
     fun `an entry without a violation or without a class is reported as stale`() {
         val ratchet =
             FaalbeleidRegels(
