@@ -7,13 +7,10 @@
 [![WCAG 2.2 AA](https://img.shields.io/badge/WCAG-2.2%20AA-blue)](./site/gebruik-en-inrichting/eigen-vormgeving.md#contrast)
 [![NL Design System](https://img.shields.io/badge/NL%20Design%20System-ja-blue)](./site/gebruik-en-inrichting/eigen-vormgeving.md)
 
-Frontend: [![Reliability](https://sonarcloud.io/api/project_badges/measure?project=pinkroccade_nl-portal-frontend&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=pinkroccade_nl-portal-frontend)
-[![Security](https://sonarcloud.io/api/project_badges/measure?project=pinkroccade_nl-portal-frontend&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=pinkroccade_nl-portal-frontend)
-· Backend: [![Reliability](https://sonarcloud.io/api/project_badges/measure?project=pinkroccade_nl-portal-backend&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=pinkroccade_nl-portal-backend)
-[![Security](https://sonarcloud.io/api/project_badges/measure?project=pinkroccade_nl-portal-backend&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=pinkroccade_nl-portal-backend)
-
-> **Wat de badges zijn.** De badges voor ASVS, WCAG en NL Design System zijn een kader, geen keurmerk: ze wijzen
-> naar de norm waaraan we ons toetsen. Klik door voor wat er is vastgelegd, per eis, met bewijs en open punten.
+| SonarCloud | Reliability | Security |
+|---|---|---|
+| Frontend | [![Reliability](https://sonarcloud.io/api/project_badges/measure?project=pinkroccade_nl-portal-frontend&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=pinkroccade_nl-portal-frontend) | [![Security](https://sonarcloud.io/api/project_badges/measure?project=pinkroccade_nl-portal-frontend&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=pinkroccade_nl-portal-frontend) |
+| Backend | [![Reliability](https://sonarcloud.io/api/project_badges/measure?project=pinkroccade_nl-portal-backend&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=pinkroccade_nl-portal-backend) | [![Security](https://sonarcloud.io/api/project_badges/measure?project=pinkroccade_nl-portal-backend&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=pinkroccade_nl-portal-backend) |
 
 ## Waarom Pink Edition
 
@@ -26,8 +23,7 @@ draaien. Elke gemeente (tenant, geïdentificeerd met een OIN) krijgt een eigen d
 een eigen sleutelpaar en een eigen set modules. Een sessie van de ene gemeente werkt niet bij de andere.
 
 Het portaal doet zelf geen zaakafhandeling. Het toont wat in de bronsystemen van de gemeente staat en volgt daarbij
-de standaarden van Common Ground en de VNG-API's voor Zaakgericht Werken. Onder het motto
-**"create once, use 340 times"** kan elke overheidsorganisatie het gratis gebruiken en verbeteren.
+de standaarden van Common Ground en de VNG-API's voor Zaakgericht Werken.
 
 De demo in deze repository laat dat zien: twee fictieve gemeenten, De Bosrand en Het Wijde Veld, op één stack met
 elk eigen demodata en eigen modules.
@@ -49,7 +45,7 @@ flowchart LR
 ### Herkomst en ambitie
 
 NL Portal Pink Edition bouwt voort op NL Portal van Ritense, vanaf versie 4.1.0. Pink heeft een eigen lijn genomen
-om gemeenten te helpen sneller naar Common Ground te komen. Onze ambitie blijft één NL Portal voor alle
+om gemeenten te helpen versnellen met een MijnGemeente Inwonerportaal. Onze ambitie blijft één NL Portal voor alle
 overheden. Versies vanaf `1.0.0` volgen SemVer, met een deprecation-periode voor breuken
 ([ADR 0012](./site/development/adr/0012-breaking-changes-tot-eerste-productie-release.md)).
 
@@ -64,7 +60,7 @@ overheden. Versies vanaf `1.0.0` volgen SemVer, met een deprecation-periode voor
 | **Open standaarden** | ZGW-API's, Common Ground en NL Design System in plaats van maatwerkkoppelingen. | [Architectuur](./site/architectuur/index.md) |
 | **Transparant over security** | SBOM, kwetsbaarhedenscans en de actuele security-status zijn openbaar. | [Compliance](./site/compliance/index.md) |
 | **Testkwaliteit** | Mutation testing: we breken de code bewust op kleine plekken en controleren of de tests dat opmerken. Minstens 80% van die kunstmatige fouten moet gevangen worden. Dat zegt meer dan alleen testdekking. | [Kwaliteitseisen](./site/architectuur/arc42/10-kwaliteitseisen.md) |
-| **Vrij te gebruiken** | Licentie EUPL 1.2. | [LICENSE.MD](./LICENSE.MD) |
+| **Open source** | De code is open onder de EUPL 1.2. Doorontwikkeling en hosting kosten geld; die afspraken horen bij de afnemer. | [LICENSE.MD](./LICENSE.MD) |
 
 ## Modules en ecosysteem
 
