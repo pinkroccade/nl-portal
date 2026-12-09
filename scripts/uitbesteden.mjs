@@ -82,11 +82,19 @@ export const STANDAARD_HERKANSINGEN = 1;
 const MAX_HERKANSINGEN = 2;
 const MAX_GELIJKTIJDIG = 2;
 const OPENCODE_CONFIG = fileURLToPath(new URL("../mise-tasks/agent/opencode.json", import.meta.url));
+/** Fan-out-regels voor de voorcontrole: raakt een werkpakket het triggerpad, dan horen de gevolgpaden er ook in. */
+const FANOUT_PAD = fileURLToPath(new URL("../mise-tasks/agent/fanout.json", import.meta.url));
 /**
  * Bovengrenzen per fase. Een losse run van lint en test duurt samen ±3 minuten; pilot #900 hing zonder grens
  * anderhalf uur in een gate. Een sessie van pilot #893 duurde ruim een uur bij effort max; bij medium ±35 minuten.
+ * Een herkansing herstelt alleen de oorzaak van een rode gate en krijgt de helft van een eerste sessie (#1050).
  */
-export const STANDAARDTIMEOUTS = { sessieMs: 40 * 60_000, gateMs: 15 * 60_000 };
+export const STANDAARDTIMEOUTS = { sessieMs: 40 * 60_000, herkansingMs: 20 * 60_000, gateMs: 15 * 60_000 };
+
+/** De fan-out-regels uit een JSON-bestand: een array met per koppeling een trigger, gevolgen en een reden. */
+function laadFanout(pad = FANOUT_PAD) {
+  return JSON.parse(readFileSync(pad, "utf8"));
+}
 
 function leesEnvBestand(pad) {
   if (!existsSync(pad)) return {};
@@ -354,8 +362,10 @@ function nieuweMap(patroon, mappen) {
  * nieuwe map mag één niveau onder een bestaande map (zie [nieuweMap]) en komt in het voortgangslog; een
  * gerichte test is een bestaande mise-taak die zonder commit werkt. In de benchmark (#909) stond een verkeerde bestandsnaam in een werkpakket;
  * zoiets kost anders een hele sessie. Een vergeten gegenereerd bestand of een verkeerde laag vangt dit niet.
+ * De fan-out-regels (standaard mise-tasks/agent/fanout.json) vangen een tweede soort vergeten bestand: raakt een pad
+ * in bestanden een trigger, dan moet elk gevolg van die koppeling er ook in staan.
  */
-export function voorcontrole(pakket, { gevolgd, taken }) {
+export function voorcontrole(pakket, { gevolgd, taken, fanout = laadFanout() }) {
   const mappen = new Set([""]);
   for (const pad of gevolgd) {
     for (let i = pad.indexOf("/"); i >= 0; i = pad.indexOf("/", i + 1)) mappen.add(pad.slice(0, i + 1));
@@ -371,6 +381,15 @@ export function voorcontrole(pakket, { gevolgd, taken }) {
       continue;
     }
     bevindingen.push(`bestanden: "${patroon}" ligt in een map die niet bestaat (${vasteMap(patroon) || "/"})`);
+  }
+  // Een letterlijk pad dekt alleen zichzelf; een glob elk pad waar hij op past.
+  const patronen = pakket.bestanden.map(globNaarRegex);
+  const dekt = (pad) => patronen.some((p) => p.test(pad));
+  for (const { trigger, gevolgen, reden } of fanout) {
+    if (!dekt(trigger)) continue;
+    for (const pad of gevolgen) {
+      if (!dekt(pad)) bevindingen.push(`fan-out: "${trigger}" hoort bij "${pad}", maar dat pad staat niet in bestanden: ${reden}`);
+    }
   }
   for (const pad of pakket.verwijderen ?? []) {
     if (!bestaand.has(pad)) bevindingen.push(`verwijderen: "${pad}" staat niet op de basis (noem bestaande bestanden, geen globs)`);
@@ -512,6 +531,8 @@ async function besteed({ issue, variant, basis, pakket, maxHerkansingen, model, 
   const worktree = join(dirname(hoofd), `nlp-${issue}-opencode${achtervoegsel}`);
   const basisRef = `origin/${basis}`;
   await moet(runner, "git", ["fetch", "origin", basis, "--quiet"]);
+  // De gates (copyright:check) toetsen nieuwe bestanden tegen origin/main; binnen een epic moet die ref actueel zijn.
+  if (basis !== "main") await moet(runner, "git", ["fetch", "origin", "main", "--quiet"]);
   if (pakket) {
     const gevolgd = (await moet(runner, "git", ["ls-tree", "-r", "--name-only", basisRef])).stdout.split(/\r?\n/).filter(Boolean);
     const taken = JSON.parse((await moet(runner, "mise", ["tasks", "ls", "--json"])).stdout).map((t) => t.name);
@@ -538,17 +559,19 @@ async function besteed({ issue, variant, basis, pakket, maxHerkansingen, model, 
   // van OpenCode (die config en sleutel van zijn eigen start vasthoudt) speelt niet mee. De opdracht gaat via stdin,
   // dat `opencode run` als bericht leest: als argument liep een herkansing met diff en foutuitvoer onder Windows
   // tegen de grens van 32767 tekens voor een commandoregel (#951, spawn ENAMETOOLONG).
-  const vraag = async (tekst) => {
+  // Een aanroeper die timeouts zonder herkansingMs meegeeft krijgt de standaard van 20 minuten.
+  const herkansingMs = timeouts.herkansingMs ?? STANDAARDTIMEOUTS.herkansingMs;
+  const vraag = async (tekst, sessieMs) => {
     sessies++;
     meld(`start opencode-sessie ${sessies}`);
     const args = ["run", "--standalone", "--format", "json", "--auto", "--archived", "-m", `tsystems/${model}-${effort}`];
     const uitvoerPad = join(voortgang, `opencode-${sessies}.jsonl`);
-    const oc = await runner("opencode", args, { cwd: worktree, env: ocEnv, timeoutMs: timeouts.sessieMs, uitvoerPad, invoer: tekst });
+    const oc = await runner("opencode", args, { cwd: worktree, env: ocEnv, timeoutMs: sessieMs, uitvoerPad, invoer: tekst });
     const geteld = telTokens(oc.stdout);
     const t = geteld.gevonden ? geteld.tokens : schatTokens(tekst, oc.stdout);
     if (!geteld.gevonden) geschat = true;
     for (const k of Object.keys(tokens)) tokens[k] += t[k];
-    const afloop = oc.timedOut ? `timeout na ${Math.round(timeouts.sessieMs / 60_000)} min` : `status ${oc.status}`;
+    const afloop = oc.timedOut ? `timeout na ${Math.round(sessieMs / 60_000)} min` : `status ${oc.status}`;
     meld(`einde opencode-sessie ${sessies}: ${afloop}`);
     return oc;
   };
@@ -575,7 +598,7 @@ async function besteed({ issue, variant, basis, pakket, maxHerkansingen, model, 
   let herkansingen = 0;
   let gate = { groen: false, uitvoer: "" };
   let ronde = 0;
-  let stop = await naSessie(await vraag(opdracht(issue, issueData, pakket)));
+  let stop = await naSessie(await vraag(opdracht(issue, issueData, pakket), timeouts.sessieMs));
   while (!stop) {
     gate = await gates(++ronde);
     if (gate.groen) break;
@@ -585,7 +608,7 @@ async function besteed({ issue, variant, basis, pakket, maxHerkansingen, model, 
       herkansingen++;
       const status = (await runner("git", ["status", "--short"], { cwd: worktree })).stdout;
       const diff = (await runner("git", ["diff"], { cwd: worktree })).stdout;
-      stop = await naSessie(await vraag(herkansing({ issue, issueData, pakket, gate, status, diff })));
+      stop = await naSessie(await vraag(herkansing({ issue, issueData, pakket, gate, status, diff }), herkansingMs));
     }
   }
   const reden = stop?.reden;
