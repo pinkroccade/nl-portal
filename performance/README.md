@@ -8,38 +8,42 @@ k6 staat in `mise.toml`; de scripts zijn TypeScript en draaien direct onder k6 (
 
 | Pad | Inhoud |
 |---|---|
-| `lib/config.ts` | Configuratie uit de omgeving (URL's, realm, client, testgebruiker) |
-| `lib/auth.ts` | Tokenflow: access token via Keycloak (direct access grant) |
+| `lib/config.ts` | Configuratie uit de omgeving (backend-URL, tenanthost en OIN, testgebruiker) |
+| `lib/auth.ts` | Inloggen zoals een browser via de BFF (ADR 0022): authorization-code-flow, het Keycloak-loginformulier en de cookies (k6-kant) |
+| `lib/bff.ts` | Pure helpers van de BFF-login: startpunt, loginformulier lezen, cookiepot, CSRF-header en pauze tussen logins (zonder k6-imports, getoetst met `node:test`) |
 | `lib/graphql.ts` | GraphQL-request en foutdetectie op een HTTP 200-antwoord |
 | `lib/thresholds.ts` | Gedeelde thresholds (pass/fail) en de thresholds per GraphQL-operation van de journeys |
 | `lib/profielen.ts` | Belastingsprofielen `smoke`, `load` en `stress` |
 | `lib/queries.ts` | GraphQL-queries van de journeys |
-| `seed/` | Deterministisch seed-script (`plan.ts` is het pure plan, `seed.ts` voert het uit) en de definitie van de perf-only Keycloak-client |
+| `seed/` | Deterministisch seed-script (`plan.ts` is het pure plan, `seed.ts` voert het uit) |
 | `scenarios/smoke.ts` | Smoke: 1 gebruiker, 1 iteratie |
-| `scenarios/journeys.ts` | Read-only journeys: inloggen, zakenlijst, zaakdetail, taken en profiel (BRP) |
+| `scenarios/journeys.ts` | Read-only journeys: zakenlijst, zaakdetail, taken en profiel (BRP); het inloggen gebeurt eenmalig in `setup()` |
 | `seed/brp.ts` | Genereert de BRP-testdata voor de seed-gebruikers |
 | `lib/baseline.ts` | Meetwaarden per operation uit een k6-summary en de vergelijking met de baseline |
 | `baseline/` | De baseline (`load.json`) en de scripts voor meten, vastleggen en vergelijken |
 
-## Seed-data en perf-client
+## Seed-data
 
 `mise run perf:seed` vult de draaiende stack (demo: Keycloak, Open Zaak en Objecten API) met een vast volume:
 
 - testgebruikers `burger-001`, `burger-002`, ... in Keycloak, elk met een eigen BSN (elfproef, buiten de BSN's van de demodata) en een gedeeld wachtwoord;
-- per gebruiker zaken (met rol, status en documenten) in Open Zaak en taken (Taak V2) in de Objecten API;
-- de client `nl-portal-perf` (publiek, direct access grants, alleen voor loadtests). Die staat bewust **niet** in de standaard realm-import `docker-compose/imports/keycloak`; het seed-script maakt hem aan via de Keycloak-admin-API uit `seed/keycloak/nl-portal-perf-client.json`.
+- per gebruiker de attributen `inlogmiddel=gebruikersnaam` en `acr=Basis`, zodat de BFF de login afhandelt zoals bij een gewone inlog van een burger;
+- per gebruiker zaken (met rol, status en documenten) in Open Zaak en taken (Taak V2) in de Objecten API.
+
+Er is geen aparte perf-client meer: de loadtests loggen in via dezelfde BFF-login als de browser, dus de seed maakt geen client aan.
 
 De data is deterministisch: gebruikersnaam, BSN, omschrijvingen en datums volgen uit het volgnummer, nooit uit klok of toeval. Twee runs op een lege stack geven dus dezelfde data (zaak- en documentidentificaties, titels, datums, BSN's); alleen de door Open Zaak zelf gegenereerde UUID's verschillen. Een tweede run op een al geseede stack slaat bestaande gebruikers, zaken en taken over; bij een afwijkend aantal stopt hij met de melding een lege stack te starten (`docker compose down -v`).
 
 ```shell
 mise run perf:seed
-PERF_USERNAME=burger-001 PERF_PASSWORD=perf-wachtwoord PERF_CLIENT_ID=nl-portal-perf mise run perf:smoke
+PERF_USERNAME=burger-001 PERF_PASSWORD=perf-wachtwoord mise run perf:smoke
 ```
 
 | Variabele | Standaard |
 |---|---|
 | `PERF_SEED_GEBRUIKERS`, `PERF_SEED_ZAKEN`, `PERF_SEED_TAKEN`, `PERF_SEED_DOCUMENTEN` (per zaak) | 10, 5, 2, 2 |
 | `PERF_SEED_PASSWORD` (valt terug op `PERF_PASSWORD`) | `perf-wachtwoord` |
+| `PERF_KEYCLOAK_URL`, `PERF_REALM` | `http://localhost:8082`, `nlportal` (ook gebruikt door `perf:wacht`) |
 | `PERF_KEYCLOAK_ADMIN`, `PERF_KEYCLOAK_ADMIN_PASSWORD` | `admin`, het gegenereerde `KEYCLOAK_ADMIN_PASSWORD` uit `docker-compose/.env` |
 | `PERF_OPENZAAK_URL`, `PERF_OBJECTEN_URL` | `http://localhost:8001`, `http://localhost:8010` |
 | `PERF_ZGW_CLIENT_ID`, `PERF_ZGW_SECRET`, `PERF_OBJECTEN_TOKEN` | `nl-portal`, de gegenereerde `OPENZAAK_NLPORTAL_SECRET` en `OBJECTS_API_TOKEN` uit `docker-compose/.env` |
@@ -58,29 +62,33 @@ PERF_USERNAME=<gebruiker> PERF_PASSWORD=<wachtwoord> mise run perf:smoke
 | Variabele | Standaard |
 |---|---|
 | `PERF_USERNAME`, `PERF_PASSWORD` | verplicht |
-| `PERF_BACKEND_URL` | `http://localhost:8080` |
-| `PERF_KEYCLOAK_URL` | `http://localhost:8082` |
-| `PERF_REALM` | `nlportal` |
-| `PERF_CLIENT_ID` | `nl-portal` |
+| `PERF_BACKEND_URL` | `http://localhost:8080`; het adres waarop k6 de backend bereikt |
+| `PERF_TENANT_HOST` | `debosrand.localhost:3000`; de publieke host van de tenant, die k6 als `Host`-header meestuurt |
+| `PERF_TENANT_OIN` | `00000099000000000001`; de OIN van de tenant achter die host |
+
+De tenant volgt dus uit de `Host`-header: de BFF leidt daaruit de tenant en de redirect-URI van de login af (ADR 0022).
+Voor een andere tenant zet je `PERF_TENANT_HOST` en `PERF_TENANT_OIN`; de backend-URL blijft gelijk.
 
 `perf:smoke` eindigt met een exitcode ongelijk aan 0 bij een falend verzoek, een falende check of een
 gemiste threshold.
 
 ## Journeys en belastingsprofielen
 
-`scenarios/journeys.ts` logt per VU in als een eigen seed-gebruiker (`burger-001`, ... rondgewisseld) en bevraagt de zakenlijst, een zaakdetail, de taken en het profiel. Elk verzoek krijgt de operationnaam als `name`-tag, zodat k6 p95, foutpercentage en doorvoer per GraphQL-operation rapporteert.
+`scenarios/journeys.ts` logt de gebruikerspool (`burger-001`, ... rondgewisseld) eenmalig in in `setup()`, via de BFF-login. Elke VU hergebruikt de sessie van zijn gebruiker. Bevraagd worden de zakenlijst, een zaakdetail, de taken en het profiel. Elk verzoek krijgt de operationnaam als `name`-tag, zodat k6 p95, foutpercentage en doorvoer per GraphQL-operation rapporteert.
+
+De inlog-start van de BFF laat per herkomst-IP 30 starts per minuut toe. Bij meer dan 25 gebruikers pauzeert `setup()` daarom tussen de logins (ongeveer 2,4 seconde per gebruiker), zodat de limiet niet wordt geraakt.
 
 ```shell
-PERF_PASSWORD=perf-wachtwoord PERF_CLIENT_ID=nl-portal-perf mise run perf:journeys   # profiel smoke
-PERF_PASSWORD=perf-wachtwoord PERF_CLIENT_ID=nl-portal-perf mise run perf:load
-PERF_PASSWORD=perf-wachtwoord PERF_CLIENT_ID=nl-portal-perf mise run perf:stress
+PERF_PASSWORD=perf-wachtwoord mise run perf:journeys   # profiel smoke
+PERF_PASSWORD=perf-wachtwoord mise run perf:load
+PERF_PASSWORD=perf-wachtwoord mise run perf:stress
 ```
 
 | Variabele | Standaard |
 |---|---|
 | `PERF_PROFILE` | `smoke` (1 gebruiker, 1 iteratie); `load` en `stress` via hun eigen taak |
 | `PERF_PEAK_VUS` | 10 bij `load`, 100 bij `stress` |
-| `PERF_USERS`, `PERF_USERNAME_PREFIX` | 10, `burger-` |
+| `PERF_USERS`, `PERF_USERNAME_PREFIX` | 10, `burger-`; de gebruikerspool die `setup()` inlogt |
 | `PERF_THINK_TIME` (seconden) | 1 |
 | `PERF_BRP` | `true`; `false` slaat de profiel/BRP-stap over |
 

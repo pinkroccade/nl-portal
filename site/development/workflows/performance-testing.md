@@ -6,9 +6,12 @@ alle variabelen in [`performance/README.md`](https://github.com/pinkroccade/nl-p
 
 ## Wat er gemeten wordt
 
-Read-only journeys van een ingelogde burger, zonder browser, via GraphQL met een echte tokenflow:
-inloggen (Keycloak), zakenlijst (`getZaken`), zaakdetail (`getZaak`), taken (`getTakenV2`) en profiel
-(`getPersoonV2`, BRP). k6 rapporteert per GraphQL-operation de p95-latency, het foutpercentage en de doorvoer.
+Read-only journeys van een ingelogde burger, zonder browser, via GraphQL. De login gaat zoals een browser via de BFF
+(ADR 0022): authorization-code-flow en het gewone Keycloak-loginformulier, met de sessiecookie en het CSRF-cookie.
+De journeys loggen de gebruikerspool eenmalig in (in `setup()`); de inlogtijd van de callback staat apart in de
+thresholds (`bff_login_callback`). Daarna meten de VU's per journey: zakenlijst (`getZaken`), zaakdetail (`getZaak`),
+taken (`getTakenV2`) en profiel (`getPersoonV2`, BRP). k6 rapporteert per GraphQL-operation de p95-latency, het
+foutpercentage en de doorvoer.
 
 | Profiel | Belasting | Taak |
 |---|---|---|
@@ -27,7 +30,7 @@ mise run perf:stack-down      # oude volumes weg (wachtwoorden passen anders nie
 mise run perf:stack-up        # bouwt eerst het Keycloak-image, start dan de compose-stack met de perf-overlay, zonder tracing
 mise run perf:wacht           # tot Keycloak, de imports en de backend klaar zijn
 mise run perf:seed            # 10 testgebruikers met zaken, documenten en taken
-PERF_PASSWORD=perf-wachtwoord PERF_CLIENT_ID=nl-portal-perf mise run perf:meet       # 3 runs, profiel load
+PERF_PASSWORD=perf-wachtwoord mise run perf:meet       # 3 runs, profiel load
 mise run perf:vergelijk       # delta t.o.v. performance/baseline/load.json
 ```
 
@@ -42,7 +45,7 @@ Het omslagpunt is het aantal gelijktijdige gebruikers waarbij een operation de d
 
 ```shell
 PERF_SEED_GEBRUIKERS=50 mise run perf:seed          # minstens zoveel gebruikers als de hoogste stap
-PERF_USERS=50 PERF_PASSWORD=perf-wachtwoord PERF_CLIENT_ID=nl-portal-perf mise run perf:omslagpunt
+PERF_USERS=50 PERF_PASSWORD=perf-wachtwoord mise run perf:omslagpunt
 ```
 
 | Variabele | Standaard |

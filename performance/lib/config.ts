@@ -1,7 +1,11 @@
 export interface PerfConfig {
+  /** Adres waarop k6 de backend bereikt (niet per se het publieke adres van de tenant). */
+  backendUrl: string;
   graphqlUrl: string;
-  tokenUrl: string;
-  clientId: string;
+  /** Publieke host (met poort) van de tenant, zoals de browser hem gebruikt: bepaalt de tenant en de redirect-URI. */
+  host: string;
+  /** OIN van de tenant achter `host`. */
+  oin: string;
   username: string;
   password: string;
 }
@@ -18,21 +22,23 @@ function verplicht(env: Env, naam: string): string {
   return waarde;
 }
 
-/** Leest de perf-configuratie uit de omgeving; zonder opgave geldt de lokale compose-stack. */
+/**
+ * Leest de perf-configuratie uit de omgeving; zonder opgave geldt de lokale compose-stack met tenant De Bosrand.
+ * k6 praat met de backend op `PERF_BACKEND_URL` en stuurt de publieke host van de tenant mee als `Host`-header:
+ * de BFF leidt daar de tenant en de redirect-URI van de login uit af (ADR 0022).
+ */
 export function loadConfig(env: Env): PerfConfig {
   const backend = zonderSlashAchteraan(env.PERF_BACKEND_URL ?? "http://localhost:8080");
-  const keycloak = zonderSlashAchteraan(env.PERF_KEYCLOAK_URL ?? "http://localhost:8082");
-  const realm = env.PERF_REALM ?? "nlportal";
 
   return {
+    backendUrl: backend,
     graphqlUrl: `${backend}/graphql`,
-    tokenUrl: `${keycloak}/realms/${realm}/protocol/openid-connect/token`,
-    clientId: env.PERF_CLIENT_ID ?? "nl-portal",
+    host: env.PERF_TENANT_HOST ?? "debosrand.localhost:3000",
+    oin: env.PERF_TENANT_OIN ?? "00000099000000000001",
     username: verplicht(env, "PERF_USERNAME"),
     password: verplicht(env, "PERF_PASSWORD"),
   };
 }
-
 export interface UserPool {
   prefix: string;
   aantal: number;

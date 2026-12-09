@@ -22,7 +22,6 @@ jobs:
         timeout-minutes: 75
         env:
             PERF_PASSWORD: perf-wachtwoord
-            PERF_CLIENT_ID: nl-portal-perf
             PERF_PROFILE: load
         steps:
             -   name: Checkout

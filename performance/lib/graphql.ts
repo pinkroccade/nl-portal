@@ -1,12 +1,15 @@
+import { sessieHeaders, type Sessie } from "./bff.ts";
+
 export interface GraphqlRequest {
   body: string;
   headers: Record<string, string>;
 }
 
-export function buildGraphqlRequest(query: string, token: string, variables: object = {}): GraphqlRequest {
+/** Een GraphQL-verzoek met de sessie van de BFF: cookie, CSRF-header, Origin en tenanthost (ADR 0022); geen Bearer-token. */
+export function buildGraphqlRequest(query: string, sessie: Sessie, host: string, variables: object = {}): GraphqlRequest {
   return {
     body: JSON.stringify({ query, variables }),
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, traceparent: maakTraceparent() },
+    headers: { "Content-Type": "application/json", traceparent: maakTraceparent(), ...sessieHeaders(sessie, host) },
   };
 }
 
