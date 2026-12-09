@@ -124,6 +124,26 @@ de rest zie je alleen bij de review, dus loop de lijst af. De volgorde volgt het
   `keycloak/realm-template/ontwikkeling/digid-sim.json`. Let op: de e2e voor afval is ticket #934 en stond bij het schrijven nog in een open PR; neem de
   paden over uit die PR (`docker-compose/compose.e2e.yaml`, `frontend/packages/e2e/tests/afval.spec.ts`) zodra hij is gemerged.
 
+### Verbruikers buiten de module
+
+De checklist hierboven noemt de plekken van de module zelf. Een koppeling wordt ook gelezen door plekken buiten de module;
+die vangt de checklist niet vanzelf. Loop ook deze lijst af. De gaten komen uit epic [#616](https://github.com/pinkroccade/nl-portal/issues/616).
+
+- [ ] **Foutcode.** Een code uit `backend/architecture-test/src/test/resources/foutcodes.snapshot` heeft een uitkomst in `FOUTCODE_UITKOMST`
+  in `frontend/packages/api/src/contexts/fout-taxonomie.ts`. Een code zonder uitkomst valt stil terug op `onverwacht`;
+  `fout-taxonomie.test.ts` bewaakt dat elke code uit het snapshot erin staat. De meldingen in `frontend/packages/localization/src/i18n/messages/nl-nl.ts`
+  en `en-gb.ts` bewaakt `sleutelpariteit.test.ts` op sleutels en lege teksten; dat een tekst in de juiste taal staat, controleert de review.
+- [ ] **Koppeling in het compose-tenantbestand.** De voorbeeldtenant `docker-compose/imports/tenants/00000099000000000001.yaml` heeft een golden
+  bestand, `backend/core/src/test/resources/tenantbestand-pariteit/echt/compose-bosrand.json`. Werk dat mee; `TenantFileParityTest` (Kotlin)
+  en `scripts/lib/tenantbestand-pariteit.test.mjs` vergelijken beide de waarden. *Bewaakt.*
+- [ ] **Modulekaart als SVG.** `mise run arch:diagram` schrijft de PlantUML-bestanden (`site/architectuur/img/plantuml/modules.puml`);
+  `mise run arch:diagram:render` maakt daar de SVG van, en dat vraagt Docker. Draai dat op een machine met Docker en commit de `.svg` mee.
+- [ ] **Copyright-kop.** Een nieuw bronbestand krijgt de PinkRoccade-kop volgens [ADR 0015](../adr/0015-copyright-headers-pink-edition.md).
+  `mise run copyright:fix` zet hem neer; `copyright:check`, onderdeel van `mise run lint`, faalt zonder kop. *Bewaakt.*
+
+`mise-tasks/agent/fanout.json` bewaakt deze lijst voor uitbesteed werk (uit [#1050](https://github.com/pinkroccade/nl-portal/issues/1050),
+nog niet gemerged). Een nieuwe verbruiker hoort daar ook in.
+
 ## Testaanpak per laag
 
 | Laag | Soort test | Taak | Let op |
@@ -137,12 +157,18 @@ de rest zie je alleen bij de review, dus loop de lijst af. De volgorde volgt het
 | Keten | Playwright tegen de mock | `mise run e2e:test` | De mock bewijst de vorm van het antwoord, niet het gedrag van de echte leverancier |
 | Echte leverancier | Handmatige smoketest | acceptatieticket | Staat apart in het plan (bij afval #938 onder #617) |
 
+Voor de pagina, naast het gedrag en de axe-test:
+
+- Tabelkoppen krijgen `head: true` (anders renderen ze als `td`; WCAG 1.3.1). Een gedeelde tabelcomponent die dat zet bestaat nog niet; tot die er is, controleert de test op `th`/`columnheader`.
+- Een brede tabel krijgt een benoemd scrollgebied (WCAG 1.3.1 en 1.4.10; [#1013](https://github.com/pinkroccade/nl-portal/issues/1013)).
+- Een axe-test vangt dit niet: controleer het met een test die de koppen en het scrollgebied zoekt, en in de review.
+
 Voor een wijziging die de beveiliging raakt: ook `mise run security:*` (zie [security](./security.md)).
 
 ## De ticketreeks
 
 Een epic voor een nieuwe koppeling heeft vaste tickets. Kopieer deze lijst in de epic en pas de namen aan. Volg de [epic-werkwijze](./epic-werkwijze.md)
-voor integratiebranch, draft-PR's en risicoklassen.
+voor integratiebranch, draft-PR's en risicoklassen. Elke ticket-PR is gereviewd voordat hij naar de integratiebranch gaat ([route per ticket](./epic-werkwijze.md#3-route-per-ticket)).
 
 ```markdown
 ## Doel
@@ -154,11 +180,21 @@ voor integratiebranch, draft-PR's en risicoklassen.
 - Wie krijgt het niet (bedrijf, gemachtigde) en welke code geeft dat
 - Besluiten die al vaststaan, met link
 
+## Teksten
+Vóór de bouw van de pagina afgestemd met de product owner. Een domeinterm die nog niet in `GLOSSARY.md` staat, werk je eerst bij met
+`domain-modeling`.
+
+| Onderwerp | Afspraak |
+|---|---|
+| Aanspreekvorm | je/jouw of u/uw; één keuze voor de hele pagina en de meldingen. Bij afval: je/jouw, na een mockup met u |
+| Inwonerterm tegenover domeinterm | Wat de inwoner op het scherm leest tegenover wat het domein heet (bij afval: afvalsoort tegenover fractie) |
+| Taal | `nl-nl` en `en-gb` zijn elk volledig in één taal; de sleutelpariteit controleert dat niet, de review wel |
+
 ## Tickets
 | Ticket | Uitvoerder | Blokkeert op |
 |---|---|---|
 | Domeintaal (GLOSSARY) | Claude | – |
-| Schermontwerp afstemmen | Claude + product owner | Domeintaal |
+| Schermontwerp en teksten afstemmen | Claude + product owner | Domeintaal |
 | Threat model | Opus | Domeintaal |
 | Moduleskelet en registratie | uitbesteden | Domeintaal |
 | Client | uitbesteden | Skelet |
@@ -178,9 +214,13 @@ Buiten de epic: gemachtigden, verwerkingslog en andere modules in het register k
 Wat per ticket vooraf vaststaat:
 
 - **Domeintaal** eerst: de code en de docs gebruiken dezelfde woorden vanaf het begin.
-- **Schermontwerp** vóór de pagina; een pagina wordt niet ontworpen terwijl ze gebouwd wordt.
+- **Schermontwerp** vóór de pagina; een pagina wordt niet ontworpen terwijl ze gebouwd wordt. De teksten (aanspreekvorm, termen, taal)
+  staan in dat ticket, niet in de pagina. Reden: bij afval kwamen drie nazorgtickets over precies die drie punten
+  ([#1015](https://github.com/pinkroccade/nl-portal/issues/1015), [#1017](https://github.com/pinkroccade/nl-portal/issues/1017),
+  [#1038](https://github.com/pinkroccade/nl-portal/issues/1038)).
 - **Threat model** vóór het skelet voor elke nieuwe externe integratie ([spec-driven](./spec-driven-development.md#2-nieuwe-externe-integratie-doorloop-eerst-learn)).
-  De regels voor het werkpakket van de service komen uit het threat model.
+  De regels voor het werkpakket van de service komen uit het threat model. De twee koppelingsvragen in het werkblad
+  (doelbinding per gemeente; elke fout een eigen foutcode) beantwoord je ook in het threat model.
 - **Skelet** legt alle registratie uit de checklist vast, zodat de volgende tickets alleen code toevoegen.
 - **Docs en registers** komen in één ticket aan het eind, met deze checklist als controle.
 
@@ -202,7 +242,7 @@ Opus reviewt elke diff die uit een uitbesteding komt.
 ## Werkwijze in het kort
 
 1. Maak de epic uit het sjabloon hierboven; leg de besluiten in de body vast.
-2. Schrijf domeintaal en threat model; stem het scherm af.
+2. Schrijf domeintaal en threat model; stem het scherm en de teksten af.
 3. Bouw het skelet met de volledige registratiechecklist; daarna client, service, GraphQL en mock.
 4. Bouw de pagina en de e2e tegen de mock.
 5. Loop de checklist een laatste keer na (`mise run build`, `test`, `lint`, `arch-check`, `docs:capabilities-check`, `likec4:validate`, `docs:test`).
