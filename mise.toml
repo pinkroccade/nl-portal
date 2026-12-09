@@ -338,7 +338,7 @@ description = "Leg de mediaan van de runs uit perf:meet vast als baseline (perfo
 run = "node performance/baseline/vastleggen.ts"
 
 [tasks."perf:vergelijk"]
-description = "Vergelijk de runs uit perf:meet met de baseline; delta als Markdown en een waarschuwing bij verslechtering (signalerend, exitcode 0)"
+description = "Vergelijk de runs uit perf:meet met de baseline; delta als Markdown en een waarschuwing bij verslechtering (signalerend, exitcode 0; faalt alleen bij een gebroken run: alle runs mislukt of een mediaan boven 1% fouten)"
 run = "node performance/baseline/vergelijken.ts"
 
 [tasks."perf:omslagpunt"]

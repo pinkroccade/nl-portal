@@ -86,11 +86,11 @@ De k6-summaries staan als artifact `k6-summaries` bij de run.
 
 ## Bewaking: een gebroken run valt op
 
-Een verslechtering signaleert alleen, maar een gebroken run is geen verslechtering. Twee lagen zorgen dat
+Een verslechtering signaleert alleen, maar een gebroken run is geen verslechtering. Drie lagen zorgen dat
 dat niet ongemerkt blijft (#1071; de aanleiding was een nachtelijke run die 16 nachten achter elkaar faalde
 zonder dat iemand het zag):
 
-- **Nachtelijk faalt de workflow bij een gebroken run.** Start de stack niet, faalt de seed, of zijn alle
+- **Nachtelijk faalt de workflow bij een gebroken run.** Faalt de stackstart of de seed, dan faalt die stap zelf. Zijn alle
   runs mislukt (een operation boven 5% fouten, zie `ONGELDIG_FOUTPERCENTAGE`), dan faalt `perf:vergelijk`
   zonder te vergelijken met de baseline. Zijn er wel geldige runs maar ligt de mediaan van een operation boven
   1% fouten (`FOUT_GRENS_PROCENT` in `performance/lib/baseline.ts`), dan faalt hij ook. Een gewone

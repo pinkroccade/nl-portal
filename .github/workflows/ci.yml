@@ -132,6 +132,7 @@ jobs:
                         # De perf-stack (compose.perf.yaml bovenop de demo-compose, perf-seed en k6-smoke; #1071): een wijziging die hem kan breken.
                         perf:
                             - 'performance/**'
+                            - 'mise.toml'
                             - 'docker-compose/**'
                             - 'keycloak/**'
                             - 'mise-tasks/perf/**'
