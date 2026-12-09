@@ -89,6 +89,9 @@ model {
         description 'Integratie met de KVK-API (handelsregister).'
       }
     }
+    component afvalModule 'Afval' {
+      description 'Afvalverbruik van het eigen woonadres van de burger: woonadres uit de BRP, ledigingen en stortingen uit Diftar. Geen opslag en geen cache.'
+    }
     component payment 'Payment' {
       description 'payment-direct: betaalprovider-integratie.'
     }
@@ -108,6 +111,11 @@ model {
     graphqlApi -> form 'Roept aan'
     graphqlApi -> zgwIntegrations 'Roept aan'
     graphqlApi -> haalCentraalIntegrations 'Roept aan'
+    graphqlApi -> afvalModule 'Roept aan'
+    afvalModule -> core 'Gebruikt'
+    afvalModule -> haalCentraalIntegrations.haalcentraalBrp 'Haalt het woonadres op bij'
+    afvalModule -> diftar 'Haalt ledigingen en stortingen op bij' 'Diftar Ledigingen API, via de cloud gateway'
+    afvalModule -> portalAuthentication 'Gebruikt'
     graphqlApi -> payment 'Roept aan'
     graphqlApi -> product 'Roept aan'
     product -> zgwIntegrations 'Gebruikt'

@@ -23,6 +23,7 @@ dependencies {
     implementation(project(":zgw:openklant"))
     implementation(project(":kvk"))
     implementation(project(":haalcentraal-brp"))
+    implementation(project(":afval"))
     implementation(project(":zgw:taak"))
     implementation(project(":zgw:documenten-api"))
     implementation(project(":zgw:berichten"))

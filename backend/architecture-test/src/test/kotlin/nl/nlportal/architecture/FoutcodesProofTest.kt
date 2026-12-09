@@ -34,7 +34,7 @@ class FoutcodesProofTest {
 
     @Test
     fun `the scan finds codes in a map entry and in an intern call, per surface`() {
-        val codes = Foutcodes.scan(mapOf("graphql" to handler, "rest" to rest))
+        val codes = Foutcodes.scan(listOf(Bron("graphql", handler), Bron("rest", rest)))
 
         assertThat(codes).containsExactly(
             "graphql: MODULE_NOT_AVAILABLE",
@@ -46,8 +46,8 @@ class FoutcodesProofTest {
 
     @Test
     fun `a renamed code fails with the old and the new name`() {
-        val snapshot = Foutcodes.scan(mapOf("graphql" to handler))
-        val hernoemd = Foutcodes.scan(mapOf("graphql" to handler.replace("MODULE_NOT_AVAILABLE", "MODULE_ONBESCHIKBAAR")))
+        val snapshot = Foutcodes.scan(listOf(Bron("graphql", handler)))
+        val hernoemd = Foutcodes.scan(listOf(Bron("graphql", handler.replace("MODULE_NOT_AVAILABLE", "MODULE_ONBESCHIKBAAR"))))
 
         assertThatThrownBy { Foutcodes.assertGelijk(snapshot, hernoemd) }
             .isInstanceOf(AssertionError::class.java)
@@ -57,14 +57,39 @@ class FoutcodesProofTest {
 
     @Test
     fun `a new code fails until the snapshot is updated on purpose`() {
-        val snapshot = Foutcodes.scan(mapOf("graphql" to handler))
-        val nieuw = Foutcodes.scan(mapOf("graphql" to "$handler\nintern(ex, \"x\", \"NIEUWE_CODE\")"))
+        val snapshot = Foutcodes.scan(listOf(Bron("graphql", handler)))
+        val nieuw = Foutcodes.scan(listOf(Bron("graphql", "$handler\nintern(ex, \"x\", \"NIEUWE_CODE\")")))
 
         assertThatThrownBy { Foutcodes.assertGelijk(snapshot, nieuw) }.hasMessageContaining("graphql: NIEUWE_CODE")
     }
 
     @Test
     fun `an unchanged contract passes`() {
-        Foutcodes.assertGelijk(Foutcodes.scan(mapOf("graphql" to handler)), Foutcodes.scan(mapOf("graphql" to handler)))
+        Foutcodes.assertGelijk(Foutcodes.scan(listOf(Bron("graphql", handler))), Foutcodes.scan(listOf(Bron("graphql", handler))))
     }
+
+    @Test
+    fun `an enum implementing BekendeFout yields its codes under graphql, whatever the surface of its module`() {
+        val codes = Foutcodes.scan(listOf(Bron("rest", enumMetBekendeFout)))
+
+        assertThat(codes).containsExactly("graphql: TESTFOUT_ONBEKEND", "graphql: TESTFOUT_WEG")
+    }
+
+    @Test
+    fun `an enum without BekendeFout yields no code on either surface`() {
+        assertThat(Foutcodes.scan(listOf(Bron("rest", enumZonderBekendeFout)))).isEmpty()
+        assertThat(Foutcodes.scan(listOf(Bron("graphql", enumZonderBekendeFout)))).isEmpty()
+    }
+
+    private val enumMetBekendeFout =
+        """
+        enum class TestFout(
+            override val code: String,
+            override val melding: String,
+        ) : BekendeFout {
+            ONBEKEND("TESTFOUT_ONBEKEND", "Onbekend."),
+            WEG("TESTFOUT_WEG", "Weg."),
+        }
+        """.trimIndent()
+    private val enumZonderBekendeFout = enumMetBekendeFout.replace(" : BekendeFout", "").replace("override ", "")
 }

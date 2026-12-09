@@ -6,7 +6,7 @@ vragen, dus ze zijn niet samengevoegd.
 
 | Vraag | Pagina |
 |---|---|
-| Waar staat het BSN in de Keycloak-database, en wat heb je nodig voor het verwerkingsregister en de DPIA? | [BSN in Keycloak](./bsn-in-keycloak.md) |
-| Hoe lang bewaart Keycloak een burgeraccount, en waarom? | [Bewaartermijn van burgeraccounts in Keycloak](./bsn-bewaartermijn-onderbouwing.md) |
+| Waar staat het BSN in de Keycloak-database, en wat heb je nodig voor het verwerkingsregister en de DPIA? | [BSN in Keycloak](../compliance/verwerkingsregister/bsn-in-keycloak.md) |
+| Hoe lang bewaart Keycloak een burgeraccount, en waarom? | [Bewaartermijn van burgeraccounts in Keycloak](../compliance/verwerkingsregister/bsn-bewaartermijn-onderbouwing.md) |
 
 Andere pagina's noemen het BSN terloops, bijvoorbeeld bij de opzet van een testomgeving met een testburger.

@@ -1,0 +1,65 @@
+# Het schema van de moduletests, zoals de andere modules dat hebben: het volledige schema met een eigen `type Query` en de
+# gebruikte scalars. Het schema van de module zelf (`src/main/resources/graphql/schema.graphqls`) breidt `Query` alleen uit.
+type Query {
+    # Het Afvalverbruik van het eigen woonadres van de ingelogde burger in één belastingjaar (ticket #931). Het adres komt altijd uit de BRP, nooit uit een argument.
+    afvalVerbruik(belastingjaar: Int!): AfvalVerbruik!
+
+    # De belastingjaren waarover Afvalverbruik beschikbaar is voor de ingelogde burger.
+    afvalBelastingjaren: AfvalBelastingjaren!
+
+    # De contactpagina van de gemeente bij een mogelijk onvolledig overzicht (modules.afval.contactUrl, ticket #1003); null als de gemeente er geen heeft.
+    afvalContactUrl: String
+}
+
+type AfvalVerbruik {
+    adres: AfvalAdres!
+    belastingjaar: Int!
+    # De datum waarop de burger op het adres is ingeschreven, zoals de service haar gebruikt: een onvolledige datum uit de BRP is naar het einde van de maand of het jaar afgerond.
+    inschrijfdatum: Date!
+    # Hoe nauwkeurig de BRP de inschrijfdatum kende.
+    inschrijfdatumNauwkeurigheid: AfvalDatumNauwkeurigheid!
+    # `true` als het verbruik in dit belastingjaar begint op een afgeronde inschrijfdatum in plaats van 1 januari.
+    inschrijfdatumOnvolledig: Boolean!
+    ledigingen: [AfvalLediging!]!
+    stortingen: [AfvalStorting!]!
+}
+
+# Het woonadres waarover Afvalverbruik geldt, alleen ter informatie voor de weergave.
+type AfvalAdres {
+    straat: String
+    huisnummer: Int!
+    huisletter: String
+    huisnummertoevoeging: String
+    postcode: String!
+    woonplaats: String
+}
+
+type AfvalLediging {
+    datumTijd: DateTime!
+    fractieCode: String!
+    fractieOmschrijving: String
+    gewichtInKg: Float
+}
+
+type AfvalStorting {
+    datumTijd: DateTime!
+    fractieCode: String!
+    fractieOmschrijving: String
+    volumeInLiters: Float
+    containerTitel: String
+    containerId: String
+}
+
+type AfvalBelastingjaren {
+    eerste: Int!
+    laatste: Int!
+}
+
+enum AfvalDatumNauwkeurigheid {
+    DAG
+    MAAND
+    JAAR
+}
+
+scalar Date
+scalar DateTime

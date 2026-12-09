@@ -72,6 +72,7 @@ describe("useModuleLazyQuery", () => {
     await waitFor(() =>
       expect(result.current.fout).toEqual({
         uitkomst: "koppelingsfout",
+        code: "KOPPELING_FOUT",
         correlatieId: "5d0c-4a1e-9b77",
       }),
     );

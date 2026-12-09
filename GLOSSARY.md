@@ -7,7 +7,10 @@ staat; voeg een nieuwe term toe zodra een module ernaar vernoemd wordt (zie de
 
 - **Burger** — een natuurlijk persoon die als klant een verzoek indient of heeft ingediend en inzicht
   krijgt via NL Portal; geïdentificeerd met zijn BSN en inloggend met DigiD of een wallet (zoals Yivi).
-  _Vermijd_: inwoner (als rol), aanvrager.
+  _Vermijd_: inwoner (als synoniem), aanvrager.
+- **Inwoner** — een burger die volgens de BRP staat ingeschreven op een woonadres in de gemeente van de tenant.
+  Niet elke burger is inwoner: een burger kan elders wonen en toch het portaal van deze tenant gebruiken.
+  _Vermijd_: burger (als het om de woonplaats gaat), ingezetene.
 - **Bedrijf** — een onderneming, stichting, vereniging of andere niet-natuurlijke partij die als klant
   diensten afneemt; geïdentificeerd met een KvK-nummer (eventueel met vestigingsnummer) en inloggend met
   eHerkenning. In het eHerkenning-afsprakenstelsel heet zij *dienstafnemer*. _Vermijd_: organisatie (als
@@ -111,6 +114,9 @@ staat; voeg een nieuwe term toe zodra een module ernaar vernoemd wordt (zie de
 - **OIN (Organisatie-identificatienummer)** — het twintigcijferige nummer uit het OIN-register van
   Logius dat een tenant uniek identificeert. Bij een herindeling ontstaat een nieuwe organisatie met
   een nieuw OIN, en dus een nieuwe tenant. _Vermijd_: gemeentecode of CBS-code als tenantsleutel.
+- **Gemeentecode** — de viercijferige CBS-code die een gemeente aanduidt. Een tenant die een gemeente is, heeft er
+  één, naast de OIN; de gemeentecode is geen tenantsleutel. De BRP noemt haar bij de gemeente van inschrijving.
+  _Vermijd_: gemeentenummer, CBS-nummer.
 - **Cel** — een groep tenants die dezelfde NL Portal-runtime delen, afgeschermd van andere cellen; ook
   de eenheid waarin een release stapsgewijs wordt uitgerold. Een cel met één tenant is een eigen instantie
   voor die tenant. _Avoid_: cluster, shard, pool.
@@ -138,3 +144,25 @@ afkortingen (C1/C2/C3, ADR, SBOM, ...), en de `/codebase-design`-skill voor de a
   niet goed is ingesteld, met een referentienummer. Anders dan een module die niet bij de gemeente hoort.
 - **Referentienummer** — het nummer dat de gebruiker bij een fout ziet en aan de helpdesk kan doorgeven, zodat de
   beheerder de fout in het logboek terugvindt. Bevat geen gegevens over de gebruiker.
+- **Diftar** — de manier waarop een gemeente afvalstoffenheffing berekent naar de hoeveelheid afval die een
+  huishouden laat inzamelen (gedifferentieerd tarief). _Vermijd_: diftarief, DIFTAR (in hoofdletters).
+- **Afvalverbruik** — de ledigingen en stortingen op het woonadres van een burger in één belastingjaar, met per
+  fractie een totaal. Alleen ter inzage: NL Portal berekent er geen heffing mee. _Vermijd_: afvalgegevens,
+  afvalhistorie.
+- **Belastingjaar** — het kalenderjaar (1 januari tot en met 31 december) waarover de gemeente de
+  afvalstoffenheffing heft. _Vermijd_: jaar, heffingsperiode.
+- **Woonadres** — het adres waar een burger volgens de BRP woont. Een briefadres, een verblijf in het buitenland of
+  een onbekende verblijfplaats is geen woonadres. _Vermijd_: verblijfadres, huisadres, adres (zonder meer).
+- **Inschrijfdatum** — de datum waarop een burger volgens de BRP op zijn huidige woonadres is gaan wonen; in de BRP
+  heet dit de datum aanvang adreshouding. Wat vóór die datum op het adres gebeurde, hoort niet bij het
+  afvalverbruik van die burger. _Vermijd_: verhuisdatum, woonduur.
+- **Verblijfsobject** — het kleinste gebruiksdeel van een gebouw met een eigen functie (bijvoorbeeld een woning),
+  zoals de BAG het registreert. Elke lediging en storting hoort bij precies één verblijfsobject.
+  _Vermijd_: adresseerbaar object (ruimer begrip: ook standplaats en ligplaats), pand.
+- **Fractie** — de soort afval die apart wordt ingezameld, zoals rest, GFT of PMD. _Vermijd_: afvalstroom. In de inwonerstaal (B1) heet een fractie "afvalsoort"; "fractie" blijft de term in het domein.
+- **Lediging** — het eenmalig legen van de minicontainer van een verblijfsobject. _Vermijd_: dump, aanbieding.
+- **Storting** — het eenmalig deponeren van afval in een verzamelcontainer met de afvalpas van een verblijfsobject.
+  _Vermijd_: inworp.
+- **Verwerkingsregister** — het register van verwerkingen van persoonsgegevens dat de gemeente als
+  verwerkingsverantwoordelijke bijhoudt (artikel 30 AVG). Niet te verwarren met een log van afzonderlijke
+  handelingen. _Vermijd_: verwerkingenoverzicht, privacyregister.

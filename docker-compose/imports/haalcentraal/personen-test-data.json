@@ -704,5 +704,259 @@
       }
     ],
     "partners": []
+  },
+  {
+    "aNummer": "9999966251",
+    "burgerservicenummer": "999994001",
+    "datumEersteInschrijvingGBA": "19940930",
+    "geslacht": {
+      "code": "V",
+      "omschrijving": "vrouw"
+    },
+    "naam": {
+      "aanduidingNaamgebruik": {
+        "code": "E",
+        "omschrijving": "eigen geslachtsnaam"
+      },
+      "voornamen": "Vera",
+      "geslachtsnaam": "Veenstra"
+    },
+    "nationaliteiten": [
+      {
+        "datumIngangGeldigheid": "19820410",
+        "nationaliteit": {
+          "code": "0001",
+          "omschrijving": "Nederlandse"
+        },
+        "redenOpname": {
+          "code": "001",
+          "omschrijving": "Wet op het Nederlanderschap 1892, art.1, lid 1a"
+        }
+      }
+    ],
+    "geboorte": {
+      "land": {
+        "code": "6030",
+        "omschrijving": "Nederland"
+      },
+      "plaats": {
+        "code": "0545",
+        "omschrijving": "Leerdam"
+      },
+      "datum": "19820410"
+    },
+    "verblijfplaats": {
+      "functieAdres": {
+        "code": "W",
+        "omschrijving": "woonadres"
+      },
+      "adresseerbaarObjectIdentificatie": "0518010000123456",
+      "nummeraanduidingIdentificatie": "0518200000123456",
+      "datumIngangGeldigheid": "20150101",
+      "datumAanvangAdreshouding": "20150101",
+      "naamOpenbareRuimte": "Diftarstraat",
+      "straat": "Diftarstraat",
+      "huisnummer": "12",
+      "postcode": "1234AB",
+      "woonplaats": "'s-Gravenhage"
+    },
+    "immigratie": {},
+    "gemeenteVanInschrijving": {
+      "code": "0518",
+      "omschrijving": "'s-Gravenhage"
+    },
+    "datumInschrijvingInGemeente": "20010215",
+    "gezag": []
+  },
+  {
+    "aNummer": "9999966252",
+    "burgerservicenummer": "999994013",
+    "datumEersteInschrijvingGBA": "19940930",
+    "geslacht": {
+      "code": "V",
+      "omschrijving": "vrouw"
+    },
+    "naam": {
+      "aanduidingNaamgebruik": {
+        "code": "E",
+        "omschrijving": "eigen geslachtsnaam"
+      },
+      "voornamen": "Lieke",
+      "geslachtsnaam": "Leegwater"
+    },
+    "nationaliteiten": [
+      {
+        "datumIngangGeldigheid": "19820410",
+        "nationaliteit": {
+          "code": "0001",
+          "omschrijving": "Nederlandse"
+        },
+        "redenOpname": {
+          "code": "001",
+          "omschrijving": "Wet op het Nederlanderschap 1892, art.1, lid 1a"
+        }
+      }
+    ],
+    "geboorte": {
+      "land": {
+        "code": "6030",
+        "omschrijving": "Nederland"
+      },
+      "plaats": {
+        "code": "0545",
+        "omschrijving": "Leerdam"
+      },
+      "datum": "19820410"
+    },
+    "verblijfplaats": {
+      "functieAdres": {
+        "code": "W",
+        "omschrijving": "woonadres"
+      },
+      "adresseerbaarObjectIdentificatie": "0518010000123457",
+      "nummeraanduidingIdentificatie": "0518200000123457",
+      "datumIngangGeldigheid": "20150101",
+      "datumAanvangAdreshouding": "20150101",
+      "naamOpenbareRuimte": "Diftarstraat",
+      "straat": "Diftarstraat",
+      "huisnummer": "14",
+      "postcode": "1234AB",
+      "woonplaats": "'s-Gravenhage"
+    },
+    "immigratie": {},
+    "gemeenteVanInschrijving": {
+      "code": "0518",
+      "omschrijving": "'s-Gravenhage"
+    },
+    "datumInschrijvingInGemeente": "20010215",
+    "gezag": []
+  },
+  {
+    "aNummer": "9999966253",
+    "burgerservicenummer": "999994025",
+    "datumEersteInschrijvingGBA": "19940930",
+    "geslacht": {
+      "code": "V",
+      "omschrijving": "vrouw"
+    },
+    "naam": {
+      "aanduidingNaamgebruik": {
+        "code": "E",
+        "omschrijving": "eigen geslachtsnaam"
+      },
+      "voornamen": "Stijn",
+      "geslachtsnaam": "Storm"
+    },
+    "nationaliteiten": [
+      {
+        "datumIngangGeldigheid": "19820410",
+        "nationaliteit": {
+          "code": "0001",
+          "omschrijving": "Nederlandse"
+        },
+        "redenOpname": {
+          "code": "001",
+          "omschrijving": "Wet op het Nederlanderschap 1892, art.1, lid 1a"
+        }
+      }
+    ],
+    "geboorte": {
+      "land": {
+        "code": "6030",
+        "omschrijving": "Nederland"
+      },
+      "plaats": {
+        "code": "0545",
+        "omschrijving": "Leerdam"
+      },
+      "datum": "19820410"
+    },
+    "verblijfplaats": {
+      "functieAdres": {
+        "code": "W",
+        "omschrijving": "woonadres"
+      },
+      "adresseerbaarObjectIdentificatie": "0518010000123458",
+      "nummeraanduidingIdentificatie": "0518200000123458",
+      "datumIngangGeldigheid": "20150101",
+      "datumAanvangAdreshouding": "20150101",
+      "naamOpenbareRuimte": "Diftarstraat",
+      "straat": "Diftarstraat",
+      "huisnummer": "16",
+      "postcode": "1234AB",
+      "woonplaats": "'s-Gravenhage"
+    },
+    "immigratie": {},
+    "gemeenteVanInschrijving": {
+      "code": "0518",
+      "omschrijving": "'s-Gravenhage"
+    },
+    "datumInschrijvingInGemeente": "20010215",
+    "gezag": []
+  },
+  {
+    "aNummer": "9999966254",
+    "burgerservicenummer": "999994037",
+    "datumEersteInschrijvingGBA": "19940930",
+    "geslacht": {
+      "code": "V",
+      "omschrijving": "vrouw"
+    },
+    "naam": {
+      "aanduidingNaamgebruik": {
+        "code": "E",
+        "omschrijving": "eigen geslachtsnaam"
+      },
+      "voornamen": "Hugo",
+      "geslachtsnaam": "Hoekstra"
+    },
+    "nationaliteiten": [
+      {
+        "datumIngangGeldigheid": "19820410",
+        "nationaliteit": {
+          "code": "0001",
+          "omschrijving": "Nederlandse"
+        },
+        "redenOpname": {
+          "code": "001",
+          "omschrijving": "Wet op het Nederlanderschap 1892, art.1, lid 1a"
+        }
+      }
+    ],
+    "geboorte": {
+      "land": {
+        "code": "6030",
+        "omschrijving": "Nederland"
+      },
+      "plaats": {
+        "code": "0545",
+        "omschrijving": "Leerdam"
+      },
+      "datum": "19820410"
+    },
+    "verblijfplaats": {
+      "functieAdres": {
+        "code": "W",
+        "omschrijving": "woonadres"
+      },
+      "adresseerbaarObjectIdentificatie": "0518010000123459",
+      "nummeraanduidingIdentificatie": "0518200000123459",
+      "datumIngangGeldigheid": "20150101",
+      "datumAanvangAdreshouding": "20150101",
+      "naamOpenbareRuimte": "Diftarstraat",
+      "straat": "Diftarstraat",
+      "huisnummer": "18",
+      "huisletter": "A",
+      "huisnummertoevoeging": "bis",
+      "postcode": "1234AB",
+      "woonplaats": "'s-Gravenhage"
+    },
+    "immigratie": {},
+    "gemeenteVanInschrijving": {
+      "code": "0518",
+      "omschrijving": "'s-Gravenhage"
+    },
+    "datumInschrijvingInGemeente": "20010215",
+    "gezag": []
   }
 ]

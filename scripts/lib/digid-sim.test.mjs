@@ -39,7 +39,7 @@ test("een SAML-client per tenantrealm: entityId en ACS van de koppeling digid, o
 
 test("testgebruikers: BSN met sectorprefix en geldige elfproef; alleen `ongeldig` heeft er bewust een die faalt", () => {
   const gebruikers = sim().users;
-  assert.deepEqual(gebruikers.map((u) => u.username), ["merel", "martin", "pieter", "ongeldig"]);
+  assert.deepEqual(gebruikers.map((u) => u.username), ["merel", "martin", "vera", "lieke", "stijn", "hugo", "pieter", "ongeldig"]);
   for (const u of gebruikers) {
     const [waarde] = u.attributes.acting_subject_id;
     assert.match(waarde, /^s00000000[:][0-9]{9}$/, `${u.username}: de NameID-vorm van DigiD`);

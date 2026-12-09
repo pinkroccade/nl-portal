@@ -13,7 +13,11 @@ export NL_PORTAL_FRONTEND_IMAGE="${NL_PORTAL_FRONTEND_IMAGE:-nl-portal-frontend:
 export NL_PORTAL_KEYCLOAK_IMAGE="${NL_PORTAL_KEYCLOAK_IMAGE:-nl-portal-keycloak:smoke}"
 # De clientsleutel is 0600 van de gebruiker die dev:setup draaide; de backend-container leest hem als diezelfde uid.
 export LOCAL_UID="${LOCAL_UID:-$(id -u)}" LOCAL_GID="${LOCAL_GID:-$(id -g)}"
-COMPOSE=(docker compose -p "$PROJECT")
+# De e2e (SMOKE_NA=e2e:test) logt in als de testpersonen van de DigiD-simulator en toetst Mijn afval tegen de Diftar-mock (#934):
+# daarvoor staan de BRP-mock en de Diftar-mock aan (profielen brp-mock en afval) en mount compose.e2e.yaml de demo-personen in de
+# BRP-mock van De Bosrand.
+export COMPOSE_PROFILES=brp-mock,afval
+COMPOSE=(docker compose -p "$PROJECT" -f compose.yaml -f compose.e2e.yaml)
 START=$SECONDS
 stap() { echo "[smoke +$((SECONDS - START))s] $*"; }
 

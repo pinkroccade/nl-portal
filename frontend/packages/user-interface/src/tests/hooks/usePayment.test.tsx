@@ -228,6 +228,7 @@ describe("usePayment", () => {
     await waitFor(() => {
       expect(result.current.fout).toEqual({
         uitkomst: "koppelingsfout",
+        code: "KOPPELING_FOUT",
         correlatieId: "5d0c-4a1e-9b77",
       });
     });
@@ -256,7 +257,10 @@ describe("usePayment", () => {
       result.current.startPayment(betaalVerzoek);
     });
     await waitFor(() => {
-      expect(result.current.fout).toEqual({ uitkomst: "koppelingsfout" });
+      expect(result.current.fout).toEqual({
+        uitkomst: "koppelingsfout",
+        code: "KOPPELING_FOUT",
+      });
     });
 
     act(() => {

@@ -49,6 +49,34 @@ export async function logInViaUi(page: Page, tenant: Tenant): Promise<void> {
     .toBe(true);
 }
 
+/** De kop van de DigiD-kaart op de inlogpagina (i18n-sleutel `auth.login.kaart.digid`). */
+export const DIGID_KAART = "Inloggen met DigiD";
+
+/**
+ * Inloggen als een van de testpersonen van de DigiD-simulator (realm `digid-sim`; zie docker-compose/README.md): de burger kiest
+ * op de inlogpagina de DigiD-kaart en vult op het formulier van de simulator gebruikersnaam en wachtwoord in. De namen van de
+ * testpersonen staan in de README van docker-compose; het wachtwoord is de gebruikersnaam zelf.
+ */
+export async function logInAlsPersoon(
+  page: Page,
+  tenant: Tenant,
+  gebruikersnaam: string,
+): Promise<void> {
+  await page.goto(`${tenant.origin}/`);
+  const kaart = page.getByRole("region", { name: DIGID_KAART });
+  await expect(kaart).toBeVisible();
+  await kaart.getByRole("button", { name: "Inloggen" }).click();
+  await page.locator("#username").fill(gebruikersnaam);
+  await page.locator("#password").fill(gebruikersnaam);
+  await page.locator("#kc-login").click();
+  await expect
+    .poll(() => sessieIngelogd(page.context(), tenant), {
+      message: `na de login heeft ${gebruikersnaam} een sessie bij ${tenant.naam}`,
+      timeout: 20_000,
+    })
+    .toBe(true);
+}
+
 type Verzoek = {
   methode?: "GET" | "POST";
   cookie?: string;

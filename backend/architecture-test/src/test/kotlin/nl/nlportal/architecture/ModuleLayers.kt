@@ -175,6 +175,12 @@ object ModuleLayers {
                 "het ophalen van bedrijfsgegevens uit het Handelsregister via de KVK-API",
             ),
             ModuleMapping(
+                ":afval",
+                "nl.nlportal.afval",
+                Layer.FEATURE,
+                "het ophalen van afvalgegevens voor een adres van de burger",
+            ),
+            ModuleMapping(
                 listOf(":app"),
                 "nl.nlportal.app",
                 Layer.APP,

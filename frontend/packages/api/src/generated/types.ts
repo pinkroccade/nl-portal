@@ -44,6 +44,57 @@ export type Adres = {
   volledigAdres: Scalars['String']['output'];
 };
 
+export type AfvalAdres = {
+  __typename?: 'AfvalAdres';
+  huisletter?: Maybe<Scalars['String']['output']>;
+  huisnummer: Scalars['Int']['output'];
+  huisnummertoevoeging?: Maybe<Scalars['String']['output']>;
+  postcode: Scalars['String']['output'];
+  straat?: Maybe<Scalars['String']['output']>;
+  woonplaats?: Maybe<Scalars['String']['output']>;
+};
+
+export type AfvalBelastingjaren = {
+  __typename?: 'AfvalBelastingjaren';
+  eerste: Scalars['Int']['output'];
+  laatste: Scalars['Int']['output'];
+};
+
+export enum AfvalDatumNauwkeurigheid {
+  Dag = 'DAG',
+  Jaar = 'JAAR',
+  Maand = 'MAAND'
+}
+
+export type AfvalLediging = {
+  __typename?: 'AfvalLediging';
+  datumTijd: Scalars['DateTime']['output'];
+  fractieCode: Scalars['String']['output'];
+  fractieOmschrijving?: Maybe<Scalars['String']['output']>;
+  gewichtInKg?: Maybe<Scalars['Float']['output']>;
+};
+
+export type AfvalStorting = {
+  __typename?: 'AfvalStorting';
+  containerId?: Maybe<Scalars['String']['output']>;
+  containerTitel?: Maybe<Scalars['String']['output']>;
+  datumTijd: Scalars['DateTime']['output'];
+  fractieCode: Scalars['String']['output'];
+  fractieOmschrijving?: Maybe<Scalars['String']['output']>;
+  volumeInLiters?: Maybe<Scalars['Float']['output']>;
+};
+
+export type AfvalVerbruik = {
+  __typename?: 'AfvalVerbruik';
+  adres: AfvalAdres;
+  belastingjaar: Scalars['Int']['output'];
+  inschrijfdatum: Scalars['Date']['output'];
+  inschrijfdatumNauwkeurigheid: AfvalDatumNauwkeurigheid;
+  inschrijfdatumOnvolledig: Scalars['Boolean']['output'];
+  ledigingen: Array<AfvalLediging>;
+  stortingen: Array<AfvalStorting>;
+};
+
 export type Bericht = {
   __typename?: 'Bericht';
   berichtTekst: Scalars['String']['output'];
@@ -1691,6 +1742,9 @@ export type ProductenPage = {
 
 export type Query = {
   __typename?: 'Query';
+  afvalBelastingjaren: AfvalBelastingjaren;
+  afvalContactUrl?: Maybe<Scalars['String']['output']>;
+  afvalVerbruik: AfvalVerbruik;
   getBedrijf?: Maybe<MaatschappelijkeActiviteit>;
   getBericht?: Maybe<Bericht>;
   getBerichten: BerichtenPage;
@@ -1733,6 +1787,11 @@ export type Query = {
   getUserKlantContacten: Array<OpenKlant2Klantcontact>;
   getZaak: Zaak;
   getZaken: ZaakPage;
+};
+
+
+export type QueryAfvalVerbruikArgs = {
+  belastingjaar: Scalars['Int']['input'];
 };
 
 

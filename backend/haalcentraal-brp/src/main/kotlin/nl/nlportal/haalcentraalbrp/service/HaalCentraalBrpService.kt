@@ -32,6 +32,8 @@ import nl.nlportal.haalcentraalbrp.domain.brp.BrpPersoon
 import nl.nlportal.haalcentraalbrp.tenant.BrpConfiguratie
 import nl.nlportal.haalcentraalbrp.tenant.BrpTenantConfiguratie
 import java.time.LocalDate
+import java.time.Year
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 /**
@@ -61,6 +63,71 @@ class HaalCentraalBrpService(
         } else {
             null
         }
+
+    /**
+     * Het binnenlandse woonadres ([Woonadres]) van de vertegenwoordigde burger, zoals de BRP het kent. Alleen een burger heeft een
+     * woonadres: een ander soort vertegenwoordigde krijgt `null` zonder aanroep van de bron. De vragende module (afval) beslist
+     * wat ze met een `null` of een onvolledige [AanvangAdreshouding] doet.
+     *
+     * De aanvraag gaat over dezelfde koppeling en met dezelfde headers als [getPersoon], maar altijd met alleen het veld
+     * `verblijfplaats`: het Woonadres hangt niet af van de velden die de tenant voor Mijn gegevens instelt. Een fout van de bron
+     * (ook een 404) gaat als `KoppelingException` door en wordt nooit `null`.
+     */
+    suspend fun getWoonadres(authentication: PortalAuthentication): Woonadres? {
+        val vertegenwoordigde = authentication.identiteit.vertegenwoordigde
+        if (vertegenwoordigde !is Vertegenwoordigde.Burger) {
+            return null
+        }
+        val configuratie = directory.module<BrpConfiguratie>()
+        val brpApiRequest =
+            BrpApiRequest(
+                burgerservicenummer = listOf(vertegenwoordigde.identificatie),
+                fields = WOONADRES_VELDEN,
+            )
+        return register
+            .current(BrpTenantConfiguratie.MODULE, BrpTenantConfiguratie.PERSONEN)
+            .post<BrpApiRequest, WoonadresAntwoord>("/personen", brpApiRequest, configuratie.aanvullendeHeaders)
+            .personen
+            .singleOrNull()
+            ?.verblijfplaats
+            ?.totWoonadres()
+    }
+
+    /** Toelatingslijst: alleen een binnenlands woonadres met postcode en huisnummer is een [Woonadres]; al het andere is `null`. */
+    private fun WoonadresVerblijfplaats.totWoonadres(): Woonadres? {
+        val adres = verblijfadres
+        if (type != TYPE_ADRES || functieAdres?.code != FUNCTIE_ADRES_WOONADRES) {
+            return null
+        }
+        val postcode = adres?.postcode?.takeIf { it.isNotBlank() } ?: return null
+        val huisnummer = adres.huisnummer ?: return null
+        return Woonadres(
+            straat = adres.officieleStraatnaam ?: adres.korteStraatnaam,
+            huisnummer = huisnummer,
+            huisletter = adres.huisletter,
+            huisnummertoevoeging = adres.huisnummertoevoeging,
+            postcode = postcode,
+            woonplaats = adres.woonplaats,
+            verblijfsobjectIdentificatie = adresseerbaarObjectIdentificatie,
+            aanvangAdreshouding = datumVan.totAanvangAdreshouding(),
+        )
+    }
+
+    /** De datum zoals de BRP haar kent; zonder `datumVan`, met een onbekend type of zonder de bij het type horende velden is ze [AanvangAdreshouding.Onbekend]. */
+    private fun WoonadresDatum?.totAanvangAdreshouding(): AanvangAdreshouding =
+        when (this?.type) {
+            DATUM_TYPE_DATUM -> datum?.let { AanvangAdreshouding.Datum(it) }
+            DATUM_TYPE_JAAR_MAAND -> jaarMaand()?.let { AanvangAdreshouding.JaarMaand(it) }
+            DATUM_TYPE_JAAR -> jaar?.takeIf { it in 1..JAAR_MAX }?.let { AanvangAdreshouding.Jaar(Year.of(it)) }
+            else -> null
+        } ?: AanvangAdreshouding.Onbekend
+
+    private fun WoonadresDatum.jaarMaand(): YearMonth? {
+        if (jaar == null || jaar !in 1..JAAR_MAX || maand == null || maand !in 1..12) {
+            return null
+        }
+        return YearMonth.of(jaar, maand)
+    }
 
     /**
      * De bewoningen van een adres. Zonder `modules.brp` voor de tenant faalt dit gesloten (zoals [getPersoon]); alleen een ontbrekende
@@ -169,5 +236,14 @@ class HaalCentraalBrpService(
 
     companion object {
         val logger = KotlinLogging.logger {}
+
+        /** De velden van de bevraging van het [Woonadres]: vast, want het Woonadres hangt niet af van de velden van de tenant. */
+        private val WOONADRES_VELDEN = listOf("verblijfplaats")
+        private const val TYPE_ADRES = "Adres"
+        private const val FUNCTIE_ADRES_WOONADRES = "W"
+        private const val DATUM_TYPE_DATUM = "Datum"
+        private const val DATUM_TYPE_JAAR_MAAND = "JaarMaandDatum"
+        private const val DATUM_TYPE_JAAR = "JaarDatum"
+        private const val JAAR_MAX = 9999
     }
 }

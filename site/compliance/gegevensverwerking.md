@@ -11,7 +11,7 @@ Deze pagina is opgesteld uit de code, de configuratie en de bestaande documentat
 - NL Portal is software. De gemeente is verwerkingsverantwoordelijk en bepaalt doel, grondslag, bewaartermijnen en de verwerkersovereenkomsten. Die keuzes staan hier niet.
 - De pagina beschrijft alleen wat uit de code, de configuratie of de documentatie van dit project blijkt. Wat daaruit niet te halen is, staat als **niet vastgesteld**. Dat betekent niet dat het er niet is.
 - De koppelingen worden per gemeente ingericht (tenantbestand). Welke koppelingen actief zijn, bepaalt de gemeente.
-- Bestaande detailpagina's worden niet herhaald: [BSN in Keycloak](../hosting-en-configuratie/bsn-in-keycloak.md) (met voorgevulde velden voor DPIA en verwerkingsregister) en [onderbouwing bewaartermijn BSN](../hosting-en-configuratie/bsn-bewaartermijn-onderbouwing.md).
+- Bestaande detailpagina's worden niet herhaald: [BSN in Keycloak](verwerkingsregister/bsn-in-keycloak.md) (met voorgevulde velden voor DPIA en verwerkingsregister) en [onderbouwing bewaartermijn BSN](verwerkingsregister/bsn-bewaartermijn-onderbouwing.md).
 
 ## In het kort
 
@@ -47,7 +47,7 @@ Alle koppelingen lopen via één gedeelde laag. Die controleert de tenant, volgt
 | Rate-limit | Teller per tenant en **IP-adres van de bezoeker** in de Redis-sleutel | 1 minuut (standaard) | Zie hierboven |
 | Cookies | Sessiecookie (HttpOnly, Secure, SameSite Strict), flow-cookie (5 min), CSRF-cookie | Sessiecookie: sessieduur | Geen tracking- of voorkeurscookie in de backend |
 | Browseropslag | `localStorage`: terug-navigatie (routepaden) en taalvoorkeur. Geen tokens | Geen vervaltijd; wissen bij uitloggen niet vastgesteld | Paden met een zaak-ID kunnen een identificerend ID bevatten: niet onderzocht |
-| Keycloak | BSN en pseudoniem-account, inlogmiddel, tijdstippen | Ongeveer 36 uur voor de koppeling, sessie-BSN tot einde sessie | Zie [BSN in Keycloak](../hosting-en-configuratie/bsn-in-keycloak.md) |
+| Keycloak | BSN en pseudoniem-account, inlogmiddel, tijdstippen | Ongeveer 36 uur voor de koppeling, sessie-BSN tot einde sessie | Zie [BSN in Keycloak](verwerkingsregister/bsn-in-keycloak.md) |
 
 ## Logging, metrics en tracing
 
@@ -74,7 +74,7 @@ Dit zijn waarnemingen uit de inventarisatie, geen beoordeling of verplichting.
 
 - Wat de bronsystemen, de cloud gateway, de DigiD-leverancier en de betaalprovider zelf loggen en bewaren.
 - Back-ups, replica's en versleuteling in rust voor Keycloak en Redis in productie.
-- Hostinglocatie en subverwerkers; of de DigiD-NameID een BSN is (zie [BSN in Keycloak](../hosting-en-configuratie/bsn-in-keycloak.md)).
+- Hostinglocatie en subverwerkers; of de DigiD-NameID een BSN is (zie [BSN in Keycloak](verwerkingsregister/bsn-in-keycloak.md)).
 - Retentie van applicatie-, nginx-, ingress- en gateway-logs.
 - Of fouttekst van een bron persoonsgegevens kan bevatten bij een onverwachte fout (de browser krijgt alleen een vaste melding met correlatie-ID).
 - Welke GraphQL-velden de frontend feitelijk opvraagt per scherm.

@@ -11,6 +11,7 @@ package "gedeelde infrastructuur" {
   [:portal-authentication / :portal-authentication-test\n<size:10>omvang S, risico laag</size>] as portal_authentication #CFE8CF
 }
 package "functionaliteit" {
+  [:afval\n<size:10>omvang S, risico laag</size>] as afval #CFE8CF
   [:bff-authentication / :bff-authentication-test\n<size:10>omvang L, risico hoog, tenancy: anoniem</size>] as bff_authentication #F4B6B6
   [:form\n<size:10>omvang S, risico laag</size>] as form #CFE8CF
   [:haalcentraal-brp\n<size:10>omvang S, risico laag</size>] as haalcentraal_brp #CFE8CF
@@ -38,6 +39,9 @@ note as tenancy_rules
   noJvmGlobalState: geen JVM-globale stores (InMemorySecretKeyStore, ThreadLocal, OpenFeatureAPI buiten core.featureflag) (voorgesteld, niet actief)
   noNewCoroutineScopes: geen GlobalScope, CoroutineScope(...) of runBlocking: de tenant valt dan uit de Reactor Context (voorgesteld, niet actief)
 end note
+afval --> core #grey
+afval ..> haalcentraal_brp #orange : gat
+afval --> portal_authentication #grey
 bff_authentication --> core #grey
 bff_authentication --> portal_authentication #grey
 form --> zgw_objectenapi #green : bewaakt

@@ -27,6 +27,7 @@ De backend is Gradle-modules per verantwoordelijkheid (`backend/settings.gradle.
   `openklant`, `taak`, `berichten`, `verificatie`, `objectenapi`, `catalogi-api`, `openproduct`. Dit zijn de modules met de hoogste wijzigingsfrequentie (zie
   hoofdstuk 11) en het onderwerp van de sterkste bevindingen uit de architectuurreview.
 - **Haal Centraal-integraties** — `haalcentraal-brp` (BRP), `kvk` (handelsregister).
+- **Afval** — `afval`: het afvalverbruik van het eigen woonadres van de burger. De `AfvalService` haalt het woonadres uit `haalcentraal-brp` (`getWoonadres`) en vraagt ledigingen en stortingen op bij Diftar via de `DiftarClient` en de koppeling `afval`. De module is bruikbaar met `permission.afval.enabled` en vereist de BRP-module. Zie [Afval (Diftar)](../integraties/afval.md); in het model: `afvalModule -> haalcentraalBrp` en `afvalModule -> diftar` (view `backendComponents`).
 - **Payment** — `payment-direct`, betaalprovider-integratie.
 - **Portal authentication** (`portal-authentication`) — alleen het identiteitsmodel: `Gebruiker` (wie logt in),
   `Vertegenwoordigde` (namens wie; burger of bedrijf) en `PortalAuthentication`, dat alle modules uit de sessie lezen
@@ -107,6 +108,7 @@ ingangen (GraphQL-operaties, REST-endpoints, event-listeners) het bereikbaar is.
 | [Betalen (Ogone direct)](#capability-betalen-ogone-direct) | `in-ontwikkeling` | `backend/payment-direct` | 3 |
 | [Persoonsgegevens (BRP)](#capability-persoonsgegevens-brp) | `actief` | `backend/haalcentraal-brp` | 1 |
 | [Bedrijfsgegevens (Handelsregister)](#capability-bedrijfsgegevens-hr) | `actief` | `backend/kvk` | 1 |
+| [Afval](#capability-afval) | `in-ontwikkeling` | `backend/afval` | 3 |
 | [Contactgegevens beheren](#capability-contactgegevens-beheren) | `actief` | `backend/zgw/openklant`, `backend/zgw/verificatie` | 4 |
 | [Klantcontacten inzien](#capability-klantcontacten-inzien) | `actief` | `backend/zgw/openklant` | 1 |
 | [Producten inzien](#capability-producten-inzien) | `in-ontwikkeling` | `backend/zgw/openproduct` | 5 |
@@ -249,6 +251,21 @@ Toont KvK-gegevens van de ingelogde ondernemer.
 | Type | Ingang | Frontend gebruikt | Status | Voorwaarde |
 |---|---|---|---|---|
 | graphql-query | `getBedrijf` | ja | `actief` |  |
+
+<a id="capability-afval"></a>
+### Afval (`afval`)
+
+Toont het afvalverbruik (ledigingen en stortingen) bij het woonadres van de ingelogde burger.
+
+- **Status:** `in-ontwikkeling`
+- **Bewijs:** afvalVerbruik en afvalBelastingjaren achter flag permission.afval.enabled (#931); frontend volgt in #933.
+- **Modules:** `backend/afval`
+
+| Type | Ingang | Frontend gebruikt | Status | Voorwaarde |
+|---|---|---|---|---|
+| graphql-query | `afvalVerbruik` | nee | `in-ontwikkeling` |  |
+| graphql-query | `afvalBelastingjaren` | nee | `in-ontwikkeling` |  |
+| graphql-query | `afvalContactUrl` | nee | `in-ontwikkeling` |  |
 
 <a id="capability-contactgegevens-beheren"></a>
 ### Contactgegevens beheren (`contactgegevens-beheren`)

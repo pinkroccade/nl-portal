@@ -25,6 +25,11 @@ export type FoutUitkomst =
 
 export interface PortaalFout {
   uitkomst: FoutUitkomst;
+  /**
+   * De `extensions.code` van de zwaarste GraphQL-fout, ongewijzigd (ook een onbekende code), zodat een pagina een bekende
+   * weigering zoals `AFVAL_GEEN_ADRES` herkent. Ontbreekt bij HTTP- en netwerkfouten (aanvulling op ADR 0028).
+   */
+  code?: string;
   /** Het referentienummer uit `extensions.correlatieId`, ongewijzigd; staat ook in de backendlogregel. */
   correlatieId?: string;
   /** De module uit `extensions.module`, als de backend die meldt. */
@@ -47,6 +52,13 @@ export const FOUTCODE_UITKOMST: Record<string, FoutUitkomst> = {
   GEEN_TOEGANG: "onverwacht",
   BESTAND_TE_GROOT: "onverwacht",
   MIME_TYPE_NIET_TOEGESTAAN: "onverwacht",
+  // Weigeringen van de module afval (#930). Ze staan op "onverwacht" als terugval voor een plek buiten Mijn afval; de pagina Mijn afval (`AfvalPage.tsx`) herkent ze op `code` en toont per code een eigen melding (ADR 0028).
+  AFVAL_ADRES_ONBEKEND: "onverwacht",
+  AFVAL_ALLEEN_VOOR_BURGER: "onverwacht",
+  AFVAL_GEEN_ADRES: "onverwacht",
+  AFVAL_INSCHRIJFDATUM_ONTBREEKT: "onverwacht",
+  AFVAL_NIET_BIJ_MACHTIGING: "onverwacht",
+  AFVAL_PERIODE_ONGELDIG: "onverwacht",
 };
 
 // Volgorde bij meerdere GraphQL-fouten in één antwoord: de zwaarste uitkomst wint.
@@ -75,11 +87,12 @@ export const vertaalFout = (error: unknown): PortaalFout => {
   if (CombinedGraphQLErrors.is(error)) {
     const fouten = error.errors.map((fout): PortaalFout => {
       const extensions = fout.extensions ?? {};
+      const code = tekst(extensions.code);
       const correlatieId = tekst(extensions.correlatieId);
       const module = tekst(extensions.module);
       return {
-        uitkomst:
-          FOUTCODE_UITKOMST[tekst(extensions.code) ?? ""] ?? "onverwacht",
+        uitkomst: FOUTCODE_UITKOMST[code ?? ""] ?? "onverwacht",
+        ...(code && { code }),
         ...(correlatieId && { correlatieId }),
         ...(module && { module }),
       };

@@ -142,8 +142,8 @@ ook in de sessierij. Dat was een bekend restrisico ([#797](https://github.com/pi
 [ASVS-verificatierapport](../compliance/asvs-5-verificatierapport-bff.md)). De maatregel is een workflow `bsn-opruimen` per realm die het burgeraccount, en daarmee
 de koppeling, na de bewaartermijn verwijdert. De termijn (ISO-8601-duur, standaard `PT24H`, minimaal de
 absolute sessieduur) stel je per omgeving in met `KEYCLOAK_BEWAARTERMIJN` (of per realm `KEYCLOAK_BEWAARTERMIJN_<REALM>`) bij `mise run keycloak:workflows`, niet in het tenantbestand; de effectieve maximale bewaartijd is de termijn plus het interval van de achtergrondtaak (standaard 12 uur), dus standaard tot ongeveer 36 uur.
-Persistente gebruikerssessies blijven aan. Onderbouwing: [Bewaartermijn van burgeraccounts in Keycloak](./bsn-bewaartermijn-onderbouwing.md); invoer voor het
-verwerkingsregister en de DPIA van de gemeente: [BSN in Keycloak](./bsn-in-keycloak.md).
+Persistente gebruikerssessies blijven aan. Onderbouwing: [Bewaartermijn van burgeraccounts in Keycloak](../compliance/verwerkingsregister/bsn-bewaartermijn-onderbouwing.md); invoer voor het
+verwerkingsregister en de DPIA van de gemeente: [BSN in Keycloak](../compliance/verwerkingsregister/bsn-in-keycloak.md).
 
 **Uitrolstap voor de beheerder.** keycloak-config-cli 6.5.1 importeert naar verwachting geen workflows (afgeleid uit de versie, niet geprobeerd) en de Helm-chart provisioneert geen realms, dus de workflow komt niet mee met
 de realm-import. Draai na elke realm-import (en na elke wijziging van de bewaartermijn) `mise run keycloak:workflows` tegen de draaiende Keycloak

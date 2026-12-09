@@ -123,6 +123,18 @@ capabilities:
     ingangen:
       - {type: graphql-query, naam: getBedrijf, frontend_gebruikt: true}
 
+  - id: afval
+    naam: Afval
+    beschrijving: Toont het afvalverbruik (ledigingen en stortingen) bij het woonadres van de ingelogde burger.
+    status: in-ontwikkeling
+    bewijs: afvalVerbruik en afvalBelastingjaren achter flag permission.afval.enabled (#931); frontend volgt in #933.
+    modules: [backend/afval]
+    signalen: {in_assembly: true, tests: true, laatste_commit: 2026-12-08, commits_12m: 3, deprecated_markers: false}
+    ingangen:
+      - {type: graphql-query, naam: afvalVerbruik, frontend_gebruikt: false}
+      - {type: graphql-query, naam: afvalBelastingjaren, frontend_gebruikt: false}
+      - {type: graphql-query, naam: afvalContactUrl, frontend_gebruikt: false}
+
   - id: contactgegevens-beheren
     naam: Contactgegevens beheren
     beschrijving: Burger beheert e-mail/telefoon (digitale adressen) in OpenKlant 2, met verificatiecode.

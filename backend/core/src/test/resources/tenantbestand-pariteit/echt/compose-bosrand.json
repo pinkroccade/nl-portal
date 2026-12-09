@@ -45,6 +45,13 @@
         "type": "geen"
       }
     },
+    "afval": {
+      "url": "http://nl-portal-diftar-mock:1080/v1",
+      "leverancier": "Diftar-mock",
+      "auth": {
+        "type": "geen"
+      }
+    },
     "zakenapi": {
       "url": "http://nl-portal-openzaak.test:8001",
       "auth": {
@@ -140,6 +147,9 @@
     },
     "brp": {
       "toegestaneWoonplaatsenBewoning": []
+    },
+    "afval": {
+      "contactUrl": "https://www.example.nl/contact"
     },
     "zakenapi": {
       "nnpKvkQueryIdentificatoren": false

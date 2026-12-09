@@ -71,6 +71,7 @@ export const testPaths = definePaths({
   ) => `/${type}/${productTypeSlug}/${id}/wijzig`,
   account: "/account",
   changeContactInfo: (type = ":type") => `/account/wijzig/${type}`,
+  afval: "/afval",
 });
 
 export const testNavigationItems: NavigationItem[][] = [
@@ -164,6 +165,7 @@ const TestProvider = ({
   mocks,
   paths = testPaths,
   routes,
+  navigationItems = testNavigationItems,
   initialIndex,
   initialEntries,
   link,
@@ -171,6 +173,7 @@ const TestProvider = ({
   mocks: MockedResponse<Record<string, unknown>>[];
   paths?: Paths;
   routes: RouteObject[];
+  navigationItems?: NavigationItem[][];
   initialIndex?: number;
   initialEntries?: string[];
   /** Een eigen Apollo-link in plaats van de mock-link, bijvoorbeeld om de context van een aanroep vast te leggen. */
@@ -180,7 +183,7 @@ const TestProvider = ({
     <RouterProvider
       element={<TestContent mocks={mocks} paths={paths} link={link} />}
       routes={routes}
-      navigationItems={testNavigationItems}
+      navigationItems={navigationItems}
       test={{
         initialIndex,
         initialEntries,

@@ -64,6 +64,15 @@
       "defaultVariant": "off",
       "targeting": { "if": [{ "in": [{ "var": "tenant" }, ["00000099000000000001"]] }, "on", "off"] }
     },
+    "permission.afval.enabled": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "off",
+      "targeting": { "if": [{ "in": [{ "var": "tenant" }, ["00000099000000000001"]] }, "on", "off"] }
+    },
     "permission.zaken.enabled": {
       "state": "ENABLED",
       "variants": {
@@ -154,6 +163,14 @@
         "off": false
       },
       "defaultVariant": "on"
+    },
+    "ops.afval.zoeken-op-verblijfsobject": {
+      "state": "ENABLED",
+      "variants": {
+        "on": true,
+        "off": false
+      },
+      "defaultVariant": "off"
     }
   }
 }

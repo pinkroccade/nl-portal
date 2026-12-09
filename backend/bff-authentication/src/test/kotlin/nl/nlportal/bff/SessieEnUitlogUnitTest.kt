@@ -54,6 +54,10 @@ data class TaakConfiguratieVoorTest(
     val formulierObjectTypeUrl: String,
 )
 
+data class AfvalConfiguratieVoorTest(
+    val contactUrl: String? = null,
+)
+
 data class OpenProductConfiguratieVoorTest(
     val formulierHosts: List<String> = emptyList(),
     val prefillObjectTypeUrl: String? = null,
@@ -127,6 +131,11 @@ private object ZakenApiVoorTest : TenantModuleConfiguratie<ZakenApiConfiguratieV
     override val klasse = ZakenApiConfiguratieVoorTest::class
 }
 
+private object AfvalVoorTest : TenantModuleConfiguratie<AfvalConfiguratieVoorTest> {
+    override val naam = "afval"
+    override val klasse = AfvalConfiguratieVoorTest::class
+}
+
 private object BrpVoorTest : TenantModuleConfiguratie<BrpConfiguratieVoorTest> {
     override val naam = "brp"
     override val klasse = BrpConfiguratieVoorTest::class
@@ -144,7 +153,7 @@ class SessieEnUitlogUnitTest {
     private val store = InMemoryWebSessionStore().also { it.setClock(klok) }
     private val idResolver = CookieWebSessionIdResolver().also { it.cookieName = BffNamen.SESSIE_COOKIE }
     private val demo: TenantDefinition =
-        TenantFileLoader(modules = TenantModules.van(listOf(BrpVoorTest, ZakenApiVoorTest, DocumentenApiVoorTest, TaakVoorTest, BerichtenVoorTest, OpenKlantVoorTest, OpenProductVoorTest, VerificatieVoorTest)))
+        TenantFileLoader(modules = TenantModules.van(listOf(BrpVoorTest, AfvalVoorTest, ZakenApiVoorTest, DocumentenApiVoorTest, TaakVoorTest, BerichtenVoorTest, OpenKlantVoorTest, OpenProductVoorTest, VerificatieVoorTest)))
             .load(Path.of("../../docker-compose/imports/tenants"))
             .also { assertThat(it.violations).isEmpty() }
             .tenants

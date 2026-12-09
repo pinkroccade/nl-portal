@@ -58,6 +58,10 @@ model {
     description 'Bewoningsgegevens (wie staat waar ingeschreven) t.b.v. volmachten/machtigingen.'
   }
 
+  system diftar 'Diftar Ledigingen API' {
+    description 'Afvalinzameling (bij de eerste gemeente Ecologium): ledigingen en stortingen per adres, voor het afvalverbruik van de ingelogde burger.'
+  }
+
   system clamav 'ClamAV' {
     description 'Virusscanner voor door de klant of ketenpartner geuploade documenten.'
   }
@@ -76,6 +80,7 @@ model {
   nlPortal.backend -> openProduct 'Haalt productinformatie op' 'REST'
   nlPortal.backend -> haalCentraalBrp 'Haalt persoonsgegevens op' 'Haal Centraal BRP-API'
   nlPortal.backend -> haalCentraalBewoning 'Haalt bewoningsgegevens op' 'Haal Centraal Bewoning-API'
+  nlPortal.backend -> diftar 'Haalt afvalverbruik op' 'Diftar Ledigingen API, via de cloud gateway'
   nlPortal.backend -> clamav 'Scant geuploade documenten' 'ICAP'
 
   openNotificaties -> nlPortal.backend 'Stuurt notificaties bij wijzigingen' 'Webhook'

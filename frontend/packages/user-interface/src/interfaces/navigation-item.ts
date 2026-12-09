@@ -23,5 +23,7 @@ export type NavigationItem = {
   themeSlug?: string;
   /** De backendmodule waar dit menu-item van afhangt; staat de module uit, dan verdwijnt het item. */
   module?: string;
+  /** Alleen voor een burger: bij een bedrijf (eHerkenning, KvK) verdwijnt het item, ook als de module aan staat. */
+  alleenBurger?: boolean;
   showInQuickLinks?: boolean;
 };

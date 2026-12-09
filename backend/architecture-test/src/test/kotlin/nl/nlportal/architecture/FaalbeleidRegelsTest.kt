@@ -38,6 +38,11 @@ class FaalbeleidRegelsTest {
     }
 
     @Test
+    fun `only enums implement BekendeFout`() {
+        FaalbeleidRegels.production.alleenEnumsImplementerenBekendeFout().check(classes)
+    }
+
+    @Test
     fun `every entry on a ratchet list still has a violation`() {
         assertThat(FaalbeleidRegels.production.verouderd(classes)).isEmpty()
     }
