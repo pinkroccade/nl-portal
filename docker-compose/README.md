@@ -20,7 +20,9 @@ backend (BFF): de browser krijgt alleen een `HttpOnly`-sessiecookie en nooit een
 tenant: open het portaal via `localhost` of `debosrand.localhost` (de domeinen van de tenant). De beheerder
 van Keycloak (<http://localhost:8082/admin>) is `admin` met `KEYCLOAK_ADMIN_PASSWORD` uit `.env`.
 
-Backend en frontend worden lokaal gebouwd: de gepubliceerde images (`ghcr.io/pinkroccade`) bevatten de BFF nog niet.
+Backend en frontend worden hier lokaal gebouwd. Liever de gepubliceerde images (`ghcr.io/pinkroccade`, met de BFF)? Zet dan
+`NL_PORTAL_BACKEND_IMAGE`, `NL_PORTAL_FRONTEND_IMAGE` en `NL_PORTAL_KEYCLOAK_IMAGE` in `docker-compose/.env`; dan vervalt `--build`
+en ook `mise run keycloak:image`.
 De standaardopzet is frontend, backend, Keycloak en de sessiestore (Redis met ACL). Persoonsgegevens verschijnen
 met de BRP-mock:
 
