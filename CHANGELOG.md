@@ -7,6 +7,39 @@ adheres to [Semantic Versioning](https://semver.org/). Sections are generated fr
 Commits by the changelog bot (`scripts/versie-uit-tags.mjs`) (see [ADR 0004](site/development/adr/0004-changelog-release-proces.md))
 at the moment a release is promoted - not maintained incrementally between releases.
 
+## [0.2.1] - 2026-12-09
+
+### Added
+
+- **perf**: k6 logt in via de BFF-sessie in plaats van ROPC en Bearer (#578) (#1076) (`63dabc2`)
+- **afval**: afvalverbruik via Diftar (#616) (#946) (`7bb4e88`)
+- **docs**: genereer het ASVS-rapport uit een databestand (#1061) (#1066) (`9ebbe1c`)
+- **docs**: mermaid, lokale zoekfunctie en github-link in de docs-site (#976) (`5ab50c6`)
+
+### Changed
+
+- **core**: verwijder vervallen-instellingen en hun guards (#983) (`b18312b`)
+
+### Fixed
+
+- **compose**: zet het profiel van de demo-services per service terug (#1074) (#1075) (`1f9f3b3`)
+- **perf**: bouw het Keycloak-image in perf:stack-up (#1070) (#1073) (`f6e4e66`)
+- **ci**: laat copyright:fix een kop toevoegen aan een kopie (#1040) (#1052) (`28c576a`)
+- **ci**: behandel een kopie in copyright:check als nieuw bestand (#1040) (#1049) (`ddaa085`)
+- **deps**: update all non-major dependencies (#958) (`168166a`)
+- **bff**: redirect-url's van formulier en betaling alleen naar hosts uit het tenantbestand (#991) (#1029) (`25545ee`)
+- **frontend**: betalen toont een foutmelding bij een mislukte betaalaanroep (#992) (#1027) (`cdfa884`)
+- **frontend**: herstel pnpm codegen en genereer tegen de backend-schemabestanden (#1008) (#1011) (`af69d3b`)
+- **sessie**: bff is leidend voor inactiviteit; achtergrondverkeer telt niet als activiteit (#898) (#1005) (`8608d5e`)
+- **frontend**: ontbrekende runtimeconfiguratie toont een foutpagina en stopt de container (#900) (#1001) (`c526696`)
+- **frontend**: nginx-cacheheaders voor index.html en assets, en permissions-policy (#899) (#1000) (`716a943`)
+- **frontend**: toegankelijke naam voor de link van een url-taak (#903) (#999) (`5fedf87`)
+- **frontend**: taakpagina meldt alleen afgerond bij een geladen taak (#894) (#998) (`a8d83db`)
+- **frontend**: download en upload melden een verlopen sessie (#897) (#996) (`9d1d1c4`)
+- **frontend**: verlopen sessie toont weer de inlogmiddelen (#892) (#995) (`1f0af8c`)
+- **frontend**: volg alleen veilige externe URL's voor formulier en betaling (#896) (#993) (`c69a8cd`)
+- **docs**: escape GitHub-expressies in onderzoek merge-queue (#981) (`7da8e1f`)
+
 ## [0.2.0] - 2026-12-07
 
 ### ⚠ BREAKING CHANGES
