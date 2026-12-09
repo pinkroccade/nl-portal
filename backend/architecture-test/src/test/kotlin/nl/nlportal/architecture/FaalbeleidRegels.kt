@@ -96,6 +96,19 @@ class FaalbeleidRegels(
     /** Geen `ResponseStatusException` in een service, behalve de klassen op de ratchet-lijst. */
     fun noResponseStatusExceptionInServices(): ArchRule = gebruiktResponseStatus(statusRatchet)
 
+    /** Alleen enums implementeren `BekendeFout`: een enum heeft per fout een vaste melding zonder persoonsgegevens of tekst van een bron. */
+    fun alleenEnumsImplementerenBekendeFout(): ArchRule =
+        classes()
+            .that()
+            .implement(BEKENDE_FOUT)
+            .should()
+            .beEnums()
+            .allowEmptyShould(false)
+            .because(
+                "de foutafhandelaar stuurt de melding van een bekende fout rechtstreeks naar de browser; de vaste meldingen van een enum bevatten " +
+                    "geen persoonsgegevens, terwijl een open implementatie brontekst of persoonsgegevens in de melding kan stoppen",
+            )
+
     /** De ratchet-ingangen die geen overtreding meer hebben (of geen klasse meer) en dus uit de lijst moeten. */
     fun verouderd(classes: JavaClasses): List<String> {
         val strikCatch = vangtKoppelingException(emptyList())
@@ -115,6 +128,7 @@ class FaalbeleidRegels(
     companion object {
         private const val KOPPELING_EXCEPTION = "nl.nlportal.core.koppeling.KoppelingException"
         private const val RESPONSE_STATUS_EXCEPTION = "org.springframework.web.server.ResponseStatusException"
+        private const val BEKENDE_FOUT = "nl.nlportal.core.fout.BekendeFout"
 
         /** De klassen die nog niet zijn gemigreerd; elk module-ticket haalt zijn klassen weg, de lijst mag alleen korter worden. */
         val CATCH_RATCHET: List<String> =
