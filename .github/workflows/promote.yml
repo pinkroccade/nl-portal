@@ -380,7 +380,23 @@ jobs:
                       conclusie=$(gh pr view "${pr}" --json statusCheckRollup --jq '[.statusCheckRollup[]? | select(.name=="ci-required")][0].conclusion // ""')
                       case "${conclusie}" in
                         SUCCESS)
-                          gh pr merge "${pr}" --squash --delete-branch
+                          # Met een merge queue weigert gh pr merge --delete-branch (ADR 0027): de PR gaat de queue in, de merge zelf volgt later.
+                          # Zonder queue valt dit terug op een directe squash-merge. De branch ruimen we na afloop zelf op (repo-instelling staat uit).
+                          id=$(gh pr view "${pr}" --json id --jq .id)
+                          # shellcheck disable=SC2016 # $id is een GraphQL-variabele, geen shell-variabele
+                          gh api graphql -f id="${id}" -f query='mutation($id:ID!){enqueuePullRequest(input:{pullRequestId:$id}){mergeQueueEntry{state}}}' > /dev/null \
+                            || gh pr merge "${pr}" --squash
+                          state=""
+                          for _ in $(seq 1 90); do
+                            state=$(gh pr view "${pr}" --json state --jq .state)
+                            [ "${state}" = OPEN ] || break
+                            sleep 20
+                          done
+                          if [ "${state}" != MERGED ]; then
+                            echo "::error::Changelog-PR ${pr} is niet gemerged (status ${state}); kijk op de PR."
+                            exit 1
+                          fi
+                          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" --delete "${branch}" || true
                           echo "::notice::Changelog-PR ${pr} voor ${VERSION} is gemerged."
                           exit 0 ;;
                         FAILURE|CANCELLED|TIMED_OUT)
@@ -448,7 +464,23 @@ jobs:
                       conclusie=$(gh pr view "${pr}" --json statusCheckRollup --jq '[.statusCheckRollup[]? | select(.name=="ci-required")][0].conclusion // ""')
                       case "${conclusie}" in
                         SUCCESS)
-                          gh pr merge "${pr}" --squash --delete-branch
+                          # Met een merge queue weigert gh pr merge --delete-branch (ADR 0027): de PR gaat de queue in, de merge zelf volgt later.
+                          # Zonder queue valt dit terug op een directe squash-merge. De branch ruimen we na afloop zelf op (repo-instelling staat uit).
+                          id=$(gh pr view "${pr}" --json id --jq .id)
+                          # shellcheck disable=SC2016 # $id is een GraphQL-variabele, geen shell-variabele
+                          gh api graphql -f id="${id}" -f query='mutation($id:ID!){enqueuePullRequest(input:{pullRequestId:$id}){mergeQueueEntry{state}}}' > /dev/null \
+                            || gh pr merge "${pr}" --squash
+                          state=""
+                          for _ in $(seq 1 90); do
+                            state=$(gh pr view "${pr}" --json state --jq .state)
+                            [ "${state}" = OPEN ] || break
+                            sleep 20
+                          done
+                          if [ "${state}" != MERGED ]; then
+                            echo "::error::Chart-PR ${pr} is niet gemerged (status ${state}); kijk op de PR."
+                            exit 1
+                          fi
+                          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" --delete "${branch}" || true
                           echo "::notice::Chart-PR ${pr} voor ${VERSION} is gemerged."
                           exit 0 ;;
                         FAILURE|CANCELLED|TIMED_OUT)
