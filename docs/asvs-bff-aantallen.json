@@ -1,0 +1,20 @@
+{
+  "datum": "2026-12-03",
+  "commit": "d1b4bac26",
+  "bordGelezen": false,
+  "perErnst": {
+    "kritiek": null,
+    "hoog": null,
+    "midden": null,
+    "laag": null
+  },
+  "perHoofdstuk": {
+    "V2": null,
+    "V3": null,
+    "V6": null,
+    "V8": null,
+    "V10": null,
+    "V14": null
+  },
+  "teHerbeoordelen": 2
+}
