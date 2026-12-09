@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Guard (ADR 0015): nieuwe bronbestanden dragen de PinkRoccade-kop; in een gewijzigd, verplaatst of gekopieerd
-// bestand blijft de bestaande kop gelijk. Spotless en ESLint accepteren beide koppen en vangen dit dus niet.
+// Guard (ADR 0015): nieuwe bronbestanden dragen de PinkRoccade-kop; in een gewijzigd of verplaatst bestand blijft de
+// bestaande kop gelijk. Een kopie telt als een nieuw bestand (gewone kop of de kop van het bronbestand).
+// Spotless en ESLint accepteren beide koppen en vangen dit dus niet.
 // Een PinkRoccade-kop mag wel een ander (eind)jaar krijgen; een Ritense-kop blijft byte-gelijk, jaartal incluis.
 // Toetst op de diff t.o.v. de merge-base met --base (standaard $COPYRIGHT_BASE_REF, anders origin/main), inclusief
 // niet-gecommitte en nieuwe bestanden. Draai via `mise run copyright:check`; `mise run lint` en CI doen dat ook.
@@ -43,8 +44,11 @@ export function checkCopyrightHeaders(entries) {
   for (const { status, path, before, after } of entries) {
     if (!inScope(path)) continue;
     const now = header(after);
-    if (status === "A") {
-      if (!isPink(now)) {
+    // Een kopie (C) is een nieuw bestand: de gewone kop volstaat. Is het een letterlijke kopie van upstream-code, dan mag het
+    // ook de kop van het bronbestand byte-gelijk houden.
+    const kopieMetBronkop = status === "C" && now !== null && now === header(before);
+    if (status === "A" || status === "C") {
+      if (!isPink(now) && !kopieMetBronkop) {
         problems.push(
           `${path}: nieuw bestand mist de PinkRoccade-kop; verwacht "Copyright <jaar> PinkRoccade Local Government B.V." ` +
             "(sjabloon backend/licenses/pinkroccade.template, ADR 0015)",
@@ -81,7 +85,9 @@ function collect(root, base) {
     if (status === "R" || status === "C") {
       const [from, to] = [fields[i + 1], fields[i + 2]];
       i += 3;
-      if (inScope(to) && read(to) !== null) entries.push({ status, path: to, before: show(from), after: read(to) });
+      if (!inScope(to) || read(to) === null) continue;
+      // Een kopie is een nieuw bestand (zie checkCopyrightHeaders); een hernoeming behoudt zijn oorspronkelijke kop.
+      entries.push({ status, path: to, before: show(from), after: read(to) });
     } else {
       const path = fields[i + 1];
       i += 2;
@@ -103,7 +109,7 @@ function main() {
   const entries = collect(root, base);
   if (args.includes("--fix")) {
     const jaar = new Date().getFullYear();
-    for (const e of entries.filter((x) => x.status === "A")) {
+    for (const e of entries.filter((x) => x.status === "A" || x.status === "C")) {
       const nieuw = voegKopToe(e.after, jaar);
       if (nieuw === e.after) continue;
       writeFileSync(join(root, e.path), nieuw);

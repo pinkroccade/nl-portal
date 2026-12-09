@@ -26,7 +26,7 @@ waarom deze review is uitgevoerd):
 - **BIO2 is randvoorwaarde, maar nog niet per control getoetst** (zie hoofdstuk 2.3 en het
   [principeregister](../principes.md)): de principes noemen de controls die ze dragen; de toetsing per
   control volgt in de analyse van epic [#530](https://github.com/pinkroccade/nl-portal/issues/530).
-- **Open punten van de BFF-authenticatie** (BSN onversleuteld in de Redis-sessie #796, BSN in de Keycloak-database #797 (opruimworkflow; back-ups open), WebKit-login in de CI-stack #788, Redis-geheugenalarm #785, DigiD-NameQualifier en Signicat-BSN #550): zie de tabel in
+- **Open punten van de BFF-authenticatie** (BSN in de Keycloak-database #797 (opruimworkflow; back-ups open), WebKit-login in de CI-stack #788, Redis-geheugenalarm #785, DigiD-NameQualifier en Signicat-BSN #550): zie de tabel in
   [8.1](./08-dwarsdoorsnede-concepten.md#81-authenticatie-en-autorisatie).
 - **Geen productie-topologiedocument in déze repository** (zie hoofdstuk 7.4) — bemoeilijkt het
   inschatten van operationele risico's (schaalbaarheid, failover) vanuit dit document alleen.

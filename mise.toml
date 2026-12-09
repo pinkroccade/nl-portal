@@ -361,6 +361,10 @@ run = 'node --test "scripts/**/*.test.mjs"'
 description = "Vul Thema, Onderdeel, Fase en Risico in het GitHub-project \"NL Portal overzicht per onderdeel\" (pinkroccade, project 5) voor de items zonder Thema, op basis van titel, labels en het ouder-issue; items met Thema of een gesloten issue blijven ongemoeid. Standaard een dry-run die niets wijzigt; met -- --schrijf zet je de waarden. Vereist gh met toegang tot de organisatie"
 run = "node scripts/project-indelen.mjs"
 
+[tasks."compliance:asvs-bijwerken"]
+description = "Werk het ASVS-5.0-verificatierapport (site/compliance/asvs-5-verificatierapport-bff.md) en het aantallenbestand (docs/asvs-bff-aantallen.json) bij uit het databestand docs/asvs-bff.json; de status van elk issue komt uit gh. Standaard een dry-run die niets wijzigt; met -- --schrijf schrijf je de bestanden. Zonder -- --bord <nummer> wordt het privébord niet gelezen en zijn de aantallen open punten onbekend. Werkwijze: site/development/workflows/asvs-rapport-bijwerken.md"
+run = "node scripts/asvs-rapport.mjs"
+
 [tasks."agent:uitbesteden"]
 description = "Besteed een issue uit aan OpenCode met een T-Systems-model (werkwijze: site/development/workflows/uitbesteden.md): voorcontrole van het werkpakket, worktree vanaf main of --basis (de integratiebranch van een epic), OpenCode headless, per ronde autofix en gates (gerichte test, lint, test), standaard één herkansing; voortgangslog per run en één regel in het verbruikslog. Commit en PR doe je zelf na review. Gebruik: mise run agent:uitbesteden -- <issue> [--rol bouwen|mechanisch] [--model <id>] [--effort minimal|low|medium|high] [--werkpakket <pad.json>] [--variant <naam>] [--basis <branch>] [--herkansingen 0|1|2]"
 tools = { "aqua:anomalyco/opencode" = "{{vars.opencode}}" }

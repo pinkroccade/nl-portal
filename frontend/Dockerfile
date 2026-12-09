@@ -8,7 +8,7 @@
 ARG BUILD_MODE=local
 
 # --- local: compile the app together with its workspace lib deps (topological order) ---
-FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS build-local
+FROM node:24-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS build-local
 WORKDIR /workspace
 COPY . .
 ENV CI=true

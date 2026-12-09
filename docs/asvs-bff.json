@@ -1,0 +1,76 @@
+{
+  "stand": {
+    "tag": "main",
+    "commit": "d1b4bac26",
+    "datum": "2026-12-03"
+  },
+  "eisen": [
+    {
+      "id": "2.4.1",
+      "hoofdstuk": "V2",
+      "niveau": 2,
+      "status": "voldoet-niet",
+      "toetsdatum": "2026-12-03",
+      "toetscommit": "d1b4bac26",
+      "issue": 795,
+      "ernst": "hoog"
+    },
+    {
+      "id": "3.3.1",
+      "hoofdstuk": "V3",
+      "niveau": 1,
+      "status": "voldoet",
+      "bewijs": "Sessie `__Host-Http-NLP`, flow `__Host-nlp-flow`, CSRF `__Host-XSRF-TOKEN`, alle `Secure` (`BffNamen.kt:23-29`; `BffAutoConfiguration.kt:209-220`; `PreAutorisatieRepository.kt:138-149`; `BffSecurityConfigurer.kt:95-100`); `InloggenTest` \"alle cookies hebben de vaste attributen\"",
+      "toetsdatum": "2026-12-03",
+      "toetscommit": "d1b4bac26"
+    },
+    {
+      "id": "3.4.3",
+      "hoofdstuk": "V3",
+      "niveau": 2,
+      "status": "gedeeltelijk",
+      "toetsdatum": "2026-12-03",
+      "toetscommit": "d1b4bac26",
+      "issue": 807,
+      "ernst": "laag"
+    },
+    {
+      "id": "6.3.3",
+      "hoofdstuk": "V6",
+      "niveau": 3,
+      "status": "niet-van-toepassing",
+      "afwijking": "ADR 0022 besluit 12",
+      "toetsdatum": "2026-12-03",
+      "toetscommit": "d1b4bac26"
+    },
+    {
+      "id": "8.2.2",
+      "hoofdstuk": "V8",
+      "niveau": 1,
+      "status": "niet-geverifieerd",
+      "toetsdatum": "2026-12-03",
+      "toetscommit": "d1b4bac26"
+    },
+    {
+      "id": "10.5.5",
+      "hoofdstuk": "V10",
+      "niveau": 2,
+      "status": "gedeeltelijk",
+      "toetsdatum": "2026-12-03",
+      "toetscommit": "d1b4bac26",
+      "issue": 798,
+      "ernst": "laag"
+    },
+    {
+      "id": "14.2.4",
+      "hoofdstuk": "V14",
+      "niveau": 2,
+      "status": "voldoet",
+      "bewijs": "Zie V11, versleuteling van de sessieopslag (AES-256-GCM, sleutelring per cel)",
+      "toetsdatum": "2026-12-03",
+      "toetscommit": "d1b4bac26",
+      "issue": 796,
+      "ernst": "midden"
+    }
+  ]
+}
