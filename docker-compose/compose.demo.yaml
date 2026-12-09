@@ -3,30 +3,44 @@
 #
 #   docker compose -f compose.yaml -f compose.demo.yaml up -d
 #
-# De services hieronder horen in compose.yaml bij de profielen openzaak en objecten; hier starten ze altijd. De koppelingen
+# De services hieronder horen in compose.yaml bij de profielen openzaak en objecten; hier starten ze altijd. Het profiel wordt per
+# service teruggezet (`profiles: !reset []`), niet via een YAML-anker: Compose 5.1.3 past `!reset` via een alias niet toe (#1074). De koppelingen
 # (Open Zaak, Open Object) staan in het tenantbestand imports/tenants/.
 
-x-altijd: &altijd
-    profiles: !reset []
-
 services:
-    nl-portal-openzaak: *altijd
-    nl-portal-openzaak-import: *altijd
-    nl-portal-openzaak-database: *altijd
-    nl-portal-open-object: *altijd
-    nl-portal-open-object-celery: *altijd
-    nl-portal-open-object-database: *altijd
-    nl-portal-open-object-import: *altijd
-    nl-portal-open-notificaties: *altijd
-    nl-portal-open-notificaties-import: *altijd
-    nl-portal-open-notificaties-celery: *altijd
-    nl-portal-open-notificaties-database: *altijd
-    nl-portal-open-notificaties-rabbitmq: *altijd
-    nl-portal-redis: *altijd
+    nl-portal-openzaak:
+        profiles: !reset []
+    nl-portal-openzaak-import:
+        profiles: !reset []
+    nl-portal-openzaak-database:
+        profiles: !reset []
+    nl-portal-open-object:
+        profiles: !reset []
+    nl-portal-open-object-celery:
+        profiles: !reset []
+    nl-portal-open-object-database:
+        profiles: !reset []
+    nl-portal-open-object-import:
+        profiles: !reset []
+    nl-portal-open-notificaties:
+        profiles: !reset []
+    nl-portal-open-notificaties-import:
+        profiles: !reset []
+    nl-portal-open-notificaties-celery:
+        profiles: !reset []
+    nl-portal-open-notificaties-database:
+        profiles: !reset []
+    nl-portal-open-notificaties-rabbitmq:
+        profiles: !reset []
+    nl-portal-redis:
+        profiles: !reset []
     # Open Klant: de contactgegevens (e-mail, telefoon) op Mijn gegevens; zonder Open Klant meldt die pagina dat niet alle gegevens zijn opgehaald.
-    nl-portal-openklant-2: *altijd
-    nl-portal-openklant-2-import: *altijd
-    nl-portal-openklant-2-db: *altijd
+    nl-portal-openklant-2:
+        profiles: !reset []
+    nl-portal-openklant-2-import:
+        profiles: !reset []
+    nl-portal-openklant-2-db:
+        profiles: !reset []
 
     # BRP- en Bewoning-mock met eigen demodata: Merel Kooyman (BSN 999993847) woont met partner en drie minderjarige kinderen op
     # een adres (imports/haalcentraal/).
@@ -36,7 +50,8 @@ services:
             - ./imports/haalcentraal/personen-test-data.json:/app/Data/test-data.json:ro
 
     # Gemeente Het Wijde Veld heeft zijn eigen BRP-mock met eigen demodata (imports/haalcentraal/wijdeveld/).
-    nl-portal-haalcentraal-personen-wijdeveld: *altijd
+    nl-portal-haalcentraal-personen-wijdeveld:
+        profiles: !reset []
 
     nl-portal-haalcentraal-bewoningen:
         profiles: !reset []
@@ -44,7 +59,8 @@ services:
             - ./imports/haalcentraal/bewoning-test-data.json:/app/Data/test-data.json:ro
 
     # De Diftar-mock voor de module afval.
-    nl-portal-diftar-mock: *altijd
+    nl-portal-diftar-mock:
+        profiles: !reset []
 
     # Landingspagina die de backoffice (bijvoorbeeld het Sociaal Portaal) voorstelt: de taak-link uit Open Object wijst hiernaartoe.
     # Zie voorbeelden/taak/taak-aanmaken.sh.

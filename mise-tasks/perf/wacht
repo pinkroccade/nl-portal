@@ -10,8 +10,21 @@ import_klaar() {
   [ "$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' "$1" 2>/dev/null)" = "exited 0" ]
 }
 
+# De demo-services horen er na compose up te zijn; ontbreken ze, dan wacht verder wachten nergens op (#1074).
+ontbrekend() {
+  local naam
+  for naam in nl-portal-openzaak-import nl-portal-open-object-import; do
+    docker inspect "$naam" > /dev/null 2>&1 || echo "$naam"
+  done
+}
+
 start=$SECONDS
 while true; do
+  if [ $((SECONDS - start)) -ge 60 ] && [ -n "$(ontbrekend)" ]; then
+    echo "Perf-stack mist containers na 60 s: $(ontbrekend | tr '\n' ' ')(start compose.demo.yaml de demo-services niet?)" >&2
+    docker ps -a --format '{{.Names}}\t{{.Status}}' >&2
+    exit 1
+  fi
   kc=$(curl -s -o /dev/null -w '%{http_code}' "$keycloak" || true)
   be=$(curl -s -o /dev/null -w '%{http_code}' "$backend" || true)
   if [ "$kc" = 200 ] && [ "$be" != 000 ] && import_klaar nl-portal-openzaak-import && import_klaar nl-portal-open-object-import; then
