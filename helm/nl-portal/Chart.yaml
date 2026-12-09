@@ -3,10 +3,10 @@ name: nl-portal
 description: NL Portal Pink Edition (backend and frontend) for Kubernetes. Redis, Keycloak and the ZGW sources are prerequisites, not bundled.
 type: application
 # Chart version (SemVer) is independent of appVersion. Bump it on every change to the chart; promote.yml bumps it (minor) when it sets appVersion.
-version: 0.14.0
+version: 0.15.0
 # The default image tag of backend and frontend: the last promoted release (set by the chart PR of promote.yml, never per commit).
 # Override with backend.image.tag / frontend.image.tag (e.g. <version>-<sha>) or image.digest.
-appVersion: "0.2.0"
+appVersion: "0.2.1"
 kubeVersion: ">=1.27.0-0"
 home: https://github.com/pinkroccade/nl-portal
 sources:
@@ -24,6 +24,6 @@ annotations:
   # de images verwijzen terug via het OCI-label nl.nlportal.chart.
   artifacthub.io/images: |
     - name: backend
-      image: ghcr.io/pinkroccade/nl-portal-backend:0.2.0
+      image: ghcr.io/pinkroccade/nl-portal-backend:0.2.1
     - name: frontend
-      image: ghcr.io/pinkroccade/nl-portal-frontend:0.2.0
+      image: ghcr.io/pinkroccade/nl-portal-frontend:0.2.1
