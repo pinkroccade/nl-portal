@@ -111,7 +111,7 @@ De harness (`scripts/uitbesteden.mjs`) doet dit:
    - elke gerichte test is een bestaande mise-taak.
 
    Klopt er iets niet, dan stopt de run met alle bevindingen, voordat er een worktree is of een token is besteed.
-2. Hij maakt een worktree en branch vanaf dezelfde basis en draait OpenCode headless met het werkpakket.
+2. Hij maakt een worktree (in `../nl-portal-worktrees/`) en branch vanaf dezelfde basis en draait OpenCode headless met het werkpakket.
 3. Na de sessie stopt de run bij een timeout, een `ESCALATIE` of een wijziging buiten `bestanden`.
 4. Per ronde draait eerst de **autofix**:
    - `frontend:fix` als er iets onder `frontend/` gewijzigd is;

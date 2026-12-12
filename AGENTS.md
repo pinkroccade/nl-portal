@@ -103,7 +103,7 @@ Gradle hangs without output: stop stale daemons with `mise exec -- ./gradlew --s
 and rerun.
 Send long runs to a log file instead of piping through `grep`/`head`, which buffers until the end.
 The same goes for `git push` and `git commit`: never pipe them (`| tail`, `| grep`), because the hooks start a
-Gradle daemon that keeps the pipe open and the command never returns. Redirect to a file (`> push.log 2>&1`)
+Gradle daemon that keeps the pipe open and the command never returns. Redirect to a file outside the repo (`> "${TMPDIR:-/tmp}/nl-portal-logs/push.log" 2>&1`, after `mkdir -p` on that folder)
 and read that.
 
 For a security- or dependency-relevant change, also run the applicable `mise run security:*` task
@@ -115,7 +115,7 @@ Before the first edit or commit of any task, run `git branch --show-current` and
 Cut a branch for the task from `main` (`git switch -c <type>/<short-name>-<issue>`, e.g.
 `chore/remove-case-module-103`). Staat de huidige branch voor een ander ticket, of bevat de werkboom
 wijzigingen die niet van jou zijn (bijvoorbeeld van een andere sessie), werk dan in een worktree:
-`git worktree add -b <branch> ../<map> main`; ruim hem op met `mise run worktree:opruimen ../<map>` (onder Windows krijgt `git worktree remove` diepe `node_modules`-paden niet weg: `Filename too long`). Stage alleen je eigen paden (nooit `git add <map>` op
+`git worktree add -b <branch> ../nl-portal-worktrees/<map> main` (alle worktrees staan in die ene map naast de repo, nooit los in de projectenmap); ruim hem op met `mise run worktree:opruimen ../nl-portal-worktrees/<map>` (onder Windows krijgt `git worktree remove` diepe `node_modules`-paden niet weg: `Filename too long`). Stage alleen je eigen paden (nooit `git add <map>` op
 een vuile werkboom) en controleer `git diff --cached --stat` vóór het commit. Types: `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci` and
 `chore`; maintenance tasks (removals, cleanup, dependency and tooling upkeep) use `chore/`.
 Never commit to or push `main` directly, also not "just locally":
