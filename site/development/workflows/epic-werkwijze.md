@@ -31,7 +31,11 @@ Bij `to-tickets` legt de grill-sessie drie dingen vast:
   zichtbaar aan welke epics wordt gewerkt: de titel noemt de epic, de body heeft een tabel met de stand per ticket
   die je bijwerkt na elke merge. GitHub sluit issues pas bij een merge in `main`, dus de PR sluit de tickets met
   `Closes #<ticket>`: voeg die regel toe zodra het ticket in de integratiebranch is gemerged, en `Closes #<epic>`
-  pas bij het laatste ticket. De draft blijft draft tot §7 klaar is.
+  pas bij het laatste ticket. De draft blijft draft tot §7 klaar is. De PR van een ticket zelf verwijst met
+  `Onderdeel van #<ticket>`: een `Closes` daarin sluit niets, want zijn basis is de integratiebranch. Werk de tabel en
+  de `Closes`-regels bij in dezelfde handeling als de merge in de integratiebranch.
+- **Zet `Basisbranch: <integratiebranch>` bovenaan de epic-body en in elk ticket.** Wie een ticket oppakt, snijdt zijn
+  branch daarvan af en niet van `main`.
 - Per ticket een branch en worktree vanaf de integratiebranch. Een uitbesteed ticket (`uitvoerder:opencode`) krijgt
   die via `mise run agent:uitbesteden -- <issue> --basis <integratiebranch>` (zie [Uitbesteden](./uitbesteden.md)).
 - **Per ticket een draft-PR naar de integratiebranch**, vanaf de eerste push. De volledige CI (tests, integratietests,
