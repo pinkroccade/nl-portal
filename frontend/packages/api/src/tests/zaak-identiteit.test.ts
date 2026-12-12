@@ -13,7 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { InMemoryCache } from "@apollo/client";
 import { describe, expect, it } from "vitest";
+import { defaultInMemoryCacheOptions } from "../constants/apollo-cache";
 import {
   zaakCacheSleutel,
   zaakDocumentPad,
@@ -78,6 +80,15 @@ describe("zaakDocumentPad", () => {
   it("laat het pad ongewijzigd met bron (bron komt met #1099)", () => {
     expect(zaakDocumentPad({ uuid, bron: "zgw-b" }, "DOC-1")).toBe(
       "/zakenapi/zaakdocument/DOC-1/content",
+    );
+  });
+});
+
+describe("Apollo-cache", () => {
+  it("identificeert een Zaak met de zaakCacheSleutel", () => {
+    const cache = new InMemoryCache(defaultInMemoryCacheOptions);
+    expect(cache.identify({ __typename: "Zaak", uuid })).toBe(
+      'Zaak:{"uuid":"6f268986-17c2-4045-9340-94101bfad3ca"}',
     );
   });
 });

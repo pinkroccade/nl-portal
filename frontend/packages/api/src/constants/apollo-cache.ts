@@ -20,10 +20,12 @@ export const defaultInMemoryCacheOptions: InMemoryCacheConfig = {
   typePolicies: {
     Zaak: {
       keyFields: (zaak) =>
-        zaakCacheSleutel({
-          uuid: zaak.uuid as string,
-          bron: zaak.bron as string | undefined,
-        }),
+        typeof zaak.uuid === "string"
+          ? zaakCacheSleutel({
+              uuid: zaak.uuid,
+              bron: typeof zaak.bron === "string" ? zaak.bron : undefined,
+            })
+          : false,
     },
   },
 };
