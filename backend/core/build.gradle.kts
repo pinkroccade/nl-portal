@@ -99,8 +99,9 @@ pitest {
             .map { it.split(",").toSet() }
             .orElse(setOf("nl.nlportal.core.*")),
     )
-    // Kotlin genereert null-checks en logging-aanroepen waarvan mutaties geen gedrag veranderen (equivalente mutanten).
-    avoidCallsTo.set(setOf("kotlin.jvm.internal", "mu", "io.github.oshai.kotlinlogging", "org.slf4j"))
+    // Kotlin genereert null-checks, logging-aanroepen en in suspend-functies `ResultKt.throwOnFailure` (de coroutine-toestandsmachine)
+    // waarvan mutaties geen gedrag veranderen of niet via gedrag te doden zijn (equivalente mutanten).
+    avoidCallsTo.set(setOf("kotlin.jvm.internal", "kotlin.ResultKt", "mu", "io.github.oshai.kotlinlogging", "org.slf4j"))
     threads.set(4)
     outputFormats.set(setOf("HTML", "XML"))
     timestampedReports.set(false)

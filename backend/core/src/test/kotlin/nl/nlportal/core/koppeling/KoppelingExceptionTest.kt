@@ -49,4 +49,19 @@ class KoppelingExceptionTest {
         assertThat(fout(KoppelingFoutsoort.NETWERK, 404).naarResponseStatus()).isNull()
         assertThat(BRON_ANTWOORDT).containsExactlyInAnyOrder(KoppelingFoutsoort.BRON_PROBLEEM, KoppelingFoutsoort.BRON_NIET_CONFORM)
     }
+
+    @Test
+    fun `een bronfout telt vanaf status 500 als storing van de bron en een 4xx niet`() {
+        assertThat(fout(KoppelingFoutsoort.BRON_PROBLEEM, 500).isStoring).isTrue()
+        assertThat(fout(KoppelingFoutsoort.BRON_NIET_CONFORM, 503).isStoring).isTrue()
+        assertThat(fout(KoppelingFoutsoort.BRON_PROBLEEM, 499).isStoring).isFalse()
+        assertThat(fout(KoppelingFoutsoort.BRON_NIET_CONFORM, 404).isStoring).isFalse()
+    }
+
+    @Test
+    fun `een storing onderweg telt altijd als storing van de bron`() {
+        assertThat(fout(KoppelingFoutsoort.NETWERK, 502).isStoring).isTrue()
+        assertThat(fout(KoppelingFoutsoort.TIMEOUT, 504).isStoring).isTrue()
+        assertThat(fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, 502).isStoring).isTrue()
+    }
 }
