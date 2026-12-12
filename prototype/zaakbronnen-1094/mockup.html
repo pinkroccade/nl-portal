@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup Mijn zaken met meerdere zaakbronnen (#1094)</title>
+<meta name="claude:search" content="Mockup van het zakenscherm van een gemeentelijk inwonersportaal met zaken uit meerdere bronnen. Je kiest een toestand (alles werkt, één bron ontbreekt, alle bronnen weg, detail met bron), taal, aanspreekvorm en schermbreedte. Onder het scherm staan de voorgestelde teksten en de besluiten. Lijkt op een ontwerpreview of Storybook-pagina.">
+<style>
+  /* Alleen thema-tokens uit nl-portal-design-tokens.css en de spacing-tokens van PageGrid/SectionHeader. */
+  :root {
+    --rijkshuisstijl-wit: #fff;
+    --rijkshuisstijl-rood: #d52b1e;
+    --rijkshuisstijl-donkergeel: #ffb612;
+    --rijkshuisstijl-donkerblauw: #01689b;
+    --rijkshuisstijl-donkergrijs: #383838;
+    --rijkshuisstijl-grijs-1: #f3f3f3;
+    --rijkshuisstijl-grijs-2: #e6e6e6;
+    --rijkshuisstijl-grijs-3: #ccc;
+    --rijkshuisstijl-grijs-6: #696969;
+    --nl-portal-color-primary: var(--rijkshuisstijl-donkerblauw);
+    --utrecht-document-color: #404b4f;
+    --nlportal-space-inline-xs: 0.25rem;
+    --denhaag-space-block-xs: 0.5rem;
+    --nlportal-space-block-lg: 1rem;
+    --denhaag-space-block-xl: 1.5rem;
+    --nlportal-space-block-3xl: 2.5rem;
+    --nlportal-space-block-5xl: 4rem;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--utrecht-document-color); background: var(--rijkshuisstijl-grijs-1); line-height: 1.5; }
+
+  /* ===== Review-balk (geen onderdeel van het ontwerp) ===== */
+  .review { background: var(--rijkshuisstijl-wit); border-bottom: 1px solid var(--rijkshuisstijl-grijs-3); padding: 1rem; position: sticky; top: 0; z-index: 5; }
+  .review__rij { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; max-width: 72rem; margin: 0 auto; }
+  .review label { font-size: .875rem; font-weight: 600; margin-inline-end: .5rem; }
+  .review select, .review button { font: inherit; padding: .375rem .5rem; border: 1px solid var(--rijkshuisstijl-grijs-6); background: var(--rijkshuisstijl-wit); border-radius: 4px; color: inherit; }
+  .review button[aria-pressed="true"] { background: var(--nl-portal-color-primary); color: var(--rijkshuisstijl-wit); border-color: var(--nl-portal-color-primary); }
+  .review__code { font-family: ui-monospace, monospace; font-size: .8125rem; color: var(--rijkshuisstijl-grijs-6); }
+  .toelichting { max-width: 72rem; margin: 1rem auto 0; padding: 0 1rem; font-size: .9375rem; }
+
+  /* ===== Scherm ===== */
+  .scherm { max-width: 72rem; margin: 1rem auto; background: var(--rijkshuisstijl-wit); border: 1px solid var(--rijkshuisstijl-grijs-3); padding: var(--nlportal-space-block-3xl) var(--denhaag-space-block-xl); transition: max-width .2s; }
+  .scherm.mobiel { max-width: 23.5rem; padding: var(--denhaag-space-block-xl) var(--nlportal-space-block-lg); }
+  .page-grid { display: flex; flex-direction: column; gap: var(--nlportal-space-block-5xl); }
+  .page-grid--md { gap: var(--nlportal-space-block-3xl); }
+  .mobiel .page-grid { gap: var(--nlportal-space-block-3xl); }
+  h2, h3, h4 { color: var(--nl-portal-color-primary); margin: 0 0 var(--denhaag-space-block-xs); line-height: 1.25; }
+  h2 { font-size: 2rem; } h3 { font-size: 1.5rem; } h4 { font-size: 1.25rem; }
+  .mobiel h2 { font-size: 1.625rem; }
+  .page-header > * + * { margin-top: var(--nlportal-space-block-lg); }
+  a { color: var(--nl-portal-color-primary); }
+  .scherm button:focus-visible, .scherm a:focus-visible, .review :focus-visible { outline: 3px solid var(--rijkshuisstijl-donkergeel); outline-offset: 2px; }
+  .terug { display: inline-block; margin-bottom: var(--nlportal-space-block-lg); }
+
+  /* Notification (Alert) */
+  .alert { display: flex; gap: var(--nlportal-space-block-lg); padding: var(--nlportal-space-block-lg); background: var(--rijkshuisstijl-grijs-2); border-inline-start: .5rem solid var(--rijkshuisstijl-grijs-6); }
+  .alert--error { border-inline-start-color: var(--rijkshuisstijl-rood); background: var(--rijkshuisstijl-grijs-1); }
+  .alert--warning { border-inline-start-color: var(--rijkshuisstijl-donkergeel); background: var(--rijkshuisstijl-grijs-1); }
+  .alert__icoon { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; color: var(--rijkshuisstijl-wit); font-weight: 700; display: grid; place-items: center; background: var(--rijkshuisstijl-grijs-6); font-size: .875rem; }
+  .alert--error .alert__icoon { background: var(--rijkshuisstijl-rood); }
+  .alert--warning .alert__icoon { background: var(--rijkshuisstijl-donkergeel); color: var(--rijkshuisstijl-donkergrijs); }
+  .alert__tekst { flex: 1; } .alert__titel { font-weight: 700; margin: 0; } .alert__tekst p { margin: .25rem 0 0; }
+  .alert__ref { margin-top: var(--denhaag-space-block-xs); font-weight: 600; }
+  .alert__ref code { font-family: ui-monospace, monospace; background: var(--rijkshuisstijl-wit); padding: 0 var(--nlportal-space-inline-xs); border: 1px solid var(--rijkshuisstijl-grijs-3); }
+  .alert__actie { margin-top: var(--denhaag-space-block-xs); }
+  .knop { font: inherit; padding: .5rem 1rem; border: 2px solid var(--nl-portal-color-primary); background: var(--rijkshuisstijl-wit); color: var(--nl-portal-color-primary); border-radius: 4px; cursor: pointer; font-weight: 600; }
+
+  /* DescriptionList */
+  dl.dl { margin: 0; border-top: 1px solid var(--rijkshuisstijl-grijs-3); }
+  .dl__rij { display: grid; grid-template-columns: 14rem 1fr; gap: var(--nlportal-space-block-lg); padding: var(--nlportal-space-block-lg) 0; border-bottom: 1px solid var(--rijkshuisstijl-grijs-3); }
+  .dl dt { font-weight: 600; } .dl dd { margin: 0; }
+  .mobiel .dl__rij { grid-template-columns: 1fr; gap: 0; }
+  .dl__rij--bron { background: var(--rijkshuisstijl-grijs-1); outline: 2px dashed var(--nl-portal-color-primary); outline-offset: -2px; padding-inline: var(--nlportal-space-block-lg); }
+
+  /* Table */
+  .tabel-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  caption { text-align: start; position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  th, td { text-align: start; padding: .75rem var(--nlportal-space-block-lg); border-bottom: 1px solid var(--rijkshuisstijl-grijs-3); vertical-align: top; }
+  thead th { border-bottom: 0; font-weight: 700; }
+  .aantal { margin: 0 0 var(--denhaag-space-block-xs); }
+
+  /* Skeleton */
+  .skeleton { display: block; height: 3rem; background: var(--rijkshuisstijl-grijs-2); margin-bottom: .5rem; border-radius: 4px; animation: puls 1.4s ease-in-out infinite; }
+  .skeleton--kop { height: 2.5rem; width: 16rem; max-width: 100%; }
+  @keyframes puls { 50% { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+  /* ===== Teksten en besluiten onder het scherm ===== */
+  .teksten { max-width: 72rem; margin: 2rem auto; padding: 0 1rem 3rem; }
+  .teksten table { background: var(--rijkshuisstijl-wit); font-size: .875rem; }
+  .teksten th, .teksten td { border: 1px solid var(--rijkshuisstijl-grijs-3); padding: .5rem .75rem; }
+  .teksten td:first-child { font-family: ui-monospace, monospace; font-size: .8125rem; white-space: nowrap; }
+  .teksten button { font: inherit; padding: .375rem .75rem; border: 1px solid var(--rijkshuisstijl-grijs-6); background: var(--rijkshuisstijl-wit); border-radius: 4px; cursor: pointer; }
+  .teksten h2 { font-size: 1.5rem; }
+  .vragen li { margin-block: .25rem; }
+</style>
+</head>
+<body>
+
+<div class="review" role="region" aria-label="Instellingen mockup">
+  <div class="review__rij">
+    <div><label for="toestand">Toestand</label><select id="toestand"></select></div>
+    <div role="group" aria-label="Taal"><button type="button" data-taal="nl" aria-pressed="true">NL</button> <button type="button" data-taal="en" aria-pressed="false">EN</button></div>
+    <div role="group" aria-label="Aanspreekvorm"><button type="button" data-vorm="u" aria-pressed="true">u/uw</button> <button type="button" data-vorm="je" aria-pressed="false">je/jouw</button></div>
+    <div role="group" aria-label="Schermbreedte"><button type="button" data-breedte="desktop" aria-pressed="true">Desktop</button> <button type="button" data-breedte="mobiel" aria-pressed="false">Mobiel</button></div>
+    <span class="review__code" id="code"></span>
+  </div>
+</div>
+
+<p class="toelichting">Mockup voor ticket #1094 (epic #1086). Alleen bestaande componenten (<code>PageHeader</code>, <code>PageGrid</code>, <code>Table</code>, <code>Notification</code>, <code>Skeleton</code>, <code>DescriptionList</code>) en design-tokens van het thema. Alle gegevens zijn verzonnen. Kies een toestand in de balk hierboven. Het bronlabel is het inwonerlabel ("vergunningsysteem"), nooit de systeemnaam. In het detail is de bronrij gemarkeerd om te laten zien waar het veld komt; die markering hoort niet bij het ontwerp. Engels kent geen u/je-onderscheid.</p>
+
+<main class="scherm" id="scherm" aria-live="polite"></main>
+
+<section class="teksten">
+  <h2>Voorgestelde teksten (<code>localization</code>)</h2>
+  <p>Eén bron voor de mockup en de frontendtickets (#1116, #1102). Sleutels beginnen met <code>zaken.</code>; <code>{bron}</code>, <code>{bronnen}</code> en <code>{referentienummer}</code> zijn invulvelden. De tabel toont de gekozen aanspreekvorm.</p>
+  <p><button type="button" id="kopieer">Kopieer als JSON</button> <span id="kopieer-status" role="status"></span></p>
+  <div class="tabel-wrap"><table id="teksten-tabel"><thead><tr><th scope="col">Sleutel</th><th scope="col">Nederlands (B1)</th><th scope="col">English</th></tr></thead><tbody></tbody></table></div>
+
+  <h2 style="margin-top:2rem">Voorstel en open vragen voor de eigenaar</h2>
+  <ol class="vragen">
+    <li><strong>Aanspreekvorm.</strong> Voorstel: "u", zoals de bestaande zakenschermen. Wissel hierboven om "je" te zien.</li>
+    <li><strong>Term voor de bron naar de inwoner.</strong> Voorstel: "Bron" als veldnaam en een bronlabel per gemeente ("vergunningsysteem") als waarde. Is "Bron" goed, of liever "Afkomstig van" of "Afhandelend systeem"?</li>
+    <li><strong>Melding bij één of meer ontbrekende bronnen.</strong> Een waarschuwing boven de lijst (geen fout); de zichtbare zaken blijven staan. Bij meerdere bronnen noemt de melding alle labels.</li>
+    <li><strong>Alle bronnen weg.</strong> Een foutmelding met referentienummer in plaats van de lijst; nooit "Er zijn geen zaken".</li>
+    <li><strong>Opnieuw proberen.</strong> Een knop in de melding die de aanvraag herhaalt. Gewenst, of alleen "probeer het later opnieuw"?</li>
+    <li><strong>Lijst zonder bron.</strong> De lijst toont geen bronkolom; alleen het detail toont de bron.</li>
+  </ol>
+</section>
+
+<script>
+// [nl u, nl je, en]
+const T = {
+  "zaken.title": ["Mijn zaken", "Mijn zaken", "My cases"],
+  "zaken.aantal": ["{aantal} zaken", "{aantal} zaken", "{aantal} cases"],
+  "zaken.kolom.omschrijving": ["Omschrijving", "Omschrijving", "Description"],
+  "zaken.kolom.nummer": ["Zaaknummer", "Zaaknummer", "Case number"],
+  "zaken.kolom.startdatum": ["Startdatum", "Startdatum", "Start date"],
+  "zaken.kolom.status": ["Status", "Status", "Status"],
+  "zaken.empty": ["Er zijn geen zaken.", "Er zijn geen zaken.", "There are no cases."],
+  "zaken.laden": ["Uw zaken worden geladen", "Je zaken worden geladen", "Loading your cases"],
+  "zaken.onvolledig.title": ["Uw overzicht is mogelijk niet volledig", "Je overzicht is mogelijk niet volledig", "Your overview may be incomplete"],
+  "zaken.onvolledig.text.een": ["We konden de zaken uit het {bron} nu niet ophalen. De zaken hieronder zijn wel actueel. Probeer het later opnieuw.", "We konden de zaken uit het {bron} nu niet ophalen. De zaken hieronder zijn wel actueel. Probeer het later opnieuw.", "We could not retrieve the cases from the {bron} right now. The cases below are up to date. Please try again later."],
+  "zaken.onvolledig.text.meer": ["We konden de zaken uit {bronnen} nu niet ophalen. De zaken hieronder zijn wel actueel. Probeer het later opnieuw.", "We konden de zaken uit {bronnen} nu niet ophalen. De zaken hieronder zijn wel actueel. Probeer het later opnieuw.", "We could not retrieve the cases from {bronnen} right now. The cases below are up to date. Please try again later."],
+  "zaken.onvolledig.en": [" en ", " en ", " and "],
+  "zaken.fout.title": ["We kunnen uw zaken nu niet laten zien", "We kunnen je zaken nu niet laten zien", "We cannot show your cases right now"],
+  "zaken.fout.text": ["Er ging iets mis bij het ophalen. Dit betekent niet dat u geen zaken heeft. Probeer het later opnieuw.", "Er ging iets mis bij het ophalen. Dit betekent niet dat je geen zaken hebt. Probeer het later opnieuw.", "Something went wrong while retrieving them. This does not mean you have no cases. Please try again later."],
+  "zaken.fout.referentienummer": ["Referentienummer: {referentienummer}", "Referentienummer: {referentienummer}", "Reference number: {referentienummer}"],
+  "zaken.fout.contact": ["Neem contact op met de gemeente", "Neem contact op met de gemeente", "Contact the municipality"],
+  "zaken.fout.contact.suffix": [" en geef het referentienummer door.", " en geef het referentienummer door.", " and give them the reference number."],
+  "zaken.opnieuw": ["Opnieuw proberen", "Opnieuw proberen", "Try again"],
+  "zaken.detail.terug": ["Terug naar mijn zaken", "Terug naar mijn zaken", "Back to my cases"],
+  "zaken.detail.nummer": ["Zaaknummer", "Zaaknummer", "Case number"],
+  "zaken.detail.bron": ["Bron", "Bron", "Source"],
+  "zaken.detail.startdatum": ["Startdatum", "Startdatum", "Start date"],
+  "zaken.detail.status": ["Status", "Status", "Status"],
+  "zaken.detail.omschrijving": ["Omschrijving", "Omschrijving", "Description"]
+};
+// Bronlabel per taal (nooit de systeemnaam)
+const BRON = { vergunning: ["vergunningsysteem", "permit system"], hoofd: ["zaaksysteem van de gemeente", "municipal case system"] };
+const CONTACT_URL = "https://www.oosterhout.nl/contact"; // per gemeente te configureren
+const STATES = [
+  ["ok", "1 Alles werkt", null],
+  ["een", "2 Eén bron ontbreekt", null],
+  ["alle", "3 Alle bronnen weg", "KOPPELING_FOUT"],
+  ["detail", "4 Detail met bronveld", null],
+  ["laden", "Extra: laden", null],
+  ["leeg", "Extra: alle bronnen antwoorden, geen zaken", null]
+];
+const ZAKEN = [
+  { nr: "ZAAK-2026-0412", bron: "vergunning", om: ["Aanvraag omgevingsvergunning dakkapel", "Application for environmental permit, dormer"], d: "28-11-2026", st: ["In behandeling", "In progress"] },
+  { nr: "ZAAK-2026-0377", bron: "hoofd", om: ["Melding verhuizing", "Notification of move"], d: "02-11-2026", st: ["Afgerond", "Completed"] },
+  { nr: "ZAAK-2026-0301", bron: "vergunning", om: ["Aanvraag kapvergunning", "Application for tree felling permit"], d: "15-09-2026", st: ["Afgerond", "Completed"] },
+  { nr: "ZAAK-2026-0188", bron: "hoofd", om: ["Aanvraag parkeervergunning", "Application for parking permit"], d: "03-06-2026", st: ["Afgerond", "Completed"] }
+];
+let taal = 0, vorm = 0, toestand = "ok", breedte = "desktop", detail = null;
+const idx = () => (taal === 1 ? 2 : vorm); // 0 nl-u, 1 nl-je, 2 en
+const t = (k, v) => { let s = T[k][idx()]; for (const x in (v||{})) s = s.replace("{"+x+"}", v[x]); return s; };
+const bron = k => BRON[k][taal];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const sk = c => `<span class="skeleton ${c||""}"></span>`;
+
+function alertOnvolledig() {
+  const tekst = t("zaken.onvolledig.text.een", { bron: bron("vergunning") });
+  return `<div class="alert alert--warning" role="status"><span class="alert__icoon" aria-hidden="true">!</span><div class="alert__tekst"><p class="alert__titel">${t("zaken.onvolledig.title")}</p><p>${tekst}</p><p class="alert__ref">${t("zaken.fout.referentienummer", {referentienummer: "<code>7f3c2a91-4d5e-4b8a-9c10-e2a6b7d4f315</code>"})}</p><div class="alert__actie"><button type="button" class="knop">${t("zaken.opnieuw")}</button></div></div></div>`;
+}
+function alertFout() {
+  return `<div class="alert alert--error" role="alert"><span class="alert__icoon" aria-hidden="true">!</span><div class="alert__tekst"><p class="alert__titel">${t("zaken.fout.title")}</p><p>${t("zaken.fout.text")}</p><p><a href="${CONTACT_URL}" target="_blank" rel="noopener">${t("zaken.fout.contact")}</a>${t("zaken.fout.contact.suffix")}</p><p class="alert__ref">${t("zaken.fout.referentienummer", {referentienummer: "<code>7f3c2a91-4d5e-4b8a-9c10-e2a6b7d4f315</code>"})}</p><div class="alert__actie"><button type="button" class="knop">${t("zaken.opnieuw")}</button></div></div></div>`;
+}
+const header = melding => `<header class="page-header"><h2>${t("zaken.title")}</h2>${melding||""}</header>`;
+function tabel(zaken) {
+  if (!zaken.length) return `<p>${t("zaken.empty")}</p>`;
+  const rijen = zaken.map(z => `<tr><td><a href="#" data-detail="${z.nr}">${z.om[taal]}</a></td><td>${z.nr}</td><td>${z.d}</td><td>${z.st[taal]}</td></tr>`).join("");
+  return `<section><p class="aantal">${t("zaken.aantal", {aantal: zaken.length})}</p><div class="tabel-wrap"><table><caption>${t("zaken.title")}</caption><thead><tr><th scope="col">${t("zaken.kolom.omschrijving")}</th><th scope="col">${t("zaken.kolom.nummer")}</th><th scope="col">${t("zaken.kolom.startdatum")}</th><th scope="col">${t("zaken.kolom.status")}</th></tr></thead><tbody>${rijen}</tbody></table></div></section>`;
+}
+function renderDetail() {
+  const z = ZAKEN.find(x => x.nr === detail) || ZAKEN[0];
+  return `<div class="page-grid page-grid--md"><div><a class="terug" href="#" data-terug>← ${t("zaken.detail.terug")}</a><header class="page-header"><h2>${z.om[taal]}</h2></header></div><dl class="dl">
+    <div class="dl__rij"><dt>${t("zaken.detail.nummer")}</dt><dd>${z.nr}</dd></div>
+    <div class="dl__rij"><dt>${t("zaken.detail.status")}</dt><dd>${z.st[taal]}</dd></div>
+    <div class="dl__rij dl__rij--bron"><dt>${t("zaken.detail.bron")}</dt><dd>${cap(bron(z.bron))}</dd></div>
+    <div class="dl__rij"><dt>${t("zaken.detail.startdatum")}</dt><dd>${z.d}</dd></div>
+    <div class="dl__rij"><dt>${t("zaken.detail.omschrijving")}</dt><dd>${z.om[taal]}</dd></div></dl></div>`;
+}
+function render() {
+  let html, code = "";
+  if (toestand === "laden") html = `<div class="page-grid" aria-busy="true" aria-label="${t("zaken.laden")}">${sk("skeleton--kop")}<div class="page-grid page-grid--md">${sk()}${sk()}${sk()}${sk()}</div></div>`;
+  else if (toestand === "alle") { html = `<div class="page-grid">${header(alertFout())}</div>`; code = "ZaakPage: alle bronnen in ontbrekendeBronnen, KOPPELING_FOUT"; }
+  else if (toestand === "detail") html = renderDetail();
+  else if (toestand === "leeg") html = `<div class="page-grid">${header()}<div class="page-grid page-grid--md">${tabel([])}</div></div>`;
+  else if (toestand === "een") { html = `<div class="page-grid">${header(alertOnvolledig())}<div class="page-grid page-grid--md">${tabel(ZAKEN.filter(z => z.bron !== "vergunning"))}</div></div>`; code = "ZaakPage.ontbrekendeBronnen: [vergunning]"; }
+  else { html = `<div class="page-grid">${header()}<div class="page-grid page-grid--md">${tabel(ZAKEN)}</div></div>`; code = "ZaakPage.ontbrekendeBronnen: []"; }
+  document.getElementById("scherm").innerHTML = html;
+  document.getElementById("code").textContent = code;
+  document.documentElement.lang = taal === 0 ? "nl" : "en";
+  document.querySelectorAll("[data-detail]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); detail = a.dataset.detail; toestand = "detail"; dd.value = "detail"; render(); }));
+  document.querySelectorAll("[data-terug]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); toestand = "ok"; dd.value = "ok"; render(); }));
+  renderTeksten();
+}
+function renderTeksten() {
+  const i = taal === 1 ? 2 : vorm;
+  document.querySelector("#teksten-tabel tbody").innerHTML = Object.entries(T).map(([k, v]) => `<tr><td>${k}</td><td>${v[vorm]}</td><td>${v[2]}</td></tr>`).join("");
+}
+const dd = document.getElementById("toestand");
+dd.innerHTML = STATES.map(s => `<option value="${s[0]}">${s[1]}</option>`).join("");
+dd.addEventListener("change", e => { toestand = e.target.value; render(); });
+const knoppen = (attr, fn) => document.querySelectorAll(`[data-${attr}]`).forEach(b => b.addEventListener("click", () => { fn(b.dataset[attr]); document.querySelectorAll(`[data-${attr}]`).forEach(x => x.setAttribute("aria-pressed", x === b)); render(); }));
+knoppen("taal", v => taal = v === "nl" ? 0 : 1);
+knoppen("vorm", v => vorm = v === "u" ? 0 : 1);
+knoppen("breedte", v => { breedte = v; document.getElementById("scherm").classList.toggle("mobiel", v === "mobiel"); });
+document.getElementById("kopieer").addEventListener("click", async () => {
+  const out = { nl: {}, en: {} }; for (const k in T) { out.nl[k] = T[k][vorm]; out.en[k] = T[k][2]; }
+  const s = document.getElementById("kopieer-status");
+  try { await navigator.clipboard.writeText(JSON.stringify(out, null, 2)); s.textContent = "Gekopieerd."; } catch { s.textContent = "Kopiëren is niet gelukt; selecteer de tabel handmatig."; }
+});
+render();
+</script>
+</body>
+</html>
