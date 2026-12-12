@@ -28,7 +28,7 @@ import useModuleQuery from "../hooks/useModuleQuery";
 import { useOutletContext } from "react-router";
 import { RouterOutletContext } from "../interfaces/router-outlet-context";
 import { caseHeight } from "../constants/skeleton";
-import { TaakV2, Zaak } from "@nl-portal/nl-portal-api";
+import { TaakV2, Zaak, zaakLijstSleutel } from "@nl-portal/nl-portal-api";
 import AppContext from "../contexts/AppContext";
 import { use } from "react";
 import { stringToSlug } from "../utils/string-to-slug";
@@ -106,7 +106,9 @@ const ThemeOverviewPage = ({
           fout={zakenFout}
           showEmpty={false}
           items={zaken}
-          renderItem={(cs) => <Case key={cs.uuid} cs={cs} listView={false} />}
+          renderItem={(cs) => (
+            <Case key={zaakLijstSleutel(cs)} cs={cs} listView={false} />
+          )}
           title={intl.formatMessage({ id: "casesList.title" })}
           href={paths.cases}
           emptyMessage={intl.formatMessage({ id: "casesList.empty" })}

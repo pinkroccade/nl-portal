@@ -27,6 +27,7 @@ import {
   GetZakenDocument,
   GetOpenProductenDocument,
   OpenProductProduct,
+  zaakLijstSleutel,
 } from "@nl-portal/nl-portal-api";
 import useModuleQuery from "../hooks/useModuleQuery";
 import PageGrid from "../components/PageGrid";
@@ -217,7 +218,7 @@ const OverviewPage = ({
               fout={casesFout}
               items={cases}
               renderItem={(cs) => (
-                <Case key={cs.uuid} cs={cs} listView={false} />
+                <Case key={zaakLijstSleutel(cs)} cs={cs} listView={false} />
               )}
               title={intl.formatMessage({ id: "overviewpage.casesTitle" })}
               subTitle={meerLink(
