@@ -13,4 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+/**
+ * Publieke ingang van de zaakidentiteit-module (epic #1086).
+ *
+ * Een zaak wordt overal in de frontend aangeduid met een ZaakReferentie (uuid, bron optioneel). Zonder bron geldt de
+ * hoofdbron. Paden, cachesleutels, lijstsleutels en documentpaden worden uitsluitend hier afgeleid, zodat de
+ * bronsleutel straks op één plek bijkomt. Importeer vanuit dit bestand en niet uit de submodule.
+ */
 export * from "./zaak-identiteit";
