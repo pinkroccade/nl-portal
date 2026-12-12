@@ -72,14 +72,6 @@ class KoppelingClient internal constructor(
         headers: Map<String, String> = emptyMap(),
     ): T = uitvoeren(HttpMethod.GET, pad, query, headers, null) { it.bodyToMono(type) }
 
-    /** Eén pagina. Volg [ResultPage.next] met nogmaals deze functie; een URL buiten de basis-URL wordt geweigerd. */
-    suspend fun <T : Any> getPage(
-        pad: String,
-        type: ParameterizedTypeReference<ResultPage<T>>,
-        query: Map<String, List<String>> = emptyMap(),
-        headers: Map<String, String> = emptyMap(),
-    ): ResultPage<T> = get(pad, type, query, headers)
-
     /** Alle pagina's samen; stopt met een fout na [maxPaginas] pagina's, zodat een bron niet eindeloos kan doorverwijzen. */
     suspend fun <T : Any> getAllPages(
         pad: String,
@@ -93,7 +85,7 @@ class KoppelingClient internal constructor(
         var pagina = 0
         while (volgende != null) {
             if (++pagina > maxPaginas) throw paginaLimietBereikt()
-            val antwoord = getPage(volgende, type, if (pagina == 1) query else emptyMap(), headers)
+            val antwoord = get(volgende, type, if (pagina == 1) query else emptyMap(), headers)
             resultaat += antwoord.results
             volgende = antwoord.next
         }
@@ -350,11 +342,12 @@ suspend inline fun <reified T : Any> KoppelingClient.get(
     headers: Map<String, String> = emptyMap(),
 ): T = get(pad, typeReferentie<T>(), query, headers)
 
+/** Eén pagina. Volg [ResultPage.next] met nogmaals deze functie; een URL buiten de basis-URL wordt geweigerd. */
 suspend inline fun <reified T : Any> KoppelingClient.getPage(
     pad: String,
     query: Map<String, List<String>> = emptyMap(),
     headers: Map<String, String> = emptyMap(),
-): ResultPage<T> = getPage(pad, typeReferentie<ResultPage<T>>(), query, headers)
+): ResultPage<T> = get(pad, typeReferentie<ResultPage<T>>(), query, headers)
 
 suspend inline fun <reified T : Any> KoppelingClient.getAllPages(
     pad: String,

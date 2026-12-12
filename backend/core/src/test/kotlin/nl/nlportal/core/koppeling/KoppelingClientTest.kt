@@ -737,7 +737,7 @@ class KoppelingClientTest {
                     client.get("/zaken/1", typeReferentie<Zaak>()).id,
                     client.post("/zaken", Zaak("n"), typeReferentie<Zaak>()).id,
                     client
-                        .getPage("/zaken", typeReferentie<ResultPage<Zaak>>())
+                        .get("/zaken", typeReferentie<ResultPage<Zaak>>())
                         .results
                         .single()
                         .id,
