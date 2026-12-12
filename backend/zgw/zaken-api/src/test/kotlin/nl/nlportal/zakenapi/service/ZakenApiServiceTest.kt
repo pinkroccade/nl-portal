@@ -16,6 +16,7 @@
 package nl.nlportal.zakenapi.service
 
 import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -83,8 +84,9 @@ class ZakenApiServiceTest {
                 zakenApiClient
                     .zaakRollen()
                     .search()
-                    .forZaak(testZaakDocument.zaak)
+                    .forZaak(UUID.fromString("94b25964-b210-4cf8-93f1-cb0839d27ffd"))
                     .withAuthentication(authentication)
+                    .withOmschrijvingGeneriek()
                     .retrieveAll(),
             ).thenReturn(testRollen)
 

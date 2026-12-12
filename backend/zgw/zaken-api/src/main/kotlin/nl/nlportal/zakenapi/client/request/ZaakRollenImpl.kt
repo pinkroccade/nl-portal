@@ -47,7 +47,13 @@ class SearchRollenImpl(
     }
 
     override fun withKvk(kvk: String): SearchZaakRollen {
-        criteria.add("betrokkeneIdentificatie__nietNatuurlijkPersoon__annIdentificatie", kvk)
+        criteria.later {
+            if (zakenApiClient.useNnpKvkQueryIdentificators()) {
+                it.add("betrokkeneIdentificatie__nietNatuurlijkPersoon__kvkNummer", kvk)
+            } else {
+                it.add("betrokkeneIdentificatie__nietNatuurlijkPersoon__annIdentificatie", kvk)
+            }
+        }
         return this
     }
 
@@ -55,8 +61,15 @@ class SearchRollenImpl(
         kvkNummer: String,
         vestigingsNummer: String,
     ): SearchZaakRollen {
-        criteria.add("betrokkeneIdentificatie__vestiging__vestigingsNummer", vestigingsNummer)
-        criteria.add("betrokkeneIdentificatie__vestiging__kvkNummer", kvkNummer)
+        criteria.later {
+            if (zakenApiClient.useNnpKvkQueryIdentificators()) {
+                it.add("betrokkeneIdentificatie__nietNatuurlijkPersoon__vestigingsNummer", vestigingsNummer)
+                it.add("betrokkeneIdentificatie__nietNatuurlijkPersoon__kvkNummer", kvkNummer)
+            } else {
+                it.add("betrokkeneIdentificatie__vestiging__vestigingsNummer", vestigingsNummer)
+                it.add("betrokkeneIdentificatie__vestiging__kvkNummer", kvkNummer)
+            }
+        }
         return this
     }
 
