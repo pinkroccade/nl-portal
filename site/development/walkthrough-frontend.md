@@ -151,14 +151,12 @@ Twee controles bewaken dit. Lint (`nl-portal/geen-letterlijke-tekst`, `eslint-ru
 
 ## 8. Voorbeeld: een pagina volgen
 
-`CasesPage` (`user-interface/src/pages/CasesPage.tsx`) als referentie:
+Het zaken-overzicht (`user-interface/src/pages/CasesPage.tsx`) als referentie. De pagina is alleen rendering; de toestand zit in de hook:
 
-1. De pagina roept `useModuleQuery("zaken", GetZakenDocument, { variables })` aan; het document komt uit `@nl-portal/nl-portal-api`.
-2. De query staat in `api/src/queries/get-zaken.ts`; `mise run frontend:codegen` genereert de types en
-   documenten. De gegenereerde uitvoer is gecommit; codegen leest de schemabestanden van de backend, een draaiende backend is niet nodig.
-3. Feature-toggles uit `AppContext` (bijvoorbeeld `casesPartialSearchEnabled`) bepalen gedrag.
-4. De lijst is de generieke `components/ModuleList` met een `renderItem` die per zaak een `Case` toont; stijl staat in `*.module.scss`.
-5. Mocks en tests staan onder `user-interface/src/tests`.
+1. De hook `useZakenLijst` (`user-interface/src/hooks/useZakenLijst.ts`) roept twee keer `useModuleQuery("zaken", GetZakenDocument, { variables })` aan, één voor lopende en één voor afgeronde zaken. Het document komt uit `@nl-portal/nl-portal-api`. De hook houdt ook het tabblad, de zoekterm en de paginaindex bij, en kiest de zoekparameter op basis van de feature-toggle `casesPartialSearchEnabled` uit `AppContext`.
+2. De query staat in `api/src/queries/get-zaken.ts` en haalt de velden op via het fragment `ZaakLijstItem`; de getypeerde resultaten zijn `ZaakLijstItemFragment` uit de codegen. `mise run frontend:codegen` genereert de types en documenten. De gegenereerde uitvoer is gecommit; codegen leest de schemabestanden van de backend, een draaiende backend is niet nodig.
+3. `CasesPage` geeft de hook weer met de generieke `components/ModuleList` en een `renderItem` die per zaak een `Case` toont. `Case` gebruikt het type `CaseItem` (het fragment, met een optionele `status`); stijl staat in `*.module.scss`.
+4. Mocks en tests staan onder `user-interface/src/tests`; de hook heeft een eigen test in `tests/hooks/useZakenLijst.test.tsx`.
 
 Het vervolg van deze flow aan backendkant staat in de
 [algemene walkthrough, voorbeeldslice](./walkthrough.md#voorbeeldslice-het-zaken-overzicht).
