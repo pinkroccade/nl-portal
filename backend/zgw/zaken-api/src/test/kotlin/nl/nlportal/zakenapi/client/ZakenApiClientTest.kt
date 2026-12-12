@@ -27,7 +27,9 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.web.server.ResponseStatusException
@@ -196,8 +198,8 @@ class ZakenApiClientTest {
                 .retrieve()
 
             val body = mockServer.takeRequest().body.readUtf8()
-            assertEquals(true, body.contains(""""rol__betrokkeneIdentificatie__vestiging__vestigingsNummer":["000012345678"]"""))
-            assertEquals(true, body.contains(""""rol__betrokkeneIdentificatie__vestiging__kvkNummer":["123"]"""))
+            assertTrue(body.contains(""""rol__betrokkeneIdentificatie__vestiging__vestigingsNummer":["000012345678"]"""))
+            assertTrue(body.contains(""""rol__betrokkeneIdentificatie__vestiging__kvkNummer":["123"]"""))
         }
     }
 
@@ -214,11 +216,8 @@ class ZakenApiClientTest {
                 .retrieve()
 
             val body = mockServer.takeRequest().body.readUtf8()
-            assertEquals(
-                true,
-                body.contains(""""rol__betrokkeneIdentificatie__nietNatuurlijkPersoon__vestigingsNummer":["000012345678"]"""),
-            )
-            assertEquals(true, body.contains(""""rol__betrokkeneIdentificatie__nietNatuurlijkPersoon__kvkNummer":["123"]"""))
+            assertTrue(body.contains(""""rol__betrokkeneIdentificatie__nietNatuurlijkPersoon__vestigingsNummer":["000012345678"]"""))
+            assertTrue(body.contains(""""rol__betrokkeneIdentificatie__nietNatuurlijkPersoon__kvkNummer":["123"]"""))
         }
     }
 
@@ -238,12 +237,12 @@ class ZakenApiClientTest {
             val request = mockServer.takeRequest()
             assertEquals("2", request.requestUrl?.queryParameter("page"))
             assertEquals("5", request.requestUrl?.queryParameter("pageSize"))
-            assertEquals(false, request.body.readUtf8().contains("page"))
+            assertFalse(request.body.readUtf8().contains("page"))
         }
     }
 
     @Test
-    fun `zoeken - paging and retrieve all haalt elke pagina op via het paginanummer`() {
+    fun `zoeken - retrieveAll haalt elke pagina op via het paginanummer`() {
         pagedRetrieve(
             listOf(
                 listOf(zaak("1941048a-7290-4a78-8c4e-14feaec137dc")),
