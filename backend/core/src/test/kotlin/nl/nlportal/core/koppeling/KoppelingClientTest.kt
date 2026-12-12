@@ -341,6 +341,29 @@ class KoppelingClientTest {
     }
 
     @Test
+    fun `gepagineerd lezen tot de grens kapt zichtbaar af en meldt dat de lijst onvolledig is`() {
+        bron.enqueue(json("""{"count":5,"next":"${bron.url("/zaken?page=2")}","results":[{"id":"1"},{"id":"2"}]}"""))
+        bron.enqueue(json("""{"count":5,"next":"${bron.url("/zaken?page=3")}","results":[{"id":"3"},{"id":"4"}]}"""))
+
+        val lijst = alsTenant(bosrand) { register().current("zaken").getPagesTotGrens("/zaken", typeReferentie<ResultPage<Zaak>>(), maxPaginas = 2) }
+
+        assertThat(lijst.items.map { it.id }).containsExactly("1", "2", "3", "4")
+        assertThat(lijst.afgekapt).isTrue()
+        assertThat(bron.requestCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `gepagineerd lezen tot de grens is volledig als de bron binnen de grens eindigt`() {
+        bron.enqueue(json("""{"count":3,"next":"${bron.url("/zaken?page=2")}","results":[{"id":"1"},{"id":"2"}]}"""))
+        bron.enqueue(json("""{"count":3,"next":null,"results":[{"id":"3"}]}"""))
+
+        val lijst = alsTenant(bosrand) { register().current("zaken").getPagesTotGrens("/zaken", typeReferentie<ResultPage<Zaak>>(), maxPaginas = 2) }
+
+        assertThat(lijst.items.map { it.id }).containsExactly("1", "2", "3")
+        assertThat(lijst.afgekapt).isFalse()
+    }
+
+    @Test
     fun `url geeft de absolute URL van een pad onder de basis en weigert een pad erbuiten`() {
         val e =
             fout {

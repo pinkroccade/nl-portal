@@ -29,7 +29,9 @@ import nl.nlportal.core.tenancy.CorrelatieMdc
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.util.ModuleNotConfiguredException
 import org.springframework.graphql.execution.DataFetcherExceptionResolverAdapter
+import org.springframework.http.HttpStatus
 import org.springframework.security.core.AuthenticationException
+import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 /**
@@ -60,6 +62,9 @@ class GraphQLExceptionHandler : DataFetcherExceptionResolverAdapter() {
 
                 // Geen identiteit (sessie verlopen of ongeldig): de frontend behandelt deze code als verlopen sessie. Nooit de melding van de bron doorgeven.
                 is AuthenticationException -> Uitkomst("Niet geauthenticeerd", mapOf("code" to "UNAUTHENTICATED"))
+
+                // Een 404 of 403 van een bron: dezelfde weigering als geen machtiging, zodat bestaan of niet bestaan niet verraden wordt. De reden van de bron gaat nooit mee. Een 401 blijft bewust onbekend: dat zijn onze eigen credentials bij de bron, geen verlopen sessie van de inwoner.
+                is ResponseStatusException -> if (ex.statusCode in GEEN_TOEGANG_STATUSSEN) Uitkomst("Geen toegang", mapOf("code" to "GEEN_TOEGANG")) else onbekend(ex, env)
 
                 is ModuleNotConfiguredException -> intern(ex, "Module is niet beschikbaar", "MODULE_NIET_GECONFIGUREERD")
 
@@ -108,6 +113,7 @@ class GraphQLExceptionHandler : DataFetcherExceptionResolverAdapter() {
 
     private companion object {
         val log = KotlinLogging.logger {}
+        val GEEN_TOEGANG_STATUSSEN = setOf(HttpStatus.NOT_FOUND, HttpStatus.FORBIDDEN)
         const val ONBEKENDE_FOUT_MELDING = "Er ging iets mis. Probeer het later opnieuw."
     }
 }

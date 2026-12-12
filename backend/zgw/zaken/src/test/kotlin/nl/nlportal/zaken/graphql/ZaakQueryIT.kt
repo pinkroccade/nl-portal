@@ -1388,8 +1388,8 @@ internal class ZaakQueryIT(
             """
             {
                "count": 3,
-               "next": "http://example.com",
-               "previous": "http://example.com",
+               "next": null,
+               "previous": null,
                "results": [
                  {
                    "url": "http://example.com",
@@ -1461,7 +1461,7 @@ internal class ZaakQueryIT(
             """
             {
               "count": 2,
-              "next": "${url.trimEnd('/')}/besluiten/api/v1/besluiten?page=2",
+              "next": null,
               "previous": null,
               "results": [
                 {

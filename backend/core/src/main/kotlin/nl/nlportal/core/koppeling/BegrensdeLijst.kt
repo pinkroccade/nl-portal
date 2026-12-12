@@ -1,5 +1,5 @@
 /*
- * Copyright 2015-2023 Den Haag, Ritense, the Netherlands.
+ * Copyright 2015-2026 Den Haag, Ritense, the Netherlands.
  *
  * Licensed under EUPL, Version 1.2 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,23 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package nl.nlportal.catalogiapi.domain
+package nl.nlportal.core.koppeling
 
-import java.net.URI
-
-data class ResultPage<T>(
-    val count: Int,
-    val next: URI? = null,
-    val previous: URI? = null,
-    val results: List<T>,
-) {
-    fun getNextPageNumber(): Int? =
-        next
-            ?.query
-            ?.split("&")
-            ?.map { Pair(it.substringBefore("="), it.substringAfter("=")) }
-            ?.filter { it.first.equals("page") }
-            ?.map { it.second }
-            ?.map { it.toInt() }
-            ?.single()
-}
+/**
+ * Het resultaat van [KoppelingClient.getPagesTotGrens]: de items die binnen de paginagrens vielen. [afgekapt] betekent dat de bron meer
+ * items heeft dan hier staan; de aanroeper moet dat tonen of loggen en mag de lijst niet als volledig behandelen.
+ */
+data class BegrensdeLijst<T>(
+    val items: List<T>,
+    val afgekapt: Boolean,
+)

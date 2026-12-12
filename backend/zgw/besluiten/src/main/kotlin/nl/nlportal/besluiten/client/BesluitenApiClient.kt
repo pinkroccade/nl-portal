@@ -18,10 +18,10 @@ package nl.nlportal.besluiten.client
 import nl.nlportal.besluiten.domain.Besluit
 import nl.nlportal.besluiten.domain.BesluitAuditTrail
 import nl.nlportal.besluiten.domain.BesluitDocument
-import nl.nlportal.besluiten.domain.ResultPage
 import nl.nlportal.core.koppeling.KoppelingClient
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.koppeling.get
+import nl.nlportal.core.koppeling.getPagesTotGrens
 import java.util.UUID
 
 /**
@@ -34,17 +34,16 @@ class BesluitenApiClient(
     suspend fun getBesluiten(
         besluitType: String?,
         identificatie: String?,
-        page: Int?,
         verantwoordelijkeOrganisatie: String?,
         zaak: String?,
     ): List<Besluit> {
         val query = mutableMapOf<String, List<String>>()
         besluitType?.let { query["besluittype"] = listOf(it) }
         identificatie?.let { query["identificatie"] = listOf(it) }
-        page?.let { query["page"] = listOf(it.toString()) }
         verantwoordelijkeOrganisatie?.let { query["verantwoordelijkeOrganisatie"] = listOf(it) }
         zaak?.let { query["zaak"] = listOf(it) }
-        return haal<ResultPage<Besluit>>("besluiten", query).results
+        // Alle pagina's tot de grens; een afkap wordt door KoppelingClient gelogd (koppeling, aantallen).
+        return koppeling().getPagesTotGrens<Besluit>("$PAD/besluiten", query, CRS_HEADERS).items
     }
 
     suspend fun getBesluitAuditTrails(besluitId: UUID): List<BesluitAuditTrail> = haal("besluiten/$besluitId/audittrail")

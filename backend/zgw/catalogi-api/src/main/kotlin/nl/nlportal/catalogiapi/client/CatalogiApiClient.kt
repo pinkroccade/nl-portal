@@ -16,7 +16,6 @@
 package nl.nlportal.catalogiapi.client
 
 import nl.nlportal.catalogiapi.domain.BesluitType
-import nl.nlportal.catalogiapi.domain.ResultPage
 import nl.nlportal.catalogiapi.domain.ResultaatType
 import nl.nlportal.catalogiapi.domain.StatusType
 import nl.nlportal.catalogiapi.domain.ZaakStatusType
@@ -24,6 +23,7 @@ import nl.nlportal.catalogiapi.domain.ZaakType
 import nl.nlportal.core.koppeling.KoppelingClient
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.koppeling.get
+import nl.nlportal.core.koppeling.getPagesTotGrens
 import java.util.UUID
 
 /**
@@ -33,13 +33,13 @@ import java.util.UUID
 class CatalogiApiClient(
     private val register: KoppelingRegister,
 ) {
-    suspend fun getStatusTypes(zaakType: String): List<StatusType> = haal<ResultPage<StatusType>>("statustypen", mapOf("zaaktype" to listOf(zaakType), "status" to listOf("definitief"))).results
+    suspend fun getStatusTypes(zaakType: String): List<StatusType> = haalLijst("statustypen", mapOf("zaaktype" to listOf(zaakType), "status" to listOf("definitief")))
 
     suspend fun getStatusType(statusTypeId: UUID): ZaakStatusType = haal("statustypen/$statusTypeId")
 
     suspend fun getZaakType(zaakTypeId: UUID): ZaakType = haal("zaaktypen/$zaakTypeId")
 
-    suspend fun getBesluitTypes(zaakType: String): List<BesluitType> = haal<ResultPage<BesluitType>>("besluittypen", mapOf("zaaktype" to listOf(zaakType))).results
+    suspend fun getBesluitTypes(zaakType: String): List<BesluitType> = haalLijst("besluittypen", mapOf("zaaktype" to listOf(zaakType)))
 
     suspend fun getBesluitType(besluitTypeId: UUID): BesluitType = haal("besluittypen/$besluitTypeId")
 
@@ -53,6 +53,12 @@ class CatalogiApiClient(
         pad: String,
         query: Map<String, List<String>> = emptyMap(),
     ): T = koppeling().get<T>("$PAD/$pad", query, CRS_HEADERS)
+
+    // Alle pagina's tot de grens; een afkap wordt door KoppelingClient gelogd (koppeling, aantallen) en is hier niet nog eens een logregel.
+    private suspend inline fun <reified T : Any> haalLijst(
+        pad: String,
+        query: Map<String, List<String>>,
+    ): List<T> = koppeling().getPagesTotGrens<T>("$PAD/$pad", query, CRS_HEADERS).items
 
     // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
     private suspend fun koppeling(): KoppelingClient = register.current(MODULE)

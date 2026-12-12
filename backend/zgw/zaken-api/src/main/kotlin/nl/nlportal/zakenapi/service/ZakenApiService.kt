@@ -15,16 +15,12 @@
  */
 package nl.nlportal.zakenapi.service
 
-import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
-import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.ResultPage
-import nl.nlportal.core.tenancy.TenantContextMissingException
-import nl.nlportal.core.util.ModuleNotConfiguredException
 import nl.nlportal.core.util.ZgwUrls.extractId
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.documentenapi.service.DocumentenApiService
@@ -103,30 +99,18 @@ class ZakenApiService(
     suspend fun getZaakSubStatussen(
         zaakUrl: String,
         statusUrl: String,
-    ): List<ZaakSubStatus> {
-        try {
-            return zakenApiClient
-                .zaakSubStatussen()
-                .search()
-                .page(1)
-                .forZaak(zaakUrl)
-                .forStatus(statusUrl)
-                .retrieve()
-                .results
-                .filterNot { it.doelgroep == ZaakSubStatusDoelgroep.INTERN }
-                .sortedBy { it.tijdstip }
-        } catch (ex: ModuleNotConfiguredException) {
-            // Ontbrekende configuratie of tenant faalt gesloten, net als de andere operaties: geen stille lege lijst.
-            throw ex
-        } catch (ex: TenantContextMissingException) {
-            throw ex
-        } catch (ex: Exception) {
-            // Geen zaak- of status-URL in de log: een zaak-URL geldt als gevoelig. Bij een koppelingsfout volstaat de referentie.
-            val referentie = (ex as? KoppelingException)?.correlatieId
-            logger.warn { "Could not get zaak sub statussen: ${ex::class.simpleName}, referentie $referentie" }
-        }
-        return emptyList()
-    }
+    ): List<ZaakSubStatus> =
+        // Een fout van de bron is geen 'geen substatussen': de fout (KoppelingException, tenant, configuratie) gaat naar de aanroeper.
+        zakenApiClient
+            .zaakSubStatussen()
+            .search()
+            .page(1)
+            .forZaak(zaakUrl)
+            .forStatus(statusUrl)
+            .retrieve()
+            .results
+            .filterNot { it.doelgroep == ZaakSubStatusDoelgroep.INTERN }
+            .sortedBy { it.tijdstip }
 
     suspend fun getDocumenten(zaakUrl: String): List<Document> {
         val documents =
@@ -191,9 +175,5 @@ class ZakenApiService(
         toegang.zaak(extractId(zaakDocument.zaak), authentication)
         // Dezelfde witlijsten als de documentlijst: een document daarbuiten geeft hier dezelfde weigering als geen toegang.
         return documentenApiService.getDocumentVoorDownload(zaakDocument.informatieobject) ?: (null to null)
-    }
-
-    companion object {
-        private val logger = KotlinLogging.logger {}
     }
 }

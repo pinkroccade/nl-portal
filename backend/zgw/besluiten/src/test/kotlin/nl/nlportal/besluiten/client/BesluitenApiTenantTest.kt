@@ -78,7 +78,7 @@ class BesluitenApiTenantTest {
             bosrandBron.enqueue(json(leegResultaat))
             wijdeVeldBron.enqueue(json(leegResultaat))
 
-            TestTenants.alsTenant(BOSRAND) { client.getBesluiten(null, null, 1, null, zaak) }
+            TestTenants.alsTenant(BOSRAND) { client.getBesluiten(null, null, null, zaak) }
 
             assertThat(wijdeVeldBron.requestCount).isZero()
             val verzoek = bosrandBron.takeRequest()
@@ -87,10 +87,23 @@ class BesluitenApiTenantTest {
             assertThat(verzoek.getHeader("Accept-Crs")).isEqualTo("EPSG:4326")
             assertThat(clientClaim(verzoek.getHeader("Authorization"))).isEqualTo("bosrand")
 
-            TestTenants.alsTenant(WIJDE_VELD) { client.getBesluiten(null, null, 1, null, zaak) }
+            TestTenants.alsTenant(WIJDE_VELD) { client.getBesluiten(null, null, null, zaak) }
 
             assertThat(bosrandBron.requestCount).isEqualTo(1)
             assertThat(clientClaim(wijdeVeldBron.takeRequest().getHeader("Authorization"))).isEqualTo("wijdeveld")
+        }
+
+    @Test
+    fun `besluiten bij een zaak lezen alle pagina's, ook als de bron er meer dan een geeft`() =
+        runTest {
+            val client = client()
+            val zaak = "https://zaken.example.nl/zaken/api/v1/zaken/${UUID.randomUUID()}"
+            bosrandBron.enqueue(json("""{"count":2,"next":"${bosrandBron.url("/besluiten/api/v1/besluiten?page=2")}","results":[{"url":"b1","identificatie":"i","verantwoordelijkeOrganisatie":"o","besluittype":"t","datum":"2024-01-01","toelichting":null,"bestuursorgaan":null,"ingangsdatum":"2024-01-01","vervaldatum":null,"vervalreden":"r","vervalredenWeergave":"r","publicatiedatum":null,"verzenddatum":null,"uiterlijkeReactiedatum":null}]}"""))
+            bosrandBron.enqueue(json("""{"count":2,"next":null,"results":[{"url":"b2","identificatie":"i","verantwoordelijkeOrganisatie":"o","besluittype":"t","datum":"2024-01-01","toelichting":null,"bestuursorgaan":null,"ingangsdatum":"2024-01-01","vervaldatum":null,"vervalreden":"r","vervalredenWeergave":"r","publicatiedatum":null,"verzenddatum":null,"uiterlijkeReactiedatum":null}]}"""))
+
+            val besluiten = TestTenants.alsTenant(BOSRAND) { client.getBesluiten(null, null, null, zaak) }
+
+            assertThat(besluiten.map { it.url }).containsExactly("b1", "b2")
         }
 
     @Test
@@ -121,7 +134,7 @@ class BesluitenApiTenantTest {
             val client = BesluitenApiClient(register)
 
             TestTenants.alsTenant(WIJDE_VELD) {
-                assertThrows<ModuleNotConfiguredException> { client.getBesluiten(null, null, 1, null, null) }
+                assertThrows<ModuleNotConfiguredException> { client.getBesluiten(null, null, null, null) }
                 assertThrows<ModuleNotConfiguredException> { client.getBesluitAuditTrails(UUID.randomUUID()) }
             }
 
