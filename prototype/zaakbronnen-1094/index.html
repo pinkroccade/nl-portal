@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>PROTOTYPE (wegwerp): zakenscherm met meerdere zaakbronnen (#1094)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  PROTOTYPE, WEGWERPCODE. Beantwoordt één vraag (ticket #1094, epic #1086):
+  "Hoe ziet de inwoner het zakenscherm als alles werkt, als één bron ontbreekt,
+  als alle bronnen weg zijn, en hoe toont het detail de bron?"
+  Eén bestand, geen build: dubbelklik. Pijltjestoetsen wisselen de toestand.
+  Geen echte data, geen echte componenten; de opmaak lijkt op het portaal maar is het niet.
+-->
+<style>
+  :root { --ro: #154273; --bg: #f3f3f3; --tekst: #1a1a1a; --rand: #c8c8c8; --waarschuw: #fff4d6; --waarschuw-rand: #b57f00; --fout: #fde8e8; --fout-rand: #b3261e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--tekst); background: var(--bg); }
+  header.portaal { background: var(--ro); color: #fff; padding: 14px 24px; font-weight: 600; }
+  main { max-width: 760px; margin: 24px auto 120px; padding: 0 16px; }
+  h1 { font-size: 1.75rem; margin: 0 0 16px; }
+  .melding { border-left: 6px solid; padding: 12px 16px; margin: 0 0 16px; border-radius: 4px; }
+  .melding h2 { font-size: 1rem; margin: 0 0 4px; }
+  .melding p { margin: 0 0 8px; }
+  .melding.waarschuwing { background: var(--waarschuw); border-color: var(--waarschuw-rand); }
+  .melding.fout { background: var(--fout); border-color: var(--fout-rand); }
+  .melding small { color: #444; }
+  button.actie { font: inherit; padding: 6px 14px; border: 2px solid var(--ro); background: #fff; color: var(--ro); border-radius: 4px; cursor: pointer; }
+  ul.zaken { list-style: none; margin: 0; padding: 0; }
+  ul.zaken li { background: #fff; border: 1px solid var(--rand); border-radius: 6px; padding: 12px 16px; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 12px; }
+  ul.zaken a { color: var(--ro); font-weight: 600; }
+  .meta { color: #555; font-size: .875rem; }
+  .status { white-space: nowrap; align-self: center; }
+  dl.detail { background: #fff; border: 1px solid var(--rand); border-radius: 6px; padding: 8px 16px; display: grid; grid-template-columns: 11rem 1fr; gap: 0; }
+  dl.detail dt, dl.detail dd { margin: 0; padding: 8px 0; border-bottom: 1px solid #eee; }
+  dl.detail dt { color: #555; }
+  dl.detail dt.bron, dl.detail dd.bron { background: #eef4fb; }
+  .terug { display: inline-block; margin-bottom: 12px; color: var(--ro); }
+  .leeg { background: #fff; border: 1px dashed var(--rand); padding: 24px; text-align: center; border-radius: 6px; }
+  /* prototype-balk */
+  #balk { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: #111; color: #fff; border-radius: 12px; padding: 10px 14px; box-shadow: 0 4px 16px #0006; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; max-width: 96vw; font-size: .875rem; }
+  #balk button { font: inherit; background: #333; color: #fff; border: 1px solid #666; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  #balk button[aria-pressed="true"] { background: #fff; color: #111; }
+  #balk .groep { display: flex; gap: 4px; align-items: center; }
+  #notitie { max-width: 760px; margin: 0 auto 16px; padding: 8px 12px; background: #e8e8ff; border: 1px dashed #66c; font-size: .8125rem; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header class="portaal">Gemeente Voorbeeld · Mijn omgeving <span style="font-weight:400">(PROTOTYPE)</span></header>
+<main>
+  <div id="notitie"></div>
+  <div id="scherm"></div>
+</main>
+
+<div id="balk" role="toolbar" aria-label="Prototype-besturing">
+  <span class="groep" id="toestanden"></span>
+  <span class="groep" id="talen"></span>
+  <span class="groep" id="vormen"></span>
+</div>
+
+<script>
+/* ===== Teksten: dit zijn de voorgestelde teksten voor de frontend (#1116, #1102) ===== */
+const T = {
+  'nl-nl': {
+    u: {
+      titel: 'Mijn zaken',
+      leeg: 'Er zijn geen zaken.',
+      terug: '← Terug naar mijn zaken',
+      onvolledigTitel: 'Uw overzicht is mogelijk niet volledig',
+      onvolledig1: (b) => `We konden de zaken uit het ${b} nu niet ophalen. De zaken hieronder zijn wel actueel.`,
+      onvolledigN: (bs) => `We konden de zaken uit ${bs} nu niet ophalen. De zaken hieronder zijn wel actueel.`,
+      onvolledigVervolg: 'Probeer het later opnieuw.',
+      allesTitel: 'We kunnen uw zaken nu niet laten zien',
+      allesTekst: 'Er ging iets mis bij het ophalen. Dit betekent niet dat u geen zaken heeft. Probeer het later opnieuw.',
+      opnieuw: 'Opnieuw proberen',
+      referentie: (id) => `Noem bij contact met de gemeente dit nummer: ${id}`,
+      detailTitel: 'Aanvraag omgevingsvergunning dakkapel',
+      velden: { nummer: 'Zaaknummer', bron: 'Bron', omschrijving: 'Omschrijving', datum: 'Aanvraagdatum', status: 'Status' },
+    },
+    je: {
+      titel: 'Mijn zaken',
+      leeg: 'Er zijn geen zaken.',
+      terug: '← Terug naar mijn zaken',
+      onvolledigTitel: 'Je overzicht is mogelijk niet volledig',
+      onvolledig1: (b) => `We konden de zaken uit het ${b} nu niet ophalen. De zaken hieronder zijn wel actueel.`,
+      onvolledigN: (bs) => `We konden de zaken uit ${bs} nu niet ophalen. De zaken hieronder zijn wel actueel.`,
+      onvolledigVervolg: 'Probeer het later opnieuw.',
+      allesTitel: 'We kunnen je zaken nu niet laten zien',
+      allesTekst: 'Er ging iets mis bij het ophalen. Dit betekent niet dat je geen zaken hebt. Probeer het later opnieuw.',
+      opnieuw: 'Opnieuw proberen',
+      referentie: (id) => `Noem bij contact met de gemeente dit nummer: ${id}`,
+      detailTitel: 'Aanvraag omgevingsvergunning dakkapel',
+      velden: { nummer: 'Zaaknummer', bron: 'Bron', omschrijving: 'Omschrijving', datum: 'Aanvraagdatum', status: 'Status' },
+    },
+  },
+  'en-gb': {
+    u: {
+      titel: 'My cases',
+      leeg: 'There are no cases.',
+      terug: '← Back to my cases',
+      onvolledigTitel: 'Your overview may be incomplete',
+      onvolledig1: (b) => `We could not retrieve the cases from the ${b} right now. The cases below are up to date.`,
+      onvolledigN: (bs) => `We could not retrieve the cases from ${bs} right now. The cases below are up to date.`,
+      onvolledigVervolg: 'Please try again later.',
+      allesTitel: 'We cannot show your cases right now',
+      allesTekst: 'Something went wrong while retrieving them. This does not mean you have no cases. Please try again later.',
+      opnieuw: 'Try again',
+      referentie: (id) => `Quote this number when you contact the municipality: ${id}`,
+      detailTitel: 'Application for environmental permit, dormer',
+      velden: { nummer: 'Case number', bron: 'Source', omschrijving: 'Description', datum: 'Application date', status: 'Status' },
+    },
+  },
+};
+T['en-gb'].je = T['en-gb'].u; // Engels kent geen u/je-onderscheid
+
+/* ===== Nepdata ===== */
+// Bronlabel per taal. Nooit de systeemnaam (RX-Mission, Open Zaak) tonen.
+const BRONNEN = {
+  hoofd: { 'nl-nl': 'zaaksysteem van de gemeente', 'en-gb': 'municipal case system' },
+  vergunning: { 'nl-nl': 'vergunningsysteem', 'en-gb': 'permit system' },
+};
+const ZAKEN = [
+  { nr: 'ZAAK-2026-0412', bron: 'vergunning', t: { 'nl-nl': 'Aanvraag omgevingsvergunning dakkapel', 'en-gb': 'Application for environmental permit, dormer' }, status: { 'nl-nl': 'In behandeling', 'en-gb': 'In progress' }, d: '2026-11-28' },
+  { nr: 'ZAAK-2026-0377', bron: 'hoofd', t: { 'nl-nl': 'Melding verhuizing', 'en-gb': 'Notification of move' }, status: { 'nl-nl': 'Afgerond', 'en-gb': 'Completed' }, d: '2026-11-02' },
+  { nr: 'ZAAK-2026-0301', bron: 'vergunning', t: { 'nl-nl': 'Aanvraag kapvergunning', 'en-gb': 'Application for tree felling permit' }, status: { 'nl-nl': 'Afgerond', 'en-gb': 'Completed' }, d: '2026-09-15' },
+  { nr: 'ZAAK-2026-0188', bron: 'hoofd', t: { 'nl-nl': 'Aanvraag parkeervergunning', 'en-gb': 'Application for parking permit' }, status: { 'nl-nl': 'Afgerond', 'en-gb': 'Completed' }, d: '2026-06-03' },
+];
+
+const TOESTANDEN = [
+  { k: 'ok', naam: '1 Alles werkt' },
+  { k: 'een', naam: '2 Eén bron ontbreekt' },
+  { k: 'alle', naam: '3 Alle bronnen weg' },
+  { k: 'detail', naam: '4 Detail met bron' },
+];
+const NOTITIES = {
+  ok: 'Alles werkt: identiek aan nu. De lijst toont geen bron. Geen extra melding (ontbrekendeBronnen is leeg).',
+  een: 'Eén bron ontbreekt (ontbrekendeBronnen heeft één item): melding boven de lijst, rest blijft zichtbaar. Waarschuwing, geen fout: role="status".',
+  alle: 'Alle bronnen falen: het bestaande KOPPELING_FOUT-pad, als foutmelding (role="alert"). Nooit "Er zijn geen zaken". correlatieId alleen als hulp bij contact.',
+  detail: 'Detail: de bron staat als gewoon veld "Bron" met het inwonerlabel; nooit de systeemnaam.',
+};
+
+const staat = { toestand: 'ok', taal: 'nl-nl', vorm: 'u' };
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const datum = (iso) => new Date(iso).toLocaleDateString(staat.taal === 'nl-nl' ? 'nl-NL' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+function lijst(tx, zaken) {
+  if (!zaken.length) return `<p class="leeg">${esc(tx.leeg)}</p>`;
+  return `<ul class="zaken">${zaken.map((z) => `
+    <li><div><a href="#" data-detail="${z.nr}">${esc(z.t[staat.taal])}</a>
+    <div class="meta">${esc(tx.velden.nummer)} ${esc(z.nr)} · ${esc(datum(z.d))}</div></div>
+    <span class="status">${esc(z.status[staat.taal])}</span></li>`).join('')}</ul>`;
+}
+
+function teken() {
+  const tx = T[staat.taal][staat.vorm];
+  const bronLabel = (k) => BRONNEN[k][staat.taal];
+  let html = '';
+  if (staat.toestand === 'detail') {
+    const z = ZAKEN[0];
+    html = `<a class="terug" href="#" data-terug>${esc(tx.terug)}</a><h1>${esc(tx.detailTitel)}</h1>
+      <dl class="detail">
+        <dt>${esc(tx.velden.nummer)}</dt><dd>${esc(z.nr)}</dd>
+        <dt>${esc(tx.velden.status)}</dt><dd>${esc(z.status[staat.taal])}</dd>
+        <dt class="bron">${esc(tx.velden.bron)}</dt><dd class="bron">${esc(cap(bronLabel(z.bron)))}</dd>
+        <dt>${esc(tx.velden.datum)}</dt><dd>${esc(datum(z.d))}</dd>
+        <dt>${esc(tx.velden.omschrijving)}</dt><dd>${esc(z.t[staat.taal])}</dd>
+      </dl>`;
+  } else if (staat.toestand === 'alle') {
+    html = `<h1>${esc(tx.titel)}</h1>
+      <div class="melding fout" role="alert"><h2>${esc(tx.allesTitel)}</h2>
+        <p>${esc(tx.allesTekst)}</p>
+        <p><button class="actie" type="button">${esc(tx.opnieuw)}</button></p>
+        <small>${esc(tx.referentie('c0ffee-1094'))}</small></div>`;
+  } else {
+    const ontbreekt = staat.toestand === 'een';
+    const zichtbaar = ontbreekt ? ZAKEN.filter((z) => z.bron !== 'vergunning') : ZAKEN;
+    const melding = ontbreekt ? `<div class="melding waarschuwing" role="status"><h2>${esc(tx.onvolledigTitel)}</h2>
+        <p>${esc(tx.onvolledig1(bronLabel('vergunning')))} ${esc(tx.onvolledigVervolg)}</p>
+        <p><button class="actie" type="button">${esc(tx.opnieuw)}</button></p>
+        <small>${esc(tx.referentie('c0ffee-1094'))}</small></div>` : '';
+    html = `<h1>${esc(tx.titel)}</h1>${melding}${lijst(tx, zichtbaar)}`;
+  }
+  $('#scherm').innerHTML = html;
+  $('#notitie').textContent = 'PROTOTYPE · ' + NOTITIES[staat.toestand] + ' Taal: ' + staat.taal + ', vorm: ' + (staat.taal === 'en-gb' ? 'n.v.t.' : staat.vorm) + '.';
+  document.documentElement.lang = staat.taal === 'nl-nl' ? 'nl' : 'en-GB';
+  knoppen();
+}
+
+function knoppen() {
+  const maak = (lijstEl, items, sleutel) => {
+    lijstEl.innerHTML = items.map(([k, n]) => `<button type="button" data-${sleutel}="${k}" aria-pressed="${staat[sleutel === 'toestand' ? 'toestand' : sleutel] === k}">${n}</button>`).join('');
+  };
+  maak($('#toestanden'), TOESTANDEN.map((t) => [t.k, t.naam]), 'toestand');
+  maak($('#talen'), [['nl-nl', 'nl-nl'], ['en-gb', 'en-gb']], 'taal');
+  maak($('#vormen'), [['u', 'u/uw'], ['je', 'je/jouw']], 'vorm');
+}
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-toestand],[data-taal],[data-vorm],[data-detail],[data-terug]');
+  if (!el) return;
+  e.preventDefault();
+  if (el.dataset.toestand) staat.toestand = el.dataset.toestand;
+  if (el.dataset.taal) staat.taal = el.dataset.taal;
+  if (el.dataset.vorm) staat.vorm = el.dataset.vorm;
+  if (el.dataset.detail) staat.toestand = 'detail';
+  if (el.hasAttribute('data-terug')) staat.toestand = 'ok';
+  teken();
+});
+document.addEventListener('keydown', (e) => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || e.target.closest('input,textarea,[contenteditable]')) return;
+  const i = TOESTANDEN.findIndex((t) => t.k === staat.toestand);
+  const n = (i + (e.key === 'ArrowRight' ? 1 : -1) + TOESTANDEN.length) % TOESTANDEN.length;
+  staat.toestand = TOESTANDEN[n].k;
+  teken();
+});
+teken();
+</script>
+</body>
+</html>
