@@ -528,7 +528,7 @@ async function besteed({ issue, variant, basis, pakket, maxHerkansingen, model, 
   const issueData = JSON.parse((await moet(runner, "gh", ["issue", "view", String(issue), "--json", "title,body"])).stdout);
   const achtervoegsel = variant ? `-${variant}` : "";
   const branch = `${branchNaam(issueData.title, issue)}${achtervoegsel}`;
-  const worktree = join(dirname(hoofd), `nlp-${issue}-opencode${achtervoegsel}`);
+  const worktree = join(dirname(hoofd), "nl-portal-worktrees", `nlp-${issue}-opencode${achtervoegsel}`);
   const basisRef = `origin/${basis}`;
   await moet(runner, "git", ["fetch", "origin", basis, "--quiet"]);
   // De gates (copyright:check) toetsen nieuwe bestanden tegen origin/main; binnen een epic moet die ref actueel zijn.
