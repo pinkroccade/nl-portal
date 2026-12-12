@@ -19,7 +19,11 @@ import ModuleList from "../components/ModuleList";
 import Case from "../components/Case";
 import styles from "./CasesPage.module.scss";
 import PageHeader from "../components/PageHeader";
-import { Zaak, GetZakenDocument } from "@nl-portal/nl-portal-api";
+import {
+  Zaak,
+  GetZakenDocument,
+  zaakLijstSleutel,
+} from "@nl-portal/nl-portal-api";
 import useModuleQuery from "../hooks/useModuleQuery";
 import { useOutletContext } from "react-router";
 import { RouterOutletContext } from "../interfaces/router-outlet-context";
@@ -131,7 +135,11 @@ const CasesPage = () => {
                   fout={openFout}
                   items={openCases}
                   renderItem={(cs) => (
-                    <Case key={cs.uuid} cs={cs} listView={openListView} />
+                    <Case
+                      key={zaakLijstSleutel(cs)}
+                      cs={cs}
+                      listView={openListView}
+                    />
                   )}
                   emptyMessage={intl.formatMessage({ id: "casesList.empty" })}
                   subTitle={subTitle(openData?.getZaken.totalElements)}
@@ -161,7 +169,11 @@ const CasesPage = () => {
                   fout={closedFout}
                   items={closedCases}
                   renderItem={(cs) => (
-                    <Case key={cs.uuid} cs={cs} listView={closedListView} />
+                    <Case
+                      key={zaakLijstSleutel(cs)}
+                      cs={cs}
+                      listView={closedListView}
+                    />
                   )}
                   emptyMessage={intl.formatMessage({ id: "casesList.empty" })}
                   subTitle={subTitle(closedData?.getZaken.totalElements)}

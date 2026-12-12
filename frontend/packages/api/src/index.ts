@@ -16,6 +16,7 @@
 export { default as ApiContext, ApiProvider } from "./contexts/ApiContext";
 export * from "./contexts/fout-taxonomie";
 export * from "./constants/apollo-cache";
+export * from "./zaak-identiteit";
 export * from "./constants/scalars";
 export * from "./generated/types";
 export * from "./generated/graphql";

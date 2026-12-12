@@ -22,6 +22,7 @@ import {
   TaakV2,
   ZaakStatus,
   OnderwerpObjectIndentificatorType,
+  zaakDocumentPad,
 } from "@nl-portal/nl-portal-api";
 import {
   LocaleContext,
@@ -284,7 +285,7 @@ const CaseDetailsPage = () => {
         error={Boolean(caseFout)}
         documents={caseData?.getZaak.documenten}
         getDownloadLink={(doc) =>
-          `${restUri}/zakenapi/zaakdocument/${doc.identificatie}/content`
+          `${restUri}${zaakDocumentPad({ uuid: id ?? "" }, String(doc.identificatie))}`
         }
       />
       {features?.toggles.casesContactMomentsEnabled && (
