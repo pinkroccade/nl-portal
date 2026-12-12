@@ -39,9 +39,11 @@ import org.junit.jupiter.api.Test
 import org.mockito.Mockito.RETURNS_DEEP_STUBS
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
+import org.springframework.http.HttpStatus
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException
 import org.springframework.security.authentication.BadCredentialsException
 import org.slf4j.LoggerFactory
+import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 class GraphQLExceptionHandlerTest {
@@ -64,6 +66,16 @@ class GraphQLExceptionHandlerTest {
 
         assertEquals("Geen toegang", graphqlFout.message)
         assertEquals(mapOf("code" to "GEEN_TOEGANG"), graphqlFout.extensions)
+    }
+
+    @Test
+    fun `een 404 of 403 van een bron geeft GEEN_TOEGANG zonder de reden van de bron`() {
+        listOf(HttpStatus.NOT_FOUND, HttpStatus.FORBIDDEN).forEach { status ->
+            val graphqlFout = GraphQLExceptionHandler().resolveException(ResponseStatusException(status, "zaak 123456782 bestaat niet"), env).block()!!.single()
+
+            assertEquals("Geen toegang", graphqlFout.message)
+            assertEquals(mapOf("code" to "GEEN_TOEGANG"), graphqlFout.extensions)
+        }
     }
 
     @Test

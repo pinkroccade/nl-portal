@@ -15,6 +15,8 @@
  */
 package nl.nlportal.core.koppeling
 
+import org.springframework.http.HttpStatus
+import org.springframework.web.server.ResponseStatusException
 import java.net.URI
 import java.util.UUID
 
@@ -107,3 +109,18 @@ class KoppelingException(
 class KoppelingConfiguratieException(
     message: String,
 ) : IllegalArgumentException(message)
+
+/** De soorten waarbij de bron zelf antwoordde (met een probleem of een niet-conforme foutstatus), in plaats van een storing onderweg. */
+val BRON_ANTWOORDT: Set<KoppelingFoutsoort> = setOf(KoppelingFoutsoort.BRON_PROBLEEM, KoppelingFoutsoort.BRON_NIET_CONFORM)
+
+/**
+ * Een 404 of 401 van de bron als [ResponseStatusException] (zonder de reden van de bron); alles anders blijft een [KoppelingException].
+ * De enige plek voor deze omzetting: een module roept dit aan en gooit het resultaat, of de fout zelf als het `null` is.
+ */
+fun KoppelingException.naarResponseStatus(): ResponseStatusException? =
+    when {
+        soort !in BRON_ANTWOORDT -> null
+        status == HttpStatus.NOT_FOUND.value() -> ResponseStatusException(HttpStatus.NOT_FOUND)
+        status == HttpStatus.UNAUTHORIZED.value() -> ResponseStatusException(HttpStatus.UNAUTHORIZED)
+        else -> null
+    }
