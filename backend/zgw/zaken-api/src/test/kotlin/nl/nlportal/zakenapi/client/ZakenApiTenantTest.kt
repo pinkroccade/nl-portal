@@ -153,19 +153,14 @@ class ZakenApiTenantTest {
         }
 
     @Test
-    fun `het BSN van een GET-vraag en van de rollen gaat als query alleen naar de koppeling van de eigen tenant`() =
+    fun `het BSN van de rollen gaat als query alleen naar de koppeling van de eigen tenant`() =
         runTest {
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand"), tenant(WIJDE_VELD, wijdeVeldBron, "wijdeveld"))
             val burger = JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()
-            repeat(2) { bosrandBron.enqueue(leeg()) }
+            bosrandBron.enqueue(leeg())
             wijdeVeldBron.enqueue(leeg())
 
             TestTenants.alsTenant(BOSRAND) {
-                client
-                    .zaken()
-                    .search()
-                    .withBsn(bsn)
-                    .retrieve()
                 client
                     .zaakRollen()
                     .search()
@@ -175,19 +170,19 @@ class ZakenApiTenantTest {
             }
 
             assertThat(wijdeVeldBron.requestCount).isZero()
-            assertThat(bosrandBron.takeRequest().requestUrl?.queryParameter(BSN_PARAMETER)).isEqualTo(bsn)
             assertThat(bosrandBron.takeRequest().requestUrl?.query).contains(bsn)
 
             TestTenants.alsTenant(WIJDE_VELD) {
                 client
-                    .zaken()
+                    .zaakRollen()
                     .search()
-                    .withBsn(bsn)
-                    .retrieve()
+                    .forZaak(UUID.randomUUID())
+                    .withAuthentication(burger)
+                    .retrieveAll()
             }
 
-            assertThat(bosrandBron.requestCount).isEqualTo(2)
-            assertThat(wijdeVeldBron.takeRequest().requestUrl?.queryParameter(BSN_PARAMETER)).isEqualTo(bsn)
+            assertThat(bosrandBron.requestCount).isEqualTo(1)
+            assertThat(wijdeVeldBron.takeRequest().requestUrl?.query).contains(bsn)
         }
 
     @Test
@@ -197,8 +192,8 @@ class ZakenApiTenantTest {
             bosrandBron.enqueue(leeg())
             wijdeVeldBron.enqueue(leeg())
 
-            TestTenants.alsTenant(BOSRAND) { client.zaken().search().retrieve() }
-            TestTenants.alsTenant(WIJDE_VELD) { client.zaken().search().retrieve() }
+            TestTenants.alsTenant(BOSRAND) { client.zoeken().search().retrieve() }
+            TestTenants.alsTenant(WIJDE_VELD) { client.zoeken().search().retrieve() }
 
             assertThat(clientClaim(bosrandBron.takeRequest().getHeader("Authorization"))).isEqualTo("bosrand")
             assertThat(clientClaim(wijdeVeldBron.takeRequest().getHeader("Authorization"))).isEqualTo("wijdeveld")
@@ -369,9 +364,9 @@ class ZakenApiTenantTest {
                 TestTenants.alsTenant(BOSRAND) {
                     assertThrows<KoppelingException> {
                         client
-                            .zaken()
+                            .zaakRollen()
                             .search()
-                            .withBsn(bsn)
+                            .forZaak(UUID.randomUUID())
                             .retrieveAll()
                     }
                 }

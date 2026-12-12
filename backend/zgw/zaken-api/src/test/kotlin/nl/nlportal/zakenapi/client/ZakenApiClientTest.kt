@@ -78,169 +78,187 @@ class ZakenApiClientTest {
         }
 
     @Test
-    fun `zaken search - succesvol antwoord zet de modulestatus op UP`() =
+    fun `zoeken - succesvol antwoord zet de modulestatus op UP`() =
         tenantTest {
             mockServer.enqueue(emptyZakenResponse())
 
-            zakenApiClient.zaken().search().retrieve()
+            zakenApiClient.zoeken().search().retrieve()
 
             assertEquals(ModuleState.UP, moduleStatus.snapshot().single().status)
         }
 
     @Test
-    fun `zaken search - een 503 zet de modulestatus op DEGRADED`() =
+    fun `zoeken - een 503 zet de modulestatus op DEGRADED`() =
         tenantTest {
             mockServer.enqueue(MockResponse().setResponseCode(503))
 
-            runCatching { zakenApiClient.zaken().search().retrieve() }
+            runCatching { zakenApiClient.zoeken().search().retrieve() }
 
             assertEquals(ModuleState.DEGRADED, moduleStatus.snapshot().single().status)
         }
 
     @Test
-    fun `zaken search - errors`() {
+    fun `zoeken - een 404 wordt een ResponseStatusException`() {
         mockServer.enqueue(MockResponse().setResponseCode(404))
 
         return tenantTest {
             assertFailsWith<ResponseStatusException> {
-                zakenApiClient.zaken().search().retrieve()
+                zakenApiClient.zoeken().search().retrieve()
             }
         }
     }
 
     @Test
-    fun `zaken search - verify headers`() {
+    fun `zoeken - verzoek is een POST naar _zoek met de juiste headers`() {
         mockServer.enqueue(emptyZakenResponse())
 
         return tenantTest {
-            zakenApiClient.zaken().search().retrieve()
+            zakenApiClient.zoeken().search().retrieve()
 
             val request = mockServer.takeRequest()
-            assertEquals("GET", request.method)
+            assertEquals("POST", request.method)
+            assertEquals("/zaken/api/v1/zaken/_zoek", request.path)
             assertEquals("Bearer ", request.getHeader("Authorization")?.substring(0, 7))
             assertEquals("EPSG:4326", request.getHeader("Accept-Crs"))
             assertEquals("EPSG:4326", request.getHeader("Content-Crs"))
+            assertEquals(true, request.getHeader("Content-Type")?.startsWith("application/json"))
         }
     }
 
     @Test
-    fun `zaken search - verify query parameters`() {
+    fun `zoeken - de zoekcriteria staan in de body`() {
         mockServer.enqueue(emptyZakenResponse())
 
         return tenantTest {
             zakenApiClient
-                .zaken()
+                .zoeken()
                 .search()
                 .ofZaakType("https://localhost:1000/type")
                 .withBsn("BSN")
                 .withKvk("KVK")
                 .retrieve()
 
-            val request = mockServer.takeRequest()
+            val body = mockServer.takeRequest().body.readUtf8()
             assertEquals(
-                "BSN",
-                request.requestUrl?.queryParameter("rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn"),
+                """{"zaaktype":["https://localhost:1000/type"],""" +
+                    """"rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn":["BSN"],""" +
+                    """"rol__betrokkeneIdentificatie__nietNatuurlijkPersoon__annIdentificatie":["KVK"]}""",
+                body,
             )
-            assertEquals(
-                "KVK",
-                request.requestUrl?.queryParameter("rol__betrokkeneIdentificatie__nietNatuurlijkPersoon__annIdentificatie"),
-            )
-            assertEquals("https://localhost:1000/type", request.requestUrl?.queryParameter("zaaktype"))
         }
     }
 
     @Test
-    fun `zaken search - verify query parameters for burger authentication`() {
+    fun `zoeken - een burger wordt gezocht op BSN`() {
         mockServer.enqueue(emptyZakenResponse())
 
         return tenantTest {
             zakenApiClient
-                .zaken()
+                .zoeken()
                 .search()
                 .withAuthentication(JwtBuilder().vertegenwoordigdeBsn("123").buildAuthentication())
                 .retrieve()
 
-            val request = mockServer.takeRequest()
             assertEquals(
-                "123",
-                request.requestUrl?.queryParameter("rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn"),
+                """{"rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn":["123"]}""",
+                mockServer.takeRequest().body.readUtf8(),
             )
         }
     }
 
     @Test
-    fun `zaken search - verify query parameters for bedrijf authentication`() {
+    fun `zoeken - een bedrijf wordt gezocht op KVK`() {
         mockServer.enqueue(emptyZakenResponse())
 
         return tenantTest {
             zakenApiClient
-                .zaken()
+                .zoeken()
                 .search()
                 .withAuthentication(JwtBuilder().vertegenwoordigdeKvk("123").buildAuthentication())
                 .retrieve()
 
-            val request = mockServer.takeRequest()
             assertEquals(
-                "123",
-                request.requestUrl?.queryParameter("rol__betrokkeneIdentificatie__nietNatuurlijkPersoon__annIdentificatie"),
+                """{"rol__betrokkeneIdentificatie__nietNatuurlijkPersoon__annIdentificatie":["123"]}""",
+                mockServer.takeRequest().body.readUtf8(),
             )
         }
     }
 
     @Test
-    fun `zaken search - a bedrijf with a vestiging is searched by vestiging`() {
+    fun `zoeken - een bedrijf met een vestiging wordt gezocht op vestiging`() {
         mockServer.enqueue(emptyZakenResponse())
 
         return tenantTest {
             zakenApiClient
-                .zaken()
+                .zoeken()
                 .search()
                 .withAuthentication(JwtBuilder().vestigingsNummerKvk("123", "000012345678").buildAuthentication())
                 .retrieve()
 
-            val url = mockServer.takeRequest().requestUrl
-            assertEquals("000012345678", url?.queryParameter("rol__betrokkeneIdentificatie__vestiging__vestigingsNummer"))
-            assertEquals("123", url?.queryParameter("rol__betrokkeneIdentificatie__vestiging__kvkNummer"))
+            val body = mockServer.takeRequest().body.readUtf8()
+            assertEquals(true, body.contains(""""rol__betrokkeneIdentificatie__vestiging__vestigingsNummer":["000012345678"]"""))
+            assertEquals(true, body.contains(""""rol__betrokkeneIdentificatie__vestiging__kvkNummer":["123"]"""))
         }
     }
 
     @Test
-    fun `zaken search - a bedrijf with a vestiging is searched as niet-natuurlijk persoon when configured so`() {
+    fun `zoeken - een bedrijf met een vestiging wordt gezocht als niet-natuurlijk persoon als dat zo is ingesteld`() {
         zakenApiClient = bouwClient(ZakenApiConfiguratie(nnpKvkQueryIdentificatoren = true))
         mockServer.enqueue(emptyZakenResponse())
 
         return tenantTest {
             zakenApiClient
-                .zaken()
+                .zoeken()
                 .search()
                 .withAuthentication(JwtBuilder().vestigingsNummerKvk("123", "000012345678").buildAuthentication())
                 .retrieve()
 
-            val url = mockServer.takeRequest().requestUrl
-            assertEquals("000012345678", url?.queryParameter("rol__betrokkeneIdentificatie__nietNatuurlijkPersoon__vestigingsNummer"))
-            assertEquals("123", url?.queryParameter("rol__betrokkeneIdentificatie__nietNatuurlijkPersoon__kvkNummer"))
+            val body = mockServer.takeRequest().body.readUtf8()
+            assertEquals(
+                true,
+                body.contains(""""rol__betrokkeneIdentificatie__nietNatuurlijkPersoon__vestigingsNummer":["000012345678"]"""),
+            )
+            assertEquals(true, body.contains(""""rol__betrokkeneIdentificatie__nietNatuurlijkPersoon__kvkNummer":["123"]"""))
         }
     }
 
     @Test
-    fun `zaken search - paging and retrieve all`() {
+    fun `zoeken - page en pageSize gaan als queryparameter en niet in de body`() {
+        mockServer.enqueue(emptyZakenResponse())
+
+        return tenantTest {
+            zakenApiClient
+                .zoeken()
+                .search()
+                .withBsn("BSN")
+                .page(2)
+                .pageSize(5)
+                .retrieve()
+
+            val request = mockServer.takeRequest()
+            assertEquals("2", request.requestUrl?.queryParameter("page"))
+            assertEquals("5", request.requestUrl?.queryParameter("pageSize"))
+            assertEquals(false, request.body.readUtf8().contains("page"))
+        }
+    }
+
+    @Test
+    fun `zoeken - paging and retrieve all haalt elke pagina op via het paginanummer`() {
         pagedRetrieve(
             listOf(
-                listOf(
-                    zaak("1941048a-7290-4a78-8c4e-14feaec137dc"),
-                ),
-                listOf(
-                    zaak("2941048a-7290-4a78-8c4e-14feaec137dc"),
-                ),
+                listOf(zaak("1941048a-7290-4a78-8c4e-14feaec137dc")),
+                listOf(zaak("2941048a-7290-4a78-8c4e-14feaec137dc")),
             ),
         ).forEach { mockServer.enqueue(it) }
 
         return tenantTest {
-            val response = zakenApiClient.zaken().search().retrieveAll()
+            val response = zakenApiClient.zoeken().search().retrieveAll()
 
             assertEquals(2, response.size)
             assertEquals(response[0].uuid, UUID.fromString("1941048a-7290-4a78-8c4e-14feaec137dc"))
             assertEquals(response[1].uuid, UUID.fromString("2941048a-7290-4a78-8c4e-14feaec137dc"))
+            assertEquals("1", mockServer.takeRequest().requestUrl?.queryParameter("page"))
+            assertEquals("2", mockServer.takeRequest().requestUrl?.queryParameter("page"))
         }
     }
 
