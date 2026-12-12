@@ -15,6 +15,7 @@
  */
 package nl.nlportal.zakenapi.client
 
+import nl.nlportal.core.koppeling.GeenToegangException
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.machtigingsbereik.Bereik
@@ -41,7 +42,6 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.springframework.web.server.ResponseStatusException
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -322,8 +322,7 @@ class ZakenApiTenantTest {
                 }
 
             bosrandBron.dispatcher = antwoorden(uitgesloten.uppercase())
-            val fout = TestTenants.alsTenant(BOSRAND) { assertThrows<ResponseStatusException> { service.getZaak(zaakId, burger) } }
-            assertThat(fout.statusCode.value()).isEqualTo(404)
+            TestTenants.alsTenant(BOSRAND) { assertThrows<GeenToegangException> { service.getZaak(zaakId, burger) } }
 
             bosrandBron.dispatcher = antwoorden(toegestaan)
             assertThat(TestTenants.alsTenant(BOSRAND) { service.getZaak(zaakId, burger) }.identificatie).isEqualTo("Z1")
@@ -481,12 +480,9 @@ class ZakenApiTenantTest {
             val zaakId = UUID.randomUUID()
             bosrandBron.dispatcher = zaakBron(zaakId, "https://eigen-catalogi.example.nl/catalogi/api/v1/zaaktypen/geen-uuid")
 
-            val fout =
-                TestTenants.alsTenant(BOSRAND) {
-                    assertThrows<ResponseStatusException> { service.getZaak(zaakId, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
-                }
-
-            assertThat(fout.statusCode.value()).isEqualTo(404)
+            TestTenants.alsTenant(BOSRAND) {
+                assertThrows<GeenToegangException> { service.getZaak(zaakId, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+            }
         }
 
     @Test
@@ -515,12 +511,9 @@ class ZakenApiTenantTest {
             val service = ZakenApiService(client, documenten, mock<ObjectenApiService>(), machtigingen)
             bosrandBron.dispatcher = zaakBron(UUID.randomUUID(), "https://eigen-catalogi.example.nl/catalogi/api/v1/zaaktypen/$uitgesloten")
 
-            val fout =
-                TestTenants.alsTenant(BOSRAND) {
-                    assertThrows<ResponseStatusException> { service.getZaakDocumentContent(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
-                }
-
-            assertThat(fout.statusCode.value()).isEqualTo(404)
+            TestTenants.alsTenant(BOSRAND) {
+                assertThrows<GeenToegangException> { service.getZaakDocumentContent(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+            }
             verify(documenten, never()).getDocumentVoorDownload(any<String>())
         }
 
@@ -548,12 +541,9 @@ class ZakenApiTenantTest {
             val service = ZakenApiService(client, documenten, mock<ObjectenApiService>(), machtigingen)
             bosrandBron.dispatcher = zaakBron(UUID.randomUUID(), "https://eigen-catalogi.example.nl/catalogi/api/v1/zaaktypen/5f1c9a3e-2b7d-4c58-9d6a-0e8f4b1a7c33")
 
-            val fout =
-                TestTenants.alsTenant(BOSRAND) {
-                    assertThrows<ResponseStatusException> { service.getZaakDocumentContent(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
-                }
-
-            assertThat(fout.statusCode.value()).isEqualTo(401)
+            TestTenants.alsTenant(BOSRAND) {
+                assertThrows<GeenToegangException> { service.getZaakDocumentContent(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+            }
             verify(documenten, never()).getDocumentVoorDownload(any<String>())
         }
 

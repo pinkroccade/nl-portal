@@ -16,9 +16,11 @@
 package nl.nlportal.zakenapi.service
 
 import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.machtigingsbereik.Bereik
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
@@ -28,7 +30,7 @@ import nl.nlportal.zakenapi.TestHelper.testZaakDocument
 import nl.nlportal.zakenapi.client.ZakenApiClient
 import nl.nlportal.zakenapi.domain.ZaakRol
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
-import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Answers
@@ -70,7 +72,7 @@ class ZakenApiServiceTest {
     }
 
     @Test
-    fun `should return null when no roles found for user`() =
+    fun `geeft geen toegang als de gebruiker geen rol bij de zaak heeft`() =
         runTest {
             val testRollen: List<ZaakRol> =
                 emptyList()
@@ -83,20 +85,17 @@ class ZakenApiServiceTest {
                 zakenApiClient
                     .zaakRollen()
                     .search()
-                    .forZaak(testZaakDocument.zaak)
+                    .forZaak(UUID.fromString("94b25964-b210-4cf8-93f1-cb0839d27ffd"))
                     .withAuthentication(authentication)
+                    .withOmschrijvingGeneriek()
                     .retrieveAll(),
             ).thenReturn(testRollen)
 
             whenever(documentenApiService.getDocumentVoorDownload(testZaakDocument.informatieobject))
                 .doReturn(testDocument to getTestFileContent())
 
-            // when
-            val (document, content) = zakenApiService.getZaakDocumentContent(testZaakDocument.uuid, authentication)
-
-            // then
-            assertNull(document)
-            assertNull(content)
+            // when, then
+            assertThrows<GeenToegangException> { zakenApiService.getZaakDocumentContent(testZaakDocument.uuid, authentication) }
         }
 
     private fun getTestFileContent(): Flow<DataBuffer> {
