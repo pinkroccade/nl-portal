@@ -44,3 +44,28 @@ ignore:
     package:
       name: sqlite-libs
       version: 3.34.1-11.el9_8
+  # Reden: glibc 2.34-290.el9_9 (RPM) in het Keycloak-basisimage 26.8.2 (ook de herbouw 26.8.2-4), CVE-2026-136270 (GLIBC-SA-2026-0033,
+  # CVSS 7.8 AV:L, bron: https://www.openwall.com/lists/oss-security/2026/12/08/8): `OUTPUT_CHARSET` wordt niet opgeschoond voor setuid- en setgid-programma's, waarmee een lokale gebruiker via zo'n
+  # programma root kan worden. Fix bestaat (2.34-290.el9_9.2), maar zit nog niet in een Keycloak-release. Niet via het netwerk
+  # uit te buiten: dit vraagt eerst code-uitvoering in de container en daarna een setuid-programma. Het image bevat er geen (gemeten op
+  # 2026-12-12: geen enkel setuid- of setgid-bestand), het Dockerfile haalt die bits er voor de zekerheid af en
+  # `integratietest/image-rechten.test.mjs` bewaakt dat; het proces draait als uid 1000. Dit image is bedoeld voor ontwikkeling;
+  # draai het elders met `allowPrivilegeEscalation: false` en `capabilities.drop: [ALL]`. Geen RPM vervangen (het basisimage heeft geen
+  # pakketbeheer). Herzie bij elke Keycloak-bump (Renovate-groep `keycloak`) en uiterlijk op de vervaldatum.
+  # Vervalt: 2026-12-31
+  - vulnerability: CVE-2026-136270
+    package:
+      name: glibc
+      version: 2.34-290.el9_9
+  # Reden: zie CVE-2026-136270 voor glibc (zelfde bron, zelfde besluit).
+  # Vervalt: 2026-12-31
+  - vulnerability: CVE-2026-136270
+    package:
+      name: glibc-common
+      version: 2.34-290.el9_9
+  # Reden: zie CVE-2026-136270 voor glibc (zelfde bron, zelfde besluit).
+  # Vervalt: 2026-12-31
+  - vulnerability: CVE-2026-136270
+    package:
+      name: glibc-langpack-en
+      version: 2.34-290.el9_9
