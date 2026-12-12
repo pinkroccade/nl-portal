@@ -15,6 +15,7 @@
  */
 package nl.nlportal.zakenapi.service
 
+import nl.nlportal.core.koppeling.GeenToegangException
 import java.util.UUID
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
@@ -40,7 +41,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.mock
-import org.springframework.web.server.ResponseStatusException
 
 /**
  * Eén toegangsbeslissing voor lijst, detail en download (#1111): hetzelfde bereik en dezelfde rolquery op alle drie de paden.
@@ -195,8 +195,8 @@ class ZaakToegangTest {
             val service = service(Bereik.Beperkt(zaaktypen = setOf(typeA)))
 
             TestTenants.alsTenant(BOSRAND) {
-                assertThrows<ResponseStatusException> { service.getZaak(zaakId, bedrijf()) }
-                assertThrows<ResponseStatusException> { service.getZaakDocumentContent(zaakId.toString(), bedrijf()) }
+                assertThrows<GeenToegangException> { service.getZaak(zaakId, bedrijf()) }
+                assertThrows<GeenToegangException> { service.getZaakDocumentContent(zaakId.toString(), bedrijf()) }
             }
         }
 

@@ -15,6 +15,7 @@
  */
 package nl.nlportal.zaken.web.rest
 
+import nl.nlportal.core.koppeling.GeenToegangException
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
@@ -25,8 +26,6 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.springframework.http.HttpStatus
-import org.springframework.web.server.ResponseStatusException
 import nl.nlportal.portal.authentication.test.JwtBuilder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -68,17 +67,14 @@ class ZaakDocumentResourceTest {
     }
 
     @Test
-    fun `a document the user may not see is answered with unauthorized`() {
+    fun `a document the user may not see is refused with geen toegang`() {
         val echteAuthentication = JwtBuilder().vertegenwoordigdeBsn("123456782").buildAuthentication()
         runBlocking {
             whenever(zakenApiService.getZaakDocumentContent("id", echteAuthentication)).thenReturn(null to null)
         }
 
-        val exception =
-            assertThrows<ResponseStatusException> {
-                runBlocking { resource.getContentStreaming("id", echteAuthentication) }
-            }
-
-        assertEquals(HttpStatus.UNAUTHORIZED, exception.statusCode)
+        assertThrows<GeenToegangException> {
+            runBlocking { resource.getContentStreaming("id", echteAuthentication) }
+        }
     }
 }

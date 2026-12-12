@@ -46,9 +46,14 @@ class ZakenApiService(
     private val zakenApiClient: ZakenApiClient,
     private val documentenApiService: DocumentenApiService,
     private val objectenApiService: ObjectenApiService,
-    machtigingsbereik: Machtigingsbereik,
+    private val toegang: ZaakToegang,
 ) {
-    private val toegang = ZaakToegang(zakenApiClient, machtigingsbereik)
+    constructor(
+        zakenApiClient: ZakenApiClient,
+        documentenApiService: DocumentenApiService,
+        objectenApiService: ObjectenApiService,
+        machtigingsbereik: Machtigingsbereik,
+    ) : this(zakenApiClient, documentenApiService, objectenApiService, StandaardZaakToegang(zakenApiClient, machtigingsbereik))
 
     suspend fun getZaken(
         page: Int,
@@ -85,14 +90,7 @@ class ZakenApiService(
             request.ofOmschrijving(it)
         }
 
-        // De bron past zaaktype__not_in toe met zaaktype-URL's uit de Catalogi API; heeft de tenant een eigen Catalogi, dan
-        // komen die URL's niet overeen. Daarom filteren we ook op zaaktype-UUID, onafhankelijk van de URL-basis.
-        val uitgesloten = zakenApiClient.configuratie().uitgeslotenZaaktypeIds()
-        return request.retrieve().let { resultaat ->
-            val toegestaan = resultaat.results.filterNot { uitgesloten.isNotEmpty() && toegang.isUitgesloten(it.zaaktype, uitgesloten) }
-            val verwijderd = resultaat.results.size - toegestaan.size
-            ZaakPage.fromResultPage(page, pageSize ?: 20, resultaat.copy(count = (resultaat.count - verwijderd).coerceAtLeast(0), results = toegestaan))
-        }
+        return request.retrieve().let { ZaakPage.fromResultPage(page, pageSize ?: 20, toegang.filter(it)) }
     }
 
     suspend fun getZaak(
@@ -189,13 +187,8 @@ class ZakenApiService(
                 .get(UUID.fromString(zaakDocumentId))
                 .retrieve()
 
-        val zaakId = extractId(zaakDocument.zaak)
-        if (!toegang.heeftRol(zaakId, authentication)) {
-            return null to null
-        }
-
-        // Dezelfde toegangscontrole als bij de zaak zelf: een uitgesloten of niet-toegestaan zaaktype geeft geen document.
-        toegang.weiger(zakenApiClient.zaken().get(zaakId).retrieve(), authentication)
+        // Dezelfde toegangsbeslissing als bij de zaak zelf: geen rol, een uitgesloten of niet-toegestaan zaaktype geeft geen document.
+        toegang.zaak(extractId(zaakDocument.zaak), authentication)
         // Dezelfde witlijsten als de documentlijst: een document daarbuiten geeft hier dezelfde weigering als geen toegang.
         return documentenApiService.getDocumentVoorDownload(zaakDocument.informatieobject) ?: (null to null)
     }
