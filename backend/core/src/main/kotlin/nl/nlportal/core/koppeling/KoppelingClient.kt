@@ -272,21 +272,21 @@ class KoppelingClient internal constructor(
         runCatching {
             val knoop = MAPPER.readTree(body)
             if (!knoop.isObject) return@runCatching null
-            val status = knoop.veld("status") { it.isInt }?.intValue()
+            val status = knoop.veld("status")?.takeIf { it.isInt }?.intValue()
             if (status == null || status !in 400..599) return@runCatching null
             KoppelingProblem(
-                type = knoop.veld("type") { it.isString }?.stringValue()?.let { URI.create(it) } ?: URI.create("about:blank"),
-                title = knoop.veld("title") { it.isString }?.stringValue() ?: "Onbekend probleem",
+                type = knoop.tekst("type")?.let { URI.create(it) } ?: URI.create("about:blank"),
+                title = knoop.tekst("title") ?: "Onbekend probleem",
                 status = status,
-                detail = knoop.veld("detail") { it.isString }?.stringValue(),
-                instance = knoop.veld("instance") { it.isString }?.stringValue()?.let { URI.create(it) },
+                detail = knoop.tekst("detail"),
+                instance = knoop.tekst("instance")?.let { URI.create(it) },
             )
         }.getOrNull()
 
-    private fun JsonNode.veld(
-        veld: String,
-        geldig: (JsonNode) -> Boolean,
-    ): JsonNode? = get(veld)?.takeIf { !it.isNull }?.also { require(geldig(it)) { "ongeldig veld" } }
+    private fun JsonNode.veld(veld: String): JsonNode? = get(veld)?.takeIf { !it.isNull }
+
+    /** De tekstwaarde van een veld; een veld dat geen tekst is, geeft een fout (`stringValue()`) en dus een niet-conform probleem. */
+    private fun JsonNode.tekst(veld: String): String? = veld(veld)?.stringValue()
 
     private fun zetOm(fout: Throwable): Throwable =
         when (fout) {
