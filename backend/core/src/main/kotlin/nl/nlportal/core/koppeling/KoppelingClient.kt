@@ -70,7 +70,7 @@ class KoppelingClient internal constructor(
         type: ParameterizedTypeReference<T>,
         query: Map<String, List<String>> = emptyMap(),
         headers: Map<String, String> = emptyMap(),
-    ): T = uitvoeren(HttpMethod.GET, pad, query, headers, null) { it.bodyToMono(type) }
+    ): T = uitvoeren(HttpMethod.GET, pad, query, headers, null, type)
 
     /** Alle pagina's samen; stopt met een fout na [maxPaginas] pagina's, zodat een bron niet eindeloos kan doorverwijzen. */
     suspend fun <T : Any> getAllPages(
@@ -98,7 +98,7 @@ class KoppelingClient internal constructor(
         type: ParameterizedTypeReference<T>,
         headers: Map<String, String> = emptyMap(),
         query: Map<String, List<String>> = emptyMap(),
-    ): T = uitvoeren(HttpMethod.POST, pad, query, headers, body) { it.bodyToMono(type) }
+    ): T = uitvoeren(HttpMethod.POST, pad, query, headers, body, type)
 
     /**
      * De absolute URL van [pad] onder de basis-URL van deze koppeling, bijvoorbeeld als waarde van een filter (`zaak=<URL>`).
@@ -111,20 +111,20 @@ class KoppelingClient internal constructor(
         body: B,
         type: ParameterizedTypeReference<T>,
         headers: Map<String, String> = emptyMap(),
-    ): T = uitvoeren(HttpMethod.PUT, pad, emptyMap(), headers, body) { it.bodyToMono(type) }
+    ): T = uitvoeren(HttpMethod.PUT, pad, emptyMap(), headers, body, type)
 
     suspend fun <B : Any, T : Any> patch(
         pad: String,
         body: B,
         type: ParameterizedTypeReference<T>,
         headers: Map<String, String> = emptyMap(),
-    ): T = uitvoeren(HttpMethod.PATCH, pad, emptyMap(), headers, body) { it.bodyToMono(type) }
+    ): T = uitvoeren(HttpMethod.PATCH, pad, emptyMap(), headers, body, type)
 
     suspend fun delete(
         pad: String,
         headers: Map<String, String> = emptyMap(),
     ) {
-        uitvoeren(HttpMethod.DELETE, pad, emptyMap(), headers, null) { it.releaseBody().thenReturn(Unit) }
+        uitvoerenZonderAntwoord(HttpMethod.DELETE, pad, headers)
     }
 
     /**
@@ -185,30 +185,54 @@ class KoppelingClient internal constructor(
         return absoluut && runCatching { HostBinding.oplossen(basis, url) }.isSuccess
     }
 
+    /**
+     * De ene plek waar een aanroep met antwoordbody wordt uitgevoerd. De publieke werkwoorden geven [type] als gewoon argument door
+     * (geen lambda die het vastlegt): zo blijven ze tail calls en krijgt alleen deze functie een coroutine-toestandsmachine.
+     */
     private suspend fun <T : Any> uitvoeren(
         methode: HttpMethod,
         pad: String,
         query: Map<String, List<String>>,
         headers: Map<String, String>,
         body: Any?,
-        succes: (ClientResponse) -> Mono<T>,
+        type: ParameterizedTypeReference<T>,
     ): T {
         val doel = voorbereiden(pad, query, headers)
-        val aanroep =
-            webClient
-                .method(methode)
-                .uri(doel)
-                .headers { koppen ->
-                    headers.forEach { (naam, waarde) -> koppen.set(naam, waarde) }
-                    // Een body is json, tenzij de aanroeper zelf een content-type geeft. Vooraf gezet: een koppeling die verzoeken
-                    // ondertekent (gcs-v1-hmac) tekent het content-type mee, en dat staat anders pas na het filter op het verzoek.
-                    if (body != null && koppen.contentType == null) koppen.contentType = MediaType.APPLICATION_JSON
-                }.let { if (body != null) it.bodyValue(body) else it }
-                .exchangeToMono { antwoord -> if (antwoord.statusCode().is2xxSuccessful) succes(antwoord) else foutAntwoord(antwoord) }
-                .timeout(bewaker.timeout)
-                .onErrorMap { zetOm(it) }
+        val aanroep = verzenden(methode, doel, headers, body) { it.bodyToMono(type) }
         return bewaker.beschermd(aanroep).awaitSingleOrNull() ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
     }
+
+    /** Als [uitvoeren], voor een aanroep zonder antwoordbody (verwijderen): de body van het antwoord wordt weggegooid. */
+    private suspend fun uitvoerenZonderAntwoord(
+        methode: HttpMethod,
+        pad: String,
+        headers: Map<String, String>,
+    ) {
+        val doel = voorbereiden(pad, emptyMap(), headers)
+        val aanroep = verzenden(methode, doel, headers, null) { it.releaseBody().thenReturn(Unit) }
+        bewaker.beschermd(aanroep).awaitSingleOrNull() ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
+    }
+
+    /** Bouwt de aanroep (nog niet gestart); de gedeelde kern van [uitvoeren] en [uitvoerenZonderAntwoord]. */
+    private fun <T : Any> verzenden(
+        methode: HttpMethod,
+        doel: URI,
+        headers: Map<String, String>,
+        body: Any?,
+        succes: (ClientResponse) -> Mono<T>,
+    ): Mono<T> =
+        webClient
+            .method(methode)
+            .uri(doel)
+            .headers { koppen ->
+                headers.forEach { (naam, waarde) -> koppen.set(naam, waarde) }
+                // Een body is json, tenzij de aanroeper zelf een content-type geeft. Vooraf gezet: een koppeling die verzoeken
+                // ondertekent (gcs-v1-hmac) tekent het content-type mee, en dat staat anders pas na het filter op het verzoek.
+                if (body != null && koppen.contentType == null) koppen.contentType = MediaType.APPLICATION_JSON
+            }.let { if (body != null) it.bodyValue(body) else it }
+            .exchangeToMono { antwoord -> if (antwoord.statusCode().is2xxSuccessful) succes(antwoord) else foutAntwoord(antwoord) }
+            .timeout(bewaker.timeout)
+            .onErrorMap { zetOm(it) }
 
     /** De controles vooraf, gedeeld door elke aanroep: de tenant, de headers en de host-binding; geeft het doel. */
     private suspend fun voorbereiden(
