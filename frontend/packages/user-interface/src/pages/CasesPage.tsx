@@ -19,99 +19,33 @@ import ModuleList from "../components/ModuleList";
 import Case from "../components/Case";
 import styles from "./CasesPage.module.scss";
 import PageHeader from "../components/PageHeader";
-import {
-  Zaak,
-  GetZakenDocument,
-  zaakLijstSleutel,
-} from "@nl-portal/nl-portal-api";
-import useModuleQuery from "../hooks/useModuleQuery";
+import { zaakLijstSleutel } from "@nl-portal/nl-portal-api";
 import { useOutletContext } from "react-router";
 import { RouterOutletContext } from "../interfaces/router-outlet-context";
 import { caseHeight, listViewHeight } from "../constants/skeleton";
 import PageGrid from "../components/PageGrid";
 import SearchForm from "../components/SearchForm";
-import { useContext, useState, useTransition } from "react";
-import AppContext from "../contexts/AppContext";
+import useZakenLijst, { type ZakenLijstDeel } from "../hooks/useZakenLijst";
 
 const CasesPage = () => {
   const intl = useIntl();
-  const { features } = useContext(AppContext);
-  const fetchCasesLength = 10;
-  const [currentTab, setCurrentTab] = useState(0);
-  const [searchValue, setSearchValue] = useState("");
-  const [openIndex, setOpenIndex] = useState(0);
-  const [closedIndex, setClosedIndex] = useState(0);
-  const [isPending, startTransition] = useTransition();
   const {
-    data: openData,
-    loading: openLoading,
-    fout: openFout,
-    refetch: openRefetch,
-  } = useModuleQuery("zaken", GetZakenDocument, {
-    variables: {
-      isOpen: true,
-      pageSize: fetchCasesLength,
-    },
-  });
-  const {
-    data: closedData,
-    loading: closedLoading,
-    fout: closedFout,
-    refetch: closedRefetch,
-  } = useModuleQuery("zaken", GetZakenDocument, {
-    variables: {
-      isOpen: false,
-      pageSize: fetchCasesLength,
-    },
-  });
-
-  const openCases = openData?.getZaken.content as Zaak[] | undefined;
-  const closedCases = closedData?.getZaken.content as Zaak[] | undefined;
+    lopend,
+    afgerond,
+    isPending,
+    handleFormSubmit,
+    onTabChange,
+    onPageChange,
+  } = useZakenLijst();
   const { paths } = useOutletContext<RouterOutletContext>();
   const subTitle = (totalAmount?: number) =>
     totalAmount
       ? intl.formatMessage({ id: "casesList.viewAll" }, { total: totalAmount })
       : undefined;
-  const openListView = Boolean(
-    openData?.getZaken.totalElements && openData.getZaken.totalElements > 8,
-  );
-  const closedListView = Boolean(
-    closedData?.getZaken.totalElements && closedData.getZaken.totalElements > 8,
-  );
-  const searchParam = features?.toggles.casesPartialSearchEnabled
-    ? "identificatieContains"
-    : "identificatie";
-
-  const handleFormSubmit = (searchValue: string) => {
-    startTransition(async () => {
-      const func = currentTab === 0 ? openRefetch : closedRefetch;
-      setOpenIndex(0);
-      setClosedIndex(0);
-      setSearchValue(searchValue);
-      await func({ [searchParam]: searchValue, page: undefined });
-    });
-  };
-
-  const onTabChange = (index: number) => {
-    startTransition(async () => {
-      const func = index === 0 ? openRefetch : closedRefetch;
-      const pageIndex = index === 0 ? openIndex : closedIndex;
-      setCurrentTab(index);
-      await func({
-        [searchParam]: searchValue,
-        page: pageIndex + 1,
-      });
-    });
-  };
-
-  const onPageChange = (index: number) => {
-    startTransition(async () => {
-      const func = currentTab === 0 ? openRefetch : closedRefetch;
-      if (!(await func({ page: index + 1 }))) return;
-      if (currentTab === 0) setOpenIndex(index);
-      if (currentTab === 1) setClosedIndex(index);
-    });
-  };
+  const isListView = ({ totalElements }: ZakenLijstDeel) =>
+    Boolean(totalElements && totalElements > 8);
+  const lopendListView = isListView(lopend);
+  const afgerondListView = isListView(afgerond);
 
   return (
     <PageGrid className={styles.cases} variant="medium">
@@ -131,30 +65,30 @@ const CasesPage = () => {
               label: intl.formatMessage({ id: "titles.currentCases" }),
               panelContent: (
                 <ModuleList
-                  loading={isPending || openLoading}
-                  fout={openFout}
-                  items={openCases}
+                  loading={isPending || lopend.loading}
+                  fout={lopend.fout}
+                  items={lopend.content}
                   renderItem={(cs) => (
                     <Case
                       key={zaakLijstSleutel(cs)}
                       cs={cs}
-                      listView={openListView}
+                      listView={lopendListView}
                     />
                   )}
                   emptyMessage={intl.formatMessage({ id: "casesList.empty" })}
-                  subTitle={subTitle(openData?.getZaken.totalElements)}
+                  subTitle={subTitle(lopend.totalElements)}
                   href={paths.cases}
-                  layout={openListView ? "lijst" : "raster"}
+                  layout={lopendListView ? "lijst" : "raster"}
                   skeleton={
-                    openListView
+                    lopendListView
                       ? { aantal: 5, hoogte: listViewHeight }
                       : { aantal: 2, hoogte: caseHeight }
                   }
                   pagination={{
-                    index: openIndex,
+                    index: lopend.index,
                     indexLimit:
-                      !isPending && openData?.getZaken.totalPages
-                        ? openData?.getZaken.totalPages - 1
+                      !isPending && lopend.totalPages
+                        ? lopend.totalPages - 1
                         : undefined,
                     onChange: onPageChange,
                   }}
@@ -165,30 +99,30 @@ const CasesPage = () => {
               label: intl.formatMessage({ id: "titles.completedCases" }),
               panelContent: (
                 <ModuleList
-                  loading={isPending || closedLoading}
-                  fout={closedFout}
-                  items={closedCases}
+                  loading={isPending || afgerond.loading}
+                  fout={afgerond.fout}
+                  items={afgerond.content}
                   renderItem={(cs) => (
                     <Case
                       key={zaakLijstSleutel(cs)}
                       cs={cs}
-                      listView={closedListView}
+                      listView={afgerondListView}
                     />
                   )}
                   emptyMessage={intl.formatMessage({ id: "casesList.empty" })}
-                  subTitle={subTitle(closedData?.getZaken.totalElements)}
+                  subTitle={subTitle(afgerond.totalElements)}
                   href={paths.cases}
-                  layout={closedListView ? "lijst" : "raster"}
+                  layout={afgerondListView ? "lijst" : "raster"}
                   skeleton={
-                    closedListView
+                    afgerondListView
                       ? { aantal: 5, hoogte: listViewHeight }
                       : { aantal: 2, hoogte: caseHeight }
                   }
                   pagination={{
-                    index: closedIndex,
+                    index: afgerond.index,
                     indexLimit:
-                      !isPending && closedData?.getZaken.totalPages
-                        ? closedData?.getZaken.totalPages - 1
+                      !isPending && afgerond.totalPages
+                        ? afgerond.totalPages - 1
                         : undefined,
                     onChange: onPageChange,
                   }}
