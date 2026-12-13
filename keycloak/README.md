@@ -125,7 +125,8 @@ het pad `/` (geen `/auth`): de compose-stack en de backend- en frontendconfigura
   Keycloak upstream bumpen) en `sqlite-libs 3.34.1-11.el9_8` (drie High: CVE-2026-119586, CVE-2026-119379, CVE-2026-119373). Voor
   sqlite bestaat een fix (`3.34.1-12.el9_9`), maar die zit nog niet in een Keycloak-release op een nieuwer basisimage (26.8.2 is de
   huidige tag). `java-21-openjdk-headless` heeft geen beschikbare fix. De scan gebruikt `--only-fixed`.
-  Alle vier staan als uitzondering in `keycloak/.grype.yaml`, met reden en vervaldatum: guava tot 2027-01-31 (geen native
+  Daarbij komt `glibc` 2.34-290.el9_9 (CVE-2026-136270, High, lokale rechtenescalatie via setuid-programma's; fix 2.34-290.el9_9.2) met drie RPM-pakketten, tijdelijk tot 2026-12-31 geaccepteerd: het image bevat geen setuid- of setgid-bestanden (het Dockerfile haalt die bits eraf, de integratietest bewaakt het). Deze image is bedoeld voor ontwikkeling; draai hem elders met `allowPrivilegeEscalation: false` en `capabilities.drop: [ALL]`.
+  Alle uitzonderingen staan in `keycloak/.grype.yaml`, met reden en vervaldatum: guava tot 2027-01-31 (geen native
   deserialisatie van onvertrouwde bytes via de publieke poorten; verwijder de regel zodra een Keycloak-patch guava 33.7.2 of nieuwer
   meelevert) en de drie sqlite-bevindingen **tijdelijk tot 2026-12-31** (Keycloak gebruikt PostgreSQL en niet libsqlite3; niet
   geverifieerd of een proces de bibliotheek laadt; herzie bij elke Keycloak-bump, verwijder de regels zodra een release de fix

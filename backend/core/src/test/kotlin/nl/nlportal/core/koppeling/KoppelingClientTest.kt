@@ -302,6 +302,37 @@ class KoppelingClientTest {
         assertThat(leeg.soort).isEqualTo(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR)
     }
 
+    @Test
+    fun `elk werkwoord geeft een bronfout als KoppelingException door, ook als het antwoord pas na het wachten faalt`() {
+        repeat(6) { bron.enqueue(MockResponse().setResponseCode(503)) }
+        val register = register()
+
+        val fouten =
+            listOf(
+                fout { register.current("zaken").get<Zaak>("/a") },
+                fout { register.current("zaken").post<Zaak, Zaak>("/a", Zaak("x")) },
+                fout { register.current("zaken").put("/a", Zaak("x"), typeReferentie<Zaak>()) },
+                fout { register.current("zaken").patch("/a", Zaak("x"), typeReferentie<Zaak>()) },
+                fout { register.current("zaken").delete("/a") },
+                fout { register.current("zaken").getAllPages<Zaak>("/a") },
+            )
+
+        assertThat(fouten).allSatisfy { assertThat(it.soort).isEqualTo(KoppelingFoutsoort.BRON_NIET_CONFORM) }
+    }
+
+    @Test
+    fun `een succesvol antwoord zonder inhoud geeft een onbruikbaar antwoord, ook bij een 204`() {
+        bron.enqueue(MockResponse().setResponseCode(204))
+        bron.enqueue(MockResponse().setResponseCode(200))
+        val register = register()
+
+        val geenInhoud = fout { register.current("zaken").get<Zaak>("/a") }
+        val leeg = fout { register.current("zaken").post<Zaak, Zaak>("/b", Zaak("x")) }
+
+        assertThat(geenInhoud.soort).isEqualTo(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR)
+        assertThat(leeg.soort).isEqualTo(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR)
+    }
+
     // Paginering
 
     @Test
@@ -760,7 +791,7 @@ class KoppelingClientTest {
                     client.get("/zaken/1", typeReferentie<Zaak>()).id,
                     client.post("/zaken", Zaak("n"), typeReferentie<Zaak>()).id,
                     client
-                        .getPage("/zaken", typeReferentie<ResultPage<Zaak>>())
+                        .get("/zaken", typeReferentie<ResultPage<Zaak>>())
                         .results
                         .single()
                         .id,

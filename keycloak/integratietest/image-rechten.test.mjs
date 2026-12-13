@@ -8,9 +8,9 @@ import { spawnSync } from "node:child_process";
 // DOCKER_BIN: de mise-taak zet het volledige pad (onder Git Bash kan Node `docker` niet via de PATH vinden).
 // KEYCLOAK_IMAGE: het te toetsen image (standaard het lokaal gebouwde); een gemuteerd image bewijst dat de test faalt.
 const IMAGE = process.env.KEYCLOAK_IMAGE ?? "nl-portal-keycloak:dev";
-/** Draait een shell-opdracht als het standaardproces van het image (uid 1000, groep 0). */
-function inImage(script) {
-  const r = spawnSync(process.env.DOCKER_BIN ?? "docker", ["run", "--rm", "--entrypoint", "sh", IMAGE, "-c", script], { encoding: "utf8" });
+/** Draait een shell-opdracht als het standaardproces van het image (uid 1000, groep 0), of als [user] (bijvoorbeeld "0" om alles te kunnen lezen). */
+function inImage(script, user) {
+  const r = spawnSync(process.env.DOCKER_BIN ?? "docker", ["run", "--rm", ...(user ? ["--user", user] : []), "--entrypoint", "sh", IMAGE, "-c", script], { encoding: "utf8" });
   if (r.error) throw new Error(`docker niet uit te voeren: ${r.error.message}`);
   return { status: r.status, out: `${r.stdout}${r.stderr}` };
 }
@@ -42,6 +42,14 @@ ${r.out}`);
     const jar = "/opt/keycloak/providers/nlportal-keycloak-provider.jar";
     const r = inImage(`test -r ${jar} && test ! -x ${jar} && ! rm -f ${jar} 2>/dev/null && test -f ${jar}`);
     assert.equal(r.status, 0, r.out);
+  });
+
+  it("het image bevat geen setuid- of setgid-bestanden (geen weg naar rechten via glibc-kwetsbaarheden als CVE-2026-136270)", () => {
+    // Als root, zodat ook een niet-leesbare map meetelt; dit is een vangnet voor een volgend basisimage (nu staat er niets).
+    const r = inImage("find / -xdev -type f -perm /6000 -print", "0");
+    assert.equal(r.status, 0, r.out);
+    assert.equal(r.out.trim(), "", `setuid- of setgid-bestanden in het image:
+${r.out}`);
   });
 
   it("data/ en /tmp blijven schrijfbaar (nodig voor `start --optimized`)", () => {

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+#MISE description="Ruim logbestanden op: de logmap (standaard <tempmap>/nl-portal-logs) en losse *.log-bestanden die in de repo-root of de projectenmap zijn blijven liggen. Standaard een dry-run; met --ja wordt echt verwijderd. Gebruik: mise run log:opruimen [-- --ja]"
+set -euo pipefail
+
+ja=0
+[ "${1:-}" = "--ja" ] && ja=1
+
+hoofd=$(git worktree list --porcelain | sed -n "1s/^worktree //p")
+logmap="${NLP_LOGMAP:-${TMPDIR:-/tmp}/nl-portal-logs}"
+
+kandidaten=()
+# Losse logs in de hoofdmap, in de repo-root en in de worktrees-map: daar horen ze niet.
+while IFS= read -r f; do kandidaten+=("$f"); done < <(
+  find "$hoofd" -maxdepth 1 -name '*.log' -type f 2>/dev/null
+  find "$(dirname "$hoofd")" -maxdepth 1 -name '*.log' -type f 2>/dev/null
+  # In de logmap blijven logs van de afgelopen week staan.
+  [ -d "$logmap" ] && find "$logmap" -name '*.log' -type f -mtime +7 2>/dev/null
+)
+
+if [ "${#kandidaten[@]}" -eq 0 ]; then echo "Geen logbestanden om op te ruimen."; exit 0; fi
+for f in "${kandidaten[@]}"; do
+  if [ "$ja" = 1 ]; then rm -f -- "$f"; echo "verwijderd: $f"; else echo "zou verwijderen: $f"; fi
+done
+[ "$ja" = 1 ] || echo "Dry-run; draai met -- --ja om te verwijderen."

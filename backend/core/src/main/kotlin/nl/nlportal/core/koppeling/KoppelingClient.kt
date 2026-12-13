@@ -70,15 +70,7 @@ class KoppelingClient internal constructor(
         type: ParameterizedTypeReference<T>,
         query: Map<String, List<String>> = emptyMap(),
         headers: Map<String, String> = emptyMap(),
-    ): T = uitvoeren(HttpMethod.GET, pad, query, headers, null) { it.bodyToMono(type) }
-
-    /** Eén pagina. Volg [ResultPage.next] met nogmaals deze functie; een URL buiten de basis-URL wordt geweigerd. */
-    suspend fun <T : Any> getPage(
-        pad: String,
-        type: ParameterizedTypeReference<ResultPage<T>>,
-        query: Map<String, List<String>> = emptyMap(),
-        headers: Map<String, String> = emptyMap(),
-    ): ResultPage<T> = get(pad, type, query, headers)
+    ): T = uitvoeren(HttpMethod.GET, pad, query, headers, null, type)
 
     /** Alle pagina's samen; stopt met een fout na [maxPaginas] pagina's, zodat een bron niet eindeloos kan doorverwijzen. */
     suspend fun <T : Any> getAllPages(
@@ -123,7 +115,7 @@ class KoppelingClient internal constructor(
                 return BegrensdeLijst(resultaat, afgekapt = true)
             }
             pagina++
-            val antwoord = getPage(volgende, type, if (pagina == 1) query else emptyMap(), headers)
+            val antwoord = get(volgende, type, if (pagina == 1) query else emptyMap(), headers)
             totaal = antwoord.count
             resultaat += antwoord.results
             volgende = antwoord.next
@@ -137,7 +129,7 @@ class KoppelingClient internal constructor(
         type: ParameterizedTypeReference<T>,
         headers: Map<String, String> = emptyMap(),
         query: Map<String, List<String>> = emptyMap(),
-    ): T = uitvoeren(HttpMethod.POST, pad, query, headers, body) { it.bodyToMono(type) }
+    ): T = uitvoeren(HttpMethod.POST, pad, query, headers, body, type)
 
     /**
      * De absolute URL van [pad] onder de basis-URL van deze koppeling, bijvoorbeeld als waarde van een filter (`zaak=<URL>`).
@@ -150,20 +142,20 @@ class KoppelingClient internal constructor(
         body: B,
         type: ParameterizedTypeReference<T>,
         headers: Map<String, String> = emptyMap(),
-    ): T = uitvoeren(HttpMethod.PUT, pad, emptyMap(), headers, body) { it.bodyToMono(type) }
+    ): T = uitvoeren(HttpMethod.PUT, pad, emptyMap(), headers, body, type)
 
     suspend fun <B : Any, T : Any> patch(
         pad: String,
         body: B,
         type: ParameterizedTypeReference<T>,
         headers: Map<String, String> = emptyMap(),
-    ): T = uitvoeren(HttpMethod.PATCH, pad, emptyMap(), headers, body) { it.bodyToMono(type) }
+    ): T = uitvoeren(HttpMethod.PATCH, pad, emptyMap(), headers, body, type)
 
     suspend fun delete(
         pad: String,
         headers: Map<String, String> = emptyMap(),
     ) {
-        uitvoeren(HttpMethod.DELETE, pad, emptyMap(), headers, null) { it.releaseBody().thenReturn(Unit) }
+        uitvoerenZonderAntwoord(HttpMethod.DELETE, pad, headers)
     }
 
     /**
@@ -224,30 +216,54 @@ class KoppelingClient internal constructor(
         return absoluut && runCatching { HostBinding.oplossen(basis, url) }.isSuccess
     }
 
+    /**
+     * De ene plek waar een aanroep met antwoordbody wordt uitgevoerd. De publieke werkwoorden geven [type] als gewoon argument door
+     * (geen lambda die het vastlegt): zo blijven ze tail calls en krijgt alleen deze functie een coroutine-toestandsmachine.
+     */
     private suspend fun <T : Any> uitvoeren(
         methode: HttpMethod,
         pad: String,
         query: Map<String, List<String>>,
         headers: Map<String, String>,
         body: Any?,
-        succes: (ClientResponse) -> Mono<T>,
+        type: ParameterizedTypeReference<T>,
     ): T {
         val doel = voorbereiden(pad, query, headers)
-        val aanroep =
-            webClient
-                .method(methode)
-                .uri(doel)
-                .headers { koppen ->
-                    headers.forEach { (naam, waarde) -> koppen.set(naam, waarde) }
-                    // Een body is json, tenzij de aanroeper zelf een content-type geeft. Vooraf gezet: een koppeling die verzoeken
-                    // ondertekent (gcs-v1-hmac) tekent het content-type mee, en dat staat anders pas na het filter op het verzoek.
-                    if (body != null && koppen.contentType == null) koppen.contentType = MediaType.APPLICATION_JSON
-                }.let { if (body != null) it.bodyValue(body) else it }
-                .exchangeToMono { antwoord -> if (antwoord.statusCode().is2xxSuccessful) succes(antwoord) else foutAntwoord(antwoord) }
-                .timeout(bewaker.timeout)
-                .onErrorMap { zetOm(it) }
+        val aanroep = verzenden(methode, doel, headers, body) { it.bodyToMono(type) }
         return bewaker.beschermd(aanroep).awaitSingleOrNull() ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
     }
+
+    /** Als [uitvoeren], voor een aanroep zonder antwoordbody (verwijderen): de body van het antwoord wordt weggegooid. */
+    private suspend fun uitvoerenZonderAntwoord(
+        methode: HttpMethod,
+        pad: String,
+        headers: Map<String, String>,
+    ) {
+        val doel = voorbereiden(pad, emptyMap(), headers)
+        val aanroep = verzenden(methode, doel, headers, null) { it.releaseBody().thenReturn(Unit) }
+        bewaker.beschermd(aanroep).awaitSingleOrNull() ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
+    }
+
+    /** Bouwt de aanroep (nog niet gestart); de gedeelde kern van [uitvoeren] en [uitvoerenZonderAntwoord]. */
+    private fun <T : Any> verzenden(
+        methode: HttpMethod,
+        doel: URI,
+        headers: Map<String, String>,
+        body: Any?,
+        succes: (ClientResponse) -> Mono<T>,
+    ): Mono<T> =
+        webClient
+            .method(methode)
+            .uri(doel)
+            .headers { koppen ->
+                headers.forEach { (naam, waarde) -> koppen.set(naam, waarde) }
+                // Een body is json, tenzij de aanroeper zelf een content-type geeft. Vooraf gezet: een koppeling die verzoeken
+                // ondertekent (gcs-v1-hmac) tekent het content-type mee, en dat staat anders pas na het filter op het verzoek.
+                if (body != null && koppen.contentType == null) koppen.contentType = MediaType.APPLICATION_JSON
+            }.let { if (body != null) it.bodyValue(body) else it }
+            .exchangeToMono { antwoord -> if (antwoord.statusCode().is2xxSuccessful) succes(antwoord) else foutAntwoord(antwoord) }
+            .timeout(bewaker.timeout)
+            .onErrorMap { zetOm(it) }
 
     /** De controles vooraf, gedeeld door elke aanroep: de tenant, de headers en de host-binding; geeft het doel. */
     private suspend fun voorbereiden(
@@ -311,21 +327,21 @@ class KoppelingClient internal constructor(
         runCatching {
             val knoop = MAPPER.readTree(body)
             if (!knoop.isObject) return@runCatching null
-            val status = knoop.veld("status") { it.isInt }?.intValue()
+            val status = knoop.veld("status")?.takeIf { it.isInt }?.intValue()
             if (status == null || status !in 400..599) return@runCatching null
             KoppelingProblem(
-                type = knoop.veld("type") { it.isString }?.stringValue()?.let { URI.create(it) } ?: URI.create("about:blank"),
-                title = knoop.veld("title") { it.isString }?.stringValue() ?: "Onbekend probleem",
+                type = knoop.tekst("type")?.let { URI.create(it) } ?: URI.create("about:blank"),
+                title = knoop.tekst("title") ?: "Onbekend probleem",
                 status = status,
-                detail = knoop.veld("detail") { it.isString }?.stringValue(),
-                instance = knoop.veld("instance") { it.isString }?.stringValue()?.let { URI.create(it) },
+                detail = knoop.tekst("detail"),
+                instance = knoop.tekst("instance")?.let { URI.create(it) },
             )
         }.getOrNull()
 
-    private fun JsonNode.veld(
-        veld: String,
-        geldig: (JsonNode) -> Boolean,
-    ): JsonNode? = get(veld)?.takeIf { !it.isNull }?.also { require(geldig(it)) { "ongeldig veld" } }
+    private fun JsonNode.veld(veld: String): JsonNode? = get(veld)?.takeIf { !it.isNull }
+
+    /** De tekstwaarde van een veld; een veld dat geen tekst is, geeft een fout (`stringValue()`) en dus een niet-conform probleem. */
+    private fun JsonNode.tekst(veld: String): String? = veld(veld)?.stringValue()
 
     private fun zetOm(fout: Throwable): Throwable =
         when (fout) {
@@ -381,11 +397,12 @@ suspend inline fun <reified T : Any> KoppelingClient.get(
     headers: Map<String, String> = emptyMap(),
 ): T = get(pad, typeReferentie<T>(), query, headers)
 
+/** Eén pagina. Volg [ResultPage.next] met nogmaals deze functie; een URL buiten de basis-URL wordt geweigerd. */
 suspend inline fun <reified T : Any> KoppelingClient.getPage(
     pad: String,
     query: Map<String, List<String>> = emptyMap(),
     headers: Map<String, String> = emptyMap(),
-): ResultPage<T> = getPage(pad, typeReferentie<ResultPage<T>>(), query, headers)
+): ResultPage<T> = get(pad, typeReferentie<ResultPage<T>>(), query, headers)
 
 suspend inline fun <reified T : Any> KoppelingClient.getAllPages(
     pad: String,
