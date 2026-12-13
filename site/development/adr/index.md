@@ -30,6 +30,9 @@ alternatief serieus is overwogen.
 - [ADR 0028: gedeelde datalaag en fouttaxonomie voor de frontend](./0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md):
   `useModuleQuery`, één lijstcomponent, een Apollo `errorLink` met vier uitkomsten en een zichtbaar referentienummer; `degraded` als
   toestand vooraf; gebouwd in #712.
+- [ADR 0029: koppelingen, één implementatie per gedrag](./0029-koppelingen-een-implementatie-per-gedrag.md):
+  één pager in core met een uitkomsttype `Volledig`/`Afgekapt`, modulestatus in core, een bron-401 is nooit een sessiefout, twee lagen
+  foutcode (inwoner en beheerder); voorgesteld in #1136.
 
 ## Recent geaccepteerd
 
