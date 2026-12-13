@@ -159,7 +159,7 @@ class KoppelingClient internal constructor(
             try {
                 haal(nummer, volgende)
             } catch (e: KoppelingException) {
-                if (nummer == 1 && e.naarResponseStatus()?.statusCode == HttpStatus.NOT_FOUND) return null
+                if (nummer == 1 && e.soort in BRON_ANTWOORDT && e.status == HttpStatus.NOT_FOUND.value()) return null
                 throw e
             }
         return pagina ?: if (nummer == 1) null else throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
