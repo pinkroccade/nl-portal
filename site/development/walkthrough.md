@@ -116,10 +116,11 @@ Documentatie, commitberichten en ADR's schrijf je in het Nederlands.
 
 Volg één functie van scherm tot bron:
 
-1. **Frontend:** `CasesPage` (`frontend/packages/user-interface/src/pages/CasesPage.tsx`) roept
-   `useQuery(GetZakenDocument, ...)` aan, één keer voor open en één keer voor afgesloten zaken.
-2. **Query:** de definitie staat in `frontend/packages/api/src/queries/get-zaken.ts`; de typed hooks worden
-   gegenereerd (`pnpm codegen`).
+1. **Frontend:** `CasesPage` (`frontend/packages/user-interface/src/pages/CasesPage.tsx`) toont alleen; de hook
+   `useZakenLijst` (`frontend/packages/user-interface/src/hooks/useZakenLijst.ts`) roept
+   `useModuleQuery("zaken", GetZakenDocument, ...)` aan, één keer voor open en één keer voor afgesloten zaken.
+2. **Query:** de definitie staat in `frontend/packages/api/src/queries/get-zaken.ts`; de typed hooks en het
+   fragment `ZaakLijstItem` worden gegenereerd (`pnpm codegen`).
 3. **Contract:** op de backend vangt `ZaakQuery.getZaken` (`backend/zgw/zaken/.../graphql/ZaakQuery.kt`) dit
    op, met de ingelogde `PortalAuthentication` als argument. De klasse draagt `@ModuleEndpoint("zaken")`:
    een module kan per tenant uit staan (permissie-flag, fail-closed; zie het

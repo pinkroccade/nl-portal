@@ -6,6 +6,8 @@ on:
             - main
             # Integratiebranch van epic #616; weghalen vóór de merge naar main (epic-werkwijze §2).
             - feat/afval-616
+            # Integratiebranch van epic #1086; weghalen vóór de merge naar main (epic-werkwijze §2).
+            - feat/zaakbronnen-1086
     # De merge queue (ADR 0027) vraagt ci-required op de tijdelijke queue-branch; zonder deze trigger meldt de check zich
     # niet en faalt elke merge. Nog niet actief zolang "Require merge queue" op main uit staat.
     merge_group:

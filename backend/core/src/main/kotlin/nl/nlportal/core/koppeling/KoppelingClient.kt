@@ -80,16 +80,47 @@ class KoppelingClient internal constructor(
         headers: Map<String, String> = emptyMap(),
         maxPaginas: Int = MAX_PAGINAS,
     ): List<T> {
+        val lijst = lees(pad, type, query, headers, maxPaginas)
+        if (lijst.afgekapt) throw paginaLimietBereikt()
+        return lijst.items
+    }
+
+    /**
+     * Alle pagina's tot [maxPaginas]. Heeft de bron er meer, dan stopt dit zonder fout: [BegrensdeLijst.afgekapt] is dan `true` en de
+     * afkap staat als waarschuwing in de log (met de koppelingsnaam en het aantal bronitems, zonder pad of query). De aanroeper beslist
+     * wat een onvolledige lijst betekent; negeer de vlag nooit stilzwijgend.
+     */
+    suspend fun <T : Any> getPagesTotGrens(
+        pad: String,
+        type: ParameterizedTypeReference<ResultPage<T>>,
+        query: Map<String, List<String>> = emptyMap(),
+        headers: Map<String, String> = emptyMap(),
+        maxPaginas: Int = MAX_PAGINAS,
+    ): BegrensdeLijst<T> = lees(pad, type, query, headers, maxPaginas)
+
+    private suspend fun <T : Any> lees(
+        pad: String,
+        type: ParameterizedTypeReference<ResultPage<T>>,
+        query: Map<String, List<String>>,
+        headers: Map<String, String>,
+        maxPaginas: Int,
+    ): BegrensdeLijst<T> {
         val resultaat = mutableListOf<T>()
         var volgende: String? = pad
         var pagina = 0
+        var totaal = 0
         while (volgende != null) {
-            if (++pagina > maxPaginas) throw paginaLimietBereikt()
+            if (pagina >= maxPaginas) {
+                logger.warn { "Koppeling '$naam': lijst afgekapt na $maxPaginas pagina's (${resultaat.size} van $totaal items)" }
+                return BegrensdeLijst(resultaat, afgekapt = true)
+            }
+            pagina++
             val antwoord = get(volgende, type, if (pagina == 1) query else emptyMap(), headers)
+            totaal = antwoord.count
             resultaat += antwoord.results
             volgende = antwoord.next
         }
-        return resultaat
+        return BegrensdeLijst(resultaat, afgekapt = false)
     }
 
     suspend fun <B : Any, T : Any> post(
@@ -378,6 +409,13 @@ suspend inline fun <reified T : Any> KoppelingClient.getAllPages(
     query: Map<String, List<String>> = emptyMap(),
     headers: Map<String, String> = emptyMap(),
 ): List<T> = getAllPages(pad, typeReferentie<ResultPage<T>>(), query, headers)
+
+suspend inline fun <reified T : Any> KoppelingClient.getPagesTotGrens(
+    pad: String,
+    query: Map<String, List<String>> = emptyMap(),
+    headers: Map<String, String> = emptyMap(),
+    maxPaginas: Int = KoppelingClient.MAX_PAGINAS,
+): BegrensdeLijst<T> = getPagesTotGrens(pad, typeReferentie<ResultPage<T>>(), query, headers, maxPaginas)
 
 suspend inline fun <reified B : Any, reified T : Any> KoppelingClient.post(
     pad: String,

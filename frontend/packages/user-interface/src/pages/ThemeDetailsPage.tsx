@@ -24,6 +24,7 @@ import {
   Zaak,
   GetOpenProductQueryVariables,
   GetOpenProductQuery,
+  zaakLijstSleutel,
 } from "@nl-portal/nl-portal-api";
 import ModuleList from "../components/ModuleList";
 import Case from "../components/Case";
@@ -107,7 +108,9 @@ const ThemeDetailsPage = ({
         loading={loading}
         showEmpty={false}
         items={zaken}
-        renderItem={(cs) => <Case key={cs.uuid} cs={cs} listView={false} />}
+        renderItem={(cs) => (
+          <Case key={zaakLijstSleutel(cs)} cs={cs} listView={false} />
+        )}
         title={intl.formatMessage({ id: "casesList.title" })}
         href={paths.cases}
         emptyMessage={intl.formatMessage({ id: "casesList.empty" })}

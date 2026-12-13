@@ -14,11 +14,18 @@
  * limitations under the License.
  */
 import { InMemoryCacheConfig } from "@apollo/client";
+import { zaakCacheSleutel } from "../zaak-identiteit";
 
 export const defaultInMemoryCacheOptions: InMemoryCacheConfig = {
   typePolicies: {
     Zaak: {
-      keyFields: ["uuid"],
+      keyFields: (zaak) =>
+        typeof zaak.uuid === "string"
+          ? zaakCacheSleutel({
+              uuid: zaak.uuid,
+              bron: typeof zaak.bron === "string" ? zaak.bron : undefined,
+            })
+          : false,
     },
   },
 };

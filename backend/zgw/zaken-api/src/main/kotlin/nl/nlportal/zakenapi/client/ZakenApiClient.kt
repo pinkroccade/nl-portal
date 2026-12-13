@@ -18,7 +18,8 @@ package nl.nlportal.zakenapi.client
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.core.koppeling.KoppelingClient
 import nl.nlportal.core.koppeling.KoppelingException
-import nl.nlportal.core.koppeling.KoppelingFoutsoort
+import nl.nlportal.core.koppeling.BRON_ANTWOORDT
+import nl.nlportal.core.koppeling.naarResponseStatus
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.core.koppeling.get
@@ -44,8 +45,8 @@ import nl.nlportal.zakenapi.client.request.ZaakSubStatussenImpl
 import nl.nlportal.zakenapi.client.request.Zaken
 import nl.nlportal.zakenapi.client.request.ZakenImpl
 import nl.nlportal.zakenapi.client.request.ZakenInformatieobjectenImpl
+import nl.nlportal.zakenapi.client.request.Zoeken
 import nl.nlportal.zakenapi.client.request.ZoekenImpl
-import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
@@ -103,7 +104,7 @@ class ZakenApiClient(
             aanroep(koppeling).also { moduleStatus.recordSuccess(oin, MODULE, API) }
         } catch (e: KoppelingException) {
             if (bronBereikbaar(e)) moduleStatus.recordSuccess(oin, MODULE, API) else moduleStatus.recordFailure(oin, MODULE, API, Oorzaak.UNREACHABLE)
-            throw naarResponseStatus(e) ?: e
+            throw e.naarResponseStatus() ?: e
         }
     }
 
@@ -119,17 +120,9 @@ class ZakenApiClient(
     /** Een 4xx van de bron betekent dat de bron antwoordt; alles anders (netwerk, timeout, 5xx, limiet, open breaker) is een storing. */
     private fun bronBereikbaar(e: KoppelingException) = e.soort in BRON_ANTWOORDT && e.status in 400..499
 
-    private fun naarResponseStatus(e: KoppelingException): ResponseStatusException? =
-        when {
-            e.soort !in BRON_ANTWOORDT -> null
-            e.status == HttpStatus.NOT_FOUND.value() -> ResponseStatusException(HttpStatus.NOT_FOUND)
-            e.status == HttpStatus.UNAUTHORIZED.value() -> ResponseStatusException(HttpStatus.UNAUTHORIZED)
-            else -> null
-        }
-
     fun zaken(): Zaken = ZakenImpl(this)
 
-    fun zoeken(): Zaken = ZoekenImpl(this)
+    fun zoeken(): Zoeken = ZoekenImpl(this)
 
     fun zaakRollen(): ZaakRollen = ZaakRollenImpl(this)
 
@@ -149,7 +142,6 @@ class ZakenApiClient(
         /** Modulenaam = sleutel in `nl-portal.config` en naam van de koppeling in het tenantbestand. */
         const val MODULE = "zakenapi"
         private const val API = "zakenapi"
-        private val BRON_ANTWOORDT = setOf(KoppelingFoutsoort.BRON_PROBLEEM, KoppelingFoutsoort.BRON_NIET_CONFORM)
 
         /** Wat de Zaken API vraagt voor de coördinaten van geometrie; stond voorheen als standaardheader op de client. */
         @PublishedApi

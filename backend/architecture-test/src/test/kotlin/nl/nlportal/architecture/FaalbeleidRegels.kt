@@ -144,7 +144,6 @@ class FaalbeleidRegels(
             listOf(
                 "nl.nlportal.berichten.service.BerichtenService",
                 "nl.nlportal.payment.direct.service.DirectPaymentService",
-                "nl.nlportal.zakenapi.service.ZakenApiService",
                 // Blijft (#863): een niet-gevonden taak (404 van ObjectsApiClient, of een object van een ander objecttype) en een niet-open taak zijn nog een ResponseStatusException; het gaat weg zodra objectenapi een domeinfout geeft.
                 "nl.nlportal.zgw.taak.service.TaakService",
             )

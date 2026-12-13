@@ -15,6 +15,8 @@
  */
 package nl.nlportal.zaken.web.rest
 
+import nl.nlportal.core.koppeling.GeenToegangException
+import nl.nlportal.core.koppeling.RestFaalbeleid
 import nl.nlportal.core.modulegate.ModuleEndpoint
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.Flow
@@ -23,21 +25,21 @@ import nl.nlportal.documentenapi.util.FilenameSanitizer
 import nl.nlportal.zakenapi.service.ZakenApiService
 import org.springframework.core.io.buffer.DataBuffer
 import org.springframework.http.HttpHeaders
-import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.server.ResponseStatusException
 
 @ModuleEndpoint("zaken")
 @RestController
 @RequestMapping(value = ["/api"])
 class ZaakDocumentResource(
     private val zakenApiService: ZakenApiService,
-) {
+) : RestFaalbeleid() {
+    override val foutContext = "een zaakdocument"
+
     @GetMapping(value = ["/zakenapi/zaakdocument/{zaakDocumentId}/content"])
     suspend fun getContentStreaming(
         @PathVariable zaakDocumentId: String,
@@ -54,7 +56,7 @@ class ZaakDocumentResource(
             logger.debug {
                 "Access denied to document $zaakDocumentId for subject ${authentication.identiteit.gebruiker.subject}"
             }
-            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied")
+            throw GeenToegangException()
         }
 
         return ResponseEntity

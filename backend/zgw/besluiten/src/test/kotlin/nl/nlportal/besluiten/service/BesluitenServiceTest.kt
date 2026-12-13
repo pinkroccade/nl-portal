@@ -18,34 +18,35 @@ package nl.nlportal.besluiten.service
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.besluiten.client.BesluitenApiClient
 import nl.nlportal.besluiten.domain.BesluitDocument
-import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.documentenapi.domain.DocumentStatus
 import nl.nlportal.documentenapi.domain.Vertrouwelijkheid
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
-/** De documenten bij een besluit dragen de identificatie van de ingelogde vertegenwoordigde, niet die uit de bron. */
+/** De documenten bij een besluit dragen geen identiteit van de ingelogde vertegenwoordigde: de referentie is het UUID van het informatieobject. */
 class BesluitenServiceTest {
     private val besluitenApiClient: BesluitenApiClient = mock()
     private val documentenApiService: DocumentenApiService = mock()
     private val service = BesluitenService(besluitenApiClient, documentenApiService)
 
     @Test
-    fun `the documents of a besluit carry the identificatie of the vertegenwoordigde`() =
+    fun `the documents of a besluit never carry the identificatie of the vertegenwoordigde`() =
         runTest {
             whenever(besluitenApiClient.getBesluitDocumenten("besluit-url", null))
                 .thenReturn(listOf(BesluitDocument(url = "u", informatieobject = INFORMATIEOBJECT, besluit = "besluit-url")))
             whenever(documentenApiService.getDocument(INFORMATIEOBJECT)).thenReturn(document())
             whenever(documentenApiService.filterDocuments(any())).thenAnswer { it.getArgument<List<Document>>(0) }
 
-            val documenten = service.getBesluitDocumenten(JwtBuilder().vertegenwoordigdeKvk("12345678").buildAuthentication(), "besluit-url")
+            val documenten = service.getBesluitDocumenten("besluit-url")
 
-            assertEquals(listOf("12345678"), documenten.map { it.identificatie })
+            assertEquals(listOf("0727b025-eaae-4587-a375-3fe671a19dd8"), documenten.map { it.identificatie })
+            assertFalse(documenten.any { it.identificatie == "12345678" })
         }
 
     private fun document() =

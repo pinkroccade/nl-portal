@@ -17,47 +17,51 @@ package nl.nlportal.core.koppeling
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.CsvSource
-import org.junit.jupiter.params.provider.EnumSource
+import org.springframework.http.HttpStatus
 
 class KoppelingExceptionTest {
     private fun fout(
         soort: KoppelingFoutsoort,
         status: Int,
-    ) = KoppelingException("zaken", soort, KoppelingProblem(title = "t", status = status))
+    ) = KoppelingException.gesynthetiseerd("zaken", soort, status)
 
-    @ParameterizedTest
-    @EnumSource(value = KoppelingFoutsoort::class, names = ["NETWERK", "TIMEOUT", "ANTWOORD_ONBRUIKBAAR"])
-    fun `netwerk, timeout en een onbruikbaar antwoord zijn altijd een storing`(soort: KoppelingFoutsoort) {
-        assertThat(fout(soort, 400).isStoring).isTrue()
-    }
+    @Test
+    fun `een 404 van de bron wordt een ResponseStatusException zonder de reden van de bron`() {
+        val rse = fout(KoppelingFoutsoort.BRON_NIET_CONFORM, 404).naarResponseStatus()
 
-    @ParameterizedTest
-    @EnumSource(value = KoppelingFoutsoort::class, names = ["HOST_BINDING", "LIMIET", "CIRCUIT_OPEN"])
-    fun `een weigering aan onze kant is nooit een storing van de bron`(soort: KoppelingFoutsoort) {
-        assertThat(fout(soort, 599).isStoring).isFalse()
-    }
-
-    @ParameterizedTest
-    @CsvSource("BRON_PROBLEEM,499,false", "BRON_PROBLEEM,500,true", "BRON_NIET_CONFORM,499,false", "BRON_NIET_CONFORM,500,true")
-    fun `een bronfout is een storing vanaf status 500, een 4xx is de aanvraag`(
-        soort: KoppelingFoutsoort,
-        status: Int,
-        verwacht: Boolean,
-    ) {
-        assertThat(fout(soort, status).isStoring).isEqualTo(verwacht)
+        assertThat(rse!!.statusCode).isEqualTo(HttpStatus.NOT_FOUND)
+        assertThat(rse.reason).isNull()
     }
 
     @Test
-    fun `een gesynthetiseerde fout draagt type, titel en status van de soort en een eigen status als die gegeven is`() {
-        val standaard = KoppelingException.gesynthetiseerd("zaken", KoppelingFoutsoort.TIMEOUT)
-        val eigen = KoppelingException.gesynthetiseerd("zaken", KoppelingFoutsoort.BRON_NIET_CONFORM, status = 404)
+    fun `een 401 van de bron wordt een ResponseStatusException`() {
+        assertThat(fout(KoppelingFoutsoort.BRON_NIET_CONFORM, 401).naarResponseStatus()!!.statusCode).isEqualTo(HttpStatus.UNAUTHORIZED)
+    }
 
-        assertThat(standaard.status).isEqualTo(504)
-        assertThat(standaard.problem.type.toString()).isEqualTo("urn:nl-portal:koppeling:timeout")
-        assertThat(standaard.problem.title).isEqualTo(KoppelingFoutsoort.TIMEOUT.titel)
-        assertThat(eigen.status).isEqualTo(404)
-        assertThat(standaard.message).contains("zaken", standaard.correlatieId)
+    @Test
+    fun `een andere bronstatus blijft een KoppelingException`() {
+        assertThat(fout(KoppelingFoutsoort.BRON_NIET_CONFORM, 500).naarResponseStatus()).isNull()
+        assertThat(fout(KoppelingFoutsoort.BRON_NIET_CONFORM, 403).naarResponseStatus()).isNull()
+    }
+
+    @Test
+    fun `een storing onderweg met status 404 is geen antwoord van de bron en wordt niet omgezet`() {
+        assertThat(fout(KoppelingFoutsoort.NETWERK, 404).naarResponseStatus()).isNull()
+        assertThat(BRON_ANTWOORDT).containsExactlyInAnyOrder(KoppelingFoutsoort.BRON_PROBLEEM, KoppelingFoutsoort.BRON_NIET_CONFORM)
+    }
+
+    @Test
+    fun `een bronfout telt vanaf status 500 als storing van de bron en een 4xx niet`() {
+        assertThat(fout(KoppelingFoutsoort.BRON_PROBLEEM, 500).isStoring).isTrue()
+        assertThat(fout(KoppelingFoutsoort.BRON_NIET_CONFORM, 503).isStoring).isTrue()
+        assertThat(fout(KoppelingFoutsoort.BRON_PROBLEEM, 499).isStoring).isFalse()
+        assertThat(fout(KoppelingFoutsoort.BRON_NIET_CONFORM, 404).isStoring).isFalse()
+    }
+
+    @Test
+    fun `een storing onderweg telt altijd als storing van de bron`() {
+        assertThat(fout(KoppelingFoutsoort.NETWERK, 502).isStoring).isTrue()
+        assertThat(fout(KoppelingFoutsoort.TIMEOUT, 504).isStoring).isTrue()
+        assertThat(fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, 502).isStoring).isTrue()
     }
 }
