@@ -29,6 +29,7 @@ import org.springframework.core.io.buffer.DataBuffer
 import org.springframework.core.io.buffer.DataBufferUtils
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
+import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
 import org.springframework.http.MediaType
 import org.springframework.web.reactive.function.UnsupportedMediaTypeException
@@ -79,11 +80,7 @@ class KoppelingClient internal constructor(
         query: Map<String, List<String>> = emptyMap(),
         headers: Map<String, String> = emptyMap(),
         maxPaginas: Int = MAX_PAGINAS,
-    ): List<T> {
-        val lijst = lees(pad, type, query, headers, maxPaginas)
-        if (lijst.afgekapt) throw paginaLimietBereikt()
-        return lijst.items
-    }
+    ): List<T> = volledigOfFout(getPagesTotGrens(pad, type, query, headers, maxPaginas))
 
     /**
      * Alle pagina's tot [maxPaginas]. Heeft de bron er meer, dan stopt dit zonder fout: [BegrensdeLijst.afgekapt] is dan `true` en de
@@ -96,31 +93,76 @@ class KoppelingClient internal constructor(
         query: Map<String, List<String>> = emptyMap(),
         headers: Map<String, String> = emptyMap(),
         maxPaginas: Int = MAX_PAGINAS,
-    ): BegrensdeLijst<T> = lees(pad, type, query, headers, maxPaginas)
+    ): BegrensdeLijst<T> =
+        pagesTotGrens(maxPaginas) { nummer, volgende ->
+            get(volgende ?: pad, type, if (nummer == 1) query else emptyMap(), headers)
+        }
+
+    /**
+     * De pager: roept [haal] aan per pagina (`nummer` telt vanaf 1; `volgende` is de `next` van de vorige pagina en bij de eerste pagina
+     * `null`) tot [Pagina.next] `null` is of [maxPaginas] pagina's zijn gelezen. Zo werkt zowel een `next`-URL (GET) als een paginanummer
+     * (zoeken via POST). Haalt de callback een `next`-URL op, dan gaat dat via een aanroep van deze client en is de host-binding daar
+     * al afgedwongen. Heeft de bron meer, dan is het resultaat [BegrensdeLijst.Afgekapt]: negeer dat nooit stilzwijgend, maar gebruik
+     * [volledigOfFout] of toon het de gebruiker.
+     */
+    suspend fun <T : Any> pagesTotGrens(
+        maxPaginas: Int = MAX_PAGINAS,
+        haal: suspend (nummer: Int, volgende: String?) -> Pagina<T>,
+    ): BegrensdeLijst<T> = lees(maxPaginas) { nummer, volgende -> haal(nummer, volgende) } ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
+
+    /**
+     * Als [pagesTotGrens], maar een 404 van de bron op de eerste pagina of een `null` van [haal] op de eerste pagina geeft `null` (de bron
+     * kent de lijst niet). Een 404 of `null` op een latere pagina blijft een [KoppelingException]: dan is de lijst halverwege verdwenen.
+     */
+    suspend fun <T : Any> pagesTotGrensOfNull(
+        maxPaginas: Int = MAX_PAGINAS,
+        haal: suspend (nummer: Int, volgende: String?) -> Pagina<T>?,
+    ): BegrensdeLijst<T>? = lees(maxPaginas, haal)
+
+    /**
+     * De items van een [BegrensdeLijst.Volledig]; een [BegrensdeLijst.Afgekapt] wordt een fout van het faalbeleid (soort
+     * [KoppelingFoutsoort.PAGINA_LIMIET]), nooit een stil kortere lijst. Een aanroeper vangt die fout niet zelf.
+     */
+    fun <T> volledigOfFout(lijst: BegrensdeLijst<T>): List<T> =
+        when (lijst) {
+            is BegrensdeLijst.Volledig -> lijst.items
+            is BegrensdeLijst.Afgekapt -> throw paginaLimietBereikt()
+        }
 
     private suspend fun <T : Any> lees(
-        pad: String,
-        type: ParameterizedTypeReference<ResultPage<T>>,
-        query: Map<String, List<String>>,
-        headers: Map<String, String>,
         maxPaginas: Int,
-    ): BegrensdeLijst<T> {
+        haal: suspend (Int, String?) -> Pagina<T>?,
+    ): BegrensdeLijst<T>? {
         val resultaat = mutableListOf<T>()
-        var volgende: String? = pad
-        var pagina = 0
-        var totaal = 0
-        while (volgende != null) {
-            if (pagina >= maxPaginas) {
-                logger.warn { "Koppeling '$naam': lijst afgekapt na $maxPaginas pagina's (${resultaat.size} van $totaal items)" }
-                return BegrensdeLijst(resultaat, afgekapt = true)
+        var volgende: String? = null
+        var nummer = 0
+        while (nummer == 0 || volgende != null) {
+            if (nummer >= maxPaginas) {
+                logger.warn { "Koppeling '$naam': lijst afgekapt na $maxPaginas pagina's (${resultaat.size} items gelezen)" }
+                return BegrensdeLijst.Afgekapt(resultaat, limiet = maxPaginas)
             }
-            pagina++
-            val antwoord = get(volgende, type, if (pagina == 1) query else emptyMap(), headers)
-            totaal = antwoord.count
-            resultaat += antwoord.results
-            volgende = antwoord.next
+            nummer++
+            val pagina = haalPagina(nummer, volgende, haal) ?: return null
+            resultaat += pagina.items
+            volgende = pagina.next
         }
-        return BegrensdeLijst(resultaat, afgekapt = false)
+        return BegrensdeLijst.Volledig(resultaat)
+    }
+
+    /** Een pagina; alleen op de eerste pagina is een 404 of `null` "de lijst bestaat niet" (`null`), daarna een fout. */
+    private suspend fun <T : Any> haalPagina(
+        nummer: Int,
+        volgende: String?,
+        haal: suspend (Int, String?) -> Pagina<T>?,
+    ): Pagina<T>? {
+        val pagina =
+            try {
+                haal(nummer, volgende)
+            } catch (e: KoppelingException) {
+                if (nummer == 1 && e.naarResponseStatus()?.statusCode == HttpStatus.NOT_FOUND) return null
+                throw e
+            }
+        return pagina ?: if (nummer == 1) null else throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
     }
 
     suspend fun <B : Any, T : Any> post(
@@ -367,8 +409,11 @@ class KoppelingClient internal constructor(
         return fout
     }
 
-    /** De fout voor een bron die meer dan [MAX_PAGINAS] pagina's blijft geven; ook voor een aanroeper die zelf over pagina's loopt. */
-    fun paginaLimietBereikt(): KoppelingException = fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
+    /**
+     * De fout voor een bron die meer pagina's blijft geven dan de limiet; ook voor een aanroeper die zelf over pagina's loopt
+     * (`ZoekenImpl` in zaken-api, tot die de pager gebruikt). Geen storing van de bron: zie [KoppelingFoutsoort.PAGINA_LIMIET].
+     */
+    fun paginaLimietBereikt(): KoppelingException = fout(KoppelingFoutsoort.PAGINA_LIMIET, null)
 
     private fun fout(
         soort: KoppelingFoutsoort,

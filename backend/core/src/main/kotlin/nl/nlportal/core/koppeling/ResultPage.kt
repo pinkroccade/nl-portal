@@ -15,19 +15,38 @@
  */
 package nl.nlportal.core.koppeling
 
+/** Eén pagina van een bron, ongeacht hoe de volgende pagina volgt: [next] is een URL van de bron, of `null` bij de laatste pagina. */
+interface Pagina<T> {
+    val items: List<T>
+    val next: String?
+}
+
 /** De gedeelde paginavorm van de ZGW-bronnen. `next` en `previous` zijn URL's die de bron teruggeeft: volg ze alleen via [KoppelingClient]. */
 data class ResultPage<T>(
     val count: Int,
-    val next: String? = null,
+    override val next: String? = null,
     val previous: String? = null,
     val results: List<T> = emptyList(),
-)
+) : Pagina<T> {
+    override val items: List<T> get() = results
+}
 
 /**
- * Het resultaat van [KoppelingClient.getPagesTotGrens]: de items die binnen de paginagrens vielen. [afgekapt] betekent dat de bron meer
- * items heeft dan hier staan; de aanroeper moet dat tonen of loggen en mag de lijst niet als volledig behandelen.
+ * De uitkomst van een gepagineerde leesactie tot een grens (zie [KoppelingClient.pagesTotGrens]): óf alle items ([Volledig]), óf de items
+ * binnen de grens terwijl de bron er meer heeft ([Afgekapt]). Een aanroeper beslist per soort; een afgekapte lijst is nooit een
+ * volledige lijst, en [KoppelingClient.volledigOfFout] maakt er een fout van.
  */
-data class BegrensdeLijst<T>(
-    val items: List<T>,
-    val afgekapt: Boolean,
-)
+sealed interface BegrensdeLijst<T> {
+    val items: List<T>
+
+    /** De bron eindigde binnen de grens: [items] is alles wat de bron heeft. */
+    data class Volledig<T>(
+        override val items: List<T>,
+    ) : BegrensdeLijst<T>
+
+    /** De bron heeft meer dan [items]: het lezen stopte na [limiet] pagina's. */
+    data class Afgekapt<T>(
+        override val items: List<T>,
+        val limiet: Int,
+    ) : BegrensdeLijst<T>
+}

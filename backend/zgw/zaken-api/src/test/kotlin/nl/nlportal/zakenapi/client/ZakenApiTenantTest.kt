@@ -348,7 +348,7 @@ class ZakenApiTenantTest {
                     }
                 }
 
-            assertThat(fout.soort).isEqualTo(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR)
+            assertThat(fout.soort).isEqualTo(KoppelingFoutsoort.PAGINA_LIMIET)
             assertThat(fout.correlatieId).isNotBlank()
             assertThat(bosrandBron.requestCount).isEqualTo(100)
         }

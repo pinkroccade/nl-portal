@@ -49,6 +49,12 @@ enum class KoppelingFoutsoort(
     /** Een URL buiten de basis-URL van de koppeling; er is niets aangeroepen. */
     HOST_BINDING("host-binding", "De URL valt buiten de basis-URL van de koppeling", 502),
 
+    /**
+     * Een bron die meer pagina's geeft dan de aanroeper toestaat. Voor de frontend een gewone koppelingsfout (502), maar geen storing
+     * van de bron: de bron antwoordt gezond, alleen de lijst is te groot. Dat telt dus niet mee voor de circuit breaker.
+     */
+    PAGINA_LIMIET("pagina-limiet", "De bron geeft meer pagina's dan de limiet toestaat", 502),
+
     /** De limiet op gelijktijdige aanroepen van deze tenant en koppeling is bereikt. */
     LIMIET("limiet", "Te veel gelijktijdige aanroepen van de koppeling", 503),
 
