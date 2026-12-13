@@ -40,7 +40,7 @@ overnemen; ontstaat er een controle voor, dan verhuist de regel daarheen.
 
 ## Volledige gegevens
 
-- **Compleet of gemeld:** een inwoner moet kunnen vertrouwen dat wat hij ziet compleet en correct is. Kan een aanroep dat
+- **Compleet of gemeld (P-17):** een inwoner moet kunnen vertrouwen dat wat hij ziet compleet en correct is. Kan een aanroep dat
   niet garanderen (een paginalimiet, een bron die alleen een deel geeft, een fout halverwege), dan ziet de ingelogde
   gebruiker een melding dat de gegevens onvolledig zijn. Een stil kortere of lege lijst is een bug, ook als het per
   endpoint bewust zou zijn. Een client die maar één pagina leest terwijl de bron er meer kan geven, is een gat in
@@ -103,3 +103,10 @@ principe dat geen controle kan zien; noem in de review het principe-ID als een w
 
 - (P-15) Een nieuwe controle (test, lintregel, CI-stap, scan) noemt het principe dat hij bewaakt en staat in
   verhouding tot wat hij bewaakt; past er geen principe bij, dan hoort hij er niet of ontbreekt het principe.
+
+### Koppelingen in core
+
+- (P-16) Een module bouwt geen eigen paginalus, paginalimiet, `ResultPage`, modulestatus of vertaling van een bronfout na; hij
+  gebruikt die van `core.koppeling`. Een client heeft geen basisklasse voor `koppeling()`: de eenregelige aanroep is herhaalde
+  syntaxis, geen herhaalde kennis. Een nieuw gedrag dat alle koppelingen delen, komt in core, niet in de eerste module die het nodig heeft.
+  Een 401 of 403 van een bron wordt nooit een 401 naar de inwoner; alleen de eigen sessie levert dat (ADR 0029).

@@ -47,6 +47,8 @@ als BIO2-claim.
 | P-13 | Elke bewering in de documentatie is getest of gegenereerd | Docs as code |
 | P-14 | Groei mag, vaagheid niet | Structuur |
 | P-15 | Elke controle bewaakt een principe | Proportionele controles |
+| P-16 | Eén implementatie per koppelingsgedrag | Modulaire kern, DRY |
+| P-17 | De inwoner ziet gegevens compleet, of hoort dat ze het niet zijn | Privacy by design |
 
 ## Register
 
@@ -325,3 +327,48 @@ past, is een kandidaat om te schrappen, of het principe ontbreekt.
 
 **Toetsing:** CI-controle: `mise run compliance:check` (elk principe heeft een toetsing);
 Reviewpunt: [proportionele controles](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#proportionele-controles)
+
+### P-16 Eén implementatie per koppelingsgedrag
+
+**Statement:** Gedrag dat alle koppelingen delen (paginering en de limiet daarop, modulestatus, vertaling van een
+bronfout naar het faalbeleid) heeft één implementatie in core. Een module kiest of configureert dat gedrag; hij bouwt
+het niet na.
+
+**Rationale:** DRY gaat over kennis, niet over gelijke regels tekst: de regel "404 op de eerste pagina is `null`", de
+limiet en de paginavorm zijn kennis en horen op één plek. Een diepe module (veel gedrag achter een kleine interface) levert
+meer op dan een ondiepe laag, zoals een basisklasse rond een eenregelige aanroep. Eén plek is ook de enige plek om
+resource-limieten (ASVS 15.2.2) en het gedrag bij een falende bron (ASVS 16.5.2) aantoonbaar goed te hebben.
+
+**Implications:** Een tweede `ResultPage`, een eigen limiet of limietexceptie, een eigen paginalus, een
+`recordSuccess` buiten core of een `ResponseStatusException` in een client is een ontwerpfout. Core biedt het gedrag als
+kleine functies met een callback, niet als klassenhiërarchie. De ArchUnit-regels bewaken de symptomen (typen,
+aanroepen, catch-blokken); of een interface diep genoeg is, ziet geen regel en is het reviewpunt. Zie
+[ADR 0029](../development/adr/0029-koppelingen-een-implementatie-per-gedrag.md).
+
+**Bron:** `N-ASVS-5.0` (15.1.3, 15.2.2, 13.2.4, 16.5.2, 16.5.3), `N-BIO2-1.3` (ISO/IEC 27002:2022 8.27)
+
+**Toetsing:** ArchUnit-regel: `HttpClientRules.noOwnWebClient`;
+ArchUnit-regel: `FaalbeleidRegels.noCatchOfKoppelingException`;
+ArchUnit-regel: `ArchitectureRules.coreDoesNotDependOnFeature`;
+Reviewpunt: [koppelingen in core](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#koppelingen-in-core)
+
+### P-17 De inwoner ziet gegevens compleet, of hoort dat ze het niet zijn
+
+**Statement:** Wat een ingelogde inwoner ziet, is compleet en juist, of de inwoner krijgt een melding dat het dat niet
+is. Een stil kortere of lege lijst bestaat niet.
+
+**Rationale:** Een inwoner handelt op wat het portaal toont. Een lijst die stil te kort is (een paginalimiet, een bron die
+een deel geeft, een fout halverwege) wordt als volledig gelezen. De AVG vraagt juistheid van persoonsgegevens, en ASVS
+16.5.3 vraagt dat falen niet doorgaat alsof alles goed is. De fouttaxonomie van
+[ADR 0028](../development/adr/0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md) (besluit 4) is hetzelfde principe
+aan de frontendkant.
+
+**Implications:** Een koppeling geeft een uitkomst die onvolledigheid kan dragen (`Volledig` of `Afgekapt`, ADR 0029) en
+de aanroeper kiest bewust: een fout, of de gegevens met een `onvolledig`-veld. Een client die maar één pagina leest
+terwijl de bron er meer kan geven, is een gat. Hoe de melding eruitziet is een zaak van de frontend; het contract moet
+genoeg onderscheid bieden om de juiste melding te kiezen. De ArchUnit-regel die dit bewaakt volgt met #1145; tot dan is het
+reviewpunt de toetsing.
+
+**Bron:** `N-AVG-2016` (art. 5 lid 1 onder d), `N-ASVS-5.0` (16.5.3)
+
+**Toetsing:** Reviewpunt: [volledige gegevens](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#volledige-gegevens)
