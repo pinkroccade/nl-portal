@@ -33,4 +33,5 @@ val ZAKEN_MODULE =
         requires = listOf(DOCUMENTENAPIS_MODULE),
         koppelingen = setOf(ZakenApiClient.MODULE, CatalogiApiClient.MODULE, ObjectsApiClient.MODULE),
         moduleConfiguratie = ZakenApiClient.MODULE,
+        bronnen = setOf(ZakenApiClient.MODULE, CatalogiApiClient.MODULE, ObjectsApiClient.MODULE),
     )

@@ -18,6 +18,7 @@ import SessionContext from "./sessieContext";
 import {
   csrfHeaders,
   isZelfdeOrigin,
+  isGeenToegangAntwoord,
   SESSIE_VERLOPEN_STATUSSEN,
 } from "./sessie";
 
@@ -29,7 +30,7 @@ type SessieFetch = (
 
 /**
  * Een `fetch` voor eigen aanroepen naar de BFF (binaire download, multipart-upload) die ApiProvider niet kan doen: stuurt
- * `credentials: "same-origin"` en de CSRF-header mee en meldt een 401 of 403 als verlopen sessie, zoals ApiProvider dat voor GraphQL doet.
+ * `credentials: "same-origin"` en de CSRF-header mee en meldt een 401 of 403 als verlopen sessie, zoals ApiProvider dat voor GraphQL doet. Een 403 `GEEN_TOEGANG` van de eigen backend is geen verlopen sessie (#1172).
  * De response gaat ongewijzigd terug naar de aanroeper. Buiten een SessionProvider is er niets om te melden: dan is het gewone fetch.
  */
 const useSessieFetch = (): SessieFetch => {
@@ -50,7 +51,8 @@ const useSessieFetch = (): SessieFetch => {
       });
       if (
         SESSIE_VERLOPEN_STATUSSEN.includes(response.status) &&
-        isZelfdeOrigin(response.url || input)
+        isZelfdeOrigin(response.url || input) &&
+        !(await isGeenToegangAntwoord(response))
       )
         markeerVerlopen?.();
       return response;

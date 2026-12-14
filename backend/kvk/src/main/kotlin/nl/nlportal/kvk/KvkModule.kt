@@ -22,4 +22,4 @@ import nl.nlportal.kvk.service.KvkService
  * De permission-flag van de KvK-module: `permission.kvk.enabled`. KvK heeft per gemeente alleen een koppeling (`koppelingen.kvk`) en
  * geen `modules.kvk`; de module is bruikbaar voor een tenant met die koppeling (ADR 0021, 0026).
  */
-val KVK_MODULE = ModuleFlag("kvk", koppelingen = setOf(KvkService.KOPPELING))
+val KVK_MODULE = ModuleFlag("kvk", koppelingen = setOf(KvkService.KOPPELING), bronnen = setOf(KvkService.MODULE))

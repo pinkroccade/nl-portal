@@ -96,6 +96,7 @@ describe("useDownload", () => {
 
   it.each([
     [401, "sessie-verlopen"],
+    [403, "geen-toegang"],
     [503, "module-niet-beschikbaar"],
     [500, "onverwacht"],
   ])(
@@ -146,5 +147,32 @@ describe("useDownload", () => {
 
     expect(markeerVerlopen).toHaveBeenCalledTimes(1);
     expect(result.current.fout).toEqual({ uitkomst: "sessie-verlopen" });
+  });
+
+  it("meldt geen verlopen sessie bij een 403 GEEN_TOEGANG: de inwoner ziet een melding en blijft ingelogd (#1172)", async () => {
+    const markeerVerlopen = vi.fn();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <SessionContext.Provider
+        value={{ markeerVerlopen } as unknown as SessionContextInterface}
+      >
+        {children}
+      </SessionContext.Provider>
+    );
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ code: "GEEN_TOEGANG" }), {
+        status: 403,
+        headers: { "Content-Type": "application/problem+json" },
+      }),
+    );
+    const { result } = renderHook(() => useDownload("/x", "a.txt"), {
+      wrapper,
+    });
+
+    await act(async () => {
+      await result.current.onClick(klik());
+    });
+
+    expect(markeerVerlopen).not.toHaveBeenCalled();
+    expect(result.current.fout).toEqual({ uitkomst: "geen-toegang" });
   });
 });

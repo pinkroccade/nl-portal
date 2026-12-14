@@ -28,7 +28,7 @@ class OpenProductTypeClient(
     inline fun <reified P : OpenProductPath> path(): P = P::class.primaryConstructor!!.call(this)
 
     // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
-    suspend fun koppeling(): KoppelingClient = register.current(OpenProductTenantConfiguratie.NAAM, MODULE)
+    internal suspend fun koppeling(): KoppelingClient = register.current(OpenProductTenantConfiguratie.NAAM, MODULE)
 
     companion object {
         /** Naam van de koppeling in het tenantbestand. */

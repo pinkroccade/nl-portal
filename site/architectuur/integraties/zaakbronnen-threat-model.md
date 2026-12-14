@@ -35,9 +35,9 @@ lezen van de code, niet uit een test.
   client-credentials bij OneGround tot één organisatie beperkt zijn, is [niet geverifieerd](#nog-niet-geverifieerd).
   Zie ZB-Z6 en ZB-M5.
 - **Foutafhandeling (verplicht)**: nu niet volledig. Een weigering op het detail is een `ResponseStatusException`
-  (`ZakenApiService.kt:141`, `:162`, `:166`) en een 401 of 404 van de bron wordt dat ook (`ZakenApiClient.kt:122-126`).
-  `GraphQLExceptionHandler` kent die niet en maakt er `ONBEKENDE_FOUT` met stacktrace in de log van
-  (`GraphQLExceptionHandler.kt:74`, `:100`). Zie onderwerp 3.
+  (`ZakenApiService.kt:141`, `:162`, `:166`) en een 401 of 404 van de bron werd dat ook (`ZakenApiClient.uitvoeren`; opgelost in #1141: een bron-401 of -403 is nu een
+  `KoppelingException` van soort `TOEGANG_GEWEIGERD`, dus `KOPPELING_FOUT`). `GraphQLExceptionHandler` kende die niet en maakte er
+  `ONBEKENDE_FOUT` met stacktrace in de log van. Zie onderwerp 3.
 
 ## Trust-boundary-schets
 
@@ -172,7 +172,7 @@ browser (`GraphQLExceptionHandler.kt:56`), en daarmee de koppelingsnaam.
 **Eisen**
 
 - **ZB-F1** (#1099) Een bron die faalt (elke `KoppelingException`, deadline, open breaker, limiet, host-binding, een
-  401/403/5xx van de bron, en de `ResponseStatusException` die `ZakenApiClient.uitvoeren` nu van een 401 of 404 maakt)
+  401/403/5xx van de bron, en, tot #1141, de `ResponseStatusException` die `ZakenApiClient.uitvoeren` van een 401 of 404 maakte)
   komt in `ontbrekendeBronnen` en nooit als lege lijst zonder melding. Alle bronnen falen: `KOPPELING_FOUT` met
   `correlatieId`. `totalElements` telt alleen de bronnen die antwoordden. Tests: "leesbron 500: zaken van de hoofdbron en
   één ontbrekende bron"; "leesbron 401: idem, geen `ONBEKENDE_FOUT`"; "beide falen: `KOPPELING_FOUT`"; "lege lijst met

@@ -28,6 +28,7 @@ import nl.nlportal.core.koppeling.KoppelingFoutsoort
 import nl.nlportal.core.fout.BekendeFout
 import nl.nlportal.core.fout.BekendeFoutException
 import nl.nlportal.core.koppeling.KoppelingProblem
+import nl.nlportal.core.koppeling.NietGevondenException
 import nl.nlportal.core.modulegate.ModuleNotAvailableException
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.util.ModuleNotConfiguredException
@@ -79,6 +80,17 @@ class GraphQLExceptionHandlerTest {
     }
 
     @Test
+    fun `een NietGevondenException geeft dezelfde GEEN_TOEGANG als een 404 van een bron`() {
+        val domein = GraphQLExceptionHandler().resolveException(NietGevondenException(), env).block()!!.single()
+        val bron = GraphQLExceptionHandler().resolveException(ResponseStatusException(HttpStatus.NOT_FOUND, "zaak 123456782 bestaat niet"), env).block()!!.single()
+
+        assertEquals("Geen toegang", domein.message)
+        assertEquals(mapOf("code" to "GEEN_TOEGANG"), domein.extensions)
+        assertEquals(bron.message, domein.message)
+        assertEquals(bron.extensions, domein.extensions)
+    }
+
+    @Test
     fun `een fout van een koppeling toont de browser alleen een generieke melding en de referentie, nooit de details van de bron`() {
         val fout =
             KoppelingException(
@@ -92,6 +104,23 @@ class GraphQLExceptionHandlerTest {
         assertEquals("Koppeling 'brp' is niet beschikbaar (referentie ${fout.correlatieId})", graphqlFout.message)
         assertEquals(mapOf("code" to "KOPPELING_FOUT", "correlatieId" to fout.correlatieId), graphqlFout.extensions)
         assertFalse(graphqlFout.toSpecification().toString().contains("999993653"))
+    }
+
+    @Test
+    fun `een 401 of 403 van een bron is KOPPELING_FOUT en nooit UNAUTHENTICATED, zonder details van de bron`() {
+        listOf(401, 403).forEach { code ->
+            val fout =
+                KoppelingException(
+                    koppeling = "zakenapi",
+                    soort = KoppelingFoutsoort.TOEGANG_GEWEIGERD,
+                    problem = KoppelingProblem(title = "Token van client x ongeldig", status = code),
+                )
+
+            val graphqlFout = GraphQLExceptionHandler().resolveException(fout, env).block()!!.single()
+
+            assertEquals(mapOf("code" to "KOPPELING_FOUT", "correlatieId" to fout.correlatieId), graphqlFout.extensions)
+            assertFalse(graphqlFout.toSpecification().toString().contains("client x"))
+        }
     }
 
     @Test

@@ -22,7 +22,7 @@ export interface ModuleFoutCallbacks {
   onModuleNietBeschikbaar?: (module?: string) => void;
   /** Een bronsysteem werkt niet (`KOPPELING_FOUT` en verwante codes); de modulestatus hoort direct te verversen. */
   onKoppelingsfout?: () => void;
-  /** De sessie is verlopen: HTTP 401, de 403 van de origincontrole van de BFF of `UNAUTHENTICATED`. */
+  /** De sessie is verlopen: HTTP 401, een HTTP-403 van de origin-/CSRF-controle van de BFF op GraphQL of `UNAUTHENTICATED`. */
   onSessieVerlopen?: () => void;
   /** Het verzoek mislukte zonder GraphQL-antwoord (netwerkfout, time-out, 5xx). */
   onNetwerkfout?: () => void;

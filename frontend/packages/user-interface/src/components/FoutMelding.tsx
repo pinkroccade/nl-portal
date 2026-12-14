@@ -25,7 +25,7 @@ interface Props {
 }
 
 /**
- * Toont een van de vier uitkomsten uit de fouttaxonomie (ADR 0028) met een eigen tekst. Draagt de fout een `correlatieId`, dan
+ * Toont een van de uitkomsten uit de fouttaxonomie (ADR 0028) met een eigen tekst. Draagt de fout een `correlatieId`, dan
  * staat dat er als referentienummer bij, in één klik te selecteren, zodat een melding aan de helpdesk koppelbaar is aan de
  * backendlogregel.
  */

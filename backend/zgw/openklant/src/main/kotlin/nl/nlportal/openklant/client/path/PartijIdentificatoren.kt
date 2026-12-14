@@ -16,13 +16,13 @@
 package nl.nlportal.openklant.client.path
 
 import nl.nlportal.core.koppeling.get
+import nl.nlportal.core.koppeling.getAllPages
 import nl.nlportal.core.koppeling.post
 import nl.nlportal.core.koppeling.typeReferentie
 import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
 import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient.Companion.CRS_HEADERS
 import nl.nlportal.openklant.client.domain.OpenKlant2PartijIdentificator
 import nl.nlportal.openklant.client.domain.OpenKlant2PartijIdentificatorenFilters
-import nl.nlportal.openklant.client.domain.ResultPage
 import java.util.UUID
 
 class PartijIdentificatoren(
@@ -33,8 +33,7 @@ class PartijIdentificatoren(
     suspend fun get(searchFilters: List<Pair<OpenKlant2PartijIdentificatorenFilters, Any>>? = null): List<OpenKlant2PartijIdentificator> =
         client
             .koppeling()
-            .get<ResultPage<OpenKlant2PartijIdentificator>>(path, searchFilters.query(), CRS_HEADERS)
-            .results
+            .getAllPages<OpenKlant2PartijIdentificator>(path, searchFilters.query(), CRS_HEADERS)
 
     suspend fun create(partijIdentificatorRequest: OpenKlant2PartijIdentificator): OpenKlant2PartijIdentificator = client.koppeling().post(path, partijIdentificatorRequest, CRS_HEADERS)
 

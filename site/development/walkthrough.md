@@ -135,10 +135,11 @@ Volg één functie van scherm tot bron:
    `backend/zgw/zaken/src/test`.
 
 Een nieuwe functie die een ZGW-bron raakt, volgt vandaag dit patroon: kopieer de vorm van een vergelijkbare
-module ([arc42 8.2](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)). Eén gedeelde koppelingsclient
-(`KoppelingClient` in `core.koppeling`) is besloten en in uitvoering
-([ADR 0002](./adr/0002-zgw-client-consolidation.md)); controleer dus eerst of de module die je wilt
-kopiëren al is omgezet.
+module ([arc42 8.2](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)). Alle modules gebruiken één gedeelde
+koppelingsclient (`KoppelingClient` in `core.koppeling`, [arc42 8.9](../architectuur/arc42/08-dwarsdoorsnede-concepten.md#89-tenantscheiding-en-configuratiemodel)).
+De pager, de paginalimiet, de modulestatus en de foutvorm zitten in core: een nieuwe bron bouwt die niet na
+([ADR 0030](./adr/0030-koppelingen-een-implementatie-per-gedrag.md), *Geaccepteerd*; de blauwdruk staat in
+[nieuwe koppeling](./workflows/nieuwe-koppeling.md#wat-core-voor-je-doet)).
 
 ### Een tweede ingang: structuur lezen met tooling
 

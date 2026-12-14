@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 import { CombinedGraphQLErrors, ServerError } from "@apollo/client";
-import { SESSIE_VERLOPEN_STATUSSEN } from "@nl-portal/nl-portal-authentication";
 
-/** De vier uitkomsten die de burger ziet (ADR 0028, besluit 3). */
+/** De uitkomsten die de burger ziet (ADR 0028, besluit 3; `geen-toegang` uit #1172). */
 export type FoutUitkomst =
   | "module-niet-beschikbaar"
   | "koppelingsfout"
   | "sessie-verlopen"
+  | "geen-toegang"
   | "onverwacht";
 
 export interface PortaalFout {
@@ -38,7 +38,7 @@ export interface PortaalFout {
 
 /**
  * De ene tabel van backendcode naar uitkomst (`foutcodes.snapshot`, GraphQL en REST). Een onbekende code valt terug op
- * "onverwacht". `GEEN_TOEGANG` (geen BSN of KVK in de sessie) heeft nog geen eigen gedrag: zie de open vraag in ADR 0028.
+ * "onverwacht". `GEEN_TOEGANG` (de ingelogde inwoner mag dit object of deze gegevens niet zien) is een eigen uitkomst: de sessie blijft staan (#1172).
  */
 export const FOUTCODE_UITKOMST: Record<string, FoutUitkomst> = {
   MODULE_NOT_AVAILABLE: "module-niet-beschikbaar",
@@ -49,9 +49,10 @@ export const FOUTCODE_UITKOMST: Record<string, FoutUitkomst> = {
   VIRUSSCAN_NIET_BESCHIKBAAR: "koppelingsfout",
   UNAUTHENTICATED: "sessie-verlopen",
   ONBEKENDE_FOUT: "onverwacht",
-  GEEN_TOEGANG: "onverwacht",
+  GEEN_TOEGANG: "geen-toegang",
   BESTAND_TE_GROOT: "onverwacht",
   MIME_TYPE_NIET_TOEGESTAAN: "onverwacht",
+  VIRUS_GEVONDEN: "onverwacht",
   // Weigeringen van de module afval (#930). Ze staan op "onverwacht" als terugval voor een plek buiten Mijn afval; de pagina Mijn afval (`AfvalPage.tsx`) herkent ze op `code` en toont per code een eigen melding (ADR 0028).
   AFVAL_ADRES_ONBEKEND: "onverwacht",
   AFVAL_ALLEEN_VOOR_BURGER: "onverwacht",
@@ -66,15 +67,19 @@ const ERNST: FoutUitkomst[] = [
   "sessie-verlopen",
   "module-niet-beschikbaar",
   "koppelingsfout",
+  "geen-toegang",
   "onverwacht",
 ];
 
 /**
- * Vertaalt een HTTP-status buiten GraphQL om: 401 en de 403 van de origin-/CSRF-controle van de BFF zijn een verlopen
- * sessie, 503 en 404 komen van de modulegate. Voor REST-aanroepen met een eigen `fetch` (upload, download).
+ * Vertaalt de HTTP-status van een REST-aanroep met een eigen `fetch` (upload, download): alleen 401 is een verlopen sessie. Een 403
+ * is `GeenToegangException` van de eigen backend (`GEEN_TOEGANG`: geen toegang tot dit object) en laat de sessie staan; een
+ * bron-401 of -403 komt als 502 `KOPPELING_FOUT` (ADR 0030, besluit 5). 503 en 404 komen van de modulegate. De 403 van de
+ * origin-/CSRF-controle van de BFF herkent `useSessieFetch` zelf en laat de sessiestatus controleren.
  */
 export const vertaalRestStatus = (status: number): FoutUitkomst => {
-  if (SESSIE_VERLOPEN_STATUSSEN.includes(status)) return "sessie-verlopen";
+  if (status === 401) return "sessie-verlopen";
+  if (status === 403) return "geen-toegang";
   if (status === 404 || status === 503) return "module-niet-beschikbaar";
   return "onverwacht";
 };
@@ -82,7 +87,7 @@ export const vertaalRestStatus = (status: number): FoutUitkomst => {
 const tekst = (waarde: unknown) =>
   typeof waarde === "string" ? waarde : undefined;
 
-/** Vertaalt een fout van Apollo (GraphQL-fout, HTTP-status of netwerkfout) naar een van de vier uitkomsten. */
+/** Vertaalt een fout van Apollo (GraphQL-fout, HTTP-status of netwerkfout) naar een van de uitkomsten. */
 export const vertaalFout = (error: unknown): PortaalFout => {
   if (CombinedGraphQLErrors.is(error)) {
     const fouten = error.errors.map((fout): PortaalFout => {
@@ -103,7 +108,13 @@ export const vertaalFout = (error: unknown): PortaalFout => {
     return zwaarste ?? { uitkomst: "onverwacht" };
   }
   if (ServerError.is(error)) {
-    return { uitkomst: vertaalRestStatus(error.statusCode) };
+    // Een HTTP-403 op GraphQL komt alleen van de origin-/CSRF-controle van de BFF: GEEN_TOEGANG is daar een GraphQL-fout met status 200.
+    return {
+      uitkomst:
+        error.statusCode === 403
+          ? "sessie-verlopen"
+          : vertaalRestStatus(error.statusCode),
+    };
   }
   return { uitkomst: "onverwacht" };
 };

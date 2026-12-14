@@ -25,4 +25,4 @@ import nl.nlportal.documentenapi.DOCUMENTENAPIS_MODULE
  * vereist documentenapis. Besluiten heeft per gemeente alleen een koppeling (`koppelingen.besluitenapi`) en geen `modules.besluiten`: "bruikbaar"
  * is de flag plus de koppeling plus de vereiste modules.
  */
-val BESLUITEN_MODULE = ModuleFlag("besluiten", requires = listOf(DOCUMENTENAPIS_MODULE), koppelingen = setOf(BesluitenApiClient.MODULE))
+val BESLUITEN_MODULE = ModuleFlag("besluiten", requires = listOf(DOCUMENTENAPIS_MODULE), koppelingen = setOf(BesluitenApiClient.MODULE), bronnen = setOf(BesluitenApiClient.MODULE))

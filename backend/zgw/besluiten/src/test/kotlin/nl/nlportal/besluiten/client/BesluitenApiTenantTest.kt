@@ -16,13 +16,17 @@
 package nl.nlportal.besluiten.client
 
 import kotlinx.coroutines.test.runTest
+import nl.nlportal.core.koppeling.KoppelingClient
 import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.koppeling.KoppelingFoutsoort
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.testing.TestTenants.BOSRAND
 import nl.nlportal.core.testing.TestTenants.WIJDE_VELD
 import nl.nlportal.core.util.ModuleNotConfiguredException
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -104,6 +108,47 @@ class BesluitenApiTenantTest {
             val besluiten = TestTenants.alsTenant(BOSRAND) { client.getBesluiten(null, null, null, zaak) }
 
             assertThat(besluiten.map { it.url }).containsExactly("b1", "b2")
+        }
+
+    /** Een bron die blijft doorverwijzen: elke pagina heeft een `next`, dus de lijst loopt tot de paginagrens van de client. */
+    private fun eindelozeBron(pad: String) {
+        bosrandBron.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    val nummer = (request.requestUrl!!.queryParameter("page") ?: "1").toInt()
+                    return json("""{"count":1000,"next":"${bosrandBron.url("$pad?page=${nummer + 1}")}","results":[]}""")
+                }
+            }
+    }
+
+    @Test
+    fun `besluiten bij een bron met meer pagina's dan de grens geven een fout in plaats van een stil afgekapte lijst`() =
+        runTest {
+            eindelozeBron("/besluiten/api/v1/besluiten")
+
+            val fout = TestTenants.alsTenant(BOSRAND) { assertThrows<KoppelingException> { client().getBesluiten(null, null, null, "https://zaken.example.nl/zaken/api/v1/zaken/1") } }
+
+            assertThat(fout.soort).isEqualTo(KoppelingFoutsoort.PAGINA_LIMIET)
+            assertThat(bosrandBron.requestCount).isEqualTo(KoppelingClient.MAX_PAGINAS)
+        }
+
+    @Test
+    fun `besluiten uit een enkele pagina blijven ongewijzigd`() =
+        runTest {
+            bosrandBron.enqueue(json(leegResultaat))
+
+            val besluiten = TestTenants.alsTenant(BOSRAND) { client().getBesluiten(null, null, null, null) }
+
+            assertThat(besluiten).isEmpty()
+            assertThat(bosrandBron.requestCount).isEqualTo(1)
+        }
+
+    @Test
+    fun `een 404 op de eerste pagina van besluiten blijft een KoppelingException`() =
+        runTest {
+            bosrandBron.enqueue(MockResponse().setResponseCode(404))
+
+            assertThrows<KoppelingException> { TestTenants.alsTenant(BOSRAND) { client().getBesluiten(null, null, null, null) } }
         }
 
     @Test

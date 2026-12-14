@@ -15,7 +15,6 @@
  */
 package nl.nlportal.zakenapi.client.request
 
-import nl.nlportal.core.koppeling.KoppelingClient
 import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.zakenapi.client.ZakenApiClient
 import nl.nlportal.zakenapi.client.ZakenApiClient.Companion.ZAKEN_PAD
@@ -123,16 +122,8 @@ class SearchZoekenImpl(
 
     /** Een zoekvraag is een POST: de volgende pagina volgt uit het paginanummer, een URL van de bron wordt niet gevolgd. */
     override suspend fun retrieveAll(): List<Zaak> {
-        val resultaat = mutableListOf<Zaak>()
-        var nummer = page ?: 1
-        var opgehaald = 0
-        do {
-            // Dezelfde foutvorm als KoppelingClient.getAllPages: correlatie-ID, generieke code en modulestatus.
-            if (++opgehaald > KoppelingClient.MAX_PAGINAS) zakenApiClient.uitvoeren { throw it.paginaLimietBereikt() }
-            val antwoord = pagina(nummer++)
-            resultaat += antwoord.results
-        } while (antwoord.next != null)
-        return resultaat
+        val eerste = page ?: 1
+        return zakenApiClient.zoekAllePaginas { nummer -> pagina(eerste + nummer - 1) }
     }
 
     private suspend fun pagina(nummer: Int?): ResultPage<Zaak> {

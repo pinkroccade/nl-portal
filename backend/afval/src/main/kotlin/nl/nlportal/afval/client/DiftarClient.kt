@@ -17,16 +17,18 @@ package nl.nlportal.afval.client
 
 import nl.nlportal.afval.AfvalKoppeling
 import nl.nlportal.core.koppeling.KoppelingRegister
+import nl.nlportal.core.koppeling.BegrensdeLijst
+import nl.nlportal.core.koppeling.KoppelingClient
 import nl.nlportal.core.koppeling.get
-import nl.nlportal.core.koppeling.nietGevondenAlsNull
 
 /**
  * De client op de Diftar Ledigingen API (`GET /ledigingen` en `GET /stortingen`), via de koppeling `afval` van de huidige tenant.
  * De tenant volgt uit de context van het request; zonder tenant of zonder die koppeling faalt een aanroep gesloten.
  *
- * De client volgt de `next`-links van de bron tot [MAX_PAGINAS] pagina's. Alleen een 404 op de eerste pagina betekent dat de bron het
- * adres niet kent ([DiftarUitkomst.AdresOnbekend]); elke andere fout gaat als [nl.nlportal.core.koppeling.KoppelingException] door
- * en wordt nooit een lege lijst.
+ * De client leest de pagina's met de pager van core ([KoppelingClient.pagesTotGrensOfNull]): die volgt de `next`-links van de bron (alleen onder de
+ * basis-URL van de koppeling) tot [MAX_PAGINAS] pagina's. Alleen een 404 op de eerste pagina betekent dat de bron het adres niet kent
+ * ([DiftarUitkomst.AdresOnbekend]); een bron met meer pagina's is [DiftarUitkomst.Afgekapt] en de service kiest wat dat betekent. Elke
+ * andere fout gaat als [nl.nlportal.core.koppeling.KoppelingException] door en wordt nooit een lege lijst.
  */
 class DiftarClient(
     private val register: KoppelingRegister,
@@ -34,37 +36,31 @@ class DiftarClient(
     suspend fun ledigingen(
         adres: DiftarAdres,
         periode: DiftarPeriode,
-    ): DiftarUitkomst<Lediging> = haal(LEDIGINGEN, adres, periode) { pad, query -> register.current(AfvalKoppeling.NAAM).get<LedigingenAntwoord>(pad, query) }
+    ): DiftarUitkomst<Lediging> = haal(LEDIGINGEN, adres, periode) { client, pad, query -> client.get<LedigingenAntwoord>(pad, query) }
 
     suspend fun stortingen(
         adres: DiftarAdres,
         periode: DiftarPeriode,
-    ): DiftarUitkomst<Storting> = haal(STORTINGEN, adres, periode) { pad, query -> register.current(AfvalKoppeling.NAAM).get<StortingenAntwoord>(pad, query) }
+    ): DiftarUitkomst<Storting> = haal(STORTINGEN, adres, periode) { client, pad, query -> client.get<StortingenAntwoord>(pad, query) }
 
     /** De eerste pagina gaat naar [pad] met de query; een vervolgpagina volgt de `next`-link letterlijk, zonder eigen query. */
     private suspend fun <T : Any, P : DiftarPagina<T>> haal(
         pad: String,
         adres: DiftarAdres,
         periode: DiftarPeriode,
-        pagina: suspend (pad: String, query: Map<String, List<String>>) -> P,
+        pagina: suspend (client: KoppelingClient, pad: String, query: Map<String, List<String>>) -> P,
     ): DiftarUitkomst<T> {
-        val items = mutableListOf<T>()
-        var volgende: String? = pad
-        var paginas = 0
-        while (volgende != null) {
-            // Er is nog een next-link na de laatste toegestane pagina: die wordt niet meer opgehaald.
-            if (paginas == MAX_PAGINAS) throw DiftarPaginaLimietException()
-            paginas++
-            val antwoord =
-                if (paginas == 1) {
-                    nietGevondenAlsNull { pagina(pad, adres.query(periode)) } ?: return DiftarUitkomst.AdresOnbekend
-                } else {
-                    pagina(volgende, emptyMap())
-                }
-            items += antwoord.items
-            volgende = antwoord.next
+        // De callback bewaart de client niet (ArchUnit: geen KoppelingClient in een veld, ook niet als lambda-capture): hij vraagt hem per pagina op.
+        val lijst =
+            register.current(AfvalKoppeling.NAAM).pagesTotGrensOfNull(MAX_PAGINAS) { _, volgende ->
+                val client = register.current(AfvalKoppeling.NAAM)
+                if (volgende == null) pagina(client, pad, adres.query(periode)) else pagina(client, volgende, emptyMap())
+            }
+        return when (lijst) {
+            null -> DiftarUitkomst.AdresOnbekend
+            is BegrensdeLijst.Volledig -> DiftarUitkomst.Gevonden(lijst.items)
+            is BegrensdeLijst.Afgekapt -> DiftarUitkomst.Afgekapt
         }
-        return DiftarUitkomst.Gevonden(items)
     }
 
     /** De query van de eerste aanroep: de adresvelden van de vorm van het adres, de periode en de paginagrootte; nog geen `page`. */
@@ -93,7 +89,7 @@ class DiftarClient(
     }
 
     companion object {
-        /** Het maximum aantal pagina's per aanroep; vraagt de bron er meer, dan volgt een [DiftarPaginaLimietException]. */
+        /** Het maximum aantal pagina's per aanroep; heeft de bron er meer, dan is de uitkomst [DiftarUitkomst.Afgekapt]. */
         const val MAX_PAGINAS = 10
 
         private const val LEDIGINGEN = "ledigingen"

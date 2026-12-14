@@ -19,7 +19,7 @@ import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.objectenapi.domain.CreateObjectsApiObjectRequest
 import nl.nlportal.zgw.objectenapi.domain.ObjectSearchParameter
 import nl.nlportal.zgw.objectenapi.domain.ObjectsApiObject
-import nl.nlportal.zgw.objectenapi.domain.ResultPage
+import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.zgw.objectenapi.domain.UpdateObjectsApiObjectRequest
 import java.util.UUID
 
@@ -33,7 +33,8 @@ class ObjectenApiService(
         pageSize: Int,
     ): ResultPage<ObjectsApiObject<T>> = objectsApiClient.getObjects(objectSearchParameters, objectTypeUrl, pageNumber, pageSize)
 
-    suspend inline fun <reified T> getObjectById(objectId: String): ObjectsApiObject<T> = objectsApiClient.getObjectById(objectId)
+    /** `null` als de Objecten API het object niet kent (404). */
+    suspend inline fun <reified T> getObjectById(objectId: String): ObjectsApiObject<T>? = objectsApiClient.getObjectById(objectId)
 
     suspend inline fun <reified T> updateObject(
         objectUuid: UUID,

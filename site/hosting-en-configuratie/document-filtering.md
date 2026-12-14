@@ -41,6 +41,7 @@ Ook uploads worden per tenant begrensd, onder `modules.documenten-api`:
 
 - `maximaleUploadgrootteBytes`: de grootste toegestane upload in bytes. Standaard 10485760 (10 MiB). Een grotere upload geeft HTTP 413 met de code `BESTAND_TE_GROOT`. Waarde nul of lager weigert het opstarten.
 - `toegestaneMimeTypes`: de toegestane mimetypes, vastgesteld op de inhoud van het bestand. Weglaten geeft een standaardlijst (pdf, png, jpeg, platte tekst en gangbare Word- en Excel-formaten). Een lege lijst weigert het opstarten van de tenant: niets toegestaan is een vergissing, geen instelling. Een upload van een ander type geeft HTTP 400 met de code `MIME_TYPE_NIET_TOEGESTAAN`.
+- Virusscan: vindt ClamAV een virus in een upload, dan geeft de backend HTTP 400 met de code `VIRUS_GEVONDEN`. De inwoner leest alleen dat het bestand schadelijke software bevat en is geweigerd; de naam van het virus staat niet in het antwoord en komt niet bij de inwoner. Zonder bereikbare scanner volgt HTTP 503 met `VIRUSSCAN_NIET_BESCHIKBAAR`.
 - `auteur`: de auteur die elk geüpload document in de Documenten-API krijgt, voor alle uploads van de tenant gelijk. Optioneel; weglaten geeft `Aanvrager via NL Portal`. Hoogstens 200 tekens (de grens van de Documenten-API); een lege of te lange waarde weigert het opstarten. Het portaal zet nooit het BSN of een andere identificatie van de inwoner in dit veld: de koppeling met de inwoner loopt via de zaak of taak, niet via de auteur. Een upload zonder ingelogde gebruiker bestaat niet en valt dus ook niet terug op een andere auteur.
 
 ### Voorbeeld

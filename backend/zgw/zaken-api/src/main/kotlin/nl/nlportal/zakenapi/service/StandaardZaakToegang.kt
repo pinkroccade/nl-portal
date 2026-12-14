@@ -18,6 +18,7 @@ package nl.nlportal.zakenapi.service
 import java.util.UUID
 import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.ResultPage
+import nl.nlportal.core.koppeling.nietGevondenAlsNull
 import nl.nlportal.core.util.ZgwUrls.extractId
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
@@ -83,11 +84,9 @@ class StandaardZaakToegang(
             throw GeenToegangException()
         }
 
-        return zakenApiClient
-            .zaken()
-            .get(zaakId)
-            .retrieve()
-            .also { controleerZaaktype(it, authentication) }
+        // Een zaak die de bron niet kent (404) is dezelfde weigering als geen toegang: bestaan of niet bestaan wordt niet verraden.
+        val zaak = nietGevondenAlsNull { zakenApiClient.zaken().get(zaakId).retrieve() } ?: throw GeenToegangException()
+        return zaak.also { controleerZaaktype(it, authentication) }
     }
 
     private suspend fun controleerZaaktype(

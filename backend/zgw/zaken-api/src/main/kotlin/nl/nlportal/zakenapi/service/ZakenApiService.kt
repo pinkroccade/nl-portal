@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.core.koppeling.ResultPage
+import nl.nlportal.core.koppeling.nietGevondenAlsNull
 import nl.nlportal.core.util.ZgwUrls.extractId
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.documentenapi.service.DocumentenApiService
@@ -165,11 +166,14 @@ class ZakenApiService(
         zaakDocumentId: String,
         authentication: PortalAuthentication,
     ): Pair<Document?, Flow<DataBuffer>?> {
+        // Een document dat de bron niet kent (404) geeft hetzelfde als geen toegang: geen inhoud, de aanroeper weigert.
         val zaakDocument =
-            zakenApiClient
-                .zaakInformatieobjecten()
-                .get(UUID.fromString(zaakDocumentId))
-                .retrieve()
+            nietGevondenAlsNull {
+                zakenApiClient
+                    .zaakInformatieobjecten()
+                    .get(UUID.fromString(zaakDocumentId))
+                    .retrieve()
+            } ?: return (null to null)
 
         // Dezelfde toegangsbeslissing als bij de zaak zelf: geen rol, een uitgesloten of niet-toegestaan zaaktype geeft geen document.
         toegang.zaak(extractId(zaakDocument.zaak), authentication)

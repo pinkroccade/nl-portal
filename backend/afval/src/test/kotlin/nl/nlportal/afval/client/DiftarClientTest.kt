@@ -231,10 +231,9 @@ internal class DiftarClientTest {
         server.dispatcher = ledigingen(totaal = Int.MAX_VALUE)
         val client = client()
 
-        assertThrows<DiftarPaginaLimietException> {
-            TestTenants.metTenant(bosrand) { client.ledigingen(Adresvelden("1234AB", 12), periode) }
-        }
+        val uitkomst = TestTenants.metTenant(bosrand) { client.ledigingen(Adresvelden("1234AB", 12), periode) }
 
+        assertThat(uitkomst).isEqualTo(DiftarUitkomst.Afgekapt)
         assertThat(server.requestCount).isEqualTo(10)
     }
 

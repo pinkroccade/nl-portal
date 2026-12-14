@@ -82,13 +82,13 @@ class ZaakDocumentResourceTest {
     }
 
     @Test
-    fun `een geweigerd document is een 401 problem+json met GEEN_TOEGANG zonder de reden`() {
-        val antwoord = resource.statusFout(ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied"))
+    fun `een niet gevonden document is een 404 problem+json met GEEN_TOEGANG zonder de reden`() {
+        val antwoord = resource.statusFout(ResponseStatusException(HttpStatus.NOT_FOUND, "Access denied"))
 
         assertEquals(MediaType.APPLICATION_PROBLEM_JSON, antwoord.headers.contentType)
         val body = antwoord.body!!
-        assertEquals(401, antwoord.statusCode.value())
-        assertEquals(401, body.status)
+        assertEquals(404, antwoord.statusCode.value())
+        assertEquals(404, body.status)
         assertFalse(body.title.isNullOrBlank())
         assertFalse(body.detail.isNullOrBlank())
         assertEquals("GEEN_TOEGANG", body.properties!!["code"])

@@ -18,19 +18,13 @@ package nl.nlportal.zakenapi.client
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.core.koppeling.KoppelingClient
 import nl.nlportal.core.koppeling.KoppelingException
-import nl.nlportal.core.koppeling.BRON_ANTWOORDT
-import nl.nlportal.core.koppeling.naarResponseStatus
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.core.koppeling.get
 import nl.nlportal.core.koppeling.getAllPages
 import nl.nlportal.core.koppeling.getPage
 import nl.nlportal.core.koppeling.post
-import nl.nlportal.core.modulestatus.ModuleStatusRegistry
-import nl.nlportal.core.modulestatus.Oorzaak
-import nl.nlportal.core.tenancy.TenantContext
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.util.ModuleNotConfiguredException
 import nl.nlportal.zakenapi.client.request.ZaakInformatieobjecten
 import nl.nlportal.zakenapi.client.request.ZaakObjecten
 import nl.nlportal.zakenapi.client.request.ZaakObjectenImpl
@@ -47,7 +41,6 @@ import nl.nlportal.zakenapi.client.request.ZakenImpl
 import nl.nlportal.zakenapi.client.request.ZakenInformatieobjectenImpl
 import nl.nlportal.zakenapi.client.request.Zoeken
 import nl.nlportal.zakenapi.client.request.ZoekenImpl
-import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 /**
@@ -59,7 +52,6 @@ class ZakenApiClient(
     private val register: KoppelingRegister,
     private val directory: TenantDirectory,
     private val catalogi: CatalogiApiClient,
-    private val moduleStatus: ModuleStatusRegistry = ModuleStatusRegistry(),
 ) {
     /** De modulegegevens van de huidige tenant. */
     suspend fun configuratie(): ZakenApiConfiguratie = directory.module()
@@ -93,32 +85,22 @@ class ZakenApiClient(
     ): ResultPage<T> = uitvoeren { it.post<Any, ResultPage<T>>(pad, body, CRS_HEADERS + JSON_HEADERS, query) }
 
     /**
-     * Voert [aanroep] uit op de koppeling van de huidige tenant en legt de uitkomst vast als passieve modulestatus. Een 404 en
-     * een 401 van de bron komen als [ResponseStatusException] bij de aanroeper, zoals voor de migratie.
+     * Alle pagina's van een zoekvraag (POST): [haal] krijgt het paginanummer (vanaf 1) en haalt die pagina op via deze client, dus
+     * per pagina via de koppeling van de huidige tenant. De pager van core telt en begrenst; een lijst die niet volledig is wordt een
+     * [KoppelingException] van soort PAGINA_LIMIET, nooit een stil kortere lijst.
+     */
+    suspend fun <T : Any> zoekAllePaginas(haal: suspend (nummer: Int) -> ResultPage<T>): List<T> = uitvoeren { it.volledigOfFout(it.pagesTotGrens { nummer, _ -> haal(nummer) }) }
+
+    /**
+     * Voert [aanroep] uit op de koppeling van de huidige tenant. De modulestatus legt core vast (KoppelingClient en KoppelingRegister).
+     * Elke bronfout is een [KoppelingException]. Een aanroeper die een 404 als "niet gevonden" wil, gebruikt `nietGevondenAlsNull`; een 401 of 403
+     * van de bron (soort TOEGANG_GEWEIGERD) is voor de inwoner KOPPELING_FOUT en nooit een sessiefout (ADR 0030, besluit 5 en 6).
      */
     @PublishedApi
-    internal suspend fun <T> uitvoeren(aanroep: suspend (KoppelingClient) -> T): T {
-        val koppeling = koppeling()
-        val oin = TenantContext.current()
-        return try {
-            aanroep(koppeling).also { moduleStatus.recordSuccess(oin, MODULE, API) }
-        } catch (e: KoppelingException) {
-            if (bronBereikbaar(e)) moduleStatus.recordSuccess(oin, MODULE, API) else moduleStatus.recordFailure(oin, MODULE, API, Oorzaak.UNREACHABLE)
-            throw e.naarResponseStatus() ?: e
-        }
-    }
+    internal suspend fun <T> uitvoeren(aanroep: suspend (KoppelingClient) -> T): T = aanroep(koppeling())
 
     // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
-    private suspend fun koppeling(): KoppelingClient =
-        try {
-            register.current(MODULE)
-        } catch (e: ModuleNotConfiguredException) {
-            moduleStatus.recordFailure(TenantContext.current(), MODULE, API, Oorzaak.NOT_CONFIGURED)
-            throw e
-        }
-
-    /** Een 4xx van de bron betekent dat de bron antwoordt; alles anders (netwerk, timeout, 5xx, limiet, open breaker) is een storing. */
-    private fun bronBereikbaar(e: KoppelingException) = e.soort in BRON_ANTWOORDT && e.status in 400..499
+    private suspend fun koppeling(): KoppelingClient = register.current(MODULE)
 
     fun zaken(): Zaken = ZakenImpl(this)
 
@@ -141,7 +123,6 @@ class ZakenApiClient(
     companion object {
         /** Modulenaam = sleutel in `nl-portal.config` en naam van de koppeling in het tenantbestand. */
         const val MODULE = "zakenapi"
-        private const val API = "zakenapi"
 
         /** Wat de Zaken API vraagt voor de coördinaten van geometrie; stond voorheen als standaardheader op de client. */
         @PublishedApi

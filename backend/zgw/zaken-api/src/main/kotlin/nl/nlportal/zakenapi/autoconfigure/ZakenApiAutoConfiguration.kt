@@ -15,7 +15,6 @@
  */
 package nl.nlportal.zakenapi.autoconfigure
 
-import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.tenancy.TenantDirectory
@@ -61,13 +60,11 @@ class ZakenApiAutoConfiguration {
         koppelingRegister: KoppelingRegister,
         tenantDirectory: TenantDirectory,
         catalogiApiClient: CatalogiApiClient,
-        moduleStatus: ModuleStatusRegistry,
     ): ZakenApiClient =
         ZakenApiClient(
             koppelingRegister,
             tenantDirectory,
             catalogiApiClient,
-            moduleStatus,
         )
 
     /** Een tenant met `koppelingen.zakenapi` zonder `modules.zakenapi` weigert het opstarten, in plaats van pas bij de eerste inwoner te falen. */

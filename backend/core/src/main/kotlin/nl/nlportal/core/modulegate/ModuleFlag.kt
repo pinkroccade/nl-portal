@@ -33,12 +33,17 @@ import nl.nlportal.core.tenancy.TenantDefinition
  *
  * @param koppelingen the names of the `koppelingen` in the tenant file the module needs.
  * @param moduleConfiguratie the key under `modules` in the tenant file the module needs, or `null` when it has none.
+ * @param bronnen the module names under which the koppelingen of this module record their status in the `ModuleStatusRegistry`: the
+ * first parameter of `register.current(module, koppeling)`, which is not always the name of the koppeling (brp, documenten-api) nor the
+ * name of this module (zaken records under `zakenapi`). The health of this module in the frontend is the worst of these sources (#1175).
+ * Empty means: no source to read, so the module reads `up`.
  */
 data class ModuleFlag(
     val module: String,
     val requires: List<ModuleFlag> = emptyList(),
     val koppelingen: Set<String> = emptySet(),
     val moduleConfiguratie: String? = null,
+    val bronnen: Set<String> = emptySet(),
 ) {
     val flag = FeatureFlag("permission.$module.enabled", ToggleType.PERMISSION)
 
