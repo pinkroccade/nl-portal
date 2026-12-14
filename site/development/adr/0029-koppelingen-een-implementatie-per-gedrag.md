@@ -71,7 +71,7 @@ op de ASVS-eisen over beschikbaarheid en falen (15.1.3, 15.2.2, 13.1.3, 13.2.4, 
 - De frontend heeft één herbruikbare melding nodig (ADR 0028 besluit 4, toegankelijk als statusbericht volgens WCAG 2.2 4.1.3).
   Zonder die melding blijft een bewuste afkapping stil voor de inwoner. Dat werk hoort bij #1116 en is een voorwaarde voor de
   migratie die als eerste een "eerste N" oplevert.
-- Een bron-401 leidt niet meer tot "sessie verlopen". Welke REST-endpoints die 401 vandaag doorgeven is niet end-to-end getest.
+- Een bron-401 leidt niet meer tot "sessie verlopen". Uitgezocht in #1141: alleen `ZakenApiClient.uitvoeren` gaf een bron-401 door, als `ResponseStatusException`. Het enige REST-endpoint dat dit bereikte is `GET /api/zakenapi/zaakdocument/{id}/content`: dat gaf HTTP 401, die de frontend als verlopen sessie las. Nu geeft het 502 `KOPPELING_FOUT`. In GraphQL was het `ONBEKENDE_FOUT`, nu `KOPPELING_FOUT`. Een 404 van een zaak of document is nog dezelfde weigering als geen toegang (`GeenToegangException`).
 
 ## Overwogen alternatieven
 
@@ -96,7 +96,6 @@ op de ASVS-eisen over beschikbaarheid en falen (15.1.3, 15.2.2, 13.1.3, 13.2.4, 
 
 - Hoe de cloud gateway mTLS- en policyfouten aan de app meldt (status, body). Daardoor ook of ASVS 16.3.4 (TLS-fouten van backends
   loggen) voor de app haalbaar is.
-- Welke REST-endpoints een bron-401 vandaag doorgeven aan de frontend.
 - Of besluiten en catalogi bewust alleen de eerste pagina lezen (te beoordelen per endpoint in de migratietickets).
 - Het gedrag van Kotlin `internal` en `inline` in bytecode, dat twee voorgestelde ArchUnit-regels raakt (zie het onderzoek, hoofdstuk 5).
 - De bronnen zijn voor een groot deel via een samenvattende fetch-tool gelezen; alleen de ASVS-eisteksten zijn letterlijk uit de

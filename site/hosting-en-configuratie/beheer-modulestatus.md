@@ -15,6 +15,10 @@ De status is passief: hij komt uit de laatste echte request-uitkomst, er is geen
 
 De kern legt de stand vast bij elke aanroep van een koppeling. De modulenaam is de eerste parameter van `register.current(module, koppeling)` en de API is de naam van de koppeling in het tenantbestand (zonder tweede parameter de modulenaam); een module met meerdere koppelingen, zoals `documenten-api` of `openproduct`, toont dus meerdere API's. Een 4xx van de bron telt als bereikbaar, behalve 401 en 403 (`TOEGANG_GEWEIGERD`). Netwerkfout, time-out, 5xx, de limiet op gelijktijdige aanroepen en een open circuit breaker zijn `UNREACHABLE`; een module of koppeling die niet in het tenantbestand staat is `NOT_CONFIGURED`.
 
+### Een 401 of 403 van de bron
+
+Een bron die de machine-identiteit van de koppeling weigert (401 of 403) is een `KoppelingException` van soort `TOEGANG_GEWEIGERD`. De inwoner krijgt daarvoor altijd `KOPPELING_FOUT` (GraphQL: de code `KOPPELING_FOUT`; REST: HTTP 502 met dezelfde code) en nooit een HTTP 401: alleen de eigen sessie van de inwoner levert dat, en de frontend leest elke 401 als verlopen sessie. De oorzaak staat niet in het antwoord maar op twee plekken voor de beheerder: `reden: TOEGANG_GEWEIGERD` in deze modulestatus en een waarschuwing in de log met het `correlatieId` uit de foutmelding van de inwoner. Zie ook [ADR 0029](../development/adr/0029-koppelingen-een-implementatie-per-gedrag.md), besluit 5.
+
 Een gemeente meldt een storing? Zoek haar OIN in `oins[]`: daar staat haar eigen stand, los van andere gemeenten.
 
 Er staan nooit URL's, foutmeldingen, stacktraces of geheimen in. Een herstelde API wordt weer `bereikbaar`; de laatste fout blijft zichtbaar.

@@ -88,6 +88,8 @@ describe("fouttaxonomie (ADR 0028)", () => {
     [404, "module-niet-beschikbaar"],
     [503, "module-niet-beschikbaar"],
     [500, "onverwacht"],
+    // Een bron-401 of -403 komt als 502 (KOPPELING_FOUT) bij de frontend (#1141): nooit een verlopen sessie.
+    [502, "onverwacht"],
   ])("vertaalt HTTP-status %i naar %s", (status, uitkomst) => {
     expect(vertaalFout(serverFout(status)).uitkomst).toBe(uitkomst);
     expect(vertaalRestStatus(status)).toBe(uitkomst);
