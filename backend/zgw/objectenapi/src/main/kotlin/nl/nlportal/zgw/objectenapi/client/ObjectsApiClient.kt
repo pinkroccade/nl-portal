@@ -23,7 +23,7 @@ import nl.nlportal.core.koppeling.typeReferentie
 import nl.nlportal.zgw.objectenapi.domain.CreateObjectsApiObjectRequest
 import nl.nlportal.zgw.objectenapi.domain.ObjectSearchParameter
 import nl.nlportal.zgw.objectenapi.domain.ObjectsApiObject
-import nl.nlportal.zgw.objectenapi.domain.ResultPage
+import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.zgw.objectenapi.domain.UpdateObjectsApiObjectRequest
 import org.springframework.core.ParameterizedTypeReference
 import org.springframework.http.HttpStatus
