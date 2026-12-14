@@ -15,5 +15,11 @@
  */
 package nl.nlportal.zgw.taak.service
 
-/** De taak is niet (meer) open en kan daarom niet worden afgerond. De melding noemt geen taak-ID: die hoort niet in een antwoord. */
+/**
+ * De taak is niet (meer) open en kan daarom niet worden afgerond.
+ *
+ * De melding noemt geen taak-ID: die hoort niet in een antwoord aan de inwoner. De GraphQL-laag vertaalt deze
+ * uitzondering naar een onbekende fout, zoals de vroegere statusfout met 400 dat deed. Gooi hem alleen vanuit
+ * `TaakService`, nadat het object is opgehaald en het taaktype en de status zijn gecontroleerd.
+ */
 class TaakNietOpenException : RuntimeException("Taak is niet open en kan niet afgerond worden")
