@@ -6,7 +6,7 @@ Status: concept, nog niet gegrild.
 
 ## Meting van 2026-12-14
 
-Schone build (`./gradlew compileKotlin compileTestKotlin --rerun-tasks --no-build-cache`, Gradle 9.8.0, Kotlin 2.4.21,
+Schone build (`./gradlew compileKotlin compileTestKotlin --rerun-tasks --no-build-cache`, Gradle 9.8.0, Kotlin 2.4.21 (inmiddels 2.5.0 op main),
 branch `chore/keycloak-basisimage-glibc-1109`): **11 compilerwaarschuwingen**, 6 in `src/main` en 4 in `src/test`; de
 elfde staat in geen van beide (nog uit te zoeken). Soorten: 4× overbodige cast, 3× overbodige `!!`, 1× overbodige safe
 call, 1× overbodige elvis, 1× `Duration.isPositive` overschaduwd door een member, 1× ongebruikte expressie.
@@ -25,9 +25,9 @@ Kanttekening: alleen de `compileKotlin`-taken zijn gemeten. Modules die een eige
 | 4 | Overbodige `!!` en onveilige casts in `src/main` opruimen (ca. 20 `!!`, 7 casts volgens het onderzoek) | Tientallen plekken in o.a. `TenantFileLoader`, `TenantModuleConfiguratie` | Laag tot midden; gedrag kan veranderen waar een NPE of ClassCastException nu als foutpad dient | Tests per plek |
 | 4b | Casts op `Files.getAttribute(..., "unix:uid")` in `SleutelRechten.kt` | 6 plekken | Laag, maar platformgebonden en beveiligingsrelevant: eerst testdekking nagaan | |
 | 5 | ArchUnit-regel `noNewCoroutineScopes` activeren (nu voorstel in `ProposedRules.kt:35`) | 1 regel | Laag als er nu geen overtredingen zijn; eerst draaien en tellen | |
-| 6 | `-Xannotation-default-target` toevoegen (door Spring Boot aanbevolen) | 1 vlag | Midden: kan het gedrag van annotaties op properties veranderen; eerst op één module proberen | Spring Boot-documentatie lezen |
+| 6 | `-Xannotation-default-target` toevoegen | Vervalt | Niet nodig: sinds Kotlin 2.4 is `param-property` de standaard (zie "Uitkomst spike") | |
 | 7 | Gradle 9.8.0 naar 9.9.4 | wrapper plus eventueel `verification-metadata.xml` | Laag | Niets |
-| 8 | Kotlin 2.4.21 naar 2.5.0 | `kotlinVersion` plus nieuwe waarschuwingen | Midden; pas na een eerste patchrelease | #2 wijst direct nieuwe waarschuwingen aan |
+| 8 | Kotlin 2.4.21 (inmiddels 2.5.0 op main) naar 2.5.0 | Al gedaan op `main` (`kotlinVersion=2.5.0`, Renovate) | Geen | |
 
 Gevolgen voor de CI-poorten (AGENTS.md "Before you call it done"): `mise run build`, `test` en `lint` volstaan voor #1 t/m
 #5. Raakt #4 `backend/core`, dan ook `backend:pitest-diff` en `backend:pitest-changed`. Een Gradle-bump (#7) kan
@@ -60,5 +60,24 @@ leveren geen aantoonbare winst. detekt wacht op een stabiele versie voor Kotlin 
 - De elfde waarschuwing en de oorsprong ervan.
 - Of de cijfers voor `!!` en casts uit het eerste onderzoek (agentmeting) kloppen; mijn eigen grep daarop was te grof om te tellen.
 - Dat `stdlib-jdk8` zonder effect is; de build bewijst het pas bij verwijderen.
-- Of `-Xannotation-default-target` bij Kotlin 2.4.21 stabiel is of experimenteel.
 - Versies "nieuwste stable": alleen uit zoekresultaten, niet bij spring.io of kotlinlang.org zelf bevestigd.
+
+## Uitkomst spike `-Xannotation-default-target` (#1197)
+
+**Besluit: de vlag niet toevoegen.** `main` staat op Kotlin 2.5.0 (`backend/gradle.properties`, `kotlinVersion`). Een proef met
+`freeCompilerArgs.add("-Xannotation-default-target=param-property")` op `zgw:berichten` laat de compiler falen met
+"The argument '-Xannotation-default-target=param-property' is redundant for the current language version 2.5", omdat
+`allWarningsAsErrors` een overbodig argument fataal maakt. De proef is teruggedraaid.
+
+Onderbouwing uit bronnen (niet bij kotlinlang.org zelf nagelezen, alleen via zoekresultaten):
+
+- Kotlin 2.2 voerde de regel in als preview met de vlag; zonder vlag blijft de oude werking tot 2.3
+  ([What's new in Kotlin 2.2.0](https://kotlinlang.org/docs/whatsnew22.html)).
+- Vanaf Kotlin 2.4 is `param-property` de standaard; de Spring Initializr en de Spring Petclinic-Kotlin laten de vlag vanaf 2.4 weg
+  ([Spring Petclinic Kotlin, PR 142](https://github.com/spring-petclinic/spring-petclinic-kotlin/pull/142)).
+- De Spring Boot-documentatie (versie 4.1) beveelt de vlag aan om de toekomstige standaard te gebruiken
+  ([Kotlin Support](https://docs.spring.io/spring-boot/4.1/reference/features/kotlin.html)); met Kotlin 2.4+ is die toekomst er.
+
+Niet geverifieerd: of de Spring Boot 4.2-documentatie de vlag nog noemt, en of er in de repo constructor-properties met
+annotaties staan waarvan het gedrag bij de overgang naar 2.4 is veranderd (Bean Validation op constructorparameters). Dat laatste
+was met de standaardwijziging in 2.4 al van toepassing en valt niet onder deze spike.
