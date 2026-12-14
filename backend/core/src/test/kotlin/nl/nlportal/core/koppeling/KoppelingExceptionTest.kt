@@ -64,4 +64,12 @@ class KoppelingExceptionTest {
         assertThat(fout(KoppelingFoutsoort.TIMEOUT, 504).isStoring).isTrue()
         assertThat(fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, 502).isStoring).isTrue()
     }
+
+    @Test
+    fun `een paginalimiet is een 502 maar geen storing van de bron`() {
+        val limiet = fout(KoppelingFoutsoort.PAGINA_LIMIET, 502)
+
+        assertThat(limiet.isStoring).isFalse()
+        assertThat(limiet.naarResponseStatus()).isNull()
+    }
 }
