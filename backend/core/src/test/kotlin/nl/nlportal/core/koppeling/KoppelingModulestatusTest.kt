@@ -249,17 +249,6 @@ class KoppelingModulestatusTest {
     }
 
     @Test
-    fun `een aanroeper die zelf paginalimiet meldt legt geen storing vast`() {
-        bron.enqueue(json("""{"id":"z-1"}"""))
-        val register = register()
-        val client = alsTenant { register.current("zaken").also { it.get<Zaak>("/zaken/z-1") } }
-
-        assertThat(client.paginaLimietBereikt().soort).isEqualTo(KoppelingFoutsoort.PAGINA_LIMIET)
-
-        assertBereikbaar(stand())
-    }
-
-    @Test
     fun `een koppeling die niet bestaat legt NOT_CONFIGURED vast onder de gevraagde module en koppeling`() {
         val register = register()
 

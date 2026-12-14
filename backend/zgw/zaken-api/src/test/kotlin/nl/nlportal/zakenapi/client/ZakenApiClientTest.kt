@@ -266,12 +266,16 @@ class ZakenApiClientTest {
         }
     }
 
-@Test
+    @Test
     fun `zoeken - retrieveAll begint bij de gevraagde pagina`() {
         pagedRetrieve(listOf(listOf(zaak()), listOf(zaak()))).forEach { mockServer.enqueue(it) }
 
         return tenantTest {
-            zakenApiClient.zoeken().search().page(3).retrieveAll()
+            zakenApiClient
+                .zoeken()
+                .search()
+                .page(3)
+                .retrieveAll()
 
             assertEquals("3", mockServer.takeRequest().requestUrl?.queryParameter("page"))
             assertEquals("4", mockServer.takeRequest().requestUrl?.queryParameter("page"))
