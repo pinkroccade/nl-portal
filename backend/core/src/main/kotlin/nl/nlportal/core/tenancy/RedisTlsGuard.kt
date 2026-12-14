@@ -15,6 +15,7 @@
  */
 package nl.nlportal.core.tenancy
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.beans.factory.InitializingBean
 import org.springframework.boot.context.properties.bind.Binder
 import org.springframework.core.env.Environment
@@ -24,6 +25,11 @@ import java.net.URI
  * Weigert het opstarten met een onveilige Redis-verbinding zodra een tenant het omgevingstype `productie` of `acceptatie` heeft:
  * zonder TLS (#799), zonder host of met alleen de lokale standaardhost, en zonder wachtwoord (#841). Over die verbinding gaan de
  * sessies met de identiteit. Een tenant `test` of `ontwikkeling` mag zonder.
+ *
+ * De TLS-eis heeft één bewuste uitzondering: `nl-portal.redis.tls-verplicht=false` (`NLPORTAL_REDIS_TLS_VERPLICHT`) laat Redis zonder TLS toe
+ * voor een cel waar het verkeer naar Redis op een andere manier is afgeschermd (bijvoorbeeld binnen het cluster met een NetworkPolicy).
+ * Alleen een expliciet `false` telt; elke andere waarde laat de eis aanstaan. Host en wachtwoord blijven verplicht, en de start logt
+ * een waarschuwing zodat de keuze zichtbaar blijft.
  *
  * De applicatieconfiguratie geeft `REDIS_HOST` de standaardwaarde `localhost` en `REDIS_PASSWORD` een lege waarde, zodat lokaal en in
  * compose niets hoeft. Een ontbrekende `REDIS_HOST` is daarom niet leeg maar loopback; een loopback-host telt hier als ontbrekend,
@@ -48,10 +54,13 @@ class RedisTlsGuard(
         if (verplicht.isEmpty()) return emptyList()
         val typen = verplicht.joinToString { it.waarde }
         val fouten = mutableListOf<String>()
-        if (!tlsAan()) {
+        if (!tlsAan() && tlsVerplicht()) {
             fouten +=
                 "TLS naar Redis staat uit terwijl een tenant omgevingstype $typen heeft; " +
                 "zet $SSL op true (REDIS_SSL) en gebruik zo nodig een rediss://-url. Over deze verbinding gaan de sessies"
+        }
+        if (!tlsAan() && !tlsVerplicht()) {
+            logger.warn { "TLS naar Redis staat uit terwijl een tenant omgevingstype $typen heeft; $TLS_VERPLICHT is false. Zorg dat het verkeer naar Redis op een andere manier is afgeschermd" }
         }
         val url = url()
         val host = if (url != null) url.host else environment.getProperty(HOST)
@@ -64,6 +73,14 @@ class RedisTlsGuard(
         }
         return fouten
     }
+
+    /** Standaard aan; alleen een expliciet `false` zet de eis uit. */
+    private fun tlsVerplicht(): Boolean =
+        !environment
+            .getProperty(TLS_VERPLICHT)
+            .orEmpty()
+            .trim()
+            .equals("false", ignoreCase = true)
 
     private fun url(): URI? =
         environment
@@ -92,6 +109,8 @@ class RedisTlsGuard(
     }
 
     private companion object {
+        private val logger = KotlinLogging.logger {}
+        const val TLS_VERPLICHT = "nl-portal.redis.tls-verplicht"
         const val SSL = "spring.data.redis.ssl.enabled"
         const val BUNDLE = "spring.data.redis.ssl.bundle"
         const val URL = "spring.data.redis.url"

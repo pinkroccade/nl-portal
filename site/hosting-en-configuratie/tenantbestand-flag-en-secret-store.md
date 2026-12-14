@@ -81,13 +81,19 @@ die de basis erft.
 
 | Eis | `acceptatie` | `productie` | Voorwaarde |
 |---|---|---|---|
-| Redis: TLS aan, geen lokale host, wachtwoord gezet (`REDIS_SSL`, `REDIS_HOST`, `REDIS_PASSWORD`) | verplicht | verplicht | altijd |
+| Redis: TLS aan, geen lokale host, wachtwoord gezet (`REDIS_SSL`, `REDIS_HOST`, `REDIS_PASSWORD`) | verplicht | verplicht | altijd; de TLS-eis kan bewust uit, zie hieronder |
 | ClamAV-virusscan geconfigureerd en bereikbaar | verplicht | verplicht | alleen voor een tenant met `modules.taak` **en** de flag `permission.taak.enabled` aan voor die tenant (de taakmodule is de enige die documenten uploadt); zonder die module of met de flag uit is er geen eis |
 | `koppelingen.*.url` en `auth.tokenUrl` zijn https | verplicht | verplicht | altijd |
 | `authenticatie.issuer` en `interneBasisUrl` zijn https | verplicht | verplicht | ook voor `test` |
 | Sessiesleutel (`nl-portal.authentication.bff.sessie-sleutel`) gezet | verplicht | verplicht | ook voor `test`; alleen als alle tenants `ontwikkeling` zijn mag hij ontbreken |
 | Rechtencontrole op clientsleutelbestanden | hard | hard | ook voor `test` |
 | Inlogmiddel `gebruikersnaam` verboden en `minimumNiveau` minstens `substantieel` | toegestaan | verplicht | alleen `productie` |
+
+**Redis zonder TLS toestaan.** De sessies met de identiteit lopen over de Redis-verbinding, dus TLS is standaard verplicht. Is het verkeer naar Redis binnen
+het cluster op een andere manier afgeschermd (bijvoorbeeld een NetworkPolicy, een mesh met mTLS of Redis op een eigen, afgeschermd netwerk), dan kun je alleen de
+TLS-eis uitzetten met `nl-portal.redis.tls-verplicht=false` (`NLPORTAL_REDIS_TLS_VERPLICHT=false`). In de chart zet je hem via `backend.extraEnv`.
+Alleen een expliciet `false` telt. Een echte Redis-host en een wachtwoord blijven verplicht, en de backend logt bij elke start een waarschuwing.
+Leg de maatregelen die TLS vervangen vast in je cel-documentatie: de runtime kan ze niet controleren.
 
 Een flag werkt hier als voorwaarde: zet je `permission.taak.enabled` voor een tenant uit, dan vervalt de ClamAV-eis voor die tenant,
 ook al staat `modules.taak` nog in het tenantbestand. Zet je hem later aan, dan weigert de volgende start zonder virusscan. Zonder
