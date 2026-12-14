@@ -15,6 +15,7 @@
  */
 package nl.nlportal.zaken.web.rest
 
+import nl.nlportal.core.koppeling.RestFaalbeleid
 import nl.nlportal.core.modulegate.ModuleEndpoint
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.Flow
@@ -37,7 +38,9 @@ import org.springframework.web.server.ResponseStatusException
 @RequestMapping(value = ["/api"])
 class ZaakDocumentResource(
     private val zakenApiService: ZakenApiService,
-) {
+) : RestFaalbeleid() {
+    override val foutContext = "een zaakdocument"
+
     @GetMapping(value = ["/zakenapi/zaakdocument/{zaakDocumentId}/content"])
     suspend fun getContentStreaming(
         @PathVariable zaakDocumentId: String,
