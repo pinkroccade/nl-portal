@@ -86,7 +86,7 @@ class ArchitectureRules(
             .haveFullyQualifiedName("kotlinx.coroutines.GlobalScope")
             .allowEmptyShould(false)
             .because(
-                "[N-CG-TENANT] een eigen coroutine-scope draagt de Reactor Context niet mee, waardoor de tenant uit de aanroep valt; " +
+                "een eigen coroutine-scope draagt de Reactor Context niet mee, waardoor de tenant uit de aanroep valt; " +
                     "gebruik de scope van de aanroeper",
             )
 
