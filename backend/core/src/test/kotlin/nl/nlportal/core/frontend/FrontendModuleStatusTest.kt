@@ -56,10 +56,10 @@ class FrontendModuleStatusTest(
     @TestConfiguration
     class Opstelling {
         @Bean
-        fun voorbeeldModule() = ModuleFlag("voorbeeld")
+        fun voorbeeldModule() = ModuleFlag("voorbeeld", zonderBronnen = true)
 
         @Bean
-        fun openproductModule() = ModuleFlag("openproduct")
+        fun openproductModule() = ModuleFlag("openproduct", zonderBronnen = true)
 
         @Bean
         fun moduleGezondheid() = ModuleGezondheid { module, _ -> if (module == "voorbeeld") gezondheid.get() else ModuleGezondheidStatus.UP }

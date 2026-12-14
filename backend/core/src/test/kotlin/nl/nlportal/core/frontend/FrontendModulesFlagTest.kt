@@ -44,7 +44,7 @@ class FrontendModulesFlagTest(
     @TestConfiguration
     class VoorbeeldModule {
         @Bean
-        fun voorbeeldModuleFlag() = ModuleFlag("voorbeeld")
+        fun voorbeeldModuleFlag() = ModuleFlag("voorbeeld", zonderBronnen = true)
     }
 
     @Test
