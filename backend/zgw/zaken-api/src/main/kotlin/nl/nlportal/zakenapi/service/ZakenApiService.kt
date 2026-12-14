@@ -26,6 +26,7 @@ import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.util.ModuleNotConfiguredException
 import nl.nlportal.core.util.ZgwUrls.extractId
+import nl.nlportal.core.util.uitBron
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.zakenapi.client.ZakenApiClient
@@ -235,7 +236,13 @@ class ZakenApiService(
                 .retrieveAll()
                 .filter { it.objectTypeOverige.lowercase(Locale.getDefault()) == "portaalzaakdetails" }
                 .map { getObjectApiZaakDetails(it.objectUrl) }
-                .flatMap { checkNotNull(it?.record?.data?.data) { "Het zaakdetails-object bevat geen data" } }
+                .flatMap {
+                    it
+                        ?.record
+                        ?.data
+                        ?.data
+                        .uitBron("Het zaakdetails-object bevat geen data")
+                }
         return ZaakDetails(zaakUrl, zaakDetailsObjects)
     }
 

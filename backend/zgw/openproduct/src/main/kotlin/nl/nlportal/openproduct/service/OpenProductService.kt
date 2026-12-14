@@ -25,6 +25,7 @@ import nl.nlportal.core.koppeling.lijstZonderMislukteBronnen
 import nl.nlportal.core.koppeling.nietGevondenAlsNull
 import nl.nlportal.core.util.ZgwUrls
 import nl.nlportal.core.util.ZgwUrls.extractId
+import nl.nlportal.core.util.uitBron
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.openproduct.client.OpenProductClient
@@ -835,7 +836,7 @@ class OpenProductService(
                     id = it.uuid,
                     language = language,
                 )?.zaaktypen?.forEach { zaakType ->
-                    zaakTypes.add(ZgwUrls.extractId(checkNotNull(zaakType.url) { "Een zaaktype in het producttype heeft geen url" }))
+                    zaakTypes.add(ZgwUrls.extractId(zaakType.url.uitBron("Een zaaktype in het producttype heeft geen url")))
                 }
             }
         }
@@ -937,7 +938,7 @@ class OpenProductService(
         ) { zaak ->
             zakenApiService.getZaak(
                 authentication = authentication,
-                id = extractId(checkNotNull(zaak.url) { "Een zaak bij het product heeft geen url" }),
+                id = extractId(zaak.url.uitBron("Een zaak bij het product heeft geen url")),
             )
         }.items
 
@@ -956,7 +957,7 @@ class OpenProductService(
         ) { taak ->
             taakService.getTaakByIdV2(
                 authentication = authentication,
-                id = extractId(checkNotNull(taak.url) { "Een taak bij het product heeft geen url" }),
+                id = extractId(taak.url.uitBron("Een taak bij het product heeft geen url")),
             )
         }.items.distinct()
 
@@ -998,7 +999,7 @@ class OpenProductService(
             lijstZonderMislukteBronnen(
                 items = openProductProduct.documenten,
             ) { documentUrl ->
-                documentenApiService.getDocument(checkNotNull(documentUrl.url) { "Een document bij het product heeft geen url" })
+                documentenApiService.getDocument(documentUrl.url.uitBron("Een document bij het product heeft geen url"))
             }.items
         return documentenApiService.filterDocuments(documents)
     }

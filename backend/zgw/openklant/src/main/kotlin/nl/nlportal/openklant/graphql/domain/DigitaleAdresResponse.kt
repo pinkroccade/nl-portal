@@ -15,6 +15,7 @@
  */
 package nl.nlportal.openklant.graphql.domain
 
+import nl.nlportal.core.util.uitBron
 import nl.nlportal.openklant.graphql.domain.DigitaleAdresType.OVERIG
 import java.time.LocalDate
 import java.util.UUID
@@ -43,7 +44,7 @@ data class DigitaleAdresResponse(
                     .singleOrNull { it.name.lowercase() == openKlant2DigitaleAdres.soortDigitaalAdres.lowercase() }
                     ?: OVERIG
             return DigitaleAdresResponse(
-                uuid = checkNotNull(openKlant2DigitaleAdres.uuid) { "OpenKlant 2 gaf een digitaal adres zonder uuid" },
+                uuid = openKlant2DigitaleAdres.uuid.uitBron("OpenKlant 2 gaf een digitaal adres zonder uuid"),
                 waarde = openKlant2DigitaleAdres.adres,
                 omschrijving = openKlant2DigitaleAdres.omschrijving,
                 type = type,

@@ -19,6 +19,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.domain.Vertegenwoordigde
 import nl.nlportal.core.tenancy.TenantDirectory
+import nl.nlportal.core.util.uitBron
 import nl.nlportal.openklant.tenant.OpenKlantConfiguratie
 import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
 import nl.nlportal.openklant.client.domain.Contactnaam
@@ -68,7 +69,7 @@ class OpenKlant2Service(
         partij: OpenKlant2Partij,
     ): OpenKlant2Partij? {
         val partijResponse = openKlant2Client.path<Partijen>().create(partij)
-        val partijUuid = checkNotNull(partijResponse.uuid) { "OpenKlant 2 gaf geen uuid terug voor de aangemaakte partij" }
+        val partijUuid = partijResponse.uuid.uitBron("OpenKlant 2 gaf geen uuid terug voor de aangemaakte partij")
         var identificatorGemaakt = false
         try {
             openKlant2Client
@@ -124,12 +125,19 @@ class OpenKlant2Service(
                     )
                 partijIdentificator =
                     partijIdentificator.copy(
-                        subIdentificatorVan = OpenKlant2SubIdentificatorVan(checkNotNull(partijKvk?.partijIdentificatoren?.first()?.uuid) { "De KVK-partij heeft geen partij-identificator met uuid" }),
+                        subIdentificatorVan =
+                            OpenKlant2SubIdentificatorVan(
+                                partijKvk
+                                    ?.partijIdentificatoren
+                                    ?.first()
+                                    ?.uuid
+                                    .uitBron("De KVK-partij heeft geen partij-identificator met uuid"),
+                            ),
                     )
             } else {
                 partijIdentificator =
                     partijIdentificator.copy(
-                        subIdentificatorVan = OpenKlant2SubIdentificatorVan(checkNotNull(partijIdentificatorKvk.uuid) { "De KVK-partij-identificator heeft geen uuid" }),
+                        subIdentificatorVan = OpenKlant2SubIdentificatorVan(partijIdentificatorKvk.uuid.uitBron("De KVK-partij-identificator heeft geen uuid")),
                     )
             }
         }
@@ -233,7 +241,7 @@ class OpenKlant2Service(
             .create(
                 digitaleAdres
                     .copy(
-                        verstrektDoorPartij = OpenKlant2UUID(checkNotNull(userPartijId) { "Geen partij-uuid beschikbaar om het digitale adres aan te koppelen" }),
+                        verstrektDoorPartij = OpenKlant2UUID(userPartijId.uitBron("Geen partij-uuid beschikbaar om het digitale adres aan te koppelen")),
                         referentie = configuratie().digitaleAdressenReferentie ?: "",
                     ),
             )

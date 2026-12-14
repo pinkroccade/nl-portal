@@ -120,7 +120,7 @@ class OpenKlant2PartijenPathTest {
     @Test
     fun `put - a partij without uuid is refused before any request is made`() =
         runAlsTenant {
-            val fout = assertThrows<IllegalArgumentException> { openKlant2Client.path<Partijen>().put(somePartij(null)) }
+            val fout = assertThrows<IllegalStateException> { openKlant2Client.path<Partijen>().put(somePartij(null)) }
 
             assertEquals("Een partij zonder uuid kan niet worden bijgewerkt", fout.message)
             assertEquals(0, mockServer.requestCount)
