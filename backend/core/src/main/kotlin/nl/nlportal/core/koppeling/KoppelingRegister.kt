@@ -35,7 +35,7 @@ import java.net.URI
  * eigen authenticatie, een eigen limiet en een eigen circuit breaker.
  *
  * Een koppeling zonder (volledige) configuratie staat niet in het register en telt als "niet geconfigureerd": [current]
- * geeft dan een duidelijke fout en legt `NOT_CONFIGURED` vast in de modulestatus, onder de gevraagde module en koppeling (ADR 0029, besluit 4).
+ * geeft dan een duidelijke fout en legt `NOT_CONFIGURED` vast in de modulestatus, onder de gevraagde module en koppeling (ADR 0030, besluit 4).
  * Een ongeldige basis-URL laat het bouwen van het register falen.
  */
 class KoppelingRegister internal constructor(

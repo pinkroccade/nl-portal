@@ -26,7 +26,7 @@ import com.tngtech.archunit.lang.SimpleConditionEvent
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 
 /**
- * De regel voor de modulestatus (ADR 0029, principe P-16, ticket #1145): alleen core legt de uitkomst van een bronaanroep vast in
+ * De regel voor de modulestatus (ADR 0030, principe P-16, ticket #1145): alleen core legt de uitkomst van een bronaanroep vast in
  * `ModuleStatusRegistry` (`KoppelingClient` en `KoppelingRegister`). Een module die `recordSuccess` of `recordFailure` zelf aanroept,
  * bepaalt zelf wat een storing is (bijvoorbeeld wel of niet een 4xx) en laat de status uit de pas lopen.
  *

@@ -20,7 +20,7 @@ De backend is Gradle-modules per verantwoordelijkheid (`backend/settings.gradle.
 - **Core** — gedeelde domeinbegrippen, security-basis en feature flags (`FeatureGate` op OpenFeature, zie 8.8). Sinds de
   multi-tenant runtime ook: `core.tenancy` (tenantresolutie uit de host, tenantbestand, loader, schema en validator),
   `core.koppeling` (register van koppelingen per tenant, de `KoppelingClient` met de pager, zie 8.9), `core.modulestatus` (passieve
-  modulestatus, gevuld door de koppelingen zelf; [ADR 0029](../../development/adr/0029-koppelingen-een-implementatie-per-gedrag.md)) en `core.modulegate`
+  modulestatus, gevuld door de koppelingen zelf; [ADR 0030](../../development/adr/0030-koppelingen-een-implementatie-per-gedrag.md)) en `core.modulegate`
   (`ModuleGate`, zie 8.8). Elke andere module hangt hierop.
 - **GraphQL** — het externe contract; roept de domeinmodules aan.
 - **Form** — formulierinzendingen en -definities.
