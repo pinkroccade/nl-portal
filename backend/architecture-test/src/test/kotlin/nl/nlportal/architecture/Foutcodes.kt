@@ -27,7 +27,7 @@ data class Bron(
 
 /**
  * Het contract van de foutcodes (ticket #559): leest uit de bronnen welke codes een GraphQL-fout of REST-antwoord kan dragen.
- * Herkend worden `"code" to "X"` (een extensions- of antwoordmap) en `intern(<fout>, [<melding>,] "X")`, de twee vormen
+ * Herkend worden `"code" to "X"` (een extensions- of antwoordmap), `RestProbleem.probleem(<status>, "X", ...)` (#1151) en `intern(<fout>, [<melding>,] "X")`, de drie vormen
  * waarmee de handlers een code zetten, en de enum-items `NAAM("X", ...)` van een enum die `BekendeFout` implementeert (ticket
  * #931). Een regel is `<oppervlak>: <code>`; het oppervlak is `graphql` voor de module `graphql` en `rest` voor alle andere.
  * De codes van een `BekendeFout` horen altijd bij `graphql`, in welke module de enum ook staat.
@@ -36,6 +36,7 @@ object Foutcodes {
     private val patronen =
         listOf(
             Regex("\"code\"\\s+to\\s+\"([A-Z][A-Z_]+)\""),
+            Regex("\\bprobleem\\(\\s*[\\w.]+\\s*,\\s*\"([A-Z][A-Z_]+)\""),
             Regex("\\bintern\\(\\s*\\w+\\s*,\\s*(?:\"[^\"]*\"\\s*,\\s*)?\"([A-Z][A-Z_]+)\"\\s*\\)"),
         )
 
