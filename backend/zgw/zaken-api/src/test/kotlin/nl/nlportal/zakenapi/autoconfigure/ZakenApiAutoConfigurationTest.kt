@@ -19,7 +19,6 @@ import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.machtigingsbereik.Bereik
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.core.koppeling.KoppelingAutoConfiguration
-import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.testing.TestTenants
@@ -51,7 +50,6 @@ class ZakenApiAutoConfigurationTest {
         .withBean(ZgwJwtGenerator::class.java, { ZgwJwtGenerator() })
         .withBean(TenantDirectory::class.java, { directory })
         .withBean(GeheimenBron::class.java, { TestTenants.ALLE_GEHEIMEN })
-        .withBean(ModuleStatusRegistry::class.java, { ModuleStatusRegistry() })
         .withBean(CatalogiApiClient::class.java, { mock() })
         .withBean(DocumentenApiService::class.java, { mock() })
         .withBean(ObjectenApiService::class.java, { mock() })

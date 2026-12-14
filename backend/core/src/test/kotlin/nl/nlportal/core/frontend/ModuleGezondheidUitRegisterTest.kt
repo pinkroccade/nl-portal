@@ -43,4 +43,12 @@ class ModuleGezondheidUitRegisterTest {
         assertThat(gezondheid.status("zaken", TestTenants.BOSRAND)).isEqualTo(ModuleGezondheidStatus.DEGRADED)
         assertThat(gezondheid.status("zaken", TestTenants.WIJDE_VELD)).isEqualTo(ModuleGezondheidStatus.UP)
     }
+
+    @Test
+    fun `een bron die de toegang weigert maakt de module degraded, een module zonder aanroep blijft up`() {
+        registry.recordFailure(TestTenants.BOSRAND, "zaken", "zakenapi", Oorzaak.TOEGANG_GEWEIGERD)
+
+        assertThat(gezondheid.status("zaken", TestTenants.BOSRAND)).isEqualTo(ModuleGezondheidStatus.DEGRADED)
+        assertThat(gezondheid.status("kvk", TestTenants.BOSRAND)).isEqualTo(ModuleGezondheidStatus.UP)
+    }
 }

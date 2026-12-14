@@ -9,9 +9,11 @@ De status is passief: hij komt uit de laatste echte request-uitkomst, er is geen
 | Veld | Betekenis |
 |---|---|
 | `status` | Samenvatting over alle tenants met verkeer: `UP` zodra minstens één gemeente de module kan gebruiken, dus een storing bij één gemeente meldt de module niet voor iedereen als verstoord. Waarden: `UP`, `DEGRADED` (API onbereikbaar), `NOT_CONFIGURED` (configuratie ontbreekt), `UNKNOWN` (aangezet, nog geen verkeer) of `DISABLED` (uitgezet in de configuratie, geen storing) |
-| `reden` | `UNREACHABLE` of `NOT_CONFIGURED`; leeg bij `UP` |
+| `reden` | `UNREACHABLE`, `NOT_CONFIGURED` of `TOEGANG_GEWEIGERD` (de bron antwoordde 401 of 403 op de koppeling; de status is dan `DEGRADED`); leeg bij `UP` |
 | `oins[]` | de stand per tenant: `oin`, `status`, `reden` en `apis[]` |
 | `oins[].apis[]` | per API: `bereikbaar`, `laatstGecontroleerd`, `laatsteFout` (oorzaakcode en tijdstip) |
+
+De kern legt de stand vast bij elke aanroep van een koppeling. De modulenaam is de eerste parameter van `register.current(module, koppeling)` en de API is de naam van de koppeling in het tenantbestand (zonder tweede parameter de modulenaam); een module met meerdere koppelingen, zoals `documenten-api` of `openproduct`, toont dus meerdere API's. Een 4xx van de bron telt als bereikbaar, behalve 401 en 403 (`TOEGANG_GEWEIGERD`). Netwerkfout, time-out, 5xx, de limiet op gelijktijdige aanroepen en een open circuit breaker zijn `UNREACHABLE`; een module of koppeling die niet in het tenantbestand staat is `NOT_CONFIGURED`.
 
 Een gemeente meldt een storing? Zoek haar OIN in `oins[]`: daar staat haar eigen stand, los van andere gemeenten.
 

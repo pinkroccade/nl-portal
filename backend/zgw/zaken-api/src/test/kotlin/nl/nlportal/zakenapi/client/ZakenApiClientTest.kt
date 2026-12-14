@@ -59,8 +59,8 @@ class ZakenApiClientTest {
                 koppelingen = mapOf("zakenapi" to TestTenants.zgwKoppeling(host, "gzac", "zaken-secret")),
                 modules = mapOf("zakenapi" to configuratie),
             )
-        val register = TestTenants.register(tenant)
-        return ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register), moduleStatus)
+        val register = TestTenants.register(tenant, status = moduleStatus)
+        return ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register))
     }
 
     /** Draait [blok] als tenant Bosrand, zoals de tenantresolutie dat voor een request doet. */

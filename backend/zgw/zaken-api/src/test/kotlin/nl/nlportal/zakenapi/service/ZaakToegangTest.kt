@@ -19,7 +19,6 @@ import nl.nlportal.core.koppeling.GeenToegangException
 import java.util.UUID
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
-import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.tenancy.TenantDefinition
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.testing.TestTenants.BOSRAND
@@ -83,7 +82,7 @@ class ZaakToegangTest {
                 modules = mapOf("zakenapi" to configuratie),
             )
         val register = TestTenants.register(tenant)
-        val client = ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register), ModuleStatusRegistry())
+        val client = ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register))
         return ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { bereik })
     }
 

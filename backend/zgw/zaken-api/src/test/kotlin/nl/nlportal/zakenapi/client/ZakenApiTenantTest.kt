@@ -106,8 +106,8 @@ class ZakenApiTenantTest {
         vararg tenants: TenantDefinition,
         status: ModuleStatusRegistry = ModuleStatusRegistry(),
     ): ZakenApiClient {
-        val register = TestTenants.register(*tenants)
-        return ZakenApiClient(register, TestTenants.directory(*tenants), CatalogiApiClient(register), status)
+        val register = TestTenants.register(*tenants, status = status)
+        return ZakenApiClient(register, TestTenants.directory(*tenants), CatalogiApiClient(register))
     }
 
     /** Elke tenant heeft een eigen Catalogi API; de URL is alleen een filterwaarde, de tests roepen hem niet aan. */

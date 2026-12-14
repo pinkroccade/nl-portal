@@ -16,6 +16,7 @@
 package nl.nlportal.core.koppeling
 
 import io.micrometer.core.instrument.binder.MeterBinder
+import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.OmgevingGeheimenBron
 import nl.nlportal.core.tenancy.TenancyAutoConfiguration
@@ -52,6 +53,7 @@ class KoppelingAutoConfiguration {
         resilience: KoppelingResilienceInstellingen,
         geheimenBron: ObjectProvider<GeheimenBron>,
         environment: Environment,
+        moduleStatus: ObjectProvider<ModuleStatusRegistry>,
     ): KoppelingRegister =
         KoppelingRegister.bouwUitTenants(
             directory.tenants,
@@ -59,5 +61,6 @@ class KoppelingAutoConfiguration {
             webClientBuilder = webClientBuilder,
             resilience = resilience,
             zgwJwtGenerator = zgwJwtGenerator,
+            status = moduleStatus.getIfAvailable { ModuleStatusRegistry() },
         )
 }
