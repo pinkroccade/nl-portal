@@ -23,7 +23,7 @@ import nl.nlportal.catalogiapi.domain.ZaakType
 import nl.nlportal.core.koppeling.KoppelingClient
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.koppeling.get
-import nl.nlportal.core.koppeling.getPagesTotGrens
+import nl.nlportal.core.koppeling.getAllPages
 import java.util.UUID
 
 /**
@@ -54,11 +54,11 @@ class CatalogiApiClient(
         query: Map<String, List<String>> = emptyMap(),
     ): T = koppeling().get<T>("$PAD/$pad", query, CRS_HEADERS)
 
-    // Alle pagina's tot de grens; een afkap wordt door KoppelingClient gelogd (koppeling, aantallen) en is hier niet nog eens een logregel.
+    // Alle pagina's of een fout (soort PAGINA_LIMIET): een stil kortere lijst zou een status- of besluittype voor de inwoner verbergen (P-17).
     private suspend inline fun <reified T : Any> haalLijst(
         pad: String,
         query: Map<String, List<String>>,
-    ): List<T> = koppeling().getPagesTotGrens<T>("$PAD/$pad", query, CRS_HEADERS).items
+    ): List<T> = koppeling().getAllPages<T>("$PAD/$pad", query, CRS_HEADERS)
 
     // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
     private suspend fun koppeling(): KoppelingClient = register.current(MODULE)
