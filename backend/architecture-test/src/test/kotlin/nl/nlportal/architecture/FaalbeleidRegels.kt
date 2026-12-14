@@ -27,11 +27,11 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 
 /**
  * De regels voor het faalbeleid (ADR 0003, ticket #861): een bronfout wordt in core vertaald (`nietGevondenAlsNull`,
- * `lijstZonderMislukteBronnen`) of gaat door naar de foutafhandelaar; een service gooit geen HTTP-status maar een domeinfout
- * (`GeenToegangException`).
+ * `lijstZonderMislukteBronnen`) of gaat door naar de foutafhandelaar; een service of client gooit geen HTTP-status maar een domeinfout
+ * (`GeenToegangException`) of een `KoppelingException`.
  *
  * @param catchRatchet klassen buiten core die nog een `KoppelingException` vangen; de module-tickets maken de lijst leeg.
- * @param statusRatchet klassen in een `service`-pakket die nog een `ResponseStatusException` gebruiken; idem.
+ * @param statusRatchet klassen in een `service`- of `client`-pakket die nog een `ResponseStatusException` gebruiken; idem.
  * Een ingang is een volledige klassenaam; ook de bijbehorende binnenklassen (`Naam$...`, zoals een suspend-lambda) vallen eronder.
  * Beide lijsten zijn een ratchet: een ingang zonder overtreding is verouderd en hoort eruit ([verouderd]).
  */
@@ -82,18 +82,18 @@ class FaalbeleidRegels(
     private fun gebruiktResponseStatus(ratchet: List<String>): ArchRule =
         noClasses()
             .that()
-            .resideInAPackage("..service..")
+            .resideInAnyPackage("..service..", "..client..")
             .and(DescribedPredicate.describe("are not on the ratchet list") { klasse: JavaClass -> !valtOnder(klasse, ratchet) })
             .should()
             .dependOnClassesThat()
             .haveFullyQualifiedName(RESPONSE_STATUS_EXCEPTION)
             .allowEmptyShould(false)
-            .because("een service gooit een domeinfout (bijvoorbeeld GeenToegangException); de vertaling naar een HTTP-status of GraphQL-code is aan de foutafhandelaar")
+            .because("een service of client gooit een domeinfout of KoppelingException (bijvoorbeeld GeenToegangException); de vertaling naar een HTTP-status of GraphQL-code is aan de foutafhandelaar, en alleen de eigen sessie levert een 401 (ADR 0029, besluit 6)")
 
     /** Geen `catch` van `KoppelingException` buiten `core.koppeling`, behalve de klassen op de ratchet-lijst. */
     fun noCatchOfKoppelingException(): ArchRule = vangtKoppelingException(catchRatchet)
 
-    /** Geen `ResponseStatusException` in een service, behalve de klassen op de ratchet-lijst. */
+    /** Geen `ResponseStatusException` in een service of client, behalve de klassen op de ratchet-lijst. */
     fun noResponseStatusExceptionInServices(): ArchRule = gebruiktResponseStatus(statusRatchet)
 
     /** Alleen enums implementeren `BekendeFout`: een enum heeft per fout een vaste melding zonder persoonsgegevens of tekst van een bron. */
@@ -135,8 +135,6 @@ class FaalbeleidRegels(
             listOf(
                 // Blijft (#881): de mutatie heeft een eigen antwoordcontract (success=false met een vaste tekst, zonder bronfout of adres).
                 "nl.nlportal.verificatie.service.VerificatieService",
-                // Blijft (#881): vangt om de passieve modulestatus vast te leggen en vertaalt 404 en 401 naar ResponseStatusException, waar aanroepers op leunen.
-                "nl.nlportal.zakenapi.client.ZakenApiClient",
                 // Blijft (#881): vertaalt alleen een 404 van getObjectById naar ResponseStatusException (NOT_FOUND); de aanroepers (taak, berichten, openproduct) verwachten die.
                 "nl.nlportal.zgw.objectenapi.client.ObjectsApiClient",
             )
@@ -144,6 +142,8 @@ class FaalbeleidRegels(
             listOf(
                 "nl.nlportal.berichten.service.BerichtenService",
                 "nl.nlportal.payment.direct.service.DirectPaymentService",
+                // Blijft (#881): getObjectById vertaalt een 404 van de bron naar ResponseStatusException (NOT_FOUND), waar taak, berichten en openproduct op leunen; de regel dekt sinds #1141 ook `..client..`.
+                "nl.nlportal.zgw.objectenapi.client.ObjectsApiClient",
                 // Blijft (#863): een niet-gevonden taak (404 van ObjectsApiClient, of een object van een ander objecttype) en een niet-open taak zijn nog een ResponseStatusException; het gaat weg zodra objectenapi een domeinfout geeft.
                 "nl.nlportal.zgw.taak.service.TaakService",
             )

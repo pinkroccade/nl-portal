@@ -343,7 +343,7 @@ class KoppelingClient internal constructor(
     /** Een 4xx van de bron (behalve 401 en 403) betekent dat de bron antwoordt. */
     private fun bronBereikbaar(fout: KoppelingException) = fout.soort in BRON_ANTWOORDT && fout.status in 400..499 && !toegangGeweigerd(fout)
 
-    private fun toegangGeweigerd(fout: KoppelingException) = fout.soort in BRON_ANTWOORDT && (fout.status == HttpStatus.UNAUTHORIZED.value() || fout.status == HttpStatus.FORBIDDEN.value())
+    private fun toegangGeweigerd(fout: KoppelingException) = fout.soort == KoppelingFoutsoort.TOEGANG_GEWEIGERD
 
     /** Bouwt de aanroep (nog niet gestart); de gedeelde kern van [uitvoeren] en [uitvoerenZonderAntwoord]. */
     private fun <T : Any> verzenden(
@@ -410,7 +410,14 @@ class KoppelingClient internal constructor(
     ): KoppelingException {
         val probleem = if (contentType != null && PROBLEM_JSON.isCompatibleWith(contentType)) parseProbleem(body) else null
         val fout =
-            if (probleem != null) {
+            if (status.value() == HttpStatus.UNAUTHORIZED.value() || status.value() == HttpStatus.FORBIDDEN.value()) {
+                // Onze eigen credentials bij de bron zijn geweigerd: een eigen soort, zodat dit nooit voor een sessiefout of een gewone 4xx kan doorgaan.
+                if (probleem != null) {
+                    KoppelingException(naam, KoppelingFoutsoort.TOEGANG_GEWEIGERD, probleem.copy(status = status.value()))
+                } else {
+                    KoppelingException.gesynthetiseerd(naam, KoppelingFoutsoort.TOEGANG_GEWEIGERD, status.value())
+                }
+            } else if (probleem != null) {
                 KoppelingException(naam, KoppelingFoutsoort.BRON_PROBLEEM, probleem)
             } else {
                 // Een 4xx blijft zichtbaar voor de module (bijvoorbeeld 404); alles anders is voor ons een slechte bron.

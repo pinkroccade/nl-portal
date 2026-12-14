@@ -72,6 +72,21 @@ class RestFaalbeleidTest {
     }
 
     @Test
+    fun `een 401 of 403 van de bron wordt 502 KOPPELING_FOUT en nooit een 401, zonder de reden van de bron`() {
+        listOf(401, 403).forEach { code ->
+            val fout =
+                KoppelingException("zaken", KoppelingFoutsoort.TOEGANG_GEWEIGERD, KoppelingProblem(title = "geheime reden", status = code, detail = "client x"))
+
+            val antwoord = faalbeleid.koppelingFout(fout)
+
+            assertThat(antwoord.statusCode).isEqualTo(HttpStatus.BAD_GATEWAY)
+            assertThat(antwoord.body!!.ext("code")).isEqualTo("KOPPELING_FOUT")
+            assertThat(antwoord.body!!.ext("correlatieId")).isEqualTo(fout.correlatieId)
+            assertThat(antwoord.body.toString()).doesNotContain("geheime reden", "client x")
+        }
+    }
+
+    @Test
     fun `geen toegang wordt 403 met een eigen correlatieId`() {
         val antwoord = faalbeleid.geenToegang(GeenToegangException())
 

@@ -22,6 +22,7 @@ import nl.nlportal.core.koppeling.KoppelingClient
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.KoppelingFoutsoort
 import nl.nlportal.core.modulestatus.ModuleState
+import nl.nlportal.core.modulestatus.Oorzaak
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.testing.TestTenants
@@ -37,7 +38,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 import kotlin.test.assertFailsWith
 
@@ -105,15 +105,41 @@ class ZakenApiClientTest {
         }
 
     @Test
-    fun `zoeken - een 404 wordt een ResponseStatusException`() {
+    fun `zoeken - een 404 blijft een KoppelingException en nooit een ResponseStatusException`() {
         mockServer.enqueue(MockResponse().setResponseCode(404))
 
         return tenantTest {
-            assertFailsWith<ResponseStatusException> {
-                zakenApiClient.zoeken().search().retrieve()
-            }
+            val fout = assertFailsWith<KoppelingException> { zakenApiClient.zoeken().search().retrieve() }
+
+            assertEquals(404, fout.status)
         }
     }
+
+    @Test
+    fun `een 401 of 403 van de bron is een KoppelingException van soort TOEGANG_GEWEIGERD en nooit een ResponseStatusException`() =
+        tenantTest {
+            listOf(401, 403).forEach { code ->
+                mockServer.enqueue(MockResponse().setResponseCode(code))
+
+                val fout = assertFailsWith<KoppelingException> { zakenApiClient.zoeken().search().retrieve() }
+
+                assertEquals(KoppelingFoutsoort.TOEGANG_GEWEIGERD, fout.soort)
+                assertEquals(code, fout.status)
+            }
+        }
+
+    @Test
+    fun `een 401 van de bron zet de modulestatus op toegang geweigerd en de oorzaak staat niet in het bericht`() =
+        tenantTest {
+            mockServer.enqueue(
+                MockResponse().setResponseCode(401).setHeader("Content-Type", "application/problem+json").setBody("""{"title":"Token van client gzac ongeldig","status":401}"""),
+            )
+
+            val fout = assertFailsWith<KoppelingException> { zakenApiClient.zoeken().search().retrieve() }
+
+            assertEquals(Oorzaak.TOEGANG_GEWEIGERD, moduleStatus.snapshot().single().reden)
+            assertFalse(fout.message!!.contains("gzac"))
+        }
 
     @Test
     fun `zoeken - verzoek is een POST naar _zoek met de juiste headers`() {

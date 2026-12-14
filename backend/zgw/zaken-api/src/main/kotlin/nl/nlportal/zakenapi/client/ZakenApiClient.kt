@@ -18,7 +18,6 @@ package nl.nlportal.zakenapi.client
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.core.koppeling.KoppelingClient
 import nl.nlportal.core.koppeling.KoppelingException
-import nl.nlportal.core.koppeling.naarResponseStatus
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.core.koppeling.get
@@ -42,7 +41,6 @@ import nl.nlportal.zakenapi.client.request.ZakenImpl
 import nl.nlportal.zakenapi.client.request.ZakenInformatieobjectenImpl
 import nl.nlportal.zakenapi.client.request.Zoeken
 import nl.nlportal.zakenapi.client.request.ZoekenImpl
-import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 /**
@@ -95,15 +93,11 @@ class ZakenApiClient(
 
     /**
      * Voert [aanroep] uit op de koppeling van de huidige tenant. De modulestatus legt core vast (KoppelingClient en KoppelingRegister).
-     * Een 404 en een 401 van de bron komen als [ResponseStatusException] bij de aanroeper, zoals voor de migratie.
+     * Elke bronfout is een [KoppelingException]. Een aanroeper die een 404 als "niet gevonden" wil, gebruikt `nietGevondenAlsNull`; een 401 of 403
+     * van de bron (soort TOEGANG_GEWEIGERD) is voor de inwoner KOPPELING_FOUT en nooit een sessiefout (ADR 0029, besluit 5 en 6).
      */
     @PublishedApi
-    internal suspend fun <T> uitvoeren(aanroep: suspend (KoppelingClient) -> T): T =
-        try {
-            aanroep(koppeling())
-        } catch (e: KoppelingException) {
-            throw e.naarResponseStatus() ?: e
-        }
+    internal suspend fun <T> uitvoeren(aanroep: suspend (KoppelingClient) -> T): T = aanroep(koppeling())
 
     // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
     private suspend fun koppeling(): KoppelingClient = register.current(MODULE)

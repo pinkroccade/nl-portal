@@ -95,6 +95,23 @@ class GraphQLExceptionHandlerTest {
     }
 
     @Test
+    fun `een 401 of 403 van een bron is KOPPELING_FOUT en nooit UNAUTHENTICATED, zonder details van de bron`() {
+        listOf(401, 403).forEach { code ->
+            val fout =
+                KoppelingException(
+                    koppeling = "zakenapi",
+                    soort = KoppelingFoutsoort.TOEGANG_GEWEIGERD,
+                    problem = KoppelingProblem(title = "Token van client x ongeldig", status = code),
+                )
+
+            val graphqlFout = GraphQLExceptionHandler().resolveException(fout, env).block()!!.single()
+
+            assertEquals(mapOf("code" to "KOPPELING_FOUT", "correlatieId" to fout.correlatieId), graphqlFout.extensions)
+            assertFalse(graphqlFout.toSpecification().toString().contains("client x"))
+        }
+    }
+
+    @Test
     fun `een ontbrekende identiteit krijgt de code UNAUTHENTICATED en een melding zonder detail`() {
         val fout = AuthenticationCredentialsNotFoundException("An Authentication object was not found; sessie 4f3a van 999993653")
 

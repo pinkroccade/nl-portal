@@ -59,13 +59,25 @@ class FaalbeleidRegelsProofTest {
     }
 
     @Test
+    fun `the status rule also fails on a client that uses ResponseStatusException`() {
+        assertThatThrownBy { regels.noResponseStatusExceptionInServices().check(violating()) }
+            .isInstanceOf(AssertionError::class.java)
+            .hasMessageContaining("GooitStatusInClient")
+    }
+
+    @Test
+    fun `the status rule passes for a client that throws a domain error`() {
+        regels.noResponseStatusExceptionInServices().check(clean())
+    }
+
+    @Test
     fun `the status rule passes for a service that throws a domain error`() {
         regels.noResponseStatusExceptionInServices().check(clean())
     }
 
     @Test
     fun `a class on the status ratchet is exempt`() {
-        val ratchet = FaalbeleidRegels(koppelingPackages = koppeling, statusRatchet = listOf("$base.faalvio.service.GooitStatus", "$base.faalvio.service.OpDeRatchet"))
+        val ratchet = FaalbeleidRegels(koppelingPackages = koppeling, statusRatchet = listOf("$base.faalvio.service.GooitStatus", "$base.faalvio.service.OpDeRatchet", "$base.faalvio.client.GooitStatusInClient"))
 
         ratchet.noResponseStatusExceptionInServices().check(violating())
     }
