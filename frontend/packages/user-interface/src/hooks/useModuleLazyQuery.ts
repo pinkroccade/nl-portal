@@ -26,7 +26,7 @@ export interface ModuleLazyQueryResultaat<
 > {
   data: TData | undefined;
   loading: boolean;
-  /** De fout als een van de vier uitkomsten (ADR 0028). */
+  /** De fout als een van de uitkomsten (ADR 0028). */
   fout?: PortaalFout;
   /** Voert de query uit. Gooit nooit: de uitkomst is `true` bij succes, anders staat de fout in `fout`. */
   laad: (variables: TVariables) => Promise<boolean>;
@@ -34,7 +34,7 @@ export interface ModuleLazyQueryResultaat<
 
 /**
  * `useModuleQuery` voor een query die de aanroeper zelf start (ADR 0028, besluit 1): `errorPolicy: "all"` en elke fout vertaald
- * naar een van de vier uitkomsten, zonder dat de aanroeper een `catch` nodig heeft.
+ * naar een van de uitkomsten, zonder dat de aanroeper een `catch` nodig heeft.
  */
 export const useModuleLazyQuery = <
   TData,

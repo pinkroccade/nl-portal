@@ -125,6 +125,41 @@ describe("useSessieFetch", () => {
     expect(markeerVerlopen).toHaveBeenCalledTimes(1);
   });
 
+  it("meldt de sessie niet als verlopen bij een 403 GEEN_TOEGANG van de eigen backend (#1172)", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          code: "GEEN_TOEGANG",
+          status: 403,
+          correlatieId: "c-1",
+        }),
+        {
+          status: 403,
+          headers: { "Content-Type": "application/problem+json" },
+        },
+      ),
+    );
+
+    const response = await haalFunctie()("/api/x");
+
+    expect(markeerVerlopen).not.toHaveBeenCalled();
+    // De aanroeper kan de body nog lezen.
+    expect((await response.json()).code).toBe("GEEN_TOEGANG");
+  });
+
+  it("meldt de sessie wel bij een 403 met een andere problem+json-code", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ code: "ONBEKENDE_FOUT" }), {
+        status: 403,
+        headers: { "Content-Type": "application/problem+json" },
+      }),
+    );
+
+    await haalFunctie()("/api/x");
+
+    expect(markeerVerlopen).toHaveBeenCalledTimes(1);
+  });
+
   it("meldt niets bij een 401 van een andere origin", async () => {
     fetchMock.mockResolvedValue(new Response("nee", { status: 401 }));
 
