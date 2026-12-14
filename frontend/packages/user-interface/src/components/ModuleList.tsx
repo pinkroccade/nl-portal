@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 import { Paragraph } from "@utrecht/component-library-react";
 import { Pagination } from "@gemeente-denhaag/pagination";
 import classnames from "classnames";
@@ -22,12 +22,23 @@ import styles from "./ModuleList.module.scss";
 import SectionHeader from "./SectionHeader";
 import Skeleton from "./Skeleton";
 import FoutMelding from "./FoutMelding";
+import OnvolledigMelding, { OnvolledigBerichten } from "./OnvolledigMelding";
+import type { Onvolledig } from "../utils/onvolledig";
 import { listViewHeight } from "../constants/skeleton";
 
 interface Props<T> {
   loading: boolean;
   fout?: PortaalFout;
   items?: T[];
+  /**
+   * Er is data, maar een deel ontbreekt (`onvolledig` van `useModuleQuery`): de lijst blijft staan en een melding komt erboven.
+   * Een lege lijst met `onvolledig` toont nooit `emptyMessage`: leeg is dan niet bewezen.
+   */
+  onvolledig?: Onvolledig;
+  /** Haalt de gegevens opnieuw op (`refetch` van `useModuleQuery`); geeft `false` bij mislukken. Zonder dit heeft de melding geen knop. */
+  onOpnieuw?: () => Promise<boolean | void> | void;
+  /** Eigen schermteksten voor de melding; standaard de algemene teksten `onvolledig.*`. */
+  onvolledigBerichten?: OnvolledigBerichten;
   /** Rendert één item, met een `key`. */
   renderItem: (item: T) => ReactNode;
   emptyMessage: string;
@@ -56,6 +67,9 @@ const ModuleList = <T,>({
   loading,
   fout,
   items,
+  onvolledig,
+  onOpnieuw,
+  onvolledigBerichten,
   renderItem,
   emptyMessage,
   showEmpty = true,
@@ -68,6 +82,33 @@ const ModuleList = <T,>({
   pagination,
 }: Props<T>) => {
   const heeftItems = Boolean(items && items.length > 0);
+  const sectieRef = useRef<HTMLElement>(null);
+  const herstelFocus = useRef(false);
+  // Een fout toont zijn eigen melding (die zegt al dat gegevens onvolledig kunnen zijn); tijdens laden staat het skelet.
+  const meldingZichtbaar = Boolean(onvolledig) && !fout && !loading;
+
+  // Focusbeheer (ADR 0028, aanvulling #1116): de melding neemt nooit zelf focus. Verdwijnt hij nadat de gebruiker op "Opnieuw
+  // proberen" drukte (gelukt), dan verdwijnt ook de knop met de focus; die gaat dan naar de lijst, zodat Tab daar verder gaat.
+  useEffect(() => {
+    if (meldingZichtbaar || !herstelFocus.current) return;
+    herstelFocus.current = false;
+    const actief = document.activeElement;
+    if (!actief || actief === document.body) sectieRef.current?.focus();
+  }, [meldingZichtbaar]);
+
+  const opnieuw = onOpnieuw
+    ? async () => {
+        herstelFocus.current = true;
+        if ((await onOpnieuw()) === false) herstelFocus.current = false;
+      }
+    : undefined;
+  const melding = onvolledig && (
+    <OnvolledigMelding
+      onvolledig={onvolledig}
+      onOpnieuw={opnieuw}
+      berichten={onvolledigBerichten}
+    />
+  );
   // Ook bij een mislukte pagina blijft de paginering staan, zodat de gebruiker terug kan.
   const paginering = pagination?.indexLimit ? (
     <Pagination
@@ -79,15 +120,18 @@ const ModuleList = <T,>({
   ) : null;
 
   if (!loading && !heeftItems) {
-    if (!fout && !showEmpty) return null;
+    if (!fout && !onvolledig && !showEmpty) return null;
     return (
-      <section className={styles["module-list"]}>
+      <section ref={sectieRef} tabIndex={-1} className={styles["module-list"]}>
         {title && <SectionHeader title={title} />}
         {fout ? (
           <>
             <FoutMelding fout={fout} />
             {paginering}
           </>
+        ) : onvolledig ? (
+          // Leeg met onvolledig is nooit "geen zaken": er kan iets ontbreken.
+          melding
         ) : (
           <Paragraph>{emptyMessage}</Paragraph>
         )}
@@ -96,11 +140,12 @@ const ModuleList = <T,>({
   }
 
   return (
-    <section className={styles["module-list"]}>
+    <section ref={sectieRef} tabIndex={-1} className={styles["module-list"]}>
       {(title || subTitle) && (
         <SectionHeader title={title} subTitle={subTitle} href={href} />
       )}
       {fout && !loading && <FoutMelding fout={fout} onvolledig />}
+      {meldingZichtbaar && melding}
       {itemsHeader}
       <div
         className={classnames({
