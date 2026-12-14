@@ -15,12 +15,16 @@
  */
 import { CombinedGraphQLErrors, ServerError } from "@apollo/client";
 
-/** De uitkomsten die de burger ziet (ADR 0028, besluit 3; `geen-toegang` uit #1172). */
+/** De uitkomsten die de burger ziet (ADR 0028, besluit 3; `geen-toegang` uit #1172, de vier uploaduitkomsten uit #1190). */
 export type FoutUitkomst =
   | "module-niet-beschikbaar"
   | "koppelingsfout"
   | "sessie-verlopen"
   | "geen-toegang"
+  | "bestand-verdacht"
+  | "bestand-te-groot"
+  | "bestandstype-niet-toegestaan"
+  | "bestand-niet-controleerbaar"
   | "onverwacht";
 
 export interface PortaalFout {
@@ -46,13 +50,14 @@ export const FOUTCODE_UITKOMST: Record<string, FoutUitkomst> = {
   KOPPELING_FOUT: "koppelingsfout",
   MODULE_NIET_GECONFIGUREERD: "koppelingsfout",
   TENANT_ONTBREEKT: "koppelingsfout",
-  VIRUSSCAN_NIET_BESCHIKBAAR: "koppelingsfout",
+  VIRUSSCAN_NIET_BESCHIKBAAR: "bestand-niet-controleerbaar",
   UNAUTHENTICATED: "sessie-verlopen",
   ONBEKENDE_FOUT: "onverwacht",
   GEEN_TOEGANG: "geen-toegang",
-  BESTAND_TE_GROOT: "onverwacht",
-  MIME_TYPE_NIET_TOEGESTAAN: "onverwacht",
-  VIRUS_GEVONDEN: "onverwacht",
+  // Uploadweigeringen (#1190): elke code een eigen uitkomst met een eigen inwonertekst, zonder virusnaam of technische details.
+  BESTAND_TE_GROOT: "bestand-te-groot",
+  MIME_TYPE_NIET_TOEGESTAAN: "bestandstype-niet-toegestaan",
+  VIRUS_GEVONDEN: "bestand-verdacht",
   // Weigeringen van de module afval (#930). Ze staan op "onverwacht" als terugval voor een plek buiten Mijn afval; de pagina Mijn afval (`AfvalPage.tsx`) herkent ze op `code` en toont per code een eigen melding (ADR 0028).
   AFVAL_ADRES_ONBEKEND: "onverwacht",
   AFVAL_ALLEEN_VOOR_BURGER: "onverwacht",
@@ -68,6 +73,10 @@ const ERNST: FoutUitkomst[] = [
   "module-niet-beschikbaar",
   "koppelingsfout",
   "geen-toegang",
+  "bestand-verdacht",
+  "bestand-te-groot",
+  "bestandstype-niet-toegestaan",
+  "bestand-niet-controleerbaar",
   "onverwacht",
 ];
 
@@ -86,6 +95,35 @@ export const vertaalRestStatus = (status: number): FoutUitkomst => {
 
 const tekst = (waarde: unknown) =>
   typeof waarde === "string" ? waarde : undefined;
+
+/**
+ * Vertaalt een mislukt REST-antwoord (`!response.ok`) van een eigen `fetch` naar een uitkomst. De `code` uit de
+ * `problem+json`-body (ADR 0031) wint, zodat een upload per weigering een eigen tekst krijgt (`VIRUS_GEVONDEN`,
+ * `BESTAND_TE_GROOT`, ...). Een onbekende code, een code die op "onverwacht" staat en een antwoord zonder JSON-body vallen terug
+ * op de HTTP-status ([vertaalRestStatus]). Leest een kloon, zodat de aanroeper de body nog kan lezen.
+ */
+export const vertaalRestAntwoord = async (
+  response: Response,
+): Promise<PortaalFout> => {
+  let code: string | undefined;
+  try {
+    const body: unknown = await response.clone().json();
+    code =
+      typeof body === "object" && body !== null
+        ? tekst((body as { code?: unknown }).code)
+        : undefined;
+  } catch {
+    code = undefined;
+  }
+  const uitkomstVanCode = FOUTCODE_UITKOMST[code ?? ""];
+  if (uitkomstVanCode && uitkomstVanCode !== "onverwacht") {
+    return { uitkomst: uitkomstVanCode, code };
+  }
+  return {
+    uitkomst: vertaalRestStatus(response.status),
+    ...(code && { code }),
+  };
+};
 
 /** Vertaalt een fout van Apollo (GraphQL-fout, HTTP-status of netwerkfout) naar een van de uitkomsten. */
 export const vertaalFout = (error: unknown): PortaalFout => {

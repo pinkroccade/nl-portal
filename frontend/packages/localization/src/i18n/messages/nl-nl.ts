@@ -58,6 +58,14 @@ export const NL_NL_MESSAGES: Messages = {
       "Uw sessie is verlopen. Log opnieuw in om verder te gaan.",
     "fout.geen-toegang":
       "U heeft geen toegang tot deze gegevens of dit document.",
+    "fout.bestand-verdacht":
+      "Dit bestand kan niet worden verwerkt omdat onze antivirusscanner het als verdacht signaleert. Probeer een ander bestand.",
+    "fout.bestand-te-groot":
+      "Dit bestand is te groot. Kies een kleiner bestand.",
+    "fout.bestandstype-niet-toegestaan":
+      "Dit type bestand kan niet worden geüpload. Kies een ander bestandstype.",
+    "fout.bestand-niet-controleerbaar":
+      "Het bestand kan nu niet worden gecontroleerd. Probeer het later opnieuw.",
     "fout.onverwacht": "Er ging iets niet goed, probeer het later opnieuw.",
     "fout.referentie": "Noem bij contact met de gemeente dit referentienummer:",
     "fout.onvolledig": "De gegevens hieronder kunnen onvolledig zijn.",

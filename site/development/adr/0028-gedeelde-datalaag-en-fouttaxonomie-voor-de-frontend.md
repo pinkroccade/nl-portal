@@ -124,9 +124,21 @@ elke fout dezelfde zin, ook als het onderdeel nooit bij zijn gemeente hoorde.
 ## Uitwerking bij de bouw (#712)
 
 - **Mapping:** `FOUTCODE_UITKOMST` en `vertaalFout` in `frontend/packages/api/src/contexts/fout-taxonomie.ts`. De test leest
-  `foutcodes.snapshot` en faalt bij een code zonder mapping. REST-codes die alleen bij uploaden voorkomen
-  (`BESTAND_TE_GROOT`, `MIME_TYPE_NIET_TOEGESTAAN`, `VIRUS_GEVONDEN`) vallen onder "onverwacht" en `VIRUSSCAN_NIET_BESCHIKBAAR` onder
-  "koppelingsfout". De upload (`FormIoUploader`) houdt zijn eigen foutmelding per bestand.
+  `foutcodes.snapshot` en faalt bij een code zonder mapping. REST-codes die alleen bij uploaden voorkomen hebben sinds #1190 elk een eigen uitkomst met een eigen
+  inwonertekst (`fout.<uitkomst>`, nl-NL en en-GB, zonder virusnaam of technische details):
+
+  | Backendcode (HTTP-status) | Uitkomst |
+  |---|---|
+  | `VIRUS_GEVONDEN` (400) | `bestand-verdacht` |
+  | `BESTAND_TE_GROOT` (413) | `bestand-te-groot` |
+  | `MIME_TYPE_NIET_TOEGESTAAN` (400) | `bestandstype-niet-toegestaan` |
+  | `VIRUSSCAN_NIET_BESCHIKBAAR` (503) | `bestand-niet-controleerbaar` |
+  | `GEEN_TOEGANG` (403) | `geen-toegang` |
+
+  `vertaalRestAntwoord(response)` leest de `code` uit de `problem+json`-body (ADR 0031) en valt bij een onbekende code of een
+  antwoord zonder JSON-body terug op `vertaalRestStatus`. `FormIoUploader` gebruikt die functie en heeft geen eigen statuscodelogica
+  meer; een onbekende fout toont de generieke uploadtekst (`formio.fileUpload.error`). De `Alert` van het design system blijft
+  ongewijzigd.
 - **`GEEN_TOEGANG`** is sinds #1172 een eigen uitkomst `geen-toegang` (vijfde naast de vier uit besluit 3, tekst "U heeft geen toegang tot deze gegevens of dit document"). Een REST-403 van de eigen backend (`GeenToegangException`, problem+json met `code: GEEN_TOEGANG`, ADR 0031) is geen verlopen sessie: `vertaalRestStatus(403)` geeft `geen-toegang` en `useSessieFetch` meldt de sessie dan niet. Alleen 401 is een verlopen sessie voor REST. Een 403 zonder die body (de origin-/CSRF-controle van de BFF) laat `useSessieFetch` de sessiestatus controleren; de sessie is pas verlopen als die anoniem is. Een HTTP-403 op GraphQL komt alleen van de BFF en blijft `sessie-verlopen`; een GraphQL-fout `GEEN_TOEGANG` komt met status 200 en is nu ook `geen-toegang`. Een bron-401 of -403 is 502 `KOPPELING_FOUT` (ADR 0030, besluit 5).
 - **Foutlink:** de bestaande `maakModuleFoutLink` (uit #666) vertaalt nu elke fout en meldt een verlopen sessie
   (`onSessieVerlopen`, voorheen in de `fetch` van `ApiProvider`) en een koppelingsfout (`onKoppelingsfout`, ververst de

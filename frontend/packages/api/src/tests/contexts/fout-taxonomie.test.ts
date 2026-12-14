@@ -18,6 +18,7 @@ import { CombinedGraphQLErrors, ServerError } from "@apollo/client";
 import {
   FOUTCODE_UITKOMST,
   vertaalFout,
+  vertaalRestAntwoord,
   vertaalRestStatus,
 } from "../../contexts/fout-taxonomie";
 import foutcodesSnapshot from "../../../../../../backend/architecture-test/src/test/resources/foutcodes.snapshot?raw";
@@ -134,5 +135,63 @@ describe("fouttaxonomie (ADR 0028)", () => {
     expect(vertaalFout(new TypeError("Failed to fetch"))).toEqual({
       uitkomst: "onverwacht",
     });
+  });
+});
+
+describe("vertaalRestAntwoord (#1190)", () => {
+  const problem = (status: number, code: string) =>
+    new Response(JSON.stringify({ status, code }), {
+      status,
+      headers: { "Content-Type": "application/problem+json" },
+    });
+
+  it.each([
+    [400, "VIRUS_GEVONDEN", "bestand-verdacht"],
+    [413, "BESTAND_TE_GROOT", "bestand-te-groot"],
+    [400, "MIME_TYPE_NIET_TOEGESTAAN", "bestandstype-niet-toegestaan"],
+    [503, "VIRUSSCAN_NIET_BESCHIKBAAR", "bestand-niet-controleerbaar"],
+    [403, "GEEN_TOEGANG", "geen-toegang"],
+  ])("leest status %i met code %s als %s", async (status, code, uitkomst) => {
+    expect(await vertaalRestAntwoord(problem(status, code))).toEqual({
+      uitkomst,
+      code,
+    });
+  });
+
+  it("valt bij een onbekende code terug op de HTTP-status en houdt de code", async () => {
+    expect(await vertaalRestAntwoord(problem(400, "IETS_NIEUWS"))).toEqual({
+      uitkomst: "onverwacht",
+      code: "IETS_NIEUWS",
+    });
+    expect(await vertaalRestAntwoord(problem(401, "IETS_NIEUWS"))).toEqual({
+      uitkomst: "sessie-verlopen",
+      code: "IETS_NIEUWS",
+    });
+  });
+
+  it("valt bij een antwoord zonder JSON-body terug op de HTTP-status", async () => {
+    expect(
+      await vertaalRestAntwoord(new Response("<html>", { status: 503 })),
+    ).toEqual({ uitkomst: "module-niet-beschikbaar" });
+    expect(
+      await vertaalRestAntwoord(new Response("tekst", { status: 400 })),
+    ).toEqual({ uitkomst: "onverwacht" });
+  });
+
+  it("negeert een JSON-body zonder tekstcode", async () => {
+    expect(
+      await vertaalRestAntwoord(
+        new Response(JSON.stringify({ code: 5 }), { status: 500 }),
+      ),
+    ).toEqual({ uitkomst: "onverwacht" });
+    expect(
+      await vertaalRestAntwoord(new Response("null", { status: 500 })),
+    ).toEqual({ uitkomst: "onverwacht" });
+  });
+
+  it("laat de body van het antwoord leesbaar voor de aanroeper", async () => {
+    const response = problem(400, "VIRUS_GEVONDEN");
+    await vertaalRestAntwoord(response);
+    expect(await response.json()).toMatchObject({ code: "VIRUS_GEVONDEN" });
   });
 });
