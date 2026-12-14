@@ -311,7 +311,14 @@ class KoppelingModulestatusTest {
 
         assertBereikbaar(stand(module = "documenten-api", api = "documenten-api"))
         assertOnbereikbaar(stand(module = "documenten-api", api = "extra-documenten"))
-        assertThat(status.snapshot().single().oins.single().apis).hasSize(2)
+        assertThat(
+            status
+                .snapshot()
+                .single()
+                .oins
+                .single()
+                .apis,
+        ).hasSize(2)
     }
 
     @Test
@@ -335,7 +342,16 @@ class KoppelingModulestatusTest {
 
         runCatching { alsTenant { register.current("zaken").getStream("/download").toList() } }
         assertOnbereikbaar(stand())
-        alsTenant { register.current("zaken").getStream("/download").toList().forEach { org.springframework.core.io.buffer.DataBufferUtils.release(it) } }
+        alsTenant {
+            register
+                .current("zaken")
+                .getStream("/download")
+                .toList()
+                .forEach {
+                    org.springframework.core.io.buffer.DataBufferUtils
+                        .release(it)
+                }
+        }
 
         assertBereikbaar(stand(), herstel = true)
     }

@@ -236,31 +236,32 @@ class KoppelingClient internal constructor(
         val doel = voorbereiden(pad, query, headers)
         val koptekstOntvangen = AtomicBoolean(false)
         val stroom =
-            bewaker.beschermdStroom { fase ->
-                val respons = Sinks.empty<Void>()
-                webClient
-                    .get()
-                    .uri(doel)
-                    .headers { koppen -> headers.forEach { (naam, waarde) -> koppen.set(naam, waarde) } }
-                    // Altijd een eigen Accept: een standaard van de koppeling (application/json) past niet bij een download.
-                    .accept(accept ?: MediaType.ALL)
-                    .exchangeToFlux { antwoord ->
-                        if (antwoord.statusCode().is2xxSuccessful) {
-                            fase.koptekstOntvangen()
-                            koptekstOntvangen.set(true)
-                            legStatusVast(null)
-                            respons.tryEmitEmpty()
-                            antwoord.bodyToFlux(DataBuffer::class.java)
-                        } else {
-                            foutAntwoord<DataBuffer>(antwoord).flux()
-                        }
-                    }.timeout(eersteResponsTimeout(respons.asMono())) { Mono.delay(bewaker.timeout) }
-                    .doOnDiscard(DataBuffer::class.java) { DataBufferUtils.release(it) }
-                    .onErrorMap { zetOm(it) }
-            }.doOnError { fout ->
-                // Na de eerste respons zegt een fout (een stilte, een trage afnemer) niets over de bron; de breaker beoordeelt dat ook niet.
-                if (fout is KoppelingException && !koptekstOntvangen.get()) legStatusVast(fout)
-            }
+            bewaker
+                .beschermdStroom { fase ->
+                    val respons = Sinks.empty<Void>()
+                    webClient
+                        .get()
+                        .uri(doel)
+                        .headers { koppen -> headers.forEach { (naam, waarde) -> koppen.set(naam, waarde) } }
+                        // Altijd een eigen Accept: een standaard van de koppeling (application/json) past niet bij een download.
+                        .accept(accept ?: MediaType.ALL)
+                        .exchangeToFlux { antwoord ->
+                            if (antwoord.statusCode().is2xxSuccessful) {
+                                fase.koptekstOntvangen()
+                                koptekstOntvangen.set(true)
+                                legStatusVast(null)
+                                respons.tryEmitEmpty()
+                                antwoord.bodyToFlux(DataBuffer::class.java)
+                            } else {
+                                foutAntwoord<DataBuffer>(antwoord).flux()
+                            }
+                        }.timeout(eersteResponsTimeout(respons.asMono())) { Mono.delay(bewaker.timeout) }
+                        .doOnDiscard(DataBuffer::class.java) { DataBufferUtils.release(it) }
+                        .onErrorMap { zetOm(it) }
+                }.doOnError { fout ->
+                    // Na de eerste respons zegt een fout (een stilte, een trage afnemer) niets over de bron; de breaker beoordeelt dat ook niet.
+                    if (fout is KoppelingException && !koptekstOntvangen.get()) legStatusVast(fout)
+                }
         return stroom.asFlow().buffer(STROOM_BUFFER)
     }
 
@@ -342,8 +343,7 @@ class KoppelingClient internal constructor(
     /** Een 4xx van de bron (behalve 401 en 403) betekent dat de bron antwoordt. */
     private fun bronBereikbaar(fout: KoppelingException) = fout.soort in BRON_ANTWOORDT && fout.status in 400..499 && !toegangGeweigerd(fout)
 
-    private fun toegangGeweigerd(fout: KoppelingException) =
-        fout.soort in BRON_ANTWOORDT && (fout.status == HttpStatus.UNAUTHORIZED.value() || fout.status == HttpStatus.FORBIDDEN.value())
+    private fun toegangGeweigerd(fout: KoppelingException) = fout.soort in BRON_ANTWOORDT && (fout.status == HttpStatus.UNAUTHORIZED.value() || fout.status == HttpStatus.FORBIDDEN.value())
 
     /** Bouwt de aanroep (nog niet gestart); de gedeelde kern van [uitvoeren] en [uitvoerenZonderAntwoord]. */
     private fun <T : Any> verzenden(
