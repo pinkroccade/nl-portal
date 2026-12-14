@@ -22,7 +22,7 @@ Elke laag heeft één taak en één soort test. Een laag kent alleen de laag ero
 
 | Laag | Wat erin zit | Voorbeeld in `afval` | Test |
 |---|---|---|---|
-| Client | Eén klasse per bron-API op `KoppelingClient` uit `core/koppeling`: URL, authenticatie, paginering, vertaling van het antwoord naar eigen typen. Geen beleid. | `DiftarClient` | Unit met `MockWebServer`: antwoorden, paginering, fouten, host-binding van `next`-links |
+| Client | Eén klasse per bron-API op `KoppelingClient` uit `core/koppeling`: URL, authenticatie en de vertaling van het antwoord naar eigen typen. Paginering, limiet, modulestatus en foutvorm komen uit core en bouw je niet na (zie [Wat core voor je doet](#wat-core-voor-je-doet)). Geen beleid. | `DiftarClient` | Unit met `MockWebServer`: antwoorden, de vorm van een pagina, fouten, host-binding van `next`-links |
 | Service | Het beleid en de beveiligingsregels: welke gegevens, voor wie, welke periode. Hier staat wat de bron zelf niet afdwingt. Geen HTTP, geen GraphQL. | `AfvalService` | Unit (TDD) met testdoubles voor de client; elke weigering heeft een eigen test |
 | GraphQL | Een dunne `@Controller` met `@ModuleEndpoint("<module>")`: argumenten in, service aanroepen, vaste fouten terug. | `AfvalQuery` | Unit voor de mapping; integratietest (`*IT`) op de applicatiegrens met flag aan, uit en een tweede tenant |
 | Pagina | Eén pagina in `frontend/packages/user-interface`, een query in `packages/api`, vertalingen, route en menu-item. Bestaande componenten en design-tokens. | `AfvalPage`, `get-afval-verbruik.ts` | Vitest met axe; Playwright tegen de mock |
@@ -32,9 +32,85 @@ Vaste regels die uit `afval` kwamen:
 - **Beveiliging zit in de service, niet in de bron.** Controleert de bron niet voor wie ze antwoordt, dan bestaat de regel alleen in de service.
   De query heeft dan geen argument voor adres, BSN of id; die komen uit de sessie of uit een andere bron (bij `afval`: de BRP).
 - **Geen persoonsgegevens in logs, `toString` en foutmeldingen.** Een weigering heeft een vaste melding en een vaste code (`BekendeFout`).
-- **Een fout van de bron is nooit een lege lijst.** Het is `KOPPELING_FOUT`.
+- **Een fout van de bron is nooit een lege lijst.** Het is `KOPPELING_FOUT` voor de inwoner; de fijne oorzaak staat in de log en de modulestatus.
+- **Een lijst die stil te kort kan zijn, is nooit een volledige lijst** (P-17). Een afgekapte lijst is een fout of een bewust gemarkeerd deel.
 - **Fail-closed.** Zonder tenant, zonder koppeling of bij een flag die niet te evalueren is, weigert de module.
 - **De app bewaart niets** tenzij het threat model en het verwerkingsregister dat benoemen.
+
+## Wat core voor je doet
+
+Gedrag dat elke koppeling deelt, staat één keer in `core/koppeling` (P-16, [ADR 0029](../adr/0029-koppelingen-een-implementatie-per-gedrag.md)).
+Een module kiest en configureert dat gedrag; hij bouwt het niet na. Bouw dus geen eigen paginalus, geen eigen limiet, geen eigen
+`ResultPage` en geen eigen foutbody.
+
+### Paginering
+
+- **Alles nodig:** `KoppelingClient.getAllPages` (of de extensie `getAllPages<T>`). Die gooit bij een afgekapte lijst een fout van het
+  faalbeleid (soort `PAGINA_LIMIET`); de aanroeper vangt die fout niet.
+- **Bewust de eerste N:** `getPagesTotGrens` of `pagesTotGrensOfNull` geeft een `BegrensdeLijst`: `Volledig(items)` of
+  `Afgekapt(items, limiet)`. Een `Afgekapt` lees je nooit als volledige lijst. Neem hij over, dan krijgt de inwoner een melding
+  "onvolledig" (P-17). `DiftarClient` vertaalt een `Afgekapt` naar `DiftarUitkomst.Afgekapt`.
+- **Een bron die alleen op het adres zoekt:** `pagesTotGrensOfNull` geeft `null` als de bron de lijst niet kent (een 404 of een leeg
+  antwoord op de eerste pagina). Op een latere pagina is dat een fout: de lijst verdween halverwege.
+- **De pager** (`KoppelingClient.pagesTotGrens`) roept je callback per pagina aan. Je levert de vorm van een pagina (`Pagina<T>`,
+  of `ResultPage<T>` voor de ZGW-vorm) en hoe de volgende pagina wordt opgehaald. Een `next`-URL volg je via de client; de
+  host-binding is dan al afgedwongen.
+- **De limiet** is een veiligheidsgrens van core: standaard `MAX_PAGINAS` (100 pagina's). Per aanroep mag je een lagere grens
+  meegeven (`maxPaginas`; `afval` gebruikt 10). Een bereikte limiet is geen storing van de bron: hij telt niet voor de
+  circuit breaker en legt geen modulestatus vast.
+
+### Modulestatus
+
+- Je roept `recordSuccess` of `recordFailure` nooit zelf aan. `KoppelingClient` legt elke aanroep vast, onder de sleutel
+  (OIN, module, koppelingsnaam). De module is de eerste parameter van `KoppelingRegister.current(module)`.
+- `KoppelingRegister.current` legt `NOT_CONFIGURED` vast als de koppeling van de tenant ontbreekt.
+- Een 4xx van de bron (behalve 401 en 403) is *bereikbaar*. Een 401 of 403 is `TOEGANG_GEWEIGERD`. Netwerk, time-out, 5xx, een
+  onbruikbaar antwoord en een open circuit breaker zijn `UNREACHABLE`.
+- Het beheer leest de stand op het beheerendpoint; zie [beheer modulestatus](../../hosting-en-configuratie/beheer-modulestatus.md).
+  Een module zonder enige aanroep heeft de stand `UNKNOWN`; dat is geen storing.
+
+### Twee lagen foutcode
+
+- **De inwoner** krijgt één code, `KOPPELING_FOUT`, voor alles waarbij de bron niet bruikbaar is. Dat geldt ook voor een
+  gatewayfout en een geweigerde machine-identiteit. In GraphQL is dat `extensions.code`; in REST een 502 met dezelfde code.
+- **De beheerder** vindt de fijne oorzaak in de log en in de modulestatus, via het `correlatieId`. De soorten staan in
+  `KoppelingFoutsoort` (bijvoorbeeld `TOEGANG_GEWEIGERD`, `TIMEOUT`, `HOST_BINDING`, `PAGINA_LIMIET`, `CIRCUIT_OPEN`).
+  De oorzaak komt nooit in het antwoord en nooit in de browser.
+
+### Een bron-401 of -403 is geen sessiefout
+
+Alleen de eigen sessie van de inwoner levert HTTP 401. Een weigering door de bron (401 of 403 op de machine-identiteit van de
+koppeling) geeft een `KoppelingException` van soort `TOEGANG_GEWEIGERD`, en de inwoner krijgt `KOPPELING_FOUT`. Een 401 van de
+bron mag nooit de frontend bereiken als "sessie verlopen". Een `ResponseStatusException` met 401 in een client is dus geen
+optie. ([ADR 0029](../adr/0029-koppelingen-een-implementatie-per-gedrag.md), besluit 5.)
+
+### REST-fouten als problem+json
+
+Een REST-fout is `application/problem+json` volgens RFC 9457, met `code` en `correlatieId` als extension members
+([ADR 0030](../adr/0030-rest-fouten-als-problem-json.md), nog *Voorgesteld*). Erf van `RestFaalbeleid` en geef geen eigen foutbody:
+`RestProbleem.probleem(...)` bouwt het antwoord. `RestFaalbeleidTest` in `core` toetst het contract.
+
+### De aanroeper vangt nooit een KoppelingException
+
+Een `KoppelingException` vangt alleen core, in de hulpfuncties van het faalbeleid (`nietGevondenAlsNull`,
+`lijstZonderMislukteBronnen`). Een service of controller laat hem doorlopen naar de foutafhandelaar.
+
+### Wat bytecode afdwingt
+
+| Regel | Bewaakt |
+|---|---|
+| `HttpClientRules.noOwnWebClient` | Geen eigen `WebClient` buiten `core.koppeling` |
+| `HttpClientRules.noStoredKoppelingClient` | Een `KoppelingClient` wordt niet in een veld bewaard |
+| `PagineringRegels.geenEigenResultPage` | Geen tweede `ResultPage` buiten core |
+| `PagineringRegels.nextAlleenInCore` | Een `next`-link wordt alleen in core gelezen |
+| `PagineringRegels.geenItemsVanAfgekapteLijst` | De items van een `Afgekapt` worden niet als volledige lijst gelezen |
+| `ModuleStatusRegels.alleenCoreLegtStatusVast` | `record*` op het modulestatusregister alleen in core |
+| `FaalbeleidRegels.noCatchOfKoppelingException` | Geen catch van `KoppelingException` buiten core |
+| `FaalbeleidRegels.noResponseStatusExceptionInServices` | Geen `ResponseStatusException` in een service |
+
+Elke regel met een ratchet-lijst mag alleen korter worden; een nieuwe overtreder faalt de build. Wat bytecode niet ziet, blijft
+een reviewpunt: of een interface diep genoeg is, en of een `results`-lijst zonder `next` bewust één pagina is (P-17). Het
+koppelingsgedrag staat ook in [principes P-16 en P-17](../../architectuur/principes.md).
 
 ## Het toggle-patroon
 
