@@ -17,6 +17,7 @@ package nl.nlportal.berichten.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.Flow
+import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.berichten.configuratie.BerichtenConfiguratie
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.berichten.domain.Bericht
@@ -33,8 +34,6 @@ import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.zgw.objectenapi.domain.UpdateObjectsApiObjectRequest
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
 import org.springframework.core.io.buffer.DataBuffer
-import org.springframework.http.HttpStatus
-import org.springframework.web.server.ResponseStatusException
 import java.time.LocalDate
 import java.util.UUID
 import nl.nlportal.documentenapi.domain.Document
@@ -67,7 +66,7 @@ class BerichtenService(
         val bericht = objectsApiBericht.record.data.copy(id = id)
 
         if (bericht.identificatie.value != authentication.identiteit.vertegenwoordigde.identificatie) {
-            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "User is not authorized for this Bericht")
+            throw GeenToegangException()
         }
 
         if (bericht.geopend) {
@@ -95,14 +94,14 @@ class BerichtenService(
             logger.debug {
                 "Access denied to document $documentId on bericht $berichtId for subject ${authentication.identiteit.gebruiker.subject}"
             }
-            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied")
+            throw GeenToegangException()
         }
 
         if (!bericht.geopend) {
             logger.debug {
                 "Access denied to document $documentId on bericht $berichtId for subject ${authentication.identiteit.gebruiker.subject}"
             }
-            throw ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied")
+            throw GeenToegangException()
         }
 
         val bijlageUrl =
@@ -111,7 +110,7 @@ class BerichtenService(
                     logger.debug {
                         "Access denied to document $documentId on bericht $berichtId for subject ${authentication.identiteit.gebruiker.subject}"
                     }
-                    throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied")
+                    throw GeenToegangException()
                 }
 
         // Dezelfde witlijsten als de documentlijst: een document daarbuiten geldt als niet gevonden (null).

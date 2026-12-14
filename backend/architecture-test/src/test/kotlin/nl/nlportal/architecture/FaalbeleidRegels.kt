@@ -140,7 +140,6 @@ class FaalbeleidRegels(
             )
         val STATUS_RATCHET: List<String> =
             listOf(
-                "nl.nlportal.berichten.service.BerichtenService",
                 "nl.nlportal.payment.direct.service.DirectPaymentService",
                 // Blijft (#881): getObjectById vertaalt een 404 van de bron naar ResponseStatusException (NOT_FOUND), waar taak, berichten en openproduct op leunen; de regel dekt sinds #1141 ook `..client..`.
                 "nl.nlportal.zgw.objectenapi.client.ObjectsApiClient",
