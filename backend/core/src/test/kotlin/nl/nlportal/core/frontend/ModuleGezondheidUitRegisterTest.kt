@@ -52,3 +52,27 @@ class ModuleGezondheidUitRegisterTest {
         assertThat(gezondheid.status("kvk", TestTenants.BOSRAND)).isEqualTo(ModuleGezondheidStatus.UP)
     }
 }
+/**
+ * Karakterisering van de gezondheid vóór #1175: wat `uitRegister` leverde per modulenaam. Het register legt de stand vast onder de
+ * bron-api (`zakenapi`, `documenten-api`), de frontend vraagt op de modulenaam van de gate (`zaken`, `documentenapis`).
+ */
+class ModuleGezondheidKarakteriseringTest {
+    private val registry = ModuleStatusRegistry()
+    private val gezondheid = ModuleGezondheid.uitRegister { registry }
+
+    @Test
+    fun `een storing onder de bron-api is niet zichtbaar op de frontendmodule`() {
+        registry.recordFailure(TestTenants.BOSRAND, "zakenapi", "zakenapi", Oorzaak.UNREACHABLE)
+        registry.recordFailure(TestTenants.BOSRAND, "documenten-api", "documenten", Oorzaak.UNREACHABLE)
+
+        assertThat(gezondheid.status("zaken", TestTenants.BOSRAND)).isEqualTo(ModuleGezondheidStatus.UP)
+        assertThat(gezondheid.status("documentenapis", TestTenants.BOSRAND)).isEqualTo(ModuleGezondheidStatus.UP)
+    }
+
+    @Test
+    fun `NOT_CONFIGURED leest als up`() {
+        registry.recordFailure(TestTenants.BOSRAND, "zaken", "zakenapi", Oorzaak.NOT_CONFIGURED)
+
+        assertThat(gezondheid.status("zaken", TestTenants.BOSRAND)).isEqualTo(ModuleGezondheidStatus.UP)
+    }
+}
