@@ -15,6 +15,7 @@
  */
 package nl.nlportal.openproduct.graphql
 
+import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.graphql.Page
 import nl.nlportal.openproduct.client.domain.OpenProductPrijs
 import nl.nlportal.core.koppeling.ResultPage
@@ -31,7 +32,7 @@ class PrijzenPage(
             pageSize: Int,
             resultPage: ResultPage<OpenProductPrijs>,
         ): PrijzenPage {
-            val content = resultPage.results.map { it }
+            val content = resultPage.gebruikerPagineert().map { it }
             return PrijzenPage(
                 number = pageNumber,
                 size = pageSize,

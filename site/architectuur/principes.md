@@ -373,10 +373,11 @@ aan de frontendkant.
 de aanroeper kiest bewust: een fout, of de gegevens met een `onvolledig`-veld. Een client die maar één pagina leest
 terwijl de bron er meer kan geven, is een gat. Hoe de melding eruitziet is een zaak van de frontend; het contract moet
 genoeg onderscheid bieden om de juiste melding te kiezen. ArchUnit bewaakt het deel dat bytecode kan zien: de items van een mogelijk
-afgekapte lijst worden niet als volledige lijst gelezen. Of een `results`-lijst van een bronpagina zonder `next` volledig is, ziet
-geen regel (een aanroeper kan bewust één pagina willen); dat blijft het reviewpunt.
+afgekapte lijst worden niet als volledige lijst gelezen, en `ResultPage.results` wordt buiten core alleen via `gebruikerPagineert()` of
+`bewustEerstePagina()` gelezen, zodat een bewuste eerste pagina te onderscheiden is van een vergeten `next`. Of die keuze bij de aanroep past
+(een vaste eerste pagina op een lijst die de inwoner als volledig ziet), ziet geen regel; dat blijft het reviewpunt.
 
 **Bron:** `N-AVG-2016` (art. 5 lid 1 onder d), `N-ASVS-5.0` (16.5.3)
 
-**Toetsing:** ArchUnit-regel: `PagineringRegels.geenItemsVanAfgekapteLijst`;
+**Toetsing:** ArchUnit-regel: `PagineringRegels.geenItemsVanAfgekapteLijst`, `PagineringRegels.resultsAlleenViaHelper`;
 Reviewpunt: [volledige gegevens](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#volledige-gegevens)
