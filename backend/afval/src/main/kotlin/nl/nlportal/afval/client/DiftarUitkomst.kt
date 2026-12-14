@@ -17,7 +17,7 @@ package nl.nlportal.afval.client
 
 /**
  * Wat Diftar gaf voor een adres: de items ([Gevonden], ook bij een lege lijst) of het adres is niet bekend bij de bron
- * ([AdresOnbekend]). Een bronfout is geen uitkomst maar een [nl.nlportal.core.koppeling.KoppelingException].
+ * ([AdresOnbekend]), of de bron heeft meer pagina's dan de limiet toestaat ([Afgekapt]). Een bronfout is geen uitkomst maar een [nl.nlportal.core.koppeling.KoppelingException].
  */
 sealed interface DiftarUitkomst<out T> {
     data class Gevonden<T>(
@@ -26,4 +26,11 @@ sealed interface DiftarUitkomst<out T> {
 
     /** De bron kent het adres of het verblijfsobject niet (een 404 op de eerste pagina). */
     data object AdresOnbekend : DiftarUitkomst<Nothing>
+
+    /**
+     * De bron gaf na [DiftarClient.MAX_PAGINAS] pagina's nog een `next`-link (de pager van core stopt dan, zie
+     * [nl.nlportal.core.koppeling.BegrensdeLijst.Afgekapt]). De gelezen items zijn bewust niet meegegeven: een deel van de lijst is nooit
+     * bruikbaar, de service weigert met een domeinfout.
+     */
+    data object Afgekapt : DiftarUitkomst<Nothing>
 }

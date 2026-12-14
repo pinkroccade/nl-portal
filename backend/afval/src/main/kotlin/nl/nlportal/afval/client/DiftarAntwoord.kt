@@ -18,16 +18,15 @@ package nl.nlportal.afval.client
 import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonProperty
+import nl.nlportal.core.koppeling.Pagina
 
 /** De antwoordvorm van een pagina uit Diftar: de HAL-links, de items en de `next`-link zolang er een volgende pagina is. */
-internal interface DiftarPagina<out T> {
+internal interface DiftarPagina<T> : Pagina<T> {
     val links: DiftarLinks
-
-    val items: List<T>
 
     /** De absolute URL van de volgende pagina, of `null` op de laatste pagina. */
     @get:JsonIgnore
-    val next: String?
+    override val next: String?
         get() = links.next?.href
 }
 
