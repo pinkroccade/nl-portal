@@ -19,7 +19,7 @@ import nl.nlportal.core.koppeling.get
 import nl.nlportal.openproduct.client.OpenProductTypeClient
 import nl.nlportal.openproduct.client.domain.OpenProductActie
 import nl.nlportal.openproduct.client.domain.OpenProductActiesFilters
-import nl.nlportal.openproduct.client.domain.ResultPage
+import nl.nlportal.core.koppeling.ResultPage
 import java.util.UUID
 
 class Acties(

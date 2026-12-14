@@ -17,7 +17,7 @@ package nl.nlportal.openproduct.graphql
 
 import nl.nlportal.graphql.Page
 import nl.nlportal.openproduct.client.domain.OpenProductOrganisatie
-import nl.nlportal.openproduct.client.domain.ResultPage
+import nl.nlportal.core.koppeling.ResultPage
 
 class OrganisatiesPage(
     number: Int,

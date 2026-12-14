@@ -16,11 +16,11 @@
 package nl.nlportal.openklant.client.path
 
 import nl.nlportal.core.koppeling.get
+import nl.nlportal.core.koppeling.getAllPages
 import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
 import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient.Companion.CRS_HEADERS
 import nl.nlportal.openklant.client.domain.OpenKlant2Klantcontact
 import nl.nlportal.openklant.client.domain.OpenKlant2KlantcontactenFilters
-import nl.nlportal.openklant.client.domain.ResultPage
 import java.util.UUID
 
 class KlantContacten(
@@ -31,8 +31,7 @@ class KlantContacten(
     suspend fun get(searchFilters: List<Pair<OpenKlant2KlantcontactenFilters, Any>>? = null): List<OpenKlant2Klantcontact> =
         client
             .koppeling()
-            .get<ResultPage<OpenKlant2Klantcontact>>(path, searchFilters.query(), CRS_HEADERS)
-            .results
+            .getAllPages<OpenKlant2Klantcontact>(path, searchFilters.query(), CRS_HEADERS)
 
     suspend fun get(klantContactId: UUID): OpenKlant2Klantcontact = client.koppeling().get("$path/$klantContactId", headers = CRS_HEADERS)
 }

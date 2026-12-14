@@ -55,7 +55,7 @@ import nl.nlportal.openproduct.client.domain.OpenProductThema
 import nl.nlportal.openproduct.client.domain.OpenProductThemasFilters
 import nl.nlportal.openproduct.client.domain.OpenProductToegestaneStatus
 import nl.nlportal.openproduct.client.domain.OpenProductUrl
-import nl.nlportal.openproduct.client.domain.ResultPage
+import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.openproduct.client.path.Acties
 import nl.nlportal.openproduct.client.path.Bestanden
 import nl.nlportal.openproduct.client.path.Contacten
