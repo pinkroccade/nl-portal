@@ -15,7 +15,7 @@
  */
 package nl.nlportal.architecture.fixtures.faalvio.client
 
-/**
+/*
  * Fixture voor een ArchUnit-bewijstest.
  *
  * Dit bestand staat bewust in een eigen pakket en bevat alleen wat de regel nodig heeft om
