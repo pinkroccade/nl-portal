@@ -468,11 +468,8 @@ class KoppelingClient internal constructor(
         return fout
     }
 
-    /**
-     * De fout voor een bron die meer pagina's blijft geven dan de limiet; ook voor een aanroeper die zelf over pagina's loopt
-     * (`ZoekenImpl` in zaken-api, tot die de pager gebruikt). Geen storing van de bron: zie [KoppelingFoutsoort.PAGINA_LIMIET].
-     */
-    fun paginaLimietBereikt(): KoppelingException = fout(KoppelingFoutsoort.PAGINA_LIMIET, null)
+    /** De fout voor een bron die meer pagina's blijft geven dan de limiet. Geen storing van de bron: zie [KoppelingFoutsoort.PAGINA_LIMIET]. */
+    private fun paginaLimietBereikt(): KoppelingException = fout(KoppelingFoutsoort.PAGINA_LIMIET, null)
 
     private fun fout(
         soort: KoppelingFoutsoort,

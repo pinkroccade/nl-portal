@@ -87,6 +87,13 @@ class ZakenApiClient(
     ): ResultPage<T> = uitvoeren { it.post<Any, ResultPage<T>>(pad, body, CRS_HEADERS + JSON_HEADERS, query) }
 
     /**
+     * Alle pagina's van een zoekvraag (POST): [haal] krijgt het paginanummer (vanaf 1) en haalt die pagina op via deze client, dus
+     * per pagina via de koppeling van de huidige tenant. De pager van core telt en begrenst; een lijst die niet volledig is wordt een
+     * [KoppelingException] van soort PAGINA_LIMIET, nooit een stil kortere lijst.
+     */
+    suspend fun <T : Any> zoekAllePaginas(haal: suspend (nummer: Int) -> ResultPage<T>): List<T> = uitvoeren { it.volledigOfFout(it.pagesTotGrens { nummer, _ -> haal(nummer) }) }
+
+    /**
      * Voert [aanroep] uit op de koppeling van de huidige tenant. De modulestatus legt core vast (KoppelingClient en KoppelingRegister).
      * Een 404 en een 401 van de bron komen als [ResponseStatusException] bij de aanroeper, zoals voor de migratie.
      */

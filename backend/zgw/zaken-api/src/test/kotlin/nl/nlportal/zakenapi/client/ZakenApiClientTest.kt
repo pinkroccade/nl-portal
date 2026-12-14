@@ -18,13 +18,18 @@ package nl.nlportal.zakenapi.client
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.portal.authentication.test.JwtBuilder
+import nl.nlportal.core.koppeling.KoppelingClient
+import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.koppeling.KoppelingFoutsoort
 import nl.nlportal.core.modulestatus.ModuleState
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.zakenapi.client.request.ObjectType
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -258,6 +263,61 @@ class ZakenApiClientTest {
             assertEquals(response[1].uuid, UUID.fromString("2941048a-7290-4a78-8c4e-14feaec137dc"))
             assertEquals("1", mockServer.takeRequest().requestUrl?.queryParameter("page"))
             assertEquals("2", mockServer.takeRequest().requestUrl?.queryParameter("page"))
+        }
+    }
+
+    @Test
+    fun `zoeken - retrieveAll begint bij de gevraagde pagina`() {
+        pagedRetrieve(listOf(listOf(zaak()), listOf(zaak()))).forEach { mockServer.enqueue(it) }
+
+        return tenantTest {
+            zakenApiClient
+                .zoeken()
+                .search()
+                .page(3)
+                .retrieveAll()
+
+            assertEquals("3", mockServer.takeRequest().requestUrl?.queryParameter("page"))
+            assertEquals("4", mockServer.takeRequest().requestUrl?.queryParameter("page"))
+        }
+    }
+
+    @Test
+    fun `zoeken - retrieveAll met succes zet de modulestatus op UP`() {
+        pagedRetrieve(listOf(listOf(zaak()), listOf(zaak()))).forEach { mockServer.enqueue(it) }
+
+        return tenantTest {
+            zakenApiClient.zoeken().search().retrieveAll()
+
+            assertEquals(ModuleState.UP, moduleStatus.snapshot().single().status)
+        }
+    }
+
+    @Test
+    fun `zoeken - retrieveAll met een 503 op een latere pagina zet de modulestatus op DEGRADED en geeft geen deellijst`() {
+        pagedRetrieve(listOf(listOf(zaak()), listOf(zaak())))[0].let { mockServer.enqueue(it) }
+        mockServer.enqueue(MockResponse().setResponseCode(503))
+
+        return tenantTest {
+            assertFailsWith<KoppelingException> { zakenApiClient.zoeken().search().retrieveAll() }
+
+            assertEquals(ModuleState.DEGRADED, moduleStatus.snapshot().single().status)
+        }
+    }
+
+    @Test
+    fun `zoeken - retrieveAll voorbij het maximum aantal pagina's is een PAGINA_LIMIET en geen storing`() {
+        mockServer.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest) = pagedRetrieve(listOf(listOf(zaak()), listOf(zaak())))[0]
+            }
+
+        return tenantTest {
+            val fout = assertFailsWith<KoppelingException> { zakenApiClient.zoeken().search().retrieveAll() }
+
+            assertEquals(KoppelingFoutsoort.PAGINA_LIMIET, fout.soort)
+            assertEquals(KoppelingClient.MAX_PAGINAS, mockServer.requestCount)
+            assertEquals(ModuleState.UP, moduleStatus.snapshot().single().status)
         }
     }
 
