@@ -118,7 +118,7 @@ class TaakDocumentResourceTest {
         }
 
     @Test
-    fun `returns 400 when virus found`() =
+    fun `een geinfecteerd bestand is een 400 met VIRUS_GEVONDEN en zonder virusnaam en gaat niet naar de Documenten API`() =
         runTest {
             val taakId = UUID.randomUUID()
             val file = filePart("doc.pdf", "EICAR".toByteArray())
@@ -128,6 +128,9 @@ class TaakDocumentResourceTest {
             val response = resource.uploadDocument(taakId, file, null, authentication)
 
             assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
+            assertProbleem(response, "VIRUS_GEVONDEN")
+            assertFalse((response.body as ProblemDetail).toString().contains("EICAR"))
+            verify(documentenApiService, never()).uploadDocument(any(), any(), any(), any(), anyOrNull())
         }
 
     @Test
