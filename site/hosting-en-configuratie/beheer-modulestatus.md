@@ -30,7 +30,8 @@ De publieke `/api/public/frontend` toont per module alleen `enabled` en `status`
 - Een module is `degraded` zodra één API van één van zijn bronnen bij de laatste aanroep onbereikbaar was of de toegang weigerde (`UNREACHABLE` of `TOEGANG_GEWEIGERD`), voor die tenant. De bronnen van een module waarvan hij afhangt (`requires`) tellen niet mee.
 - Een bron zonder aanroep (nog geen stand) is geen storing: de module blijft `up`.
 - `NOT_CONFIGURED` leest in de frontend als `up`: een module zonder de koppelingen die hij nodig heeft staat op de gate al uit (`unknown`), en een optionele koppeling die de gemeente niet heeft is geen storing. De beheerpoort toont `NOT_CONFIGURED` wel.
-- Een module met een nieuwe bron? Zet de naam van die bron in `bronnen` van zijn `ModuleFlag`, anders blijft zijn storing in de frontend onzichtbaar.
+- Een module met een nieuwe bron? Zet de naam van die bron in `bronnen` van zijn `ModuleFlag`, anders blijft zijn storing in de frontend onzichtbaar. Twee bewakingen houden dat dicht: een `ModuleFlag` met lege `bronnen` laat de app niet starten, tenzij de module met `zonderBronnen = true` uitdrukkelijk zegt dat hij er geen heeft (er is geen stille standaard `up`), en `KoppelingBronnenTest` in `mise run arch-check` faalt als een naam in `register.current(module, ..)` in geen enkele `bronnen` staat of als een bron in een `ModuleFlag` nergens wordt vastgelegd.
+- Wat die bewakingen niet zien: een eerste argument dat niet een `const val` of tekst is (dat faalt de test, dus dichtgezet), een `ModuleFlag` die niet als top-level `val` bestaat, en of de bron daadwerkelijk wordt aangeroepen (alleen dat de naam in de code voorkomt). `verificatie` legt wel een status vast maar heeft geen eigen `ModuleFlag` en dus geen moduleregel in de frontend; hij staat bewust op de uitzonderingslijst van de test.
 
 ### Een 401 of 403 van de bron
 

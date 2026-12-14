@@ -24,6 +24,7 @@ import nl.nlportal.core.frontend.service.ModuleGezondheid
 import nl.nlportal.core.frontend.web.rest.FrontendConfigurationResource
 import nl.nlportal.core.frontend.web.rest.PingResource
 import nl.nlportal.core.modulegate.ModuleFlag
+import nl.nlportal.core.modulegate.ModuleFlagControle
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.util.Mapper
@@ -68,6 +69,10 @@ class CoreAutoConfiguration {
         beanFactory: ListableBeanFactory,
         modules: ObjectProvider<ModuleFlag>,
     ) = ModuleEndpoints(beanFactory, modules.orderedStream().toList())
+
+    /** A module flag without sources, and without saying so explicitly, stops the startup (#1189). */
+    @Bean
+    fun moduleFlagControle(modules: ObjectProvider<ModuleFlag>) = ModuleFlagControle(modules)
 
     @Bean
     fun moduleEndpointsControle(endpoints: ModuleEndpoints) = SmartInitializingSingleton { endpoints.controleer() }

@@ -105,6 +105,7 @@ Een `KoppelingException` vangt alleen core, in de hulpfuncties van het faalbelei
 | `PagineringRegels.nextAlleenInCore` | Een `next`-link wordt alleen in core gelezen |
 | `PagineringRegels.geenItemsVanAfgekapteLijst` | De items van een `Afgekapt` worden niet als volledige lijst gelezen |
 | `ModuleStatusRegels.alleenCoreLegtStatusVast` | `record*` op het modulestatusregister alleen in core |
+| `KoppelingBronnenTest` (`KoppelingBronnen`) | Elke modulenaam in `register.current(module, ..)` staat in `ModuleFlag.bronnen`, en elke bron daar wordt vastgelegd; een niet te herleiden eerste argument faalt |
 | `FaalbeleidRegels.noCatchOfKoppelingException` | Geen catch van `KoppelingException` buiten core |
 | `FaalbeleidRegels.noResponseStatusExceptionInServices` | Geen `ResponseStatusException` in een service |
 
@@ -136,8 +137,7 @@ de rest zie je alleen bij de review, dus loop de lijst af. De volgorde volgt het
   en `backend/<module>/build.gradle.kts` met `gradle.properties`. Een module op `KoppelingClient` volgt de bestaande modules.
 - [ ] **Autoconfiguratie.** `<Module>AutoConfiguration` en de regel in `META-INF/spring/…AutoConfiguration.imports`. Heeft de module een
   eigen `modules.<naam>`-configuratie: ook de `TenantModuleConfiguratie` in `META-INF/services/`.
-- [ ] **`ModuleFlag`.** `<MODULE>_MODULE` met `requires`, `koppelingen` en `moduleConfiguratie`, als bean geregistreerd. *Bewaakt* door de
-  autoconfiguratietest van de module (schrijf die als eerste test) en de `ModuleGate`-regels.
+- [ ] **`ModuleFlag`.** `<MODULE>_MODULE` met `requires`, `koppelingen`, `moduleConfiguratie` en `bronnen`: de modulenamen waaronder je koppelingen hun status vastleggen (het eerste argument van `register.current(module, ..)`), want de frontend leest de gezondheid van de module alleen via die bronnen. Een module zonder koppeling met een bron zegt dat met `zonderBronnen = true`. Als bean geregistreerd. *Bewaakt* door de autoconfiguratietest van de module (schrijf die als eerste test), de `ModuleGate`-regels, het opstarten (`ModuleFlagControle`: lege `bronnen` zonder `zonderBronnen` laat de app niet starten) en `KoppelingBronnenTest` in `arch-check` (een vergeten of dode bron faalt de build). Gebruik in `register.current` een `const val` of een tekst als eerste argument; de test leest de bronbestanden en kan een berekende naam niet herleiden.
 - [ ] **`ModuleLayers`.** Een `ModuleMapping` in `backend/architecture-test/…/ModuleLayers.kt` met laag (`FEATURE`) en één zin over wat de module doet.
   *Bewaakt* door ArchUnit (`mise run arch-check`).
 - [ ] **`TestBeans`.** Definieer in de tests van de module geen eigen `TenantDirectory`, `GeheimenBron` of `VasteTenantWebFilter`; gebruik de

@@ -36,7 +36,10 @@ import nl.nlportal.core.tenancy.TenantDefinition
  * @param bronnen the module names under which the koppelingen of this module record their status in the `ModuleStatusRegistry`: the
  * first parameter of `register.current(module, koppeling)`, which is not always the name of the koppeling (brp, documenten-api) nor the
  * name of this module (zaken records under `zakenapi`). The health of this module in the frontend is the worst of these sources (#1175).
- * Empty means: no source to read, so the module reads `up`.
+ * Empty is only allowed with [zonderBronnen]: without sources the module reads `up` even during an outage, so the app does not start
+ * with an empty set that is not explicit ([ModuleFlagControle], #1189).
+ * @param zonderBronnen the explicit statement that this module has no sources (it makes no calls that record a status); never combined
+ * with [bronnen].
  */
 data class ModuleFlag(
     val module: String,
@@ -44,6 +47,7 @@ data class ModuleFlag(
     val koppelingen: Set<String> = emptySet(),
     val moduleConfiguratie: String? = null,
     val bronnen: Set<String> = emptySet(),
+    val zonderBronnen: Boolean = false,
 ) {
     val flag = FeatureFlag("permission.$module.enabled", ToggleType.PERMISSION)
 
