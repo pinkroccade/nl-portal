@@ -31,6 +31,7 @@ alternatief serieus is overwogen.
   `useModuleQuery`, één lijstcomponent, een Apollo `errorLink` met vier uitkomsten en een zichtbaar referentienummer; `degraded` als
   toestand vooraf; gebouwd in #712.
 
+
 ## Recent geaccepteerd
 
 - [ADR 0030: koppelingen, één implementatie per gedrag](./0030-koppelingen-een-implementatie-per-gedrag.md):
