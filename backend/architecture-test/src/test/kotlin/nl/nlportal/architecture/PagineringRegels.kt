@@ -178,15 +178,8 @@ class PagineringRegels(
         /** Klassen die `next` zelf lezen. Alleen korter worden. */
         val NEXT_RATCHET: List<String> = emptyList()
 
-        /**
-         * Klassen die items van een mogelijk afgekapte lijst als volledige lijst gebruiken.
-         * Blijft tot #1142 (T6): catalogi en besluiten lezen `getPagesTotGrens(...).items` en melden een afkapping alleen in de log.
-         */
-        val AFGEKAPT_RATCHET: List<String> =
-            listOf(
-                "nl.nlportal.besluiten.client.BesluitenApiClient",
-                "nl.nlportal.catalogiapi.client.CatalogiApiClient",
-            )
+        /** Klassen die items van een mogelijk afgekapte lijst als volledige lijst gebruiken. Alleen korter worden. */
+        val AFGEKAPT_RATCHET: List<String> = emptyList()
 
         /** De regels voor de echte code. */
         val production = PagineringRegels(resultPageRatchet = RESULT_PAGE_RATCHET, nextRatchet = NEXT_RATCHET, afgekaptRatchet = AFGEKAPT_RATCHET)
