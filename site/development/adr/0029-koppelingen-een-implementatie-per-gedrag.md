@@ -52,7 +52,10 @@ op de ASVS-eisen over beschikbaarheid en falen (15.1.3, 15.2.2, 13.1.3, 13.2.4, 
 8. **Afdwingen.** Wat bytecode kan zien gaat in ArchUnit: geen eigen `ResultPage`, geen eigen limiet of limietexceptie, geen
    `recordSuccess`/`recordFailure` buiten core, geen `ResponseStatusException` in `..client..`, geen catch van
    `KoppelingException` buiten core. De rest (pagerlogica, de twee lagen foutcode) krijgt tests in core; de diepte van de interface
-   blijft een reviewpunt. De regels volgen in ticket #1145.
+   blijft een reviewpunt. De regels staan sinds #1145 in `PagineringRegels` (geen eigen `ResultPage`, `next` alleen in core, geen items van een
+   afgekapte lijst als volledige lijst) en `ModuleStatusRegels` (`record*` alleen in core), elk met een ratchet-lijst die alleen korter
+   mag worden. Een aparte regel voor een eigen limiet of limietexceptie is er niet: de enige limietfout is `PAGINA_LIMIET` in core en
+   `paginaLimietBereikt` is privé. Of een `results`-lijst zonder `next` bewust één pagina is, ziet bytecode niet; dat blijft een reviewpunt (P-17).
 
 ## Afwijkingen en spanningen (ter goedkeuring)
 
