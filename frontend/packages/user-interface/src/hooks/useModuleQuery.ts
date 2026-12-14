@@ -19,11 +19,22 @@ import { useQuery } from "@apollo/client/react";
 import { PortaalFout, vertaalFout } from "@nl-portal/nl-portal-api";
 import { useFrontendConfig } from "../contexts/FrontendConfigContext";
 import { moduleToestand } from "../utils/frontend-config";
+import {
+  naarOnvolledig,
+  type Onvolledig,
+  type OnvolledigeGegevens,
+} from "../utils/onvolledig";
 
-export type ModuleQueryOpties<TVariables extends OperationVariables> = Omit<
-  useQuery.Options<unknown, TVariables>,
-  "errorPolicy"
->;
+export type ModuleQueryOpties<
+  TVariables extends OperationVariables,
+  TData = unknown,
+> = Omit<useQuery.Options<unknown, TVariables>, "errorPolicy"> & {
+  /**
+   * Haalt uit de data wat ontbreekt (ontbrekende bronnen, een afgekapte lijst), zodat de hook `onvolledig` kan teruggeven. De
+   * hook kent de velden van de module niet; die staan alleen in deze selector. Zonder deze optie is `onvolledig` altijd leeg.
+   */
+  onvolledig?: (data: TData) => OnvolledigeGegevens | null | undefined;
+};
 
 export interface ModuleQueryResultaat<
   TData,
@@ -33,6 +44,12 @@ export interface ModuleQueryResultaat<
   loading: boolean;
   /** De fout als een van de uitkomsten (ADR 0028); er kan tegelijk deeldata zijn. */
   fout?: PortaalFout;
+  /**
+   * De uitkomst "onvolledig" (ADR 0028, aanvulling #1116): er is data, maar een deel ontbreekt. Alleen gezet als `data` er is en
+   * `opties.onvolledig` iets meldt; een lijst mag dan nooit als "leeg" of als compleet getoond worden. Alle bronnen weg is geen
+   * onvolledig maar de fout in `fout`.
+   */
+  onvolledig?: Onvolledig;
   /** De module staat aan maar is verstoord; `<ModuleGate>` toont daarvoor de melding "tijdelijk niet beschikbaar". */
   degraded: boolean;
   /** Haalt opnieuw op. Een fout wordt niet ingeslikt maar komt in `fout`; de uitkomst is `true` bij succes. */
@@ -51,7 +68,10 @@ export const useModuleQuery = <
   /** De modulenaam; zonder naam is er geen module om op te wachten en gaat de query altijd uit. */
   module: string | undefined,
   query: TypedDocumentNode<TData, TVariables>,
-  opties: ModuleQueryOpties<TVariables> = {} as ModuleQueryOpties<TVariables>,
+  opties: ModuleQueryOpties<TVariables, TData> = {} as ModuleQueryOpties<
+    TVariables,
+    TData
+  >,
 ): ModuleQueryResultaat<TData, TVariables> => {
   // De configuratie komt rechtstreeks uit FrontendConfigContext: AppProvider en UserProvider gebruiken deze hook en staan boven of
   // zijn zelf de bron van AppContext.
@@ -60,8 +80,9 @@ export const useModuleQuery = <
     ? moduleToestand(features, module)
     : { enabled: true, degraded: false };
   const [refetchFout, setRefetchFout] = useState<PortaalFout>();
+  const { onvolledig: selecteerOnvolledig, ...queryOpties } = opties;
   const resultaat = useQuery(query, {
-    ...opties,
+    ...queryOpties,
     skip: !enabled || opties.skip,
     errorPolicy: "all",
   } as useQuery.Options<TData, TVariables>);
@@ -86,8 +107,13 @@ export const useModuleQuery = <
   else if (refetchFout) fout = refetchFout;
   else if (resultaat.error) fout = vertaalFout(resultaat.error);
 
+  const data = resultaat.data as TData | undefined;
+  const onvolledig =
+    enabled && data ? naarOnvolledig(selecteerOnvolledig?.(data)) : undefined;
+
   return {
-    data: resultaat.data as TData | undefined,
+    data,
+    onvolledig,
     loading: enabled && resultaat.loading,
     fout,
     degraded,
