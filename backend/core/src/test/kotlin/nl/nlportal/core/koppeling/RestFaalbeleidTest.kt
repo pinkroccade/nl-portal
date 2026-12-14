@@ -27,9 +27,12 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.http.ProblemDetail
 import org.springframework.test.web.reactive.server.WebTestClient
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 
 class RestFaalbeleidTest {
     private val faalbeleid =
@@ -53,6 +56,8 @@ class RestFaalbeleidTest {
 
     private fun koppelingFout() = KoppelingException("zaken", KoppelingFoutsoort.BRON_PROBLEEM, KoppelingProblem(title = "t", status = 503))
 
+    private fun ProblemDetail.ext(naam: String) = properties?.get(naam) as String?
+
     @Test
     fun `een koppelingsfout wordt 502 met de correlatieId van de fout`() {
         val fout = koppelingFout()
@@ -60,15 +65,43 @@ class RestFaalbeleidTest {
         val antwoord = faalbeleid.koppelingFout(fout)
 
         assertThat(antwoord.statusCode).isEqualTo(HttpStatus.BAD_GATEWAY)
-        assertThat(antwoord.body).isEqualTo(mapOf("code" to "KOPPELING_FOUT", "correlatieId" to fout.correlatieId))
+        assertThat(antwoord.headers.contentType).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON)
+        assertThat(antwoord.body!!.status).isEqualTo(502)
+        assertThat(antwoord.body!!.ext("code")).isEqualTo("KOPPELING_FOUT")
+        assertThat(antwoord.body!!.ext("correlatieId")).isEqualTo(fout.correlatieId)
     }
 
     @Test
-    fun `geen toegang wordt 403 zonder correlatieId`() {
+    fun `geen toegang wordt 403 met een eigen correlatieId`() {
         val antwoord = faalbeleid.geenToegang(GeenToegangException())
 
         assertThat(antwoord.statusCode).isEqualTo(HttpStatus.FORBIDDEN)
-        assertThat(antwoord.body).isEqualTo(mapOf("code" to "GEEN_TOEGANG"))
+        assertThat(antwoord.body!!.ext("code")).isEqualTo("GEEN_TOEGANG")
+        assertThat(antwoord.body!!.ext("correlatieId")).isNotBlank()
+    }
+
+    @Test
+    fun `een ResponseStatusException behoudt de status en wordt GEEN_TOEGANG bij 401, 403 en 404`() {
+        listOf(HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN, HttpStatus.NOT_FOUND).forEach { status ->
+            val antwoord = faalbeleid.statusFout(ResponseStatusException(status, "geheime reden"))
+
+            assertThat(antwoord.statusCode).isEqualTo(status)
+            assertThat(antwoord.body!!.status).isEqualTo(status.value())
+            assertThat(antwoord.body!!.ext("code")).isEqualTo("GEEN_TOEGANG")
+            assertThat(antwoord.body.toString()).doesNotContain("geheime reden")
+        }
+    }
+
+    @Test
+    fun `een andere ResponseStatusException behoudt de status en wordt ONBEKENDE_FOUT zonder de reden`() {
+        val antwoord = faalbeleid.statusFout(ResponseStatusException(HttpStatus.BAD_REQUEST, "geheime reden"))
+
+        assertThat(antwoord.statusCode).isEqualTo(HttpStatus.BAD_REQUEST)
+        assertThat(antwoord.body!!.status).isEqualTo(400)
+        assertThat(antwoord.body!!.ext("code")).isEqualTo("ONBEKENDE_FOUT")
+        assertThat(antwoord.body!!.ext("correlatieId")).isNotBlank()
+        assertThat(antwoord.body.toString()).doesNotContain("geheime reden")
+        assertThat(appender.list.single().formattedMessage).contains(antwoord.body!!.ext("correlatieId")!!)
     }
 
     @Test
@@ -76,7 +109,8 @@ class RestFaalbeleidTest {
         val antwoord = faalbeleid.moduleNietGeconfigureerd(ModuleNotConfiguredException("taak", "objectTypeUrl"))
 
         assertThat(antwoord.statusCode).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR)
-        assertThat(antwoord.body).containsEntry("code", "MODULE_NIET_GECONFIGUREERD").containsKey("correlatieId")
+        assertThat(antwoord.body!!.ext("code")).isEqualTo("MODULE_NIET_GECONFIGUREERD")
+        assertThat(antwoord.body!!.ext("correlatieId")).isNotBlank()
     }
 
     @Test
@@ -84,7 +118,8 @@ class RestFaalbeleidTest {
         val antwoord = faalbeleid.tenantOntbreekt(TenantContextMissingException())
 
         assertThat(antwoord.statusCode).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR)
-        assertThat(antwoord.body).containsEntry("code", "TENANT_ONTBREEKT").containsKey("correlatieId")
+        assertThat(antwoord.body!!.ext("code")).isEqualTo("TENANT_ONTBREEKT")
+        assertThat(antwoord.body!!.ext("correlatieId")).isNotBlank()
     }
 
     @Test
@@ -92,14 +127,15 @@ class RestFaalbeleidTest {
         val antwoord = faalbeleid.koppelingConfiguratieFout(KoppelingConfiguratieException("verboden header X-Geheim"))
 
         assertThat(antwoord.statusCode).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR)
-        assertThat(antwoord.body).containsEntry("code", "KOPPELING_FOUT").containsKey("correlatieId")
-        assertThat(antwoord.body!!.values).noneMatch { it.contains("X-Geheim") }
+        assertThat(antwoord.body!!.ext("code")).isEqualTo("KOPPELING_FOUT")
+        assertThat(antwoord.body!!.ext("correlatieId")).isNotBlank()
+        assertThat(antwoord.body.toString()).doesNotContain("X-Geheim")
     }
 
     @Test
     fun `een interne fout gaat met melding, context en correlatieId de log in`() {
         val antwoord = faalbeleid.koppelingConfiguratieFout(KoppelingConfiguratieException("verboden header X-Geheim"))
-        val correlatieId = antwoord.body!!.getValue("correlatieId")
+        val correlatieId = antwoord.body!!.ext("correlatieId")!!
 
         val regel = appender.list.single()
         assertThat(regel.formattedMessage)
@@ -112,8 +148,8 @@ class RestFaalbeleidTest {
 
     @Test
     fun `elke interne fout krijgt een eigen correlatieId`() {
-        val eerste = faalbeleid.tenantOntbreekt(TenantContextMissingException()).body!!.getValue("correlatieId")
-        val tweede = faalbeleid.tenantOntbreekt(TenantContextMissingException()).body!!.getValue("correlatieId")
+        val eerste = faalbeleid.tenantOntbreekt(TenantContextMissingException()).body!!.ext("correlatieId")
+        val tweede = faalbeleid.tenantOntbreekt(TenantContextMissingException()).body!!.ext("correlatieId")
 
         assertThat(eerste).isNotEqualTo(tweede)
     }
@@ -127,29 +163,38 @@ class RestFaalbeleidTest {
 
         @GetMapping("/toegang")
         fun toegang(): String = throw GeenToegangException()
+
+        @GetMapping("/weg")
+        fun weg(): String = throw ResponseStatusException(HttpStatus.NOT_FOUND, "geheime reden")
     }
 
+    /** Het contract van #1151: de echte serialisatie is `application/problem+json` met status, title, detail, code en correlatieId. */
     @Test
-    fun `Spring vindt de afhandelaars van de basisklasse in een controller`() {
+    fun `Spring vindt de afhandelaars van de basisklasse en antwoordt met problem+json`() {
         val client = WebTestClient.bindToController(ProbeController()).build()
 
-        client
-            .get()
-            .uri("/koppeling")
-            .exchange()
-            .expectStatus()
-            .isEqualTo(HttpStatus.BAD_GATEWAY)
-            .expectBody()
-            .jsonPath("$.code")
-            .isEqualTo("KOPPELING_FOUT")
-        client
-            .get()
-            .uri("/toegang")
-            .exchange()
-            .expectStatus()
-            .isForbidden
-            .expectBody()
-            .jsonPath("$.code")
-            .isEqualTo("GEEN_TOEGANG")
+        listOf("/koppeling" to (502 to "KOPPELING_FOUT"), "/toegang" to (403 to "GEEN_TOEGANG"), "/weg" to (404 to "GEEN_TOEGANG")).forEach { (pad, verwacht) ->
+            client
+                .get()
+                .uri(pad)
+                .exchange()
+                .expectStatus()
+                .isEqualTo(verwacht.first)
+                .expectHeader()
+                .contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .expectBody()
+                .jsonPath("$.status")
+                .isEqualTo(verwacht.first)
+                .jsonPath("$.title")
+                .isNotEmpty
+                .jsonPath("$.detail")
+                .isNotEmpty
+                .jsonPath("$.code")
+                .isEqualTo(verwacht.second)
+                .jsonPath("$.correlatieId")
+                .isNotEmpty
+                .jsonPath("$.detail")
+                .value<String> { assertThat(it).doesNotContain("geheime reden") }
+        }
     }
 }

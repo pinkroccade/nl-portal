@@ -19,6 +19,7 @@ import nl.nlportal.core.modulegate.ModuleEndpoint
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.reactive.awaitSingle
 import nl.nlportal.core.koppeling.RestFaalbeleid
+import nl.nlportal.core.koppeling.RestProbleem.probleem
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.documentenapi.domain.VirusScanStatus
 import nl.nlportal.documentenapi.exceptions.BestandTeGrootException
@@ -61,7 +62,7 @@ class TaakDocumentResource(
         @RequestPart("file") file: FilePart,
         @RequestPart("informatieobjecttype", required = false) informatieobjecttype: String?,
         authentication: PortalAuthentication,
-    ): ResponseEntity<Any> {
+    ): ResponseEntity<*> {
         taakService.getTaakByIdV2(taakId, authentication)
 
         val sanitizedFilename = FilenameSanitizer.sanitize(file.filename())
@@ -92,15 +93,15 @@ class TaakDocumentResource(
                 ),
             )
         } catch (e: BestandTeGrootException) {
-            ResponseEntity(mapOf("code" to "BESTAND_TE_GROOT"), HttpStatus.CONTENT_TOO_LARGE)
+            probleem(HttpStatus.CONTENT_TOO_LARGE, "BESTAND_TE_GROOT", "Bestand te groot", "Het bestand is groter dan de toegestane uploadgrootte.")
         } catch (e: MimeTypeDeniedException) {
-            ResponseEntity(mapOf("code" to "MIME_TYPE_NIET_TOEGESTAAN"), HttpStatus.BAD_REQUEST)
+            probleem(HttpStatus.BAD_REQUEST, "MIME_TYPE_NIET_TOEGESTAAN", "Bestandstype niet toegestaan", "Dit type bestand mag niet worden geüpload.")
         }
     }
 
-    private fun scannerNietBeschikbaar(e: Exception?): ResponseEntity<Any> {
+    private fun scannerNietBeschikbaar(e: Exception?): ResponseEntity<*> {
         log.warn { "Documentupload geweigerd: de virusscan is niet beschikbaar${e?.let { " (${it::class.simpleName})" } ?: ""}" }
-        return ResponseEntity(mapOf("code" to "VIRUSSCAN_NIET_BESCHIKBAAR"), HttpStatus.SERVICE_UNAVAILABLE)
+        return probleem(HttpStatus.SERVICE_UNAVAILABLE, "VIRUSSCAN_NIET_BESCHIKBAAR", "Virusscan niet beschikbaar", "Het bestand kan nu niet worden gecontroleerd; probeer het later opnieuw.")
     }
 
     private suspend fun bufferFileContent(

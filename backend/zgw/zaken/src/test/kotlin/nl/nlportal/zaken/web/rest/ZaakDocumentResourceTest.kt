@@ -26,6 +26,9 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.web.server.ResponseStatusException
 import nl.nlportal.portal.authentication.test.JwtBuilder
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -76,5 +79,20 @@ class ZaakDocumentResourceTest {
         assertThrows<GeenToegangException> {
             runBlocking { resource.getContentStreaming("id", echteAuthentication) }
         }
+    }
+
+    @Test
+    fun `een geweigerd document is een 401 problem+json met GEEN_TOEGANG zonder de reden`() {
+        val antwoord = resource.statusFout(ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied"))
+
+        assertEquals(MediaType.APPLICATION_PROBLEM_JSON, antwoord.headers.contentType)
+        val body = antwoord.body!!
+        assertEquals(401, antwoord.statusCode.value())
+        assertEquals(401, body.status)
+        assertFalse(body.title.isNullOrBlank())
+        assertFalse(body.detail.isNullOrBlank())
+        assertEquals("GEEN_TOEGANG", body.properties!!["code"])
+        assertNotNull(body.properties!!["correlatieId"])
+        assertFalse(body.toString().contains("Access denied"))
     }
 }
