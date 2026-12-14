@@ -19,5 +19,9 @@ package nl.nlportal.core.koppeling
  * Het gevraagde object bestaat niet, of hoort niet bij deze tenant of dit objecttype (404-semantiek). Voor de inwoner is dat dezelfde
  * weigering als een 404 van een bron: GraphQL geeft `GEEN_TOEGANG`, REST een 404 `GEEN_TOEGANG`, zodat bestaan of niet bestaan niet verraden
  * wordt. Een service gooit deze in plaats van een `ResponseStatusException`. De melding is vast en noemt nooit het object.
+ *
+ * Gebruik: een aanroeper die `nietGevondenAlsNull` van de `KoppelingClient` krijgt en daarna null terugkrijgt, gooit deze uitzondering
+ * ("niet gevonden" is geen storing van de bron en telt dus niet mee voor de modulestatus). Een 401 of 403 van de bron is nooit een
+ * `NietGevondenException`: dat blijft een `KoppelingException` met soort `TOEGANG_GEWEIGERD`.
  */
 class NietGevondenException : RuntimeException("Niet gevonden")
