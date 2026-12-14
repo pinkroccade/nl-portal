@@ -18,6 +18,7 @@ package nl.nlportal.berichten.service
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.Flow
 import nl.nlportal.core.koppeling.GeenToegangException
+import nl.nlportal.core.koppeling.NietGevondenException
 import nl.nlportal.berichten.configuratie.BerichtenConfiguratie
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.berichten.domain.Bericht
@@ -124,7 +125,7 @@ class BerichtenService(
      */
     private suspend fun eigenBericht(id: UUID): ObjectsApiObject<Bericht>? {
         val berichtObjectTypeUrl = directory.module<BerichtenConfiguratie>().berichtObjectTypeUrl
-        val objectsApiBericht = objectenApiService.getObjectById<Bericht>(id.toString())
+        val objectsApiBericht = objectenApiService.getObjectById<Bericht>(id.toString()) ?: throw NietGevondenException()
         if (objectsApiBericht.type != berichtObjectTypeUrl) {
             logger.debug { "Object $id is geen bericht van de eigen tenant" }
             return null

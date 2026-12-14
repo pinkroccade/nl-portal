@@ -28,6 +28,7 @@ import nl.nlportal.core.koppeling.KoppelingFoutsoort
 import nl.nlportal.core.fout.BekendeFout
 import nl.nlportal.core.fout.BekendeFoutException
 import nl.nlportal.core.koppeling.KoppelingProblem
+import nl.nlportal.core.koppeling.NietGevondenException
 import nl.nlportal.core.modulegate.ModuleNotAvailableException
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.util.ModuleNotConfiguredException
@@ -76,6 +77,17 @@ class GraphQLExceptionHandlerTest {
             assertEquals("Geen toegang", graphqlFout.message)
             assertEquals(mapOf("code" to "GEEN_TOEGANG"), graphqlFout.extensions)
         }
+    }
+
+    @Test
+    fun `een NietGevondenException geeft dezelfde GEEN_TOEGANG als een 404 van een bron`() {
+        val domein = GraphQLExceptionHandler().resolveException(NietGevondenException(), env).block()!!.single()
+        val bron = GraphQLExceptionHandler().resolveException(ResponseStatusException(HttpStatus.NOT_FOUND, "zaak 123456782 bestaat niet"), env).block()!!.single()
+
+        assertEquals("Geen toegang", domein.message)
+        assertEquals(mapOf("code" to "GEEN_TOEGANG"), domein.extensions)
+        assertEquals(bron.message, domein.message)
+        assertEquals(bron.extensions, domein.extensions)
     }
 
     @Test

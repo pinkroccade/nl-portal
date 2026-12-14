@@ -24,10 +24,10 @@ import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.KoppelingFoutsoort
+import nl.nlportal.core.koppeling.NietGevondenException
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.util.Mapper
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
-import nl.nlportal.zgw.taak.TestHelper.assertStatus
 import nl.nlportal.zgw.taak.TestHelper.mockJsonResponse
 import nl.nlportal.zgw.taak.TestHelper.resultPage
 import nl.nlportal.zgw.taak.TestHelper.url
@@ -44,7 +44,6 @@ import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
-import org.springframework.http.HttpStatus
 import java.util.UUID
 
 /**
@@ -197,13 +196,11 @@ class TaakServiceTest {
         }
 
     @Test
-    fun `getTaakByIdV2 propagates an error status from the Objects API`() =
+    fun `getTaakByIdV2 reports a 404 from the Objects API as not found`() =
         runTest(ReactorContext(TestTenants.tenantContext())) {
             mockServer.enqueue(MockResponse().setResponseCode(404))
 
-            assertStatus(HttpStatus.NOT_FOUND) {
-                service.getTaakByIdV2(UUID.fromString(TAAK_ID), burger())
-            }
+            assertThrows<NietGevondenException> { service.getTaakByIdV2(UUID.fromString(TAAK_ID), burger()) }
         }
 
     @Test
@@ -229,12 +226,9 @@ class TaakServiceTest {
         runTest(ReactorContext(TestTenants.tenantContext())) {
             mockServer.enqueue(mockJsonResponse(taakJson(status = "afgerond")))
 
-            val exception =
-                assertStatus(HttpStatus.BAD_REQUEST) {
-                    service.submitTaakV2(UUID.fromString(TAAK_ID), mapOf("a" to "b"), burger())
-                }
+            val exception = assertThrows<TaakNietOpenException> { service.submitTaakV2(UUID.fromString(TAAK_ID), mapOf("a" to "b"), burger()) }
 
-            assertEquals("Status is niet open, taak [$TAAK_ID] kan niet afgerond worden", exception.reason)
+            assertEquals("Taak is niet open en kan niet afgerond worden", exception.message)
             // nothing was written
             assertEquals(1, mockServer.requestCount)
         }

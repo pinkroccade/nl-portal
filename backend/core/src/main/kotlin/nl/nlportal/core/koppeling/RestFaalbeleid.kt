@@ -43,6 +43,10 @@ abstract class RestFaalbeleid {
     @ExceptionHandler(GeenToegangException::class)
     fun geenToegang(e: GeenToegangException): ResponseEntity<ProblemDetail> = geenToegang(HttpStatus.FORBIDDEN)
 
+    /** Een onbekend of vreemd object: 404 `GEEN_TOEGANG`, dezelfde uitkomst als een 404 van een bron ([statusFout]). */
+    @ExceptionHandler(NietGevondenException::class)
+    fun nietGevonden(e: NietGevondenException): ResponseEntity<ProblemDetail> = geenToegang(HttpStatus.NOT_FOUND)
+
     /**
      * Een status die de service als [ResponseStatusException] gooit (nog een ratchet in de architectuurtest). 404 is `GEEN_TOEGANG`: een onbekend
      * en een vreemd object zijn bewust niet te onderscheiden. Een 401 of 403 is geen sessiefout en geen weigering van de inwoner: alleen de eigen

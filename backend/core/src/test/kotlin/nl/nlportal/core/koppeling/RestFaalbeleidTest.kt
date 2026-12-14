@@ -106,6 +106,18 @@ class RestFaalbeleidTest {
     }
 
     @Test
+    fun `een NietGevondenException is voor de inwoner hetzelfde als een 404 van een bron, namelijk 404 GEEN_TOEGANG zonder reden`() {
+        val domein = faalbeleid.nietGevonden(NietGevondenException())
+        val bron = faalbeleid.statusFout(ResponseStatusException(HttpStatus.NOT_FOUND, "geheime reden"))
+
+        assertThat(domein.statusCode).isEqualTo(HttpStatus.NOT_FOUND)
+        assertThat(domein.statusCode).isEqualTo(bron.statusCode)
+        assertThat(domein.body!!.status).isEqualTo(404)
+        assertThat(domein.body!!.ext("code")).isEqualTo(bron.body!!.ext("code")).isEqualTo("GEEN_TOEGANG")
+        assertThat(domein.body!!.ext("correlatieId")).isNotBlank()
+    }
+
+    @Test
     fun `een ResponseStatusException met 401 of 403 wordt 502 KOPPELING_FOUT en nooit een 401 (alleen de eigen sessie levert dat)`() {
         listOf(HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN).forEach { status ->
             val antwoord = faalbeleid.statusFout(ResponseStatusException(status, "geheime reden"))

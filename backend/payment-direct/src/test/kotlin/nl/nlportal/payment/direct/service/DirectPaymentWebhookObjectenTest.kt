@@ -15,6 +15,7 @@
  */
 package nl.nlportal.payment.direct.service
 
+import nl.nlportal.core.koppeling.NietGevondenException
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.payment.direct.PaymentTestTenants
@@ -28,6 +29,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.springframework.http.HttpHeaders
 import java.util.UUID
 import javax.crypto.Mac
@@ -103,6 +105,15 @@ class DirectPaymentWebhookObjectenTest {
         assertThat(bijwerken.method).isEqualTo("PUT")
         assertThat(bijwerken.body.readUtf8()).contains("afgerond")
         assertThat(objectenBosrand.requestCount).isZero()
+    }
+
+    @Test
+    fun `een taak die de Objecten API niet kent is niet gevonden en schrijft niets`() {
+        objectenWijdeVeld.enqueue(MockResponse().setResponseCode(404))
+
+        assertThrows<NietGevondenException> { TestTenants.metTenant(wijdeVeld) { service.handlePostSale(koppenVan(wijdeVeld, geheimWijdeVeld), body) } }
+
+        assertThat(objectenWijdeVeld.requestCount).isEqualTo(1)
     }
 
     @Test
