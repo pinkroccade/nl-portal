@@ -125,7 +125,7 @@ elke fout dezelfde zin, ook als het onderdeel nooit bij zijn gemeente hoorde.
 
 - **Mapping:** `FOUTCODE_UITKOMST` en `vertaalFout` in `frontend/packages/api/src/contexts/fout-taxonomie.ts`. De test leest
   `foutcodes.snapshot` en faalt bij een code zonder mapping. REST-codes die alleen bij uploaden voorkomen
-  (`BESTAND_TE_GROOT`, `MIME_TYPE_NIET_TOEGESTAAN`) vallen onder "onverwacht" en `VIRUSSCAN_NIET_BESCHIKBAAR` onder
+  (`BESTAND_TE_GROOT`, `MIME_TYPE_NIET_TOEGESTAAN`, `VIRUS_GEVONDEN`) vallen onder "onverwacht" en `VIRUSSCAN_NIET_BESCHIKBAAR` onder
   "koppelingsfout". De upload (`FormIoUploader`) houdt zijn eigen foutmelding per bestand.
 - **`GEEN_TOEGANG`** valt voorlopig onder "onverwacht"; de open vraag hieronder blijft staan.
 - **Foutlink:** de bestaande `maakModuleFoutLink` (uit #666) vertaalt nu elke fout en meldt een verlopen sessie

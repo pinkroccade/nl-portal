@@ -55,6 +55,5 @@ voor een zichtbaar referentienummer (ADR 0028).
   met `WebTestClient.bindToController` aangetoond.
 - De integratietests `BerichtDocumentResourceIT` en `ZaakDocumentResourceIT` (Docker) zijn niet gedraaid; ze controleren alleen
   statuscodes en een `detail` van `ModuleGateWebFilter`, dat niet is gewijzigd.
-- `TaakDocumentResource` geeft bij een gevonden virus nog steeds de `VirusScanResult` als body met status 400; een eigen
-  foutcode (bijvoorbeeld `VIRUS_GEVONDEN`) is een besluit van de eigenaar.
+- `TaakDocumentResource` geeft bij een gevonden virus `application/problem+json` met status 400 en de code `VIRUS_GEVONDEN` (#1176); de virusnaam staat niet in het antwoord. De status 400 sluit aan bij `MIME_TYPE_NIET_TOEGESTAAN`; deze ADR schrijft per code geen status voor.
 - De Design Rules 2.2.3 en de lijst van Forum Standaardisatie: wat precies is besloten over 2.2 is niet vastgesteld.
