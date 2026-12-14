@@ -23,6 +23,11 @@ import {
 } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import {
+  DEFAULT_LOCALES,
+  EN_GB_MESSAGES,
+  NL_NL_MESSAGES,
+} from "@nl-portal/nl-portal-localization";
+import {
   useSessieFetch,
   SessionContext,
   type SessionContextInterface,
@@ -131,6 +136,134 @@ describe("PortalFileUpload", () => {
 
     await waitFor(() => expect(onUploadEnd).toHaveBeenCalled());
     await waitFor(() => expect(onChange).toHaveBeenLastCalledWith([]));
+  });
+
+  describe("uploadfouten met de gedeelde foutvertaling (#1190)", () => {
+    const toonMetTeksten = (
+      locale: "nl" | "en" = "nl",
+      messages = NL_NL_MESSAGES[DEFAULT_LOCALES.DUTCH],
+    ) =>
+      render(
+        <IntlProvider locale={locale} messages={messages} onError={() => {}}>
+          <PortalFileUpload
+            id="upload"
+            context={{}}
+            multiple
+            onChange={onChange}
+            onUploadStart={onUploadStart}
+            onUploadEnd={onUploadEnd}
+            taakId="taak-1"
+          />
+        </IntlProvider>,
+      );
+
+    const problem = (status: number, code: string) =>
+      new Response(JSON.stringify({ status, code }), {
+        status,
+        headers: { "Content-Type": "application/problem+json" },
+      });
+
+    // De Alert van het design system zet zelf geen role; die blijft zoals hij was (#1190). De melding herken je aan zijn klasse.
+    const vindMelding = async (container: HTMLElement) => {
+      await waitFor(() =>
+        expect(container.querySelector(".denhaag-alert")).not.toBeNull(),
+      );
+      return container.querySelector(".denhaag-alert") as HTMLElement;
+    };
+
+    it.each([
+      [
+        400,
+        "VIRUS_GEVONDEN",
+        "Dit bestand kan niet worden verwerkt omdat onze antivirusscanner het als verdacht signaleert. Probeer een ander bestand.",
+      ],
+      [
+        413,
+        "BESTAND_TE_GROOT",
+        "Dit bestand is te groot. Kies een kleiner bestand.",
+      ],
+      [
+        400,
+        "MIME_TYPE_NIET_TOEGESTAAN",
+        "Dit type bestand kan niet worden geüpload. Kies een ander bestandstype.",
+      ],
+      [
+        503,
+        "VIRUSSCAN_NIET_BESCHIKBAAR",
+        "Het bestand kan nu niet worden gecontroleerd. Probeer het later opnieuw.",
+      ],
+      [
+        403,
+        "GEEN_TOEGANG",
+        "U heeft geen toegang tot deze gegevens of dit document.",
+      ],
+    ])("toont bij %i %s de eigen inwonertekst", async (status, code, tekst) => {
+      fetchMock.mockResolvedValue(problem(status, code));
+      const { container } = toonMetTeksten();
+
+      kiesBestand(container);
+
+      const alert = await vindMelding(container);
+      expect(alert.textContent).toContain(tekst);
+      await waitFor(() => expect(onChange).toHaveBeenLastCalledWith([]));
+    });
+
+    it("toont de Engelse tekst bij en-GB", async () => {
+      fetchMock.mockResolvedValue(problem(400, "VIRUS_GEVONDEN"));
+      const { container } = toonMetTeksten(
+        "en",
+        EN_GB_MESSAGES[DEFAULT_LOCALES.ENGLISH],
+      );
+
+      kiesBestand(container);
+
+      expect((await vindMelding(container)).textContent).toContain(
+        "This file cannot be processed because our antivirus scanner flags it as suspicious. Try another file.",
+      );
+    });
+
+    it("toont bij een onbekende code de generieke uploadtekst", async () => {
+      fetchMock.mockResolvedValue(problem(400, "IETS_NIEUWS"));
+      const { container } = toonMetTeksten();
+
+      kiesBestand(container);
+
+      expect((await vindMelding(container)).textContent).toContain(
+        "Er is een fout opgetreden tijdens het uploaden van het bestand.",
+      );
+    });
+
+    it("toont bij een niet-JSON-antwoord de generieke uploadtekst", async () => {
+      fetchMock.mockResolvedValue(
+        new Response("<html>fout</html>", { status: 500 }),
+      );
+      const { container } = toonMetTeksten();
+
+      kiesBestand(container);
+
+      expect((await vindMelding(container)).textContent).toContain(
+        "Er is een fout opgetreden tijdens het uploaden van het bestand.",
+      );
+    });
+
+    it("toont geen virusnaam of technische details uit het antwoord", async () => {
+      fetchMock.mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            code: "VIRUS_GEVONDEN",
+            detail: "Eicar-Test-Signature",
+          }),
+          { status: 400 },
+        ),
+      );
+      const { container } = toonMetTeksten();
+
+      kiesBestand(container);
+
+      const alert = await vindMelding(container);
+      expect(alert.textContent).not.toContain("Eicar");
+      expect(alert.textContent).not.toContain("VIRUS_GEVONDEN");
+    });
   });
 
   it("verwerkt een netwerkfout als mislukte upload", async () => {

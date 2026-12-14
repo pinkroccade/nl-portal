@@ -59,6 +59,13 @@ export const EN_GB_MESSAGES: Messages = {
       "Your session has expired. Please log in again to continue.",
     "fout.geen-toegang":
       "You do not have access to this information or document.",
+    "fout.bestand-verdacht":
+      "This file cannot be processed because our antivirus scanner flags it as suspicious. Try another file.",
+    "fout.bestand-te-groot": "This file is too large. Choose a smaller file.",
+    "fout.bestandstype-niet-toegestaan":
+      "This type of file cannot be uploaded. Choose another file type.",
+    "fout.bestand-niet-controleerbaar":
+      "The file cannot be checked right now. Try again later.",
     "fout.onverwacht": "Something went wrong, please try again later.",
     "fout.referentie":
       "Please mention this reference number when contacting the municipality:",
