@@ -51,6 +51,9 @@ import org.mockito.kotlin.whenever
 import org.springframework.core.io.buffer.DataBuffer
 import org.springframework.core.io.buffer.DefaultDataBufferFactory
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.http.ProblemDetail
+import org.springframework.http.ResponseEntity
 import org.springframework.http.codec.multipart.FilePart
 import org.springframework.web.server.ResponseStatusException
 import reactor.core.publisher.Flux
@@ -161,7 +164,7 @@ class TaakDocumentResourceTest {
             val response = zonderScanner(true).uploadDocument(UUID.randomUUID(), filePart("doc.pdf", "x".toByteArray()), null, authentication)
 
             assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.statusCode)
-            assertEquals(mapOf("code" to "VIRUSSCAN_NIET_BESCHIKBAAR"), response.body)
+            assertProbleem(response, "VIRUSSCAN_NIET_BESCHIKBAAR")
             verify(documentenApiService, never()).uploadDocument(any(), any(), any(), any(), anyOrNull())
         }
 
@@ -173,7 +176,7 @@ class TaakDocumentResourceTest {
             val response = resource.uploadDocument(UUID.randomUUID(), filePart("doc.pdf", "x".toByteArray()), null, authentication)
 
             assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.statusCode)
-            assertEquals(mapOf("code" to "VIRUSSCAN_NIET_BESCHIKBAAR"), response.body)
+            assertProbleem(response, "VIRUSSCAN_NIET_BESCHIKBAAR")
             verify(documentenApiService, never()).uploadDocument(any(), any(), any(), any(), anyOrNull())
         }
 
@@ -187,7 +190,7 @@ class TaakDocumentResourceTest {
             assertEquals(HttpStatus.OK, response.statusCode)
         }
 
-    private suspend fun uploadMetFout(fout: Throwable): org.springframework.http.ResponseEntity<Any> {
+    private suspend fun uploadMetFout(fout: Throwable): org.springframework.http.ResponseEntity<*> {
         whenever(virusScanService.scan(any<ByteArray>())).thenReturn(VirusScanResult(VirusScanStatus.OK, emptyMap()))
         whenever(documentenApiService.uploadDocument(any(), any(), any(), any(), anyOrNull())).thenThrow(fout)
         return resource.uploadDocument(UUID.randomUUID(), filePart("doc.pdf", "x".toByteArray()), null, authentication)
@@ -199,7 +202,7 @@ class TaakDocumentResourceTest {
             val response = uploadMetFout(MimeTypeDeniedException("application/x-geheim is not allowed for uploads."))
 
             assertEquals(HttpStatus.BAD_REQUEST, response.statusCode)
-            assertEquals(mapOf("code" to "MIME_TYPE_NIET_TOEGESTAAN"), response.body)
+            assertProbleem(response, "MIME_TYPE_NIET_TOEGESTAAN")
         }
 
     @Test
@@ -208,7 +211,7 @@ class TaakDocumentResourceTest {
             val response = resource.uploadDocument(UUID.randomUUID(), filePart("doc.pdf", ByteArray(1025)), null, authentication)
 
             assertEquals(HttpStatus.CONTENT_TOO_LARGE, response.statusCode)
-            assertEquals(mapOf("code" to "BESTAND_TE_GROOT"), response.body)
+            assertProbleem(response, "BESTAND_TE_GROOT")
             verifyNoInteractions(virusScanService)
             verify(documentenApiService, never()).uploadDocument(any(), any(), any(), any(), anyOrNull())
         }
@@ -219,7 +222,7 @@ class TaakDocumentResourceTest {
             val response = uploadMetFout(BestandTeGrootException("te groot"))
 
             assertEquals(HttpStatus.CONTENT_TOO_LARGE, response.statusCode)
-            assertEquals(mapOf("code" to "BESTAND_TE_GROOT"), response.body)
+            assertProbleem(response, "BESTAND_TE_GROOT")
         }
 
     @Test
@@ -229,7 +232,8 @@ class TaakDocumentResourceTest {
         val response = resource.koppelingFout(fout)
 
         assertEquals(HttpStatus.BAD_GATEWAY, response.statusCode)
-        assertEquals(mapOf("code" to "KOPPELING_FOUT", "correlatieId" to fout.correlatieId), response.body)
+        assertProbleem(response, "KOPPELING_FOUT")
+        assertEquals(fout.correlatieId, (response.body as ProblemDetail).properties!!["correlatieId"])
     }
 
     @Test
@@ -237,7 +241,7 @@ class TaakDocumentResourceTest {
         val response = resource.geenToegang(GeenToegangException())
 
         assertEquals(HttpStatus.FORBIDDEN, response.statusCode)
-        assertEquals(mapOf("code" to "GEEN_TOEGANG"), response.body)
+        assertProbleem(response, "GEEN_TOEGANG")
     }
 
     @Test
@@ -268,11 +272,24 @@ class TaakDocumentResourceTest {
         body: Any?,
         code: String,
     ) {
-        val inhoud = body as Map<*, *>
-        assertEquals(setOf("code", "correlatieId"), inhoud.keys)
-        assertEquals(code, inhoud["code"])
-        UUID.fromString(inhoud["correlatieId"] as String)
+        val inhoud = body as ProblemDetail
+        assertEquals(code, inhoud.properties!!["code"])
+        UUID.fromString(inhoud.properties!!["correlatieId"] as String)
         assertFalse(inhoud.toString().contains("geheim-pad"))
+    }
+
+    /** Het contract van #1151: problem+json met status gelijk aan de HTTP-status, title, detail, code en correlatieId. */
+    private fun assertProbleem(
+        response: ResponseEntity<*>,
+        code: String,
+    ) {
+        assertEquals(MediaType.APPLICATION_PROBLEM_JSON, response.headers.contentType)
+        val body = response.body as ProblemDetail
+        assertEquals(response.statusCode.value(), body.status)
+        assertFalse(body.title.isNullOrBlank())
+        assertFalse(body.detail.isNullOrBlank())
+        assertEquals(code, body.properties!!["code"])
+        UUID.fromString(body.properties!!["correlatieId"] as String)
     }
 
     private fun filePart(

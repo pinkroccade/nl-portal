@@ -27,7 +27,10 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
+import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
+import org.springframework.web.server.ResponseStatusException
 
 class BerichtDocumentResourceFoutenTest {
     private val service: BerichtenService = mock()
@@ -40,15 +43,16 @@ class BerichtDocumentResourceFoutenTest {
         val response = resource.koppelingFout(fout)
 
         assertThat(response.statusCode).isEqualTo(HttpStatus.BAD_GATEWAY)
-        assertThat(response.body).isEqualTo(mapOf("code" to "KOPPELING_FOUT", "correlatieId" to fout.correlatieId))
+        assertProbleem(response, 502, "KOPPELING_FOUT")
+        assertThat(response.body!!.properties!!["correlatieId"]).isEqualTo(fout.correlatieId)
     }
 
     @Test
-    fun `geen toegang is een 403 met GEEN_TOEGANG en zonder melding`() {
+    fun `geen toegang is een 403 met GEEN_TOEGANG als problem+json`() {
         val response = resource.geenToegang(GeenToegangException())
 
         assertThat(response.statusCode).isEqualTo(HttpStatus.FORBIDDEN)
-        assertThat(response.body).isEqualTo(mapOf("code" to "GEEN_TOEGANG"))
+        assertProbleem(response, 403, "GEEN_TOEGANG")
     }
 
     @Test
@@ -66,14 +70,35 @@ class BerichtDocumentResourceFoutenTest {
         assertInterneFout(resource.koppelingConfiguratieFout(KoppelingConfiguratieException("geheim-pad")), "KOPPELING_FOUT")
     }
 
+    @Test
+    fun `een onbekend bericht is een 404 problem+json met GEEN_TOEGANG zonder de reden`() {
+        val response = resource.statusFout(ResponseStatusException(HttpStatus.NOT_FOUND, "Bericht not found"))
+
+        assertProbleem(response, 404, "GEEN_TOEGANG")
+        assertThat(response.body.toString()).doesNotContain("Bericht not found")
+    }
+
     private fun assertInterneFout(
-        response: ResponseEntity<Map<String, String>>,
+        response: ResponseEntity<ProblemDetail>,
         code: String,
     ) {
-        assertThat(response.statusCode).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR)
+        assertProbleem(response, 500, code)
+        assertThat(response.body.toString()).doesNotContain("geheim-pad")
+    }
+
+    /** Het contract van #1151: problem+json met status gelijk aan de HTTP-status, title, detail, code en correlatieId. */
+    private fun assertProbleem(
+        response: ResponseEntity<ProblemDetail>,
+        status: Int,
+        code: String,
+    ) {
+        assertThat(response.statusCode.value()).isEqualTo(status)
+        assertThat(response.headers.contentType).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON)
         val body = response.body!!
-        assertThat(body["code"]).isEqualTo(code)
-        assertThat(body["correlatieId"]!!).isNotBlank()
-        assertThat(body.toString()).doesNotContain("geheim-pad")
+        assertThat(body.status).isEqualTo(status)
+        assertThat(body.title).isNotBlank()
+        assertThat(body.detail).isNotBlank()
+        assertThat(body.properties!!["code"]).isEqualTo(code)
+        assertThat(body.properties!!["correlatieId"] as String).isNotBlank()
     }
 }

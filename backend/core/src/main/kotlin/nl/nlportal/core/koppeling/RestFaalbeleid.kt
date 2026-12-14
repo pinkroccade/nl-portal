@@ -19,26 +19,46 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import nl.nlportal.core.tenancy.CorrelatieMdc
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.util.ModuleNotConfiguredException
+import nl.nlportal.core.koppeling.RestProbleem.probleem
 import org.springframework.http.HttpStatus
+import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 /**
  * Het centrale faalbeleid (#844) voor een REST-controller: dezelfde codes en sleutel als de GraphQL-foutafhandeling, zodat de
  * beheerder de log vindt. Een controller die bestanden levert of ontvangt erft hiervan in plaats van de afhandelaars te kopiëren.
  *
- * Geen exceptiemelding naar de browser: een interne fout gaat met melding de log in, de browser krijgt alleen code en correlatieId.
+ * Geen exceptiemelding naar de browser: een interne fout gaat met melding de log in, de browser krijgt alleen de vaste problem+json van [RestProbleem] (RFC 9457, #1151).
  */
 abstract class RestFaalbeleid {
     /** Waar de fout optrad, voor de logregel; bijvoorbeeld "een documentupload". */
     protected abstract val foutContext: String
 
     @ExceptionHandler(KoppelingException::class)
-    fun koppelingFout(e: KoppelingException): ResponseEntity<Map<String, String>> = ResponseEntity(mapOf("code" to "KOPPELING_FOUT", "correlatieId" to e.correlatieId), HttpStatus.BAD_GATEWAY)
+    fun koppelingFout(e: KoppelingException): ResponseEntity<ProblemDetail> = probleem(HttpStatus.BAD_GATEWAY, "KOPPELING_FOUT", "Koppeling niet beschikbaar", "De gevraagde gegevens zijn tijdelijk niet beschikbaar.", e.correlatieId)
 
     @ExceptionHandler(GeenToegangException::class)
-    fun geenToegang(e: GeenToegangException): ResponseEntity<Map<String, String>> = ResponseEntity(mapOf("code" to "GEEN_TOEGANG"), HttpStatus.FORBIDDEN)
+    fun geenToegang(e: GeenToegangException): ResponseEntity<ProblemDetail> = geenToegang(HttpStatus.FORBIDDEN)
+
+    /**
+     * Een weigering die de service als [ResponseStatusException] gooit (nog een ratchet in de architectuurtest): de status blijft, want de
+     * frontend leest die (401 is een verlopen sessie, 404 een niet beschikbare module). 401, 403 en 404 zijn `GEEN_TOEGANG`: een onbekend en
+     * een vreemd object zijn bewust niet te onderscheiden. Elke andere status (bijvoorbeeld een ongeldige padvariabele) is `ONBEKENDE_FOUT`;
+     * de `reason` van de exceptie gaat nooit mee.
+     */
+    @ExceptionHandler(ResponseStatusException::class)
+    fun statusFout(e: ResponseStatusException): ResponseEntity<ProblemDetail> {
+        val status = HttpStatus.resolve(e.statusCode.value()) ?: HttpStatus.INTERNAL_SERVER_ERROR
+        if (status == HttpStatus.UNAUTHORIZED || status == HttpStatus.FORBIDDEN || status == HttpStatus.NOT_FOUND) return geenToegang(status)
+        val correlatieId = UUID.randomUUID().toString()
+        CorrelatieMdc.metCorrelatieId(correlatieId) {
+            log.warn { "Fout bij $foutContext (${status.value()}), referentie $correlatieId" }
+        }
+        return probleem(status, "ONBEKENDE_FOUT", status.reasonPhrase, "Het verzoek kon niet worden verwerkt.", correlatieId)
+    }
 
     @ExceptionHandler(ModuleNotConfiguredException::class)
     fun moduleNietGeconfigureerd(e: ModuleNotConfiguredException) = intern(e, "MODULE_NIET_GECONFIGUREERD")
@@ -49,15 +69,23 @@ abstract class RestFaalbeleid {
     @ExceptionHandler(KoppelingConfiguratieException::class)
     fun koppelingConfiguratieFout(e: KoppelingConfiguratieException) = intern(e, "KOPPELING_FOUT")
 
+    private fun geenToegang(status: HttpStatus): ResponseEntity<ProblemDetail> {
+        val correlatieId = UUID.randomUUID().toString()
+        CorrelatieMdc.metCorrelatieId(correlatieId) {
+            log.info { "Toegang geweigerd bij $foutContext (${status.value()}), referentie $correlatieId" }
+        }
+        return probleem(status, "GEEN_TOEGANG", "Geen toegang", "U heeft geen toegang tot de gevraagde gegevens.", correlatieId)
+    }
+
     private fun intern(
         e: Throwable,
         code: String,
-    ): ResponseEntity<Map<String, String>> {
+    ): ResponseEntity<ProblemDetail> {
         val correlatieId = UUID.randomUUID().toString()
         CorrelatieMdc.metCorrelatieId(correlatieId) {
             log.warn { "Interne fout bij $foutContext ($code, ${e::class.simpleName}: ${e.message}), referentie $correlatieId" }
         }
-        return ResponseEntity(mapOf("code" to code, "correlatieId" to correlatieId), HttpStatus.INTERNAL_SERVER_ERROR)
+        return probleem(HttpStatus.INTERNAL_SERVER_ERROR, code, "Interne fout", "Het verzoek kon niet worden verwerkt.", correlatieId)
     }
 
     private companion object {

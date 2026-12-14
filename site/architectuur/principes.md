@@ -237,11 +237,14 @@ voorbeeld van de regel in P-09: een nieuwere standaard dan de lijst, toegepast m
 
 **Implications:** Een nieuw REST-endpoint wordt aan de regels van 2.2 getoetst; waar 2.2 afwijkt van de verplichte
 2.1, noemt de uitleg beide en blijft de API aan 2.1 voldoen of legt uit waarom niet. De uitleg voor het GraphQL-contract is
-een open punt voor de analyse van epic [#530](https://github.com/pinkroccade/nl-portal/issues/530).
+een open punt voor de analyse van epic [#530](https://github.com/pinkroccade/nl-portal/issues/530). Een fout van een
+REST-endpoint is `application/problem+json` met `status`, `title` en `detail` (RFC 9457) en de extensies `code` en
+`correlatieId`; zie [ADR 0030](../development/adr/0030-rest-fouten-als-problem-json.md).
 
-**Bron:** `N-NLAPI-2.2`, `N-FS-PTOLU`
+**Bron:** `N-NLAPI-2.2`, `N-FS-PTOLU`, `N-RFC-9457`
 
-**Toetsing:** Reviewpunt: [open standaarden](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#open-standaarden)
+**Toetsing:** Fitness test: `RestFaalbeleidTest`;
+Reviewpunt: [open standaarden](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#open-standaarden)
 
 ### P-11 Toegankelijk volgens WCAG 2.2 AA
 
