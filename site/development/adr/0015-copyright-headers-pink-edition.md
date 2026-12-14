@@ -59,6 +59,9 @@ wanneer het is gewijzigd.
   (`scripts/check-copyright-headers.mjs`, onderdeel van `mise run lint` en een eigen CI-job) vangt dat op de
   diff t.o.v. de doelbranch: een nieuw bronbestand zonder PinkRoccade-kop faalt, en in een gewijzigd,
   verplaatst of gekopieerd bestand moet de bestaande kop gelijk blijven (bij Ritense ook het jaartal; bij
-  PinkRoccade mag alleen het jaartal verschuiven). De reviewer hoeft dit niet meer na te lopen.
+  PinkRoccade mag alleen het jaartal verschuiven). Een rename of kopie die git vindt telt alleen als
+  verplaatsing als de inhoud zonder kopcomment voor minstens 70% uit dezelfde regels bestaat; lijkt alleen de
+  kop op die van een verwijderd bestand, dan is het een nieuw bestand met de PinkRoccade-kop (#1184). De
+  reviewer hoeft dit niet meer na te lopen.
 - Of "NL-Portal" in de productnaam mag blijven staan valt buiten deze beslissing (EUPL geeft geen
   merkrechten); dat ligt bij PinkRoccade legal.
