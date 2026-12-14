@@ -220,4 +220,18 @@ class ArchitectureRulesProofTest {
         assertThat(rules.unmappedPackages(classesOf("corevio")))
             .containsExactly("$base.corevio.feature")
     }
+
+    @Test
+    fun `coroutine rule fails on an own scope, runBlocking and GlobalScope`() {
+        assertThatThrownBy { rules().noNewCoroutineScopes().check(classesOf("coroutinevio")) }
+            .isInstanceOf(AssertionError::class.java)
+            .hasMessageContaining("StartsOwnScope")
+            .hasMessageContaining("BlocksOnCoroutine")
+            .hasMessageContaining("UsesGlobalScope")
+    }
+
+    @Test
+    fun `coroutine rule passes on code that uses the caller scope`() {
+        rules().noNewCoroutineScopes().check(classesOf("coroutineclean"))
+    }
 }
