@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Guard (ADR 0015): nieuwe bronbestanden dragen de PinkRoccade-kop; in een gewijzigd of verplaatst bestand blijft de
 // bestaande kop gelijk. Een kopie telt als een nieuw bestand (gewone kop of de kop van het bronbestand).
+// Een door git gedetecteerde hernoeming of kopie telt alleen als verplaatsing (kop blijft byte-gelijk) of kopie als de inhoud
+// zonder kopcomment voor minstens 70% uit dezelfde regels bestaat; anders is het een nieuw bestand (#1184). Zo faalt een
+// klein nieuw bestand niet doordat git het door de gedeelde kop aan een verwijderd Ritense-bestand koppelt.
 // Spotless en ESLint accepteren beide koppen en vangen dit dus niet.
 // Een PinkRoccade-kop mag wel een ander (eind)jaar krijgen; een Ritense-kop blijft byte-gelijk, jaartal incluis.
 // Toetst op de diff t.o.v. de merge-base met --base (standaard $COPYRIGHT_BASE_REF, anders origin/main), inclusief
@@ -29,6 +32,35 @@ const PINK = /Copyright (?:\d{4}(?:-\d{4})?) PinkRoccade Local Government B\.V\.
 const PINK_YEAR = /(Copyright )\d{4}(?:-\d{4})?( PinkRoccade)/;
 const isPink = (h) => h !== null && PINK.test(h);
 const firstCopyright = (h) => /Copyright [^\n]*/.exec(h)?.[0] ?? "(geen copyright-regel)";
+
+/** Minimale gelijkheid van de body (zonder kopcomment) waarmee een rename of kopie als verplaatsing geldt (#1184). */
+export const VERPLAATSING_DREMPEL = 0.7;
+
+const bodyRegels = (inhoud) =>
+  inhoud
+    .replace(/\r\n/g, "\n")
+    .replace(LEADING_COMMENT, "")
+    .split("\n")
+    .map((r) => r.trim())
+    .filter((r) => r !== "");
+
+/** Aandeel regels (0..1) van de body zonder kopcomment dat in beide inhouden voorkomt, tegen de langste van de twee. */
+export function bodyGelijkheid(voor, na) {
+  const [a, b] = [bodyRegels(voor), bodyRegels(na)];
+  const teller = new Map();
+  for (const r of a) teller.set(r, (teller.get(r) ?? 0) + 1);
+  let gelijk = 0;
+  for (const r of b) {
+    if ((teller.get(r) ?? 0) > 0) {
+      teller.set(r, teller.get(r) - 1);
+      gelijk++;
+    }
+  }
+  const langste = Math.max(a.length, b.length);
+  return langste === 0 ? 1 : gelijk / langste;
+}
+
+export const isVerplaatsing = (voor, na) => bodyGelijkheid(voor, na) >= VERPLAATSING_DREMPEL;
 
 const TEMPLATE = fileURLToPath(new URL("../backend/licenses/pinkroccade.template", import.meta.url));
 
@@ -86,8 +118,11 @@ function collect(root, base) {
       const [from, to] = [fields[i + 1], fields[i + 2]];
       i += 3;
       if (!inScope(to) || read(to) === null) continue;
+      const [before, after] = [show(from), read(to)];
+      // Lijkt de body te weinig op het bronbestand, dan koppelde git alleen op de kop: dat is een nieuw bestand (#1184).
       // Een kopie is een nieuw bestand (zie checkCopyrightHeaders); een hernoeming behoudt zijn oorspronkelijke kop.
-      entries.push({ status, path: to, before: show(from), after: read(to) });
+      if (!isVerplaatsing(before, after)) entries.push({ status: "A", path: to, after });
+      else entries.push({ status, path: to, before, after });
     } else {
       const path = fields[i + 1];
       i += 2;
