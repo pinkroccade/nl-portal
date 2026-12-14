@@ -352,6 +352,9 @@ aanroepen, catch-blokken); of een interface diep genoeg is, ziet geen regel en i
 
 **Toetsing:** ArchUnit-regel: `HttpClientRules.noOwnWebClient`;
 ArchUnit-regel: `FaalbeleidRegels.noCatchOfKoppelingException`;
+ArchUnit-regel: `PagineringRegels.geenEigenResultPage`;
+ArchUnit-regel: `PagineringRegels.nextAlleenInCore`;
+ArchUnit-regel: `ModuleStatusRegels.alleenCoreLegtStatusVast`;
 ArchUnit-regel: `ArchitectureRules.coreDoesNotDependOnFeature`;
 Reviewpunt: [koppelingen in core](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#koppelingen-in-core)
 
@@ -369,9 +372,11 @@ aan de frontendkant.
 **Implications:** Een koppeling geeft een uitkomst die onvolledigheid kan dragen (`Volledig` of `Afgekapt`, ADR 0029) en
 de aanroeper kiest bewust: een fout, of de gegevens met een `onvolledig`-veld. Een client die maar één pagina leest
 terwijl de bron er meer kan geven, is een gat. Hoe de melding eruitziet is een zaak van de frontend; het contract moet
-genoeg onderscheid bieden om de juiste melding te kiezen. De ArchUnit-regel die dit bewaakt volgt met #1145; tot dan is het
-reviewpunt de toetsing.
+genoeg onderscheid bieden om de juiste melding te kiezen. ArchUnit bewaakt het deel dat bytecode kan zien: de items van een mogelijk
+afgekapte lijst worden niet als volledige lijst gelezen. Of een `results`-lijst van een bronpagina zonder `next` volledig is, ziet
+geen regel (een aanroeper kan bewust één pagina willen); dat blijft het reviewpunt.
 
 **Bron:** `N-AVG-2016` (art. 5 lid 1 onder d), `N-ASVS-5.0` (16.5.3)
 
-**Toetsing:** Reviewpunt: [volledige gegevens](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#volledige-gegevens)
+**Toetsing:** ArchUnit-regel: `PagineringRegels.geenItemsVanAfgekapteLijst`;
+Reviewpunt: [volledige gegevens](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#volledige-gegevens)
