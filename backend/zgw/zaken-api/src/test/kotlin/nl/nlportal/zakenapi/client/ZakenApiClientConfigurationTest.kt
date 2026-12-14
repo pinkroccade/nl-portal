@@ -33,8 +33,8 @@ class ZakenApiClientConfigurationTest {
     /** Een tenant zonder koppeling `zakenapi` en zonder `modules.zakenapi`. */
     private fun client(): ZakenApiClient {
         val tenant = TestTenants.tenant()
-        val register = TestTenants.register(tenant)
-        return ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register), registry)
+        val register = TestTenants.register(tenant, status = registry)
+        return ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register))
     }
 
     @Test
