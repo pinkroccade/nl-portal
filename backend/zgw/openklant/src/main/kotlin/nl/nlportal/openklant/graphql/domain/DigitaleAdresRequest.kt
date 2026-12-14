@@ -40,7 +40,7 @@ data class DigitaleAdresRequest(
             adres = waarde,
             omschrijving = omschrijving,
             soortDigitaalAdres = type.name.lowercase(),
-            uuid = uuid!!,
+            uuid = requireNotNull(uuid) { "Voor een update is de uuid van het digitale adres nodig" },
             verificatieDatum = verificatieDatum,
         )
 }

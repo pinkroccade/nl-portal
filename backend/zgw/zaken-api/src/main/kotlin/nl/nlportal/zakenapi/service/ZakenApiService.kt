@@ -235,7 +235,7 @@ class ZakenApiService(
                 .retrieveAll()
                 .filter { it.objectTypeOverige.lowercase(Locale.getDefault()) == "portaalzaakdetails" }
                 .map { getObjectApiZaakDetails(it.objectUrl) }
-                .flatMap { it?.record?.data?.data!! }
+                .flatMap { checkNotNull(it?.record?.data?.data) { "Het zaakdetails-object bevat geen data" } }
         return ZaakDetails(zaakUrl, zaakDetailsObjects)
     }
 

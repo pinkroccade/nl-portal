@@ -43,7 +43,7 @@ data class DigitaleAdresResponse(
                     .singleOrNull { it.name.lowercase() == openKlant2DigitaleAdres.soortDigitaalAdres.lowercase() }
                     ?: OVERIG
             return DigitaleAdresResponse(
-                uuid = openKlant2DigitaleAdres.uuid!!,
+                uuid = checkNotNull(openKlant2DigitaleAdres.uuid) { "OpenKlant 2 gaf een digitaal adres zonder uuid" },
                 waarde = openKlant2DigitaleAdres.adres,
                 omschrijving = openKlant2DigitaleAdres.omschrijving,
                 type = type,

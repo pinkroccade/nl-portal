@@ -40,7 +40,7 @@ class Partijen(
 
     suspend fun create(partijRequest: OpenKlant2Partij): OpenKlant2Partij = client.koppeling().post(path, partijRequest, CRS_HEADERS)
 
-    suspend fun put(partij: OpenKlant2Partij): OpenKlant2Partij = client.koppeling().put(pad(partij.uuid!!), partij, typeReferentie(), CRS_HEADERS)
+    suspend fun put(partij: OpenKlant2Partij): OpenKlant2Partij = client.koppeling().put(pad(requireNotNull(partij.uuid) { "Een partij zonder uuid kan niet worden bijgewerkt" }), partij, typeReferentie(), CRS_HEADERS)
 
     suspend fun delete(uuid: UUID) = client.koppeling().delete(pad(uuid), CRS_HEADERS)
 
