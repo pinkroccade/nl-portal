@@ -28,4 +28,5 @@ val BRP_MODULE =
         "haalcentraal-brp",
         koppelingen = setOf(BrpTenantConfiguratie.PERSONEN),
         moduleConfiguratie = BrpTenantConfiguratie.MODULE,
+        bronnen = setOf(BrpTenantConfiguratie.MODULE),
     )

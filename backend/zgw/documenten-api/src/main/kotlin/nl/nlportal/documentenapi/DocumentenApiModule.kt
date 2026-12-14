@@ -22,4 +22,4 @@ import nl.nlportal.documentenapi.configuratie.DocumentenApiTenantConfiguratie
  * The permission flag of the documenten API: `permission.documentenapis.enabled`. Modules that need documents, such as berichten,
  * list it in [ModuleFlag.requires]. The module is only usable for a tenant with `modules.documenten-api` in the tenant file.
  */
-val DOCUMENTENAPIS_MODULE = ModuleFlag("documentenapis", moduleConfiguratie = DocumentenApiTenantConfiguratie.NAAM)
+val DOCUMENTENAPIS_MODULE = ModuleFlag("documentenapis", moduleConfiguratie = DocumentenApiTenantConfiguratie.NAAM, bronnen = setOf(DocumentenApiTenantConfiguratie.NAAM))
