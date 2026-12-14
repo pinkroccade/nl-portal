@@ -32,9 +32,6 @@ alternatief serieus is overwogen.
   toestand vooraf; gebouwd in #712.
 
 
-- [ADR 0030: REST-fouten als `application/problem+json`](./0030-rest-fouten-als-problem-json.md):
-  een REST-fout is RFC 9457 met `code` en `correlatieId` als extensies, één helper in core; frontend ongewijzigd; voorgesteld in #1151.
-
 ## Recent geaccepteerd
 
 - [ADR 0030: koppelingen, één implementatie per gedrag](./0030-koppelingen-een-implementatie-per-gedrag.md):
