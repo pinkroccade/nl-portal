@@ -15,6 +15,23 @@ De status is passief: hij komt uit de laatste echte request-uitkomst, er is geen
 
 De kern legt de stand vast bij elke aanroep van een koppeling. De modulenaam is de eerste parameter van `register.current(module, koppeling)` en de API is de naam van de koppeling in het tenantbestand (zonder tweede parameter de modulenaam); een module met meerdere koppelingen, zoals `documenten-api` of `openproduct`, toont dus meerdere API's. Een 4xx van de bron telt als bereikbaar, behalve 401 en 403 (`TOEGANG_GEWEIGERD`). Netwerkfout, time-out, 5xx, de limiet op gelijktijdige aanroepen en een open circuit breaker zijn `UNREACHABLE`; een module of koppeling die niet in het tenantbestand staat is `NOT_CONFIGURED`.
 
+### Wat de frontend ervan leest
+
+De publieke `/api/public/frontend` toont per module alleen `enabled` en `status` (`up`, `degraded` of `unknown`), nooit de oorzaak. De modulenaam in de frontend (de naam van de modulegate, zoals `zaken` of `documentenapis`) is niet de naam waaronder de status hierboven staat (de bron, zoals `zakenapi` of `documenten-api`). Elke module legt die koppeling vast in `ModuleFlag.bronnen`, op één plek per module; de frontendstatus is het slechtste van alle API's van die bronnen:
+
+| Frontendmodule | Bronnen (modulenaam in deze modulestatus) |
+|---|---|
+| `zaken` | `zakenapi`, `catalogiapi`, `objectenapi` |
+| `documentenapis` | `documenten-api` (alle documentenAPI's van de tenant) |
+| `openproduct` | `zakenapi`, `openproduct` (de API's `openproduct`, `openproduct-producttypen` en `openproduct-dmn`) |
+| `taak`, `berichten` | `objectenapi` |
+| `openklant`, `kvk`, `afval`, `besluiten`, `haalcentraal-brp`, `payment-direct` | de eigen bron (`openklant`, `kvk`, `afval`, `besluitenapi`, `brp`, `payment-direct`) |
+
+- Een module is `degraded` zodra één API van één van zijn bronnen bij de laatste aanroep onbereikbaar was of de toegang weigerde (`UNREACHABLE` of `TOEGANG_GEWEIGERD`), voor die tenant. De bronnen van een module waarvan hij afhangt (`requires`) tellen niet mee.
+- Een bron zonder aanroep (nog geen stand) is geen storing: de module blijft `up`.
+- `NOT_CONFIGURED` leest in de frontend als `up`: een module zonder de koppelingen die hij nodig heeft staat op de gate al uit (`unknown`), en een optionele koppeling die de gemeente niet heeft is geen storing. De beheerpoort toont `NOT_CONFIGURED` wel.
+- Een module met een nieuwe bron? Zet de naam van die bron in `bronnen` van zijn `ModuleFlag`, anders blijft zijn storing in de frontend onzichtbaar.
+
 ### Een 401 of 403 van de bron
 
 Een bron die de machine-identiteit van de koppeling weigert (401 of 403) is een `KoppelingException` van soort `TOEGANG_GEWEIGERD`. De inwoner krijgt daarvoor altijd `KOPPELING_FOUT` (GraphQL: de code `KOPPELING_FOUT`; REST: HTTP 502 met dezelfde code) en nooit een HTTP 401: alleen de eigen sessie van de inwoner levert dat, en de frontend leest elke 401 als verlopen sessie. De oorzaak staat niet in het antwoord maar op twee plekken voor de beheerder: `reden: TOEGANG_GEWEIGERD` in deze modulestatus en een waarschuwing in de log met het `correlatieId` uit de foutmelding van de inwoner. Zie ook [ADR 0030](../development/adr/0030-koppelingen-een-implementatie-per-gedrag.md), besluit 5.

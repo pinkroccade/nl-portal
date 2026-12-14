@@ -35,4 +35,5 @@ val OPENPRODUCT_MODULE =
         requires = listOf(TAAK_MODULE, DOCUMENTENAPIS_MODULE),
         koppelingen = setOf(ZakenApiClient.MODULE, OpenProductClient.MODULE, OpenProductTypeClient.MODULE),
         moduleConfiguratie = OpenProductTenantConfiguratie.NAAM,
+        bronnen = setOf(ZakenApiClient.MODULE, OpenProductTenantConfiguratie.NAAM),
     )

@@ -101,7 +101,10 @@ class CoreAutoConfiguration {
     /** De gezondheid van een module komt uit het register van de laatste echte requests; een eigen bean vervangt dit. */
     @Bean
     @ConditionalOnMissingBean(ModuleGezondheid::class)
-    fun moduleGezondheid(registry: ObjectProvider<ModuleStatusRegistry>) = ModuleGezondheid.uitRegister { registry.getObject() }
+    fun moduleGezondheid(
+        modules: ObjectProvider<ModuleFlag>,
+        registry: ObjectProvider<ModuleStatusRegistry>,
+    ) = ModuleGezondheid.uitRegister({ modules.orderedStream().toList() }) { registry.getObject() }
 
     @Bean
     @ConditionalOnMissingBean(FrontendConfigurationService::class)

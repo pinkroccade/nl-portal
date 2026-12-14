@@ -27,5 +27,6 @@ val OPENKLANT_MODULE =
     ModuleFlag(
         "openklant",
         koppelingen = setOf(OpenKlant2KlantinteractiesClient.MODULE),
+        bronnen = setOf(OpenKlant2KlantinteractiesClient.MODULE),
         moduleConfiguratie = OpenKlantTenantConfiguratie.NAAM,
     )
