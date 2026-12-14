@@ -23,7 +23,7 @@ import nl.nlportal.core.tenancy.Omgevingstype
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.openproduct.client.domain.OpenProductActie
 import nl.nlportal.openproduct.client.domain.OpenProductProduct
-import nl.nlportal.openproduct.client.domain.ResultPage
+import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.openproduct.tenant.OpenProductConfiguratie
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.test.JwtBuilder
