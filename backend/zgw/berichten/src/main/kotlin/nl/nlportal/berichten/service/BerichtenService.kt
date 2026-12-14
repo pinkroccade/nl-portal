@@ -32,6 +32,7 @@ import nl.nlportal.zgw.objectenapi.domain.Comparator.STRING_CONTAINS
 import nl.nlportal.zgw.objectenapi.domain.ObjectSearchParameter
 import nl.nlportal.zgw.objectenapi.domain.ObjectsApiObject
 import nl.nlportal.core.koppeling.ResultPage
+import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.zgw.objectenapi.domain.UpdateObjectsApiObjectRequest
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
 import org.springframework.core.io.buffer.DataBuffer
@@ -190,7 +191,7 @@ class BerichtenService(
         pageNumber: Int,
         pageSize: Int,
     ): BerichtenPage {
-        val berichten = results.map { it.record.data.copy(id = it.uuid) }.sortedByDescending { it.publicatiedatum }
+        val berichten = gebruikerPagineert().map { it.record.data.copy(id = it.uuid) }.sortedByDescending { it.publicatiedatum }
 
         return BerichtenPage(
             number = pageNumber,

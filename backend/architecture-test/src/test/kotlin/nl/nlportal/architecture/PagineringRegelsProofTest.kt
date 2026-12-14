@@ -70,12 +70,37 @@ class PagineringRegelsProofTest {
     }
 
     @Test
+    fun `the results rule fails on a class that reads results or items of a ResultPage directly`() {
+        assertThatThrownBy { regels.resultsAlleenViaHelper().check(violating()) }
+            .isInstanceOf(AssertionError::class.java)
+            .hasMessageContaining("LeestResults")
+            .hasMessageContaining("getResults")
+            .hasMessageContaining("getItems")
+    }
+
+    @Test
+    fun `the results rule passes for core and for a class that reads through the helper`() {
+        regels.resultsAlleenViaHelper().check(clean())
+    }
+
+    @Test
     fun `a class on a ratchet list is exempt`() {
         val klasse = "$base.pagvio.OpDeRatchet"
         val ratchet = PagineringRegels(corePackages = core, nextRatchet = listOf(klasse, "$base.pagvio.LeestNext"), afgekaptRatchet = listOf(klasse, "$base.pagvio.LeestAfgekapt"))
 
         ratchet.nextAlleenInCore().check(violating())
         ratchet.geenItemsVanAfgekapteLijst().check(violating())
+    }
+
+    @Test
+    fun `a results ratchet entry exempts the class and carries a reason`() {
+        val ratchet =
+            PagineringRegels(
+                corePackages = core,
+                resultsRatchet = mapOf("$base.pagvio.LeestResults" to "reden", "$base.pagvio.OpDeRatchet" to "reden"),
+            )
+
+        ratchet.resultsAlleenViaHelper().check(violating())
     }
 
     @Test
@@ -93,6 +118,7 @@ class PagineringRegelsProofTest {
                 resultPageRatchet = listOf("$base.pagvio.ResultPage", "$base.pagclean.Schoon"),
                 nextRatchet = listOf("$base.pagvio.LeestNext", "$base.pagclean.Schoon", "$base.bestaat.niet.Meer"),
                 afgekaptRatchet = listOf("$base.pagvio.LeestAfgekapt", "$base.pagclean.Schoon"),
+                resultsRatchet = mapOf("$base.pagvio.LeestResults" to "reden", "$base.pagclean.Schoon" to "reden"),
             )
         val alles = ClassFileImporter().importPackages("$base.pagvio", "$base.pagclean")
 
@@ -102,6 +128,7 @@ class PagineringRegelsProofTest {
                 "next: $base.pagclean.Schoon",
                 "next: $base.bestaat.niet.Meer",
                 "afgekapt: $base.pagclean.Schoon",
+                "results: $base.pagclean.Schoon",
             )
     }
 }

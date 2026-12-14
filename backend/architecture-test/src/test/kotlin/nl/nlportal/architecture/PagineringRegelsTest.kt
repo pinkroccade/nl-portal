@@ -43,6 +43,11 @@ class PagineringRegelsTest {
     }
 
     @Test
+    fun `no class outside core reads ResultPage results directly, except the ratchet list`() {
+        PagineringRegels.production.resultsAlleenViaHelper().check(classes)
+    }
+
+    @Test
     fun `every entry on a ratchet list still has a violation`() {
         assertThat(PagineringRegels.production.verouderd(classes)).isEmpty()
     }

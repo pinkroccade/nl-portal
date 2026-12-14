@@ -29,6 +29,8 @@ package nl.nlportal.architecture.fixtures.pagclean
 import nl.nlportal.core.koppeling.BegrensdeLijst
 import nl.nlportal.core.koppeling.Pagina
 import nl.nlportal.core.koppeling.ResultPage
+import nl.nlportal.core.koppeling.bewustEerstePagina
+import nl.nlportal.core.koppeling.gebruikerPagineert
 
 /** Een eigen antwoordtype dat `Pagina` implementeert mag: de pager leest `next`, de module niet. */
 data class EigenAntwoord(
@@ -50,8 +52,11 @@ data class StandaardAntwoord(
 ) : MetStandaardNext
 
 class Schoon {
-    /** Leest alleen de inhoud van één pagina, niet `next`. */
-    fun aantal(pagina: ResultPage<String>): Int = pagina.count + pagina.results.size
+    /** Leest alleen de inhoud van één pagina, niet `next`; `count` mag rechtstreeks. */
+    fun aantal(pagina: ResultPage<String>): Int = pagina.count + pagina.gebruikerPagineert().size
+
+    /** Leest bewust de eerste pagina via de helper van core. */
+    fun eerste(pagina: ResultPage<String>): List<String> = pagina.bewustEerstePagina()
 
     /** Onderscheidt Volledig van Afgekapt. */
     fun alsDomein(lijst: BegrensdeLijst<String>): List<String>? =

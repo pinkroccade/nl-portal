@@ -18,6 +18,7 @@ package nl.nlportal.zakenapi.service
 import java.util.UUID
 import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.ResultPage
+import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.core.koppeling.nietGevondenAlsNull
 import nl.nlportal.core.util.ZgwUrls.extractId
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
@@ -61,8 +62,9 @@ class StandaardZaakToegang(
         if (uitgesloten.isEmpty()) {
             return resultaat
         }
-        val toegestaan = resultaat.results.filterNot { isUitgesloten(it.zaaktype, uitgesloten) }
-        val verwijderd = resultaat.results.size - toegestaan.size
+        val pagina = resultaat.gebruikerPagineert()
+        val toegestaan = pagina.filterNot { isUitgesloten(it.zaaktype, uitgesloten) }
+        val verwijderd = pagina.size - toegestaan.size
         return resultaat.copy(count = (resultaat.count - verwijderd).coerceAtLeast(0), results = toegestaan)
     }
 

@@ -15,6 +15,7 @@
  */
 package nl.nlportal.openproduct.graphql
 
+import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.graphql.Page
 import nl.nlportal.openproduct.client.domain.OpenProductLink
 import nl.nlportal.core.koppeling.ResultPage
@@ -31,7 +32,7 @@ class LinksPage(
             pageSize: Int,
             resultPage: ResultPage<OpenProductLink>,
         ): LinksPage {
-            val content = resultPage.results.map { it }
+            val content = resultPage.gebruikerPagineert().map { it }
             return LinksPage(
                 number = pageNumber,
                 size = pageSize,

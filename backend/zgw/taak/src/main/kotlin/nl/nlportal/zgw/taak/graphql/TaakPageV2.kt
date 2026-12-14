@@ -15,6 +15,7 @@
  */
 package nl.nlportal.zgw.taak.graphql
 
+import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.graphql.Page
 import nl.nlportal.zgw.objectenapi.domain.ObjectsApiObject
 import nl.nlportal.core.koppeling.ResultPage
@@ -33,7 +34,7 @@ class TaakPageV2(
             pageSize: Int,
             resultPage: ResultPage<ObjectsApiObject<TaakObjectV2>>,
         ): TaakPageV2 {
-            val tasks = resultPage.results.map { TaakV2.fromObjectsApi(it) }
+            val tasks = resultPage.gebruikerPagineert().map { TaakV2.fromObjectsApi(it) }
 
             return TaakPageV2(
                 number = pageNumber,

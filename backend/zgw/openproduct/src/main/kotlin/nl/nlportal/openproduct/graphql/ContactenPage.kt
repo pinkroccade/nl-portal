@@ -15,6 +15,7 @@
  */
 package nl.nlportal.openproduct.graphql
 
+import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.graphql.Page
 import nl.nlportal.openproduct.client.domain.OpenProductContact
 import nl.nlportal.core.koppeling.ResultPage
@@ -31,7 +32,7 @@ class ContactenPage(
             pageSize: Int,
             resultPage: ResultPage<OpenProductContact>,
         ): ContactenPage {
-            val content = resultPage.results.map { it }
+            val content = resultPage.gebruikerPagineert().map { it }
             return ContactenPage(
                 number = pageNumber,
                 size = pageSize,

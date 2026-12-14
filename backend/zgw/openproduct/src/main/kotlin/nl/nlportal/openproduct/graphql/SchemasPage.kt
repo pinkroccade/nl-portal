@@ -15,6 +15,7 @@
  */
 package nl.nlportal.openproduct.graphql
 
+import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.graphql.Page
 import nl.nlportal.openproduct.client.domain.OpenProductSchema
 import nl.nlportal.core.koppeling.ResultPage
@@ -31,7 +32,7 @@ class SchemasPage(
             pageSize: Int,
             resultPage: ResultPage<OpenProductSchema>,
         ): SchemasPage {
-            val content = resultPage.results.map { it }
+            val content = resultPage.gebruikerPagineert().map { it }
             return SchemasPage(
                 number = pageNumber,
                 size = pageSize,

@@ -54,8 +54,9 @@ op de ASVS-eisen over beschikbaarheid en falen (15.1.3, 15.2.2, 13.1.3, 13.2.4, 
    `KoppelingException` buiten core. De rest (pagerlogica, de twee lagen foutcode) krijgt tests in core; de diepte van de interface
    blijft een reviewpunt. De regels staan sinds #1145 in `PagineringRegels` (geen eigen `ResultPage`, `next` alleen in core, geen items van een
    afgekapte lijst als volledige lijst) en `ModuleStatusRegels` (`record*` alleen in core), elk met een ratchet-lijst die alleen korter
-   mag worden. Een aparte regel voor een eigen limiet of limietexceptie is er niet: de enige limietfout is `PAGINA_LIMIET` in core en
-   `paginaLimietBereikt` is privé. Of een `results`-lijst zonder `next` bewust één pagina is, ziet bytecode niet; dat blijft een reviewpunt (P-17).
+   mag worden. Sinds #1191 leest een module `ResultPage.results` buiten core niet meer rechtstreeks maar via de helpers `gebruikerPagineert()`
+   en `bewustEerstePagina()` (`PagineringRegels.resultsAlleenViaHelper`, ratchet `RESULTS_RATCHET` met reden per klasse, nu leeg). Een aparte regel voor een eigen limiet of limietexceptie is er niet: de enige limietfout is `PAGINA_LIMIET` in core en
+   `paginaLimietBereikt` is privé. Of de gekozen helper bij de aanroep past (een vaste eerste pagina op een lijst die de inwoner als volledig ziet), ziet bytecode niet; dat blijft een reviewpunt (P-17).
 9. **Een object dat niet bestaat is "niet gevonden", geen storing.** Een aanroeper die `nietGevondenAlsNull` een `null` terugkrijgt
    gooit `NietGevondenException` (core). Dat is dezelfde weigering als een 404 van een bron: GraphQL geeft `GEEN_TOEGANG`, REST een
    404 met `GEEN_TOEGANG`, zodat een inwoner niet kan afleiden of een object bestaat of van een ander is. Het telt niet mee voor de

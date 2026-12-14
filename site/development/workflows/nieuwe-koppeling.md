@@ -104,13 +104,14 @@ Een `KoppelingException` vangt alleen core, in de hulpfuncties van het faalbelei
 | `PagineringRegels.geenEigenResultPage` | Geen tweede `ResultPage` buiten core |
 | `PagineringRegels.nextAlleenInCore` | Een `next`-link wordt alleen in core gelezen |
 | `PagineringRegels.geenItemsVanAfgekapteLijst` | De items van een `Afgekapt` worden niet als volledige lijst gelezen |
+| `PagineringRegels.resultsAlleenViaHelper` | `ResultPage.results` buiten core alleen via `gebruikerPagineert()` of `bewustEerstePagina()` (bewust één pagina) |
 | `ModuleStatusRegels.alleenCoreLegtStatusVast` | `record*` op het modulestatusregister alleen in core |
 | `KoppelingBronnenTest` (`KoppelingBronnen`) | Elke modulenaam in `register.current(module, ..)` staat in `ModuleFlag.bronnen`, en elke bron daar wordt vastgelegd; een niet te herleiden eerste argument faalt |
 | `FaalbeleidRegels.noCatchOfKoppelingException` | Geen catch van `KoppelingException` buiten core |
 | `FaalbeleidRegels.noResponseStatusExceptionInServices` | Geen `ResponseStatusException` in een service |
 
 Elke regel met een ratchet-lijst mag alleen korter worden; een nieuwe overtreder faalt de build. Wat bytecode niet ziet, blijft
-een reviewpunt: of een interface diep genoeg is, en of een `results`-lijst zonder `next` bewust één pagina is (P-17). Het
+een reviewpunt: of een interface diep genoeg is, en of een gekozen `gebruikerPagineert()` of `bewustEerstePagina()` bij de aanroep past (P-17). Het
 koppelingsgedrag staat ook in [principes P-16 en P-17](../../architectuur/principes.md).
 
 ## Het toggle-patroon

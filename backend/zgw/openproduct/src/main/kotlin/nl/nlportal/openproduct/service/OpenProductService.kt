@@ -17,6 +17,7 @@ package nl.nlportal.openproduct.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.UUID
+import nl.nlportal.core.koppeling.bewustEerstePagina
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.domain.Vertegenwoordigde
@@ -132,7 +133,7 @@ class OpenProductService(
             authentication = authentication,
             pageNumber = 1,
             pageSize = 999,
-        ).results.filter { it.hoofdThema == null }
+        ).bewustEerstePagina().filter { it.hoofdThema == null }
 
     /**
      * Get published hoofd themas based of the products of the authenticated user
@@ -147,7 +148,7 @@ class OpenProductService(
                 authentication = authentication,
                 pageNumber = 1,
                 pageSize = 999,
-            ).results
+            ).bewustEerstePagina()
 
         if (producten.isEmpty()) {
             return emptyList()
@@ -159,7 +160,7 @@ class OpenProductService(
                 authentication = authentication,
                 pageNumber = 1,
                 pageSize = 999,
-            ).results
+            ).bewustEerstePagina()
 
         // loop through producten to get via the producttypen the hoofdthemas
         producten.forEach { product ->
@@ -195,7 +196,7 @@ class OpenProductService(
                 authentication = authentication,
                 pageNumber = 1,
                 pageSize = 999,
-            ).results
+            ).bewustEerstePagina()
         val hoofdThemas = themas.filter { it.hoofdThema == null }
 
         hoofdThemas.forEach {
@@ -738,7 +739,7 @@ class OpenProductService(
             pageNumber = 1,
             pageSize = 999,
             extraSearchVariables = searchVariables,
-        ).results
+        ).bewustEerstePagina()
     }
 
     suspend fun getThemaLinks(
@@ -754,9 +755,9 @@ class OpenProductService(
                     OpenProductLinksFilters.PRODUCTTYPE_UUID to productType.uuid.toString(),
                 )
 
-            val linkResponse = openProductTypeClient.path<Links>().get(searchVariables)
-            if (linkResponse.results.isNotEmpty()) {
-                links.addAll(linkResponse.results)
+            val linkResponse = openProductTypeClient.path<Links>().get(searchVariables).bewustEerstePagina()
+            if (linkResponse.isNotEmpty()) {
+                links.addAll(linkResponse)
             }
         }
 
@@ -811,7 +812,7 @@ class OpenProductService(
                         authentication = authentication,
                         pageNumber = 1,
                         pageSize = 999,
-                    ).results,
+                    ).bewustEerstePagina(),
                 )
             } else {
                 themasAll.addAll(themas)
@@ -869,7 +870,7 @@ class OpenProductService(
                 authentication = authentication,
                 pageNumber = 1,
                 pageSize = 999,
-            ).results
+            ).bewustEerstePagina()
         val collectedThemas =
             collectThemaHierarchyUpFromSubThema(
                 themaId = id,
@@ -908,7 +909,7 @@ class OpenProductService(
                 pageNumber = 1,
                 pageSize = 999,
                 extraSearchVariables = searchVariables,
-            ).results
+            ).bewustEerstePagina()
 
         // filter out the taak which is not connected to a zaak
         return taken
@@ -980,7 +981,7 @@ class OpenProductService(
             pageNumber = 1,
             pageSize = 999,
             extraSearchVariables = extraSearchVariables,
-        ).results
+        ).bewustEerstePagina()
     }
 
     /**
@@ -1140,7 +1141,7 @@ class OpenProductService(
                 authentication = authentication,
                 pageNumber = 1,
                 pageSize = 999,
-            ).results
+            ).bewustEerstePagina()
 
         themasHierarchy.add(
             searchSubThemasHierarchy(
