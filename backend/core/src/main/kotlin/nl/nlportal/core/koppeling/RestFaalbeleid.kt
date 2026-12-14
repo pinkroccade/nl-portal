@@ -44,15 +44,23 @@ abstract class RestFaalbeleid {
     fun geenToegang(e: GeenToegangException): ResponseEntity<ProblemDetail> = geenToegang(HttpStatus.FORBIDDEN)
 
     /**
-     * Een weigering die de service als [ResponseStatusException] gooit (nog een ratchet in de architectuurtest): de status blijft, want de
-     * frontend leest die (401 is een verlopen sessie, 404 een niet beschikbare module). 401, 403 en 404 zijn `GEEN_TOEGANG`: een onbekend en
-     * een vreemd object zijn bewust niet te onderscheiden. Elke andere status (bijvoorbeeld een ongeldige padvariabele) is `ONBEKENDE_FOUT`;
-     * de `reason` van de exceptie gaat nooit mee.
+     * Een status die de service als [ResponseStatusException] gooit (nog een ratchet in de architectuurtest). 404 is `GEEN_TOEGANG`: een onbekend
+     * en een vreemd object zijn bewust niet te onderscheiden. Een 401 of 403 is geen sessiefout en geen weigering van de inwoner: alleen de eigen
+     * sessie levert een 401 (ADR 0030 besluit 5, en die komt van de securityketen, niet van een service), en een eigen weigering is een
+     * [GeenToegangException]. Wat hier als 401 of 403 aankomt is dus een weigering van een bron of een fout van de koppeling: `KOPPELING_FOUT`
+     * (502). Elke andere status (bijvoorbeeld een ongeldige padvariabele) is `ONBEKENDE_FOUT`; de `reason` van de exceptie gaat nooit mee.
      */
     @ExceptionHandler(ResponseStatusException::class)
     fun statusFout(e: ResponseStatusException): ResponseEntity<ProblemDetail> {
         val status = HttpStatus.resolve(e.statusCode.value()) ?: HttpStatus.INTERNAL_SERVER_ERROR
-        if (status == HttpStatus.UNAUTHORIZED || status == HttpStatus.FORBIDDEN || status == HttpStatus.NOT_FOUND) return geenToegang(status)
+        if (status == HttpStatus.NOT_FOUND) return geenToegang(status)
+        if (status == HttpStatus.UNAUTHORIZED || status == HttpStatus.FORBIDDEN) {
+            val correlatieId = UUID.randomUUID().toString()
+            CorrelatieMdc.metCorrelatieId(correlatieId) {
+                log.warn { "Bron of koppeling weigerde de toegang bij $foutContext (${status.value()}), referentie $correlatieId" }
+            }
+            return probleem(HttpStatus.BAD_GATEWAY, "KOPPELING_FOUT", "Koppeling niet beschikbaar", "De gevraagde gegevens zijn tijdelijk niet beschikbaar.", correlatieId)
+        }
         val correlatieId = UUID.randomUUID().toString()
         CorrelatieMdc.metCorrelatieId(correlatieId) {
             log.warn { "Fout bij $foutContext (${status.value()}), referentie $correlatieId" }

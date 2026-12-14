@@ -37,6 +37,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
+import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.koppeling.KoppelingFoutsoort
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -152,6 +154,19 @@ class TaakServiceTenantTest {
             val fout = assertThrows<ResponseStatusException> { service.getTaakByIdV2(UUID.fromString(TAAK_ID), burger()) }
 
             assertThat(fout.statusCode).isEqualTo(HttpStatus.NOT_FOUND)
+        }
+
+    @Test
+    fun `een 401 of 403 van de Objecten API bij detail of afronden is een koppelingsfout en geen ResponseStatusException`() =
+        runTest(ReactorContext(TestTenants.tenantContext(TestTenants.BOSRAND))) {
+            listOf(401, 403).forEach { code ->
+                bosrand.enqueue(MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody("{}"))
+                val detail = assertThrows<KoppelingException> { service.getTaakByIdV2(UUID.fromString(TAAK_ID), burger()) }
+                bosrand.enqueue(MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody("{}"))
+                val afronden = assertThrows<KoppelingException> { service.submitTaakV2(UUID.fromString(TAAK_ID), mapOf("a" to "b"), burger()) }
+
+                assertThat(listOf(detail.soort, afronden.soort)).containsOnly(KoppelingFoutsoort.TOEGANG_GEWEIGERD)
+            }
         }
 
     @Test
