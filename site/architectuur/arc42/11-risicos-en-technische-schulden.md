@@ -9,7 +9,7 @@ waarom deze review is uitgevoerd):
 | Risico/schuld | Impact op nieuwe functionaliteit | Kandidaat in review |
 |---|---|---|
 | Geen gedeelde HTTP-adapter voor ZGW-clients (auth-token-injectie en statuscode-mapping 10+ keer gedupliceerd; bij nader onderzoek bleken het zelfs 4 verschillende, deels ontbrekende foutafhandelingen) | Een nieuwe ZGW-integratie kopieert bestaande bugs mee; geen unit-testbaarheid zonder live API | #1 — **in uitvoering, zie [ADR 0002](../../development/adr/0002-zgw-client-consolidation.md)** |
-| 4 byte-identieke, los van elkaar gedefinieerde `ResultPage<T>`-klassen (`besluiten`, `objectenapi`, `catalogi-api`, `documenten-api`) | Een paginatiebug wordt los per module gefixt | gevonden tijdens het grillen van #1 — **in uitvoering, zie [ADR 0002](../../development/adr/0002-zgw-client-consolidation.md)** |
+| Losse `ResultPage<T>`-kopieën per module, waardoor een paginatiebug los per module gefixt moest worden | Een paginatiebug wordt los per module gefixt | **opgelost** in epic #1136: één `ResultPage` in core en een pager met uitkomsttype `Volledig`/`Afgekapt`; een ArchUnit-regel voorkomt nieuwe kopieën, zie [ADR 0030](../../development/adr/0030-koppelingen-een-implementatie-per-gedrag.md) |
 | 20 bijna-identieke `*Page`-wrapperklassen (backend paginatie) | Een nieuwe resource-lijst voegt kopie #21 toe tenzij bewust vermeden | #2 |
 | Geen gedeeld GraphQL-fragment voor de zaak-samenvatting (7x gedupliceerd) | Een veldwijziging aan "wat een zaak toont" moet 7x worden doorgevoerd | #3 |
 | Geen data-fetching-hook-laag tussen pagina's en Apollo | Een nieuwe pagina herhaalt loading/error-boilerplate in plaats van een hook te hergebruiken | #4 |

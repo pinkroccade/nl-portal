@@ -15,6 +15,17 @@
  */
 package nl.nlportal.architecture.fixtures.faalclean.client
 
+/**
+ * Fixture voor een ArchUnit-bewijstest.
+ *
+ * Dit bestand staat bewust in een eigen pakket en bevat alleen wat de regel nodig heeft om
+ * te slagen of te falen. Het is geen productiecode en wordt nergens anders gebruikt.
+ * De bewijstest laadt dit pakket als aparte klassenset, zodat een overtreding hier nooit
+ * de regels op de echte code beinvloedt. Pas dit bestand alleen aan samen met de regel zelf
+ * en de bijbehorende bewijstest, anders kan de regel ongemerkt zijn kracht verliezen.
+ * Bij twijfel: draai eerst de bewijstest en lees wat de regel meldt voordat je iets wijzigt.
+ */
+
 import nl.nlportal.core.koppeling.GeenToegangException
 
 /** Een client die een domeinfout gooit in plaats van een HTTP-status. */
