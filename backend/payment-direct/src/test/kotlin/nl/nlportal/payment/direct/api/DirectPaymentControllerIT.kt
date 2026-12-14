@@ -25,6 +25,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.apache.commons.codec.binary.Base64
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -122,8 +123,7 @@ internal class DirectPaymentControllerIT(
             .expectBody()
             .returnResult()
             .responseBody
-            .contentToString()
-            .contentEquals("Request Successful processed")
+            .let { assertThat(it?.decodeToString()).startsWith("Request successful processed for order") }
     }
 
     @Test
@@ -186,8 +186,7 @@ internal class DirectPaymentControllerIT(
             .expectBody()
             .returnResult()
             .responseBody
-            .contentToString()
-            .contentEquals("Request Successful processed")
+            .let { assertThat(it?.decodeToString()).startsWith("Request successful processed for order") }
     }
 
     @Test
@@ -246,8 +245,7 @@ internal class DirectPaymentControllerIT(
             .expectBody()
             .returnResult()
             .responseBody
-            .contentToString()
-            .contentEquals("Request is not valid")
+            .let { assertThat(it?.decodeToString()).isEqualTo("Request is not valid") }
     }
 
     @Test
@@ -310,8 +308,7 @@ internal class DirectPaymentControllerIT(
             .expectBody()
             .returnResult()
             .responseBody
-            .contentToString()
-            .contentEquals("200 OK \"Request has not the correct status\"")
+            .let { assertThat(it?.decodeToString()).startsWith("Request has not the correct status") }
     }
 
     fun setupMockObjectsApiServer() {

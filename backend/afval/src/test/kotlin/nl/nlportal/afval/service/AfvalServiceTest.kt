@@ -677,7 +677,7 @@ internal class AfvalServiceTest {
         verwacht: AfvalFout,
         aanroep: suspend () -> Any?,
     ): AfvalException {
-        val fout = assertThrows<AfvalException> { TestTenants.metTenant { aanroep() } }
+        val fout = assertThrows<AfvalException> { TestTenants.metTenant { val _ = aanroep() } }
         assertThat(fout.fout).describedAs(fout.message).isEqualTo(verwacht)
         return fout
     }

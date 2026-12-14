@@ -30,7 +30,7 @@ abstract class ModuleFlagInitializer(
 ) : ApplicationContextInitializer<ConfigurableApplicationContext> {
     override fun initialize(context: ConfigurableApplicationContext) {
         val waarden = mutableMapOf<String, Any>()
-        registreer(DynamicPropertyRegistry { naam, waarde -> waarden[naam] = waarde.get()!! })
+        registreer(DynamicPropertyRegistry { naam, waarde -> waarden[naam] = waarde.get() })
         context.environment.propertySources.addFirst(MapPropertySource("moduleFlagBestand", waarden))
     }
 }

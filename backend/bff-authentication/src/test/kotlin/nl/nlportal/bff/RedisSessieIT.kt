@@ -253,7 +253,7 @@ class RedisSessieIT {
         instantie { context ->
             val id = context.bewaar()
             // een aanvaller (of een oude versie) schrijft een Java-geserialiseerd object in het attribuut
-            val kwaadaardig = RedisSerializer.java().serialize(Date())!!
+            val kwaadaardig = RedisSerializer.java().serialize(Date())
             val client = RedisClient.create()
             client.connect(RedisCodec.of(StringCodec.UTF8, ByteArrayCodec.INSTANCE), uri(redis.wachtwoord)).use {
                 it.sync().hset("spring:session:sessions:$id", "sessionAttr:vreemd", kwaadaardig)

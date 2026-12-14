@@ -122,7 +122,7 @@ class DigitaleAdresMutation(
         if (digitaleAdresRequest.verificatieCode != null) {
             // there is a verificatie code. first we need to verify the code
             val verifyResponse =
-                verificatieService!!.verify(
+                checkNotNull(verificatieService) { "Geen VerificatieService beschikbaar terwijl een verificatiecode is opgegeven" }.verify(
                     VerificatieVerifyInput(
                         uuid = digitaleAdresRequest.uuid,
                         waarde = digitaleAdresRequest.waarde,
@@ -150,7 +150,7 @@ class DigitaleAdresMutation(
         } else {
             // create a verificatie request
             val createResponse =
-                verificatieService!!.createVerificatie(
+                checkNotNull(verificatieService) { "Geen VerificatieService beschikbaar om een verificatie aan te maken" }.createVerificatie(
                     VerificatieCreateInput(
                         uuid = digitaleAdresRequest.uuid,
                         waarde = digitaleAdresRequest.waarde,

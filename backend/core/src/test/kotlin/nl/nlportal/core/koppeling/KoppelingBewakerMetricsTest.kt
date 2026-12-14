@@ -58,7 +58,7 @@ class KoppelingBewakerMetricsTest {
         bewaker(oinB)
 
         repeat(2) {
-            runCatching { a.beschermd(Mono.error<String>(KoppelingException.gesynthetiseerd("zaken", KoppelingFoutsoort.TIMEOUT))).block() }
+            val _ = runCatching { a.beschermd(Mono.error<String>(KoppelingException.gesynthetiseerd("zaken", KoppelingFoutsoort.TIMEOUT))).block() }
         }
 
         assertThat(staat(oinA)).isEqualTo(2.0)

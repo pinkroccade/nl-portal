@@ -42,7 +42,7 @@ object ZakenMockServer {
     val server: MockWebServer by lazy {
         MockWebServer().also {
             it.start()
-            Runtime.getRuntime().addShutdownHook(Thread { runCatching { it.shutdown() } })
+            Runtime.getRuntime().addShutdownHook(Thread { val _ = runCatching { it.shutdown() } })
         }
     }
 

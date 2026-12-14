@@ -30,15 +30,16 @@ internal class ClamAVHealthIndicatorTest {
         ServerSocket(0).use { server ->
             val ontvangen =
                 thread {
-                    runCatching {
-                        server.accept().use { verbinding ->
-                            val commando = ByteArray(6)
-                            verbinding.getInputStream().readNBytes(commando, 0, commando.size)
-                            if (antwoord != null && String(commando) == "zPING\u0000") {
-                                verbinding.getOutputStream().write(antwoord.toByteArray())
+                    val _ =
+                        runCatching {
+                            server.accept().use { verbinding ->
+                                val commando = ByteArray(6)
+                                verbinding.getInputStream().readNBytes(commando, 0, commando.size)
+                                if (antwoord != null && String(commando) == "zPING\u0000") {
+                                    verbinding.getOutputStream().write(antwoord.toByteArray())
+                                }
                             }
                         }
-                    }
                 }
             blok(server.localPort)
             ontvangen.join(2000)
