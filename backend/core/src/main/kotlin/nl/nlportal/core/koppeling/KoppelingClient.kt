@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactor.awaitSingleOrNull
+import nl.nlportal.core.modulestatus.ModuleStatusRegistry
+import nl.nlportal.core.modulestatus.Oorzaak
 import nl.nlportal.core.tenancy.CorrelatieMdc
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantContext
@@ -42,6 +44,7 @@ import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.net.URI
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * De diepe client voor één koppeling van één tenant: generiek ophalen en muteren met de authenticatie van die
@@ -52,6 +55,12 @@ import java.util.concurrent.TimeoutException
  * Een body is JSON (`Content-Type: application/json`), tenzij de aanroeper per aanroep zelf een content-type meegeeft (bijvoorbeeld
  * `application/merge-patch+json`); bytes en streaming bouwt T14 als eigen pad.
  * Verkrijg een client via [KoppelingRegister.current].
+ *
+ * Elke aanroep legt de uitkomst vast als passieve modulestatus (ADR 0029, besluit 4), onder de sleutel (OIN, [module], [naam]): [module] is de
+ * eerste parameter van [KoppelingRegister.current], de API is de naam van de koppeling in het tenantbestand. Een 4xx van de bron is
+ * bereikbaar; een 401 of 403 is `TOEGANG_GEWEIGERD`; netwerk, timeout, 5xx, een onbruikbaar antwoord, de limiet en een open circuit breaker
+ * zijn `UNREACHABLE`. Een host-binding (gewogen vóór de aanroep) en de paginalimiet (na de aanroepen, in [volledigOfFout]) zijn geen
+ * storing van de bron en leggen niets vast.
  */
 class KoppelingClient internal constructor(
     val naam: String,
@@ -60,7 +69,12 @@ class KoppelingClient internal constructor(
     private val webClient: WebClient,
     private val bewaker: KoppelingBewaker,
     private val eigenHeader: String? = null,
+    private val status: ModuleStatusRegistry = ModuleStatusRegistry(),
+    private val module: String = naam,
 ) {
+    /** Dezelfde client (zelfde verbinding, limiet en circuit breaker) die zijn status onder [module] vastlegt; het register zet dit per aanroep van `current`. */
+    internal fun voorModule(module: String) = KoppelingClient(naam, oin, basis, webClient, bewaker, eigenHeader, status, module)
+
     internal fun bindMetrics(
         registry: io.micrometer.core.instrument.MeterRegistry,
         oin: Oin,
@@ -220,6 +234,7 @@ class KoppelingClient internal constructor(
         headers: Map<String, String> = emptyMap(),
     ): Flow<DataBuffer> {
         val doel = voorbereiden(pad, query, headers)
+        val koptekstOntvangen = AtomicBoolean(false)
         val stroom =
             bewaker.beschermdStroom { fase ->
                 val respons = Sinks.empty<Void>()
@@ -232,6 +247,8 @@ class KoppelingClient internal constructor(
                     .exchangeToFlux { antwoord ->
                         if (antwoord.statusCode().is2xxSuccessful) {
                             fase.koptekstOntvangen()
+                            koptekstOntvangen.set(true)
+                            legStatusVast(null)
                             respons.tryEmitEmpty()
                             antwoord.bodyToFlux(DataBuffer::class.java)
                         } else {
@@ -240,6 +257,9 @@ class KoppelingClient internal constructor(
                     }.timeout(eersteResponsTimeout(respons.asMono())) { Mono.delay(bewaker.timeout) }
                     .doOnDiscard(DataBuffer::class.java) { DataBufferUtils.release(it) }
                     .onErrorMap { zetOm(it) }
+            }.doOnError { fout ->
+                // Na de eerste respons zegt een fout (een stilte, een trage afnemer) niets over de bron; de breaker beoordeelt dat ook niet.
+                if (fout is KoppelingException && !koptekstOntvangen.get()) legStatusVast(fout)
             }
         return stroom.asFlow().buffer(STROOM_BUFFER)
     }
@@ -272,7 +292,7 @@ class KoppelingClient internal constructor(
     ): T {
         val doel = voorbereiden(pad, query, headers)
         val aanroep = verzenden(methode, doel, headers, body) { it.bodyToMono(type) }
-        return bewaker.beschermd(aanroep).awaitSingleOrNull() ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
+        return metStatus { bewaker.beschermd(aanroep).awaitSingleOrNull() ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null) }
     }
 
     /** Als [uitvoeren], voor een aanroep zonder antwoordbody (verwijderen): de body van het antwoord wordt weggegooid. */
@@ -283,8 +303,47 @@ class KoppelingClient internal constructor(
     ) {
         val doel = voorbereiden(pad, emptyMap(), headers)
         val aanroep = verzenden(methode, doel, headers, null) { it.releaseBody().thenReturn(Unit) }
-        bewaker.beschermd(aanroep).awaitSingleOrNull() ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
+        metStatus { bewaker.beschermd(aanroep).awaitSingleOrNull() ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null) }
     }
+
+    /** Voert [blok] (de echte aanroep van de bron) uit en legt de uitkomst vast als modulestatus; de fout gaat ongewijzigd door. */
+    private inline fun <T> metStatus(blok: () -> T): T =
+        try {
+            blok().also { legStatusVast(null) }
+        } catch (e: KoppelingException) {
+            legStatusVast(e)
+            throw e
+        }
+
+    /**
+     * De definitie van "bereikbaar" voor de passieve status. `null` is een geslaagde aanroep. Alleen aanroepen van de bron komen hier
+     * langs: een host-binding en de paginalimiet worden buiten die aanroepen gegooid en tellen dus niet als storing.
+     */
+    private fun legStatusVast(fout: KoppelingException?) {
+        when {
+            fout == null || bronBereikbaar(fout) -> {
+                status.recordSuccess(oin, module, naam)
+            }
+
+            toegangGeweigerd(fout) -> {
+                // De fijne oorzaak blijft in de log, met het correlatieId; de inwoner krijgt alleen KOPPELING_FOUT (ADR 0029, besluit 6).
+                CorrelatieMdc.metCorrelatieId(fout.correlatieId) {
+                    logger.warn { "Koppeling '$naam': toegang geweigerd door de bron (${fout.status}, referentie ${fout.correlatieId})" }
+                }
+                status.recordFailure(oin, module, naam, Oorzaak.TOEGANG_GEWEIGERD)
+            }
+
+            else -> {
+                status.recordFailure(oin, module, naam, Oorzaak.UNREACHABLE)
+            }
+        }
+    }
+
+    /** Een 4xx van de bron (behalve 401 en 403) betekent dat de bron antwoordt. */
+    private fun bronBereikbaar(fout: KoppelingException) = fout.soort in BRON_ANTWOORDT && fout.status in 400..499 && !toegangGeweigerd(fout)
+
+    private fun toegangGeweigerd(fout: KoppelingException) =
+        fout.soort in BRON_ANTWOORDT && (fout.status == HttpStatus.UNAUTHORIZED.value() || fout.status == HttpStatus.FORBIDDEN.value())
 
     /** Bouwt de aanroep (nog niet gestart); de gedeelde kern van [uitvoeren] en [uitvoerenZonderAntwoord]. */
     private fun <T : Any> verzenden(
