@@ -26,7 +26,6 @@ import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.util.ModuleNotConfiguredException
 import nl.nlportal.core.util.ZgwUrls.extractId
-import nl.nlportal.core.util.uitBron
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.zakenapi.client.ZakenApiClient
@@ -236,19 +235,13 @@ class ZakenApiService(
                 .retrieveAll()
                 .filter { it.objectTypeOverige.lowercase(Locale.getDefault()) == "portaalzaakdetails" }
                 .map { getObjectApiZaakDetails(it.objectUrl) }
-                .flatMap {
-                    it
-                        ?.record
-                        ?.data
-                        ?.data
-                        .uitBron("Het zaakdetails-object bevat geen data")
-                }
+                .flatMap { it.record.data.data }
         return ZaakDetails(zaakUrl, zaakDetailsObjects)
     }
 
     // De URL komt uit een antwoord van de Zaken API en wordt dus niet vertrouwd: de Objecten-koppeling volgt alleen URL's onder haar
     // basis-URL (HostBinding) en stuurt haar token nooit naar een andere host.
-    private suspend fun getObjectApiZaakDetails(objectUrl: String): ObjectsApiObject<ZaakDetailsObject>? =
+    private suspend fun getObjectApiZaakDetails(objectUrl: String): ObjectsApiObject<ZaakDetailsObject> =
         objectenApiService.getObjectByUrl<ZaakDetailsObject>(
             url = objectUrl,
         )
