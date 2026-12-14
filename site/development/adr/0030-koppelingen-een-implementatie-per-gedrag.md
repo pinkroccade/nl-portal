@@ -56,6 +56,13 @@ op de ASVS-eisen over beschikbaarheid en falen (15.1.3, 15.2.2, 13.1.3, 13.2.4, 
    afgekapte lijst als volledige lijst) en `ModuleStatusRegels` (`record*` alleen in core), elk met een ratchet-lijst die alleen korter
    mag worden. Een aparte regel voor een eigen limiet of limietexceptie is er niet: de enige limietfout is `PAGINA_LIMIET` in core en
    `paginaLimietBereikt` is privé. Of een `results`-lijst zonder `next` bewust één pagina is, ziet bytecode niet; dat blijft een reviewpunt (P-17).
+9. **Een object dat niet bestaat is "niet gevonden", geen storing.** Een aanroeper die `nietGevondenAlsNull` een `null` terugkrijgt
+   gooit `NietGevondenException` (core). Dat is dezelfde weigering als een 404 van een bron: GraphQL geeft `GEEN_TOEGANG`, REST een
+   404 met `GEEN_TOEGANG`, zodat een inwoner niet kan afleiden of een object bestaat of van een ander is. Het telt niet mee voor de
+   modulestatus of de breaker, en een 401 of 403 van de bron is er nooit een (dat blijft `KoppelingException` met soort
+   `TOEGANG_GEWEIGERD`). Een taak die niet (meer) open is, is een eigen domeinfout `TaakNietOpenException` (module taak); voor de
+   inwoner blijft dat `ONBEKENDE_FOUT` in GraphQL, zoals de vroegere statusfout met 400, en de melding noemt geen taak-ID.
+   Een service gooit beide in plaats van een `ResponseStatusException` (uitgevoerd in #1174).
 
 ## Afwijkingen en spanningen (ter goedkeuring)
 
