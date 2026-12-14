@@ -26,7 +26,7 @@ import com.tngtech.archunit.lang.SimpleConditionEvent
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 
 /**
- * De regels voor paginering in koppelingen (ADR 0029, principes P-16 en P-17, ticket #1145): de paginavorm, het volgen van `next` en de
+ * De regels voor paginering in koppelingen (ADR 0030, principes P-16 en P-17, ticket #1145): de paginavorm, het volgen van `next` en de
  * limiet horen bij de pager in core (`KoppelingClient`). Een module kiest de pager en vertaalt de uitkomst; hij bouwt zelf geen paginavorm
  * of lus.
  *
@@ -83,7 +83,7 @@ class PagineringRegels(
                 },
             ).allowEmptyShould(false)
             .because(
-                "de paginavorm van de ZGW-bronnen is er één, in core (ADR 0029, besluit 7); een kopie loopt uit de pas met het gedrag van de pager " +
+                "de paginavorm van de ZGW-bronnen is er één, in core (ADR 0030, besluit 7); een kopie loopt uit de pas met het gedrag van de pager " +
                     "(limiet, 404 op de eerste pagina, host-binding van next)",
             )
 

@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Reden waarom een API niet werkt. Bewust een vaste code: geen foutmelding, URL of geheim.
  * Volgorde = ernst: de eerste waarde wint als een module meerdere oorzaken heeft.
  *
- * [TOEGANG_GEWEIGERD]: de bron antwoordde 401 of 403 op de machine-identiteit van de koppeling (ADR 0029, besluit 4). De bron is dan niet
+ * [TOEGANG_GEWEIGERD]: de bron antwoordde 401 of 403 op de machine-identiteit van de koppeling (ADR 0030, besluit 4). De bron is dan niet
  * bruikbaar voor de inwoner, ook al antwoordt hij; de oorzaak staat alleen op het beheerendpoint en niet in de frontend.
  */
 enum class Oorzaak { NOT_CONFIGURED, UNREACHABLE, TOEGANG_GEWEIGERD }

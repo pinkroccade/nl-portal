@@ -43,7 +43,7 @@ import java.time.Duration
 import java.util.concurrent.TimeUnit
 
 /**
- * De passieve modulestatus (ADR 0029, besluit 4) wordt in core vastgelegd: elke aanroep van een [KoppelingClient] en elke
+ * De passieve modulestatus (ADR 0030, besluit 4) wordt in core vastgelegd: elke aanroep van een [KoppelingClient] en elke
  * ontbrekende koppeling in het [KoppelingRegister] legt de stand vast per (OIN, module, API). Module is de eerste parameter van
  * `current(module, koppeling)`; API is de naam van de koppeling (zonder tweede parameter de modulenaam).
  */

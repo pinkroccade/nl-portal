@@ -39,7 +39,7 @@ Vaste regels die uit `afval` kwamen:
 
 ## Wat core voor je doet
 
-Gedrag dat elke koppeling deelt, staat één keer in `core/koppeling` (P-16, [ADR 0029](../adr/0029-koppelingen-een-implementatie-per-gedrag.md)).
+Gedrag dat elke koppeling deelt, staat één keer in `core/koppeling` (P-16, [ADR 0030](../adr/0030-koppelingen-een-implementatie-per-gedrag.md)).
 Een module kiest en configureert dat gedrag; hij bouwt het niet na. Bouw dus geen eigen paginalus, geen eigen limiet, geen eigen
 `ResultPage` en geen eigen foutbody.
 
@@ -82,12 +82,12 @@ Een module kiest en configureert dat gedrag; hij bouwt het niet na. Bouw dus gee
 Alleen de eigen sessie van de inwoner levert HTTP 401. Een weigering door de bron (401 of 403 op de machine-identiteit van de
 koppeling) geeft een `KoppelingException` van soort `TOEGANG_GEWEIGERD`, en de inwoner krijgt `KOPPELING_FOUT`. Een 401 van de
 bron mag nooit de frontend bereiken als "sessie verlopen". Een `ResponseStatusException` met 401 in een client is dus geen
-optie. ([ADR 0029](../adr/0029-koppelingen-een-implementatie-per-gedrag.md), besluit 5.)
+optie. ([ADR 0030](../adr/0030-koppelingen-een-implementatie-per-gedrag.md), besluit 5.)
 
 ### REST-fouten als problem+json
 
 Een REST-fout is `application/problem+json` volgens RFC 9457, met `code` en `correlatieId` als extension members
-([ADR 0030](../adr/0030-rest-fouten-als-problem-json.md), nog *Voorgesteld*). Erf van `RestFaalbeleid` en geef geen eigen foutbody:
+([ADR 0031](../adr/0031-rest-fouten-als-problem-json.md), *Geaccepteerd*). Erf van `RestFaalbeleid` en geef geen eigen foutbody:
 `RestProbleem.probleem(...)` bouwt het antwoord. `RestFaalbeleidTest` in `core` toetst het contract.
 
 ### De aanroeper vangt nooit een KoppelingException

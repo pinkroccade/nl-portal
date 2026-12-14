@@ -30,14 +30,14 @@ alternatief serieus is overwogen.
 - [ADR 0028: gedeelde datalaag en fouttaxonomie voor de frontend](./0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md):
   `useModuleQuery`, één lijstcomponent, een Apollo `errorLink` met vier uitkomsten en een zichtbaar referentienummer; `degraded` als
   toestand vooraf; gebouwd in #712.
-- [ADR 0029: koppelingen, één implementatie per gedrag](./0029-koppelingen-een-implementatie-per-gedrag.md):
-  één pager in core met een uitkomsttype `Volledig`/`Afgekapt`, modulestatus in core, een bron-401 is nooit een sessiefout, twee lagen
-  foutcode (inwoner en beheerder); voorgesteld in #1136.
-- [ADR 0030: REST-fouten als `application/problem+json`](./0030-rest-fouten-als-problem-json.md):
-  een REST-fout is RFC 9457 met `code` en `correlatieId` als extensies, één helper in core; frontend ongewijzigd; voorgesteld in #1151.
 
 ## Recent geaccepteerd
 
+- [ADR 0030: koppelingen, één implementatie per gedrag](./0030-koppelingen-een-implementatie-per-gedrag.md):
+  één pager in core met een uitkomsttype `Volledig`/`Afgekapt`, modulestatus in core, een bron-401 is nooit een sessiefout, twee lagen
+  foutcode (inwoner en beheerder); geaccepteerd op 2026-12-14 (epic #1136).
+- [ADR 0031: REST-fouten als `application/problem+json`](./0031-rest-fouten-als-problem-json.md):
+  een REST-fout is RFC 9457 met `code` en `correlatieId` als extensies, één helper in core; frontend ongewijzigd; geaccepteerd op 2026-12-14 (#1151).
 - [ADR 0029: Compliance in de hoofdnavigatie](./0029-compliance-in-hoofdnavigatie.md): vervangt het navigatiedeel van ADR 0006; Compliance is een vijfde sectie in plaats van een footer-link (2026-12-08).
 - [ADR 0025: Helm-chart in de app-repo als generieke child-chart](./0025-helm-chart-in-app-repo-als-generieke-child-chart.md):
   chart in de app-repo, OCI op ghcr met cosign, secret-contract met `existingSecret`, contract met de base-chart en eigen SemVer (2026-11-25, epic #191).

@@ -56,7 +56,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * `application/merge-patch+json`); bytes en streaming bouwt T14 als eigen pad.
  * Verkrijg een client via [KoppelingRegister.current].
  *
- * Elke aanroep legt de uitkomst vast als passieve modulestatus (ADR 0029, besluit 4), onder de sleutel (OIN, [module], [naam]): [module] is de
+ * Elke aanroep legt de uitkomst vast als passieve modulestatus (ADR 0030, besluit 4), onder de sleutel (OIN, [module], [naam]): [module] is de
  * eerste parameter van [KoppelingRegister.current], de API is de naam van de koppeling in het tenantbestand. Een 4xx van de bron is
  * bereikbaar; een 401 of 403 is `TOEGANG_GEWEIGERD`; netwerk, timeout, 5xx, een onbruikbaar antwoord, de limiet en een open circuit breaker
  * zijn `UNREACHABLE`. Een host-binding (gewogen vóór de aanroep) en de paginalimiet (na de aanroepen, in [volledigOfFout]) zijn geen
@@ -327,7 +327,7 @@ class KoppelingClient internal constructor(
             }
 
             toegangGeweigerd(fout) -> {
-                // De fijne oorzaak blijft in de log, met het correlatieId; de inwoner krijgt alleen KOPPELING_FOUT (ADR 0029, besluit 6).
+                // De fijne oorzaak blijft in de log, met het correlatieId; de inwoner krijgt alleen KOPPELING_FOUT (ADR 0030, besluit 6).
                 CorrelatieMdc.metCorrelatieId(fout.correlatieId) {
                     logger.warn { "Koppeling '$naam': toegang geweigerd door de bron (${fout.status}, referentie ${fout.correlatieId})" }
                 }

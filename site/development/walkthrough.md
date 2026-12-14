@@ -138,7 +138,7 @@ Een nieuwe functie die een ZGW-bron raakt, volgt vandaag dit patroon: kopieer de
 module ([arc42 8.2](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)). Alle modules gebruiken één gedeelde
 koppelingsclient (`KoppelingClient` in `core.koppeling`, [arc42 8.9](../architectuur/arc42/08-dwarsdoorsnede-concepten.md#89-tenantscheiding-en-configuratiemodel)).
 De pager, de paginalimiet, de modulestatus en de foutvorm zitten in core: een nieuwe bron bouwt die niet na
-([ADR 0029](./adr/0029-koppelingen-een-implementatie-per-gedrag.md), *Voorgesteld*; de blauwdruk staat in
+([ADR 0030](./adr/0030-koppelingen-een-implementatie-per-gedrag.md), *Geaccepteerd*; de blauwdruk staat in
 [nieuwe koppeling](./workflows/nieuwe-koppeling.md#wat-core-voor-je-doet)).
 
 ### Een tweede ingang: structuur lezen met tooling

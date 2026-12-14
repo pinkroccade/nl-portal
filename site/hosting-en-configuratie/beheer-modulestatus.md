@@ -17,7 +17,7 @@ De kern legt de stand vast bij elke aanroep van een koppeling. De modulenaam is 
 
 ### Een 401 of 403 van de bron
 
-Een bron die de machine-identiteit van de koppeling weigert (401 of 403) is een `KoppelingException` van soort `TOEGANG_GEWEIGERD`. De inwoner krijgt daarvoor altijd `KOPPELING_FOUT` (GraphQL: de code `KOPPELING_FOUT`; REST: HTTP 502 met dezelfde code) en nooit een HTTP 401: alleen de eigen sessie van de inwoner levert dat, en de frontend leest elke 401 als verlopen sessie. De oorzaak staat niet in het antwoord maar op twee plekken voor de beheerder: `reden: TOEGANG_GEWEIGERD` in deze modulestatus en een waarschuwing in de log met het `correlatieId` uit de foutmelding van de inwoner. Zie ook [ADR 0029](../development/adr/0029-koppelingen-een-implementatie-per-gedrag.md), besluit 5.
+Een bron die de machine-identiteit van de koppeling weigert (401 of 403) is een `KoppelingException` van soort `TOEGANG_GEWEIGERD`. De inwoner krijgt daarvoor altijd `KOPPELING_FOUT` (GraphQL: de code `KOPPELING_FOUT`; REST: HTTP 502 met dezelfde code) en nooit een HTTP 401: alleen de eigen sessie van de inwoner levert dat, en de frontend leest elke 401 als verlopen sessie. De oorzaak staat niet in het antwoord maar op twee plekken voor de beheerder: `reden: TOEGANG_GEWEIGERD` in deze modulestatus en een waarschuwing in de log met het `correlatieId` uit de foutmelding van de inwoner. Zie ook [ADR 0030](../development/adr/0030-koppelingen-een-implementatie-per-gedrag.md), besluit 5.
 
 Een gemeente meldt een storing? Zoek haar OIN in `oins[]`: daar staat haar eigen stand, los van andere gemeenten.
 

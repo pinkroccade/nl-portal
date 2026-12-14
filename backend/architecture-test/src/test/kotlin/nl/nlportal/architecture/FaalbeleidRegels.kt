@@ -88,7 +88,7 @@ class FaalbeleidRegels(
             .dependOnClassesThat()
             .haveFullyQualifiedName(RESPONSE_STATUS_EXCEPTION)
             .allowEmptyShould(false)
-            .because("een service of client gooit een domeinfout of KoppelingException (bijvoorbeeld GeenToegangException); de vertaling naar een HTTP-status of GraphQL-code is aan de foutafhandelaar, en alleen de eigen sessie levert een 401 (ADR 0029, besluit 6)")
+            .because("een service of client gooit een domeinfout of KoppelingException (bijvoorbeeld GeenToegangException); de vertaling naar een HTTP-status of GraphQL-code is aan de foutafhandelaar, en alleen de eigen sessie levert een 401 (ADR 0030, besluit 6)")
 
     /** Geen `catch` van `KoppelingException` buiten `core.koppeling`, behalve de klassen op de ratchet-lijst. */
     fun noCatchOfKoppelingException(): ArchRule = vangtKoppelingException(catchRatchet)

@@ -1,9 +1,9 @@
-# 29. Koppelingen: één implementatie per gedrag, een uitkomsttype voor afkapping en twee lagen foutcode
+# 30. Koppelingen: één implementatie per gedrag, een uitkomsttype voor afkapping en twee lagen foutcode
 
 ## Status
 
-Voorgesteld (epic [#1136](https://github.com/pinkroccade/nl-portal/issues/1136)). De eigenaar beoordeelt de afwijkingen onder
-"Afwijkingen en spanningen" voordat dit *Geaccepteerd* wordt. Bouwt voort op [ADR 0003](0003-openproduct-failure-policy.md)
+Geaccepteerd op 2026-12-14 (epic [#1136](https://github.com/pinkroccade/nl-portal/issues/1136)). De eigenaar heeft de afwijkingen onder
+"Afwijkingen en spanningen" goedgekeurd. Bouwt voort op [ADR 0003](0003-openproduct-failure-policy.md)
 (faalbeleid) en [ADR 0028](0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md) (fouttaxonomie in de frontend), en
 hoort bij de principes P-16 en P-17 in het [register](../../architectuur/principes.md).
 
