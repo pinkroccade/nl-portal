@@ -15,6 +15,7 @@
  */
 package nl.nlportal.form.service
 
+import nl.nlportal.core.koppeling.NietGevondenException
 import nl.nlportal.form.domain.ObjectsApiFormIoFormDefinition
 import nl.nlportal.form.graphql.FormDefinition
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
@@ -32,7 +33,7 @@ class ObjectsApiFormDefinitionService(
         objectId: UUID,
         verwachtObjectTypeUrl: String,
     ): FormDefinition {
-        val obj = objectenApiService.getObjectById<ObjectsApiFormIoFormDefinition>(objectId.toString())
+        val obj = objectenApiService.getObjectById<ObjectsApiFormIoFormDefinition>(objectId.toString()) ?: throw NietGevondenException()
         controleerObjectType(obj.type, verwachtObjectTypeUrl)
         return FormDefinition(obj.record.data.formDefinition)
     }

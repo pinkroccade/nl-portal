@@ -35,9 +35,8 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.springframework.http.HttpStatus
-import org.springframework.web.server.ResponseStatusException
 import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.koppeling.NietGevondenException
 import nl.nlportal.core.koppeling.KoppelingFoutsoort
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -147,13 +146,11 @@ class TaakServiceTenantTest {
     }
 
     @Test
-    fun `detail van een object met het objecttype van een andere tenant geeft 404`() =
+    fun `detail van een object met het objecttype van een andere tenant is niet gevonden`() =
         runTest(ReactorContext(TestTenants.tenantContext(TestTenants.BOSRAND))) {
             bosrand.enqueue(mockJsonResponse(taakJson("open", TYPE_WIJDE_VELD)))
 
-            val fout = assertThrows<ResponseStatusException> { service.getTaakByIdV2(UUID.fromString(TAAK_ID), burger()) }
-
-            assertThat(fout.statusCode).isEqualTo(HttpStatus.NOT_FOUND)
+            assertThrows<NietGevondenException> { service.getTaakByIdV2(UUID.fromString(TAAK_ID), burger()) }
         }
 
     @Test
@@ -173,22 +170,20 @@ class TaakServiceTenantTest {
     fun `een vreemd objecttype en een onbekende UUID zijn voor de browser niet te onderscheiden`() =
         runTest(ReactorContext(TestTenants.tenantContext(TestTenants.BOSRAND))) {
             bosrand.enqueue(MockResponse().setResponseCode(404).setHeader("Content-Type", "application/json").setBody("{}"))
-            val onbekend = assertThrows<ResponseStatusException> { service.getTaakByIdV2(UUID.fromString(TAAK_ID), burger()) }
+            val onbekend = assertThrows<NietGevondenException> { service.getTaakByIdV2(UUID.fromString(TAAK_ID), burger()) }
             bosrand.enqueue(mockJsonResponse(taakJson("open", TYPE_WIJDE_VELD)))
-            val vreemd = assertThrows<ResponseStatusException> { service.getTaakByIdV2(UUID.fromString(TAAK_ID), burger()) }
+            val vreemd = assertThrows<NietGevondenException> { service.getTaakByIdV2(UUID.fromString(TAAK_ID), burger()) }
 
-            assertThat(vreemd.statusCode).isEqualTo(onbekend.statusCode)
             assertThat(vreemd.message).isEqualTo(onbekend.message)
         }
 
     @Test
-    fun `afronden van een object met een ander objecttype geeft 404 en schrijft niets`() =
+    fun `afronden van een object met een ander objecttype is niet gevonden en schrijft niets`() =
         runTest(ReactorContext(TestTenants.tenantContext(TestTenants.BOSRAND))) {
             bosrand.enqueue(mockJsonResponse(taakJson("open", TYPE_WIJDE_VELD)))
 
-            val fout = assertThrows<ResponseStatusException> { service.submitTaakV2(UUID.fromString(TAAK_ID), mapOf("a" to "b"), burger()) }
+            assertThrows<NietGevondenException> { service.submitTaakV2(UUID.fromString(TAAK_ID), mapOf("a" to "b"), burger()) }
 
-            assertThat(fout.statusCode).isEqualTo(HttpStatus.NOT_FOUND)
             assertThat(bosrand.requestCount).isEqualTo(1)
         }
 

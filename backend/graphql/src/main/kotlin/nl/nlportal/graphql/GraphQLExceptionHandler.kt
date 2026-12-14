@@ -23,6 +23,7 @@ import nl.nlportal.core.fout.BekendeFoutException
 import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.KoppelingConfiguratieException
 import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.koppeling.NietGevondenException
 import nl.nlportal.core.modulegate.EndpointNietGeregistreerdException
 import nl.nlportal.core.modulegate.ModuleNotAvailableException
 import nl.nlportal.core.tenancy.CorrelatieMdc
@@ -59,6 +60,9 @@ class GraphQLExceptionHandler : DataFetcherExceptionResolverAdapter() {
 
                 // Wel een identiteit maar geen machtiging (403-semantiek): vaste code, geen object of gegevens van de aanvraag.
                 is GeenToegangException -> Uitkomst("Geen toegang", mapOf("code" to "GEEN_TOEGANG"))
+
+                // Een onbekend of vreemd object: dezelfde weigering als geen machtiging, zodat bestaan of niet bestaan niet verraden wordt.
+                is NietGevondenException -> Uitkomst("Geen toegang", mapOf("code" to "GEEN_TOEGANG"))
 
                 // Geen identiteit (sessie verlopen of ongeldig): de frontend behandelt deze code als verlopen sessie. Nooit de melding van de bron doorgeven.
                 is AuthenticationException -> Uitkomst("Niet geauthenticeerd", mapOf("code" to "UNAUTHENTICATED"))

@@ -16,6 +16,7 @@
 package nl.nlportal.zgw.taak.service
 
 import nl.nlportal.core.koppeling.GeenToegangException
+import nl.nlportal.core.koppeling.NietGevondenException
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.util.Mapper
@@ -32,8 +33,6 @@ import nl.nlportal.zgw.taak.domain.TaakStatus
 import nl.nlportal.zgw.taak.domain.TaakV2
 import nl.nlportal.zgw.taak.tenant.TaakConfiguratie
 import nl.nlportal.zgw.taak.graphql.TaakPageV2
-import org.springframework.http.HttpStatus
-import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 import tools.jackson.core.type.TypeReference
 
@@ -126,10 +125,7 @@ open class TaakService(
             getObjectsApiTaak<TaakObjectV2>(id)
         isAuthorizedForTaak(authentication, objectsApiTask)
         if (objectsApiTask.record.data.status != TaakStatus.OPEN) {
-            throw ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                String.format("Status is niet open, taak [%s] kan niet afgerond worden", id),
-            )
+            throw TaakNietOpenException()
         }
         val submissionAsMap = Mapper.get().convertValue(submission, object : TypeReference<Map<String, Any>>() {})
 
@@ -151,9 +147,7 @@ open class TaakService(
     private suspend inline fun <reified T> getObjectsApiTaak(taskId: UUID): ObjectsApiObject<T> {
         val objectTypeUrl = tenantDirectory.module<TaakConfiguratie>().objectTypeUrl
         val taak = objectsApiClient.getObjectById<T>(taskId.toString())
-        if (taak.type != objectTypeUrl) {
-            throw ResponseStatusException(HttpStatus.NOT_FOUND, "Failed to GET ${T::class.java.simpleName}")
-        }
+        if (taak == null || taak.type != objectTypeUrl) throw NietGevondenException()
         return taak
     }
 

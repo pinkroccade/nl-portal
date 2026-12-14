@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.runTest
 import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.KoppelingFoutsoort
+import nl.nlportal.core.koppeling.NietGevondenException
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.berichten.configuratie.BerichtenConfiguratie
 import nl.nlportal.portal.authentication.test.JwtBuilder
@@ -120,6 +121,15 @@ class BerichtenServiceTest {
             mockServer.enqueue(berichtResponse(geopend = true))
 
             assertThrows<GeenToegangException> { service.getBerichtDocumentContent(ontvanger, BERICHT_ID, DOCUMENT_ID) }
+        }
+
+    @Test
+    fun `een 404 van de Objecten API is voor bericht en document niet gevonden`() =
+        runTest(ReactorContext(TestTenants.tenantContext())) {
+            mockServer.enqueue(MockResponse().setResponseCode(404))
+            assertThrows<NietGevondenException> { service.getBericht(ontvanger, BERICHT_ID) }
+            mockServer.enqueue(MockResponse().setResponseCode(404))
+            assertThrows<NietGevondenException> { service.getBerichtDocumentContent(ontvanger, BERICHT_ID, DOCUMENT_ID) }
         }
 
     @Test

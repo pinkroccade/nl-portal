@@ -26,7 +26,11 @@ dependencies {
     implementation(Dependencies.kotlinCoroutines)
     implementation(Dependencies.kotlinCoroutinesReactor)
 
+    testImplementation(testFixtures(project(":core")))
     testImplementation(TestDependencies.springBootTest)
+    testImplementation(TestDependencies.kotlinCoroutines)
+    testImplementation(TestDependencies.okHttpMockWebserver)
+    testImplementation(TestDependencies.okHttp)
 }
 
 val jar: Jar by tasks

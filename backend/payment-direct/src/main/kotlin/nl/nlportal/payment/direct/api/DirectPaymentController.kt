@@ -15,15 +15,18 @@
  */
 package nl.nlportal.payment.direct.api
 
+import nl.nlportal.core.koppeling.NietGevondenException
 import nl.nlportal.core.modulegate.ModuleEndpoint
 import nl.nlportal.payment.direct.service.DirectPaymentService
 import nl.nlportal.payment.direct.service.DirectPaymentWebhookService
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.http.server.reactive.ServerHttpRequest
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 
 @ModuleEndpoint("payment-direct")
 @RestController
@@ -36,10 +39,15 @@ class DirectPaymentController(
         httpServletRequest: ServerHttpRequest,
         @RequestBody directPaymentWebhookRequest: String,
     ): ResponseEntity<String> =
-        ResponseEntity.ok(
-            directPaymentWebhookService.handlePostSale(
-                httpServletRequest.headers,
-                directPaymentWebhookRequest,
-            ),
-        )
+        try {
+            ResponseEntity.ok(
+                directPaymentWebhookService.handlePostSale(
+                    httpServletRequest.headers,
+                    directPaymentWebhookRequest,
+                ),
+            )
+        } catch (e: NietGevondenException) {
+            // De betaalprovider ziet voor een onbekende taak een 404, zoals voorheen.
+            throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        }
 }

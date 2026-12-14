@@ -162,7 +162,7 @@ class ObjectsApiGedragTest {
     fun `de service haalt een object op id op`() {
         bron.enqueue(json(200, objectJson))
 
-        assertThat(alsBosrand { service.getObjectById<Map<String, Any>>(UUID.randomUUID().toString()) }.record.data).containsKey("a")
+        assertThat(alsBosrand { service.getObjectById<Map<String, Any>>(UUID.randomUUID().toString()) }!!.record.data).containsKey("a")
     }
 
     @Test

@@ -33,7 +33,8 @@ class ObjectenApiService(
         pageSize: Int,
     ): ResultPage<ObjectsApiObject<T>> = objectsApiClient.getObjects(objectSearchParameters, objectTypeUrl, pageNumber, pageSize)
 
-    suspend inline fun <reified T> getObjectById(objectId: String): ObjectsApiObject<T> = objectsApiClient.getObjectById(objectId)
+    /** `null` als de Objecten API het object niet kent (404). */
+    suspend inline fun <reified T> getObjectById(objectId: String): ObjectsApiObject<T>? = objectsApiClient.getObjectById(objectId)
 
     suspend inline fun <reified T> updateObject(
         objectUuid: UUID,

@@ -135,16 +135,10 @@ class FaalbeleidRegels(
             listOf(
                 // Blijft (#881): de mutatie heeft een eigen antwoordcontract (success=false met een vaste tekst, zonder bronfout of adres).
                 "nl.nlportal.verificatie.service.VerificatieService",
-                // Blijft (#881): vertaalt alleen een 404 van getObjectById naar ResponseStatusException (NOT_FOUND); de aanroepers (taak, berichten, openproduct) verwachten die.
-                "nl.nlportal.zgw.objectenapi.client.ObjectsApiClient",
             )
         val STATUS_RATCHET: List<String> =
             listOf(
                 "nl.nlportal.payment.direct.service.DirectPaymentService",
-                // Blijft (#881): getObjectById vertaalt een 404 van de bron naar ResponseStatusException (NOT_FOUND), waar taak, berichten en openproduct op leunen; de regel dekt sinds #1141 ook `..client..`.
-                "nl.nlportal.zgw.objectenapi.client.ObjectsApiClient",
-                // Blijft (#863): een niet-gevonden taak (404 van ObjectsApiClient, of een object van een ander objecttype) en een niet-open taak zijn nog een ResponseStatusException; het gaat weg zodra objectenapi een domeinfout geeft.
-                "nl.nlportal.zgw.taak.service.TaakService",
             )
 
         /** De regels voor de echte code. */

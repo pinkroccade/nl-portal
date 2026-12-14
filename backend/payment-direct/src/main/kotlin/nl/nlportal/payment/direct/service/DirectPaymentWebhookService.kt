@@ -17,6 +17,7 @@ package nl.nlportal.payment.direct.service
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.UUID
+import nl.nlportal.core.koppeling.NietGevondenException
 import nl.nlportal.core.tenancy.TenantContext
 import nl.nlportal.core.util.Mapper
 import nl.nlportal.payment.direct.constants.DirectPaymentStatusCode
@@ -40,7 +41,7 @@ class DirectPaymentWebhookService(
      * @param: jsonBody, the raw body of the request
      *
      * @return: information which will used in the response of the webhook
-     * @throws: ResponseStatusException is some check is not valid
+     * @throws: NietGevondenException als de taak niet bestaat
      */
     suspend fun handlePostSale(
         httpHeaders: HttpHeaders,
@@ -81,7 +82,7 @@ class DirectPaymentWebhookService(
         return "Request successful processed for order $orderId"
     }
 
-    private suspend fun getObjectsApiTaak(taskId: UUID): ObjectsApiObject<TaakObjectV2> = objectsApiClient.getObjectById<TaakObjectV2>(taskId.toString())
+    private suspend fun getObjectsApiTaak(taskId: UUID): ObjectsApiObject<TaakObjectV2> = objectsApiClient.getObjectById<TaakObjectV2>(taskId.toString()) ?: throw NietGevondenException()
 
     companion object {
         private val logger = KotlinLogging.logger {}
