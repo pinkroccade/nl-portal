@@ -34,6 +34,9 @@ alternatief serieus is overwogen.
   één pager in core met een uitkomsttype `Volledig`/`Afgekapt`, modulestatus in core, een bron-401 is nooit een sessiefout, twee lagen
   foutcode (inwoner en beheerder); voorgesteld in #1136.
 
+- [ADR 0030: REST-fouten als `application/problem+json`](./0030-rest-fouten-als-problem-json.md):
+  een REST-fout is RFC 9457 met `code` en `correlatieId` als extensies, één helper in core; frontend ongewijzigd; voorgesteld in #1151.
+
 ## Recent geaccepteerd
 
 - [ADR 0029: Compliance in de hoofdnavigatie](./0029-compliance-in-hoofdnavigatie.md): vervangt het navigatiedeel van ADR 0006; Compliance is een vijfde sectie in plaats van een footer-link (2026-12-08).
