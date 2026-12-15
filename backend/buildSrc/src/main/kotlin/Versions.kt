@@ -27,6 +27,7 @@ object Versions {
     const val kotlinLogging = "7.0.13"
     const val openFeatureSdk = "1.23.0"
     const val openFeatureFlagd = "0.15.0"
+    const val openFeatureFlagdCore = "3.0.0"
     const val httpCore5 = "5.5" // override Boot 4.2.0 BOM (5.4.4), CVE-2026-54399/-54428 fix
     const val netty = "4.2.21.Final" // override Boot 4.2.0 BOM (4.2.20.Final), CVE-2026-44891/-55831/-55833 fix
     const val grpc = "1.86.0" // override grpc 1.84.1 pulled in by the flagd provider, CVE-2026-45674 e.a. fix (#230-#272); grpc-netty-shaded zelf is uitgesloten (#323)

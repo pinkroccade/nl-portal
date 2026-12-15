@@ -738,7 +738,7 @@ type ZaakStatus {
     uuid: UUID!
     zaak: String!
     statustype: ZaakStatusType!
-    substatussen: [ZaakSubStatus!]!
+    substatussen: [ZaakSubStatus!]
 }
 
 type ZaakStatusType {

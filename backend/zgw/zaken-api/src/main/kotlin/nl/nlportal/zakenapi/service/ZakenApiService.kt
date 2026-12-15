@@ -98,6 +98,10 @@ class ZakenApiService(
 
     suspend fun getZaakStatus(statusUrl: String): ZaakStatus = zakenApiClient.zaakStatussen().get(extractId(statusUrl)).retrieve()
 
+    /**
+     * Een bronfout (`KoppelingException`) gaat door naar de foutafhandelaar en bereikt de gebruiker als melding op het veld
+     * `substatussen`; een stille lege lijst zou volledigheid suggereren (P-17). Ontbrekende configuratie of tenant faalt eveneens gesloten.
+     */
     suspend fun getZaakSubStatussen(
         zaakUrl: String,
         statusUrl: String,
