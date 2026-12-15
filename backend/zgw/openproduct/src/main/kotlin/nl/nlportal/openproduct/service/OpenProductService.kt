@@ -841,11 +841,7 @@ class OpenProductService(
             }
         }
 
-        // 3. get Zaken with filters
-        if (!machtigingsbereik.voor(authentication).staatEenVanDeZaaktypenToe(zaakTypes)) {
-            return emptyList()
-        }
-
+        // 3. get Zaken with filters; ZakenApiService doorsnijdt de zaaktypen van het product met het machtigingsbereik
         return zakenApiService
             .getZaken(
                 authentication = authentication,

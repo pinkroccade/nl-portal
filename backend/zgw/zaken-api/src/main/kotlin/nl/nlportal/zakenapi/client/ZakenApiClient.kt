@@ -44,6 +44,7 @@ import nl.nlportal.zakenapi.client.request.ZaakSubStatussenImpl
 import nl.nlportal.zakenapi.client.request.Zaken
 import nl.nlportal.zakenapi.client.request.ZakenImpl
 import nl.nlportal.zakenapi.client.request.ZakenInformatieobjectenImpl
+import nl.nlportal.zakenapi.client.request.Zoeken
 import nl.nlportal.zakenapi.client.request.ZoekenImpl
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ResponseStatusException
@@ -129,7 +130,7 @@ class ZakenApiClient(
 
     fun zaken(): Zaken = ZakenImpl(this)
 
-    fun zoeken(): Zaken = ZoekenImpl(this)
+    fun zoeken(): Zoeken = ZoekenImpl(this)
 
     fun zaakRollen(): ZaakRollen = ZaakRollenImpl(this)
 

@@ -1,0 +1,123 @@
+/*
+ * Copyright 2026 PinkRoccade Local Government B.V.
+ *
+ * Licensed under EUPL, Version 1.2 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package nl.nlportal.zakenapi.service
+
+import java.util.UUID
+import nl.nlportal.core.koppeling.GeenToegangException
+import nl.nlportal.core.koppeling.ResultPage
+import nl.nlportal.core.util.ZgwUrls.extractId
+import nl.nlportal.machtigingsbereik.Machtigingsbereik
+import nl.nlportal.portal.authentication.domain.PortalAuthentication
+import nl.nlportal.zakenapi.client.ZakenApiClient
+import nl.nlportal.zakenapi.client.request.SearchZaken
+import nl.nlportal.zakenapi.domain.Zaak
+
+/** De toegangsbeslissing voor de Zaken API van de tenant; zie [ZaakToegang]. */
+class StandaardZaakToegang(
+    private val zakenApiClient: ZakenApiClient,
+    private val machtigingsbereik: Machtigingsbereik,
+) : ZaakToegang {
+    override suspend fun lijst(
+        authentication: PortalAuthentication,
+        gevraagdeZaaktypen: Collection<UUID>?,
+    ): SearchZaken? {
+        val toegestaan = doorsnede(machtigingsbereik.voor(authentication).zaaktypen, gevraagdeZaaktypen)
+        if (toegestaan != null && toegestaan.isEmpty()) {
+            return null
+        }
+
+        val request =
+            zakenApiClient
+                .zoeken()
+                .search()
+                .withAuthentication(authentication)
+                .withRolOmschrijvingGeneriek()
+        toegestaan?.let { request.ofZaakTypes(it.toList()) }
+        val uitgesloten = zakenApiClient.configuratie().uitgeslotenZaaktypeIds()
+        if (uitgesloten.isNotEmpty()) {
+            request.notInZaakTypes(uitgesloten)
+        }
+        return request
+    }
+
+    // De bron past zaaktype__not_in toe met zaaktype-URL's uit de Catalogi API; heeft de tenant een eigen Catalogi, dan komen die
+    // URL's niet overeen. Daarom filteren we ook op zaaktype-UUID, onafhankelijk van de URL-basis.
+    override suspend fun filter(resultaat: ResultPage<Zaak>): ResultPage<Zaak> {
+        val uitgesloten = zakenApiClient.configuratie().uitgeslotenZaaktypeIds()
+        if (uitgesloten.isEmpty()) {
+            return resultaat
+        }
+        val toegestaan = resultaat.results.filterNot { isUitgesloten(it.zaaktype, uitgesloten) }
+        val verwijderd = resultaat.results.size - toegestaan.size
+        return resultaat.copy(count = (resultaat.count - verwijderd).coerceAtLeast(0), results = toegestaan)
+    }
+
+    override suspend fun zaak(
+        zaakId: UUID,
+        authentication: PortalAuthentication,
+    ): Zaak {
+        // Eerst de rol, dan pas de zaak: de rolcontrole verraadt niets over de zaak.
+        val heeftRol =
+            zakenApiClient
+                .zaakRollen()
+                .search()
+                .forZaak(zaakId)
+                .withAuthentication(authentication)
+                .withOmschrijvingGeneriek()
+                .retrieveAll()
+                .isNotEmpty()
+        if (!heeftRol) {
+            throw GeenToegangException()
+        }
+
+        return zakenApiClient
+            .zaken()
+            .get(zaakId)
+            .retrieve()
+            .also { controleerZaaktype(it, authentication) }
+    }
+
+    private suspend fun controleerZaaktype(
+        zaak: Zaak,
+        authentication: PortalAuthentication,
+    ) {
+        val uitgesloten = zakenApiClient.configuratie().uitgeslotenZaaktypeIds()
+        if (uitgesloten.isNotEmpty() && isUitgesloten(zaak.zaaktype, uitgesloten)) {
+            throw GeenToegangException()
+        }
+
+        if (!machtigingsbereik.voor(authentication).staatToeZaaktype(extractId(zaak.zaaktype))) {
+            throw GeenToegangException()
+        }
+    }
+
+    /** Een zaaktype-URL zonder herkenbare UUID geldt als uitgesloten: bij twijfel niet tonen. */
+    private fun isUitgesloten(
+        zaaktypeUrl: String,
+        uitgesloten: List<UUID>,
+    ): Boolean = runCatching { extractId(zaaktypeUrl) }.map { it in uitgesloten }.getOrDefault(true)
+
+    /** `null` is onbeperkt. Anders de doorsnede: wat beide toestaan; een kant die `null` is, beperkt niet. */
+    private fun doorsnede(
+        bereik: Set<UUID>?,
+        gevraagd: Collection<UUID>?,
+    ): Set<UUID>? =
+        when {
+            bereik == null -> gevraagd?.toSet()
+            gevraagd == null -> bereik
+            else -> bereik.intersect(gevraagd.toSet())
+        }
+}
