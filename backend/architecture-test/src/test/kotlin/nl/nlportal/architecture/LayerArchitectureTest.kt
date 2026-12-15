@@ -32,7 +32,7 @@ class LayerArchitectureTest {
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
             .importPackages("nl.nlportal")
 
-    private val rules = ArchitectureRules(ModuleLayers.production)
+    private val rules = ArchitectureRules(ModuleLayers.production, ArchitectureRules.BREDE_CATCH_UITZONDERINGEN)
 
     private val buildModules =
         System
@@ -78,5 +78,27 @@ class LayerArchitectureTest {
     @Test
     fun `production code starts no coroutine scope of its own`() {
         rules.noNewCoroutineScopes().check(classes)
+    }
+
+    @Test
+    fun `production code uses no predictable random generator`() {
+        rules.noPredictableRandom().check(classes)
+    }
+
+    @Test
+    fun `production code has no unreviewed broad catch`() {
+        rules.noUnreviewedBroadCatch().check(classes)
+    }
+
+    @Test
+    fun `the broad catch exception list has no outdated entries`() {
+        assertThat(rules.verouderdeCatchUitzonderingen(classes)).isEmpty()
+    }
+
+    @Test
+    fun `production code has no not-null assertion`() {
+        assertThat(NotNullAssertionScan.scanModules(buildModules.map { it.dir }))
+            .describedAs("!! in productiecode: gebruik uitBron(...) of requireNotNull met een melding")
+            .isEmpty()
     }
 }

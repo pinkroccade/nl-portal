@@ -1,0 +1,80 @@
+diff --git a/dist/cjs/index.d.ts b/dist/cjs/index.d.ts
+index faa7550407a43c334592b69e795d6071a09fccee..a7434c786152cd8e02f37d40123e25b9d0971dc4 100644
+--- a/dist/cjs/index.d.ts
++++ b/dist/cjs/index.d.ts
+@@ -10,10 +10,12 @@ export interface BreadcrumbProps extends BreadcrumbNavigationProps {
+     showHomeIcon?: boolean;
+     showCurrent?: boolean;
+     mobileBreakpoint?: number;
++    /** Titel boven het kruimelpad; standaard "Mijn Den Haag". */
++    title?: string;
+     toggleMobileMenu?: () => void;
+     Link?: ComponentType<AnchorHTMLAttributes<HTMLAnchorElement>>;
+ }
+-export declare const Breadcrumb: ({ navigationPath, showCurrent, showHomeIcon, mobileBreakpoint, toggleMobileMenu, Link, ...props }: BreadcrumbProps) => React.JSX.Element;
++export declare const Breadcrumb: ({ navigationPath, showCurrent, showHomeIcon, mobileBreakpoint, toggleMobileMenu, Link, title, ...props }: BreadcrumbProps) => React.JSX.Element;
+ export * from './BreadcrumbContent';
+ export * from './BreadcrumbLink';
+ export * from './BreadcrumbList';
+diff --git a/dist/cjs/index.js b/dist/cjs/index.js
+index fe055454524259fc77e04393ede7e91d613301a6..cac8df6fe609a21d53334a4680b170106a2f117b 100644
+--- a/dist/cjs/index.js
++++ b/dist/cjs/index.js
+@@ -40,7 +40,7 @@
+     const classNames = clsx('denhaag-breadcrumb__toggle-button', className);
+     return (React.createElement("button", { className: classNames, "aria-label": "Toggle breadcrumb", ...props },
+         React.createElement(icons.ChevronDownIcon, null)));
+-};const Breadcrumb = ({ navigationPath, showCurrent = true, showHomeIcon, mobileBreakpoint = 1024, toggleMobileMenu, Link, ...props }) => {
++};const Breadcrumb = ({ navigationPath, showCurrent = true, showHomeIcon, mobileBreakpoint = 1024, toggleMobileMenu, Link, title = "Mijn Den Haag", ...props }) => {
+     const [windowWidth] = sheet.useScreenSize();
+     const breadcrumbs = showCurrent || windowWidth < mobileBreakpoint ? navigationPath : navigationPath.slice(0, -1);
+     const nrBreadcrumbItems = breadcrumbs.length;
+@@ -64,7 +64,7 @@
+     return (React.createElement(BreadcrumbNavigation, { "aria-label": "Breadcrumb", ...props },
+         React.createElement(BreadcrumbContent, null,
+             React.createElement("div", null,
+-                React.createElement(BreadcrumbTitle, null, "Mijn Den Haag"),
++                React.createElement(BreadcrumbTitle, null, title),
+                 React.createElement(BreadcrumbList, { itemScope: true, itemType: "https://schema.org/BreadcrumbList" }, listItems)),
+             React.createElement(BreadcrumbToggleButton, { onClick: toggleMobileMenu }))));
+ };exports.Breadcrumb=Breadcrumb;exports.BreadcrumbContent=BreadcrumbContent;exports.BreadcrumbLink=BreadcrumbLink;exports.BreadcrumbList=BreadcrumbList;exports.BreadcrumbListItem=BreadcrumbListItem;exports.BreadcrumbNavigation=BreadcrumbNavigation;exports.BreadcrumbText=BreadcrumbText;exports.BreadcrumbTitle=BreadcrumbTitle;exports.BreadcrumbToggleButton=BreadcrumbToggleButton;//# sourceMappingURL=index.js.map
+diff --git a/dist/mjs/index.d.ts b/dist/mjs/index.d.ts
+index faa7550407a43c334592b69e795d6071a09fccee..a7434c786152cd8e02f37d40123e25b9d0971dc4 100644
+--- a/dist/mjs/index.d.ts
++++ b/dist/mjs/index.d.ts
+@@ -10,10 +10,12 @@ export interface BreadcrumbProps extends BreadcrumbNavigationProps {
+     showHomeIcon?: boolean;
+     showCurrent?: boolean;
+     mobileBreakpoint?: number;
++    /** Titel boven het kruimelpad; standaard "Mijn Den Haag". */
++    title?: string;
+     toggleMobileMenu?: () => void;
+     Link?: ComponentType<AnchorHTMLAttributes<HTMLAnchorElement>>;
+ }
+-export declare const Breadcrumb: ({ navigationPath, showCurrent, showHomeIcon, mobileBreakpoint, toggleMobileMenu, Link, ...props }: BreadcrumbProps) => React.JSX.Element;
++export declare const Breadcrumb: ({ navigationPath, showCurrent, showHomeIcon, mobileBreakpoint, toggleMobileMenu, Link, title, ...props }: BreadcrumbProps) => React.JSX.Element;
+ export * from './BreadcrumbContent';
+ export * from './BreadcrumbLink';
+ export * from './BreadcrumbList';
+diff --git a/dist/mjs/index.js b/dist/mjs/index.js
+index a27c5e4078c5c07590a1dbf34d97c0fcdc09205b..63958332d635c5e77464bf0b0e3943a49a2a685a 100644
+--- a/dist/mjs/index.js
++++ b/dist/mjs/index.js
+@@ -40,7 +40,7 @@ import React from'react';import {ChevronDownIcon,HouseIcon,ChevronRightIcon}from
+     const classNames = clsx('denhaag-breadcrumb__toggle-button', className);
+     return (React.createElement("button", { className: classNames, "aria-label": "Toggle breadcrumb", ...props },
+         React.createElement(ChevronDownIcon, null)));
+-};const Breadcrumb = ({ navigationPath, showCurrent = true, showHomeIcon, mobileBreakpoint = 1024, toggleMobileMenu, Link, ...props }) => {
++};const Breadcrumb = ({ navigationPath, showCurrent = true, showHomeIcon, mobileBreakpoint = 1024, toggleMobileMenu, Link, title = "Mijn Den Haag", ...props }) => {
+     const [windowWidth] = useScreenSize();
+     const breadcrumbs = showCurrent || windowWidth < mobileBreakpoint ? navigationPath : navigationPath.slice(0, -1);
+     const nrBreadcrumbItems = breadcrumbs.length;
+@@ -64,7 +64,7 @@ import React from'react';import {ChevronDownIcon,HouseIcon,ChevronRightIcon}from
+     return (React.createElement(BreadcrumbNavigation, { "aria-label": "Breadcrumb", ...props },
+         React.createElement(BreadcrumbContent, null,
+             React.createElement("div", null,
+-                React.createElement(BreadcrumbTitle, null, "Mijn Den Haag"),
++                React.createElement(BreadcrumbTitle, null, title),
+                 React.createElement(BreadcrumbList, { itemScope: true, itemType: "https://schema.org/BreadcrumbList" }, listItems)),
+             React.createElement(BreadcrumbToggleButton, { onClick: toggleMobileMenu }))));
+ };export{Breadcrumb,BreadcrumbContent,BreadcrumbLink,BreadcrumbList,BreadcrumbListItem,BreadcrumbNavigation,BreadcrumbText,BreadcrumbTitle,BreadcrumbToggleButton};//# sourceMappingURL=index.js.map
