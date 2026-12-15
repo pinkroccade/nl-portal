@@ -38,7 +38,11 @@ import { useContext, useMemo } from "react";
 import UserContext from "../contexts/UserContext";
 import FoutMelding from "../components/FoutMelding";
 import { LinkList } from "@gemeente-denhaag/link-list";
-import { DigitaleAdresType, PortaalFout } from "@nl-portal/nl-portal-api";
+import {
+  DigitaleAdresType,
+  GetUserDigitaleAdressenQuery,
+  PortaalFout,
+} from "@nl-portal/nl-portal-api";
 import AppContext from "../contexts/AppContext";
 
 /** Een blok dat zijn eigen fout toont (ADR 0028), onder zijn kop zodat de melding bij het gegeven staat waar hij bij hoort. */
@@ -60,6 +64,77 @@ const FoutBlok = ({
     </PageGrid>
   );
 
+/** De contactgegevens (e-mailadres en telefoonnummer) of, bij een fout, de melding onder dezelfde kop; voor burger en bedrijf. */
+const ContactBlok = ({
+  contact,
+  fout,
+  paths,
+}: {
+  contact?: GetUserDigitaleAdressenQuery;
+  fout?: PortaalFout;
+  paths: RouterOutletContext["paths"];
+}) => {
+  const telefoonnummer = contact?.getUserDigitaleAdressen?.find(
+    (a) => a.type === DigitaleAdresType.Telefoonnummer,
+  );
+  const emailadres = contact?.getUserDigitaleAdressen?.find(
+    (a) => a.type === DigitaleAdresType.Email,
+  );
+
+  return (
+    <>
+      <FoutBlok fout={fout} id="contact" titel="account.detail.contact" />
+      {contact && !fout && (
+        <PageGrid variant="small">
+          <Heading id="contact" as="h3">
+            <FormattedMessage id="account.detail.contact" />
+          </Heading>
+          <DescriptionList
+            items={[
+              {
+                title: <FormattedMessage id="account.detail.emailadres" />,
+                detail: (
+                  <DescriptionListDetail translate="no">
+                    {emailadres?.waarde}
+                  </DescriptionListDetail>
+                ),
+                action: (
+                  <Link
+                    icon={<EditIcon />}
+                    iconAlign="start"
+                    href={paths.changeContactInfo("email")}
+                    Link={PortalLink}
+                  >
+                    <FormattedMessage id="account.edit" />
+                  </Link>
+                ),
+              },
+              {
+                title: <FormattedMessage id="account.detail.telefoonnummer" />,
+                detail: (
+                  <DescriptionListDetail translate="no">
+                    {telefoonnummer?.waarde}
+                  </DescriptionListDetail>
+                ),
+                action: (
+                  <Link
+                    icon={<EditIcon />}
+                    iconAlign="start"
+                    href={paths.changeContactInfo("telefoonnummer")}
+                    Link={PortalLink}
+                  >
+                    <FormattedMessage id="account.edit" />
+                  </Link>
+                ),
+              },
+            ]}
+          />
+        </PageGrid>
+      )}
+    </>
+  );
+};
+
 const AccountPage = () => {
   const { formatDate } = useDateFormatter();
   const { features } = useContext(AppContext);
@@ -74,12 +149,6 @@ const AccountPage = () => {
   } = useContext(UserContext);
   const { paths } = useOutletContext<RouterOutletContext>();
   const intl = useIntl();
-  const telefoonnummer = contact?.getUserDigitaleAdressen?.find(
-    (a) => a.type === DigitaleAdresType.Telefoonnummer,
-  );
-  const emailadres = contact?.getUserDigitaleAdressen?.find(
-    (a) => a.type === DigitaleAdresType.Email,
-  );
   const openKlantAvailable = useMemo(() => {
     if (isPersoon && persoon) return true;
     if (!isPersoon && bedrijf) return true;
@@ -120,60 +189,7 @@ const AccountPage = () => {
     return (
       <PageGrid>
         <PageHeader title={<FormattedMessage id="pageTitles.account" />} />
-        <FoutBlok
-          fout={contactFout}
-          id="contact"
-          titel="account.detail.contact"
-        />
-        {contactDataAvailable && (
-          <PageGrid variant="small">
-            <Heading id="contact" as="h3">
-              <FormattedMessage id="account.detail.contact" />
-            </Heading>
-            <DescriptionList
-              items={[
-                {
-                  title: <FormattedMessage id="account.detail.emailadres" />,
-                  detail: (
-                    <DescriptionListDetail translate="no">
-                      {emailadres?.waarde}
-                    </DescriptionListDetail>
-                  ),
-                  action: (
-                    <Link
-                      icon={<EditIcon />}
-                      iconAlign="start"
-                      href={paths.changeContactInfo("email")}
-                      Link={PortalLink}
-                    >
-                      <FormattedMessage id="account.edit" />
-                    </Link>
-                  ),
-                },
-                {
-                  title: (
-                    <FormattedMessage id="account.detail.telefoonnummer" />
-                  ),
-                  detail: (
-                    <DescriptionListDetail translate="no">
-                      {telefoonnummer?.waarde}
-                    </DescriptionListDetail>
-                  ),
-                  action: (
-                    <Link
-                      icon={<EditIcon />}
-                      iconAlign="start"
-                      href={paths.changeContactInfo("telefoonnummer")}
-                      Link={PortalLink}
-                    >
-                      <FormattedMessage id="account.edit" />
-                    </Link>
-                  ),
-                },
-              ]}
-            />
-          </PageGrid>
-        )}
+        <ContactBlok contact={contact} fout={contactFout} paths={paths} />
         <FoutBlok
           fout={bedrijfFout}
           id="bedrijfsgegevens"
@@ -270,58 +286,7 @@ const AccountPage = () => {
           />
         )}
       </PageGrid>
-      <FoutBlok
-        fout={contactFout}
-        id="contact"
-        titel="account.detail.contact"
-      />
-      {contactDataAvailable && (
-        <PageGrid variant="small">
-          <Heading id="contact" as="h3">
-            <FormattedMessage id="account.detail.contact" />
-          </Heading>
-          <DescriptionList
-            items={[
-              {
-                title: <FormattedMessage id="account.detail.emailadres" />,
-                detail: (
-                  <DescriptionListDetail translate="no">
-                    {emailadres?.waarde}
-                  </DescriptionListDetail>
-                ),
-                action: (
-                  <Link
-                    icon={<EditIcon />}
-                    iconAlign="start"
-                    href={paths.changeContactInfo("email")}
-                    Link={PortalLink}
-                  >
-                    <FormattedMessage id="account.edit" />
-                  </Link>
-                ),
-              },
-              {
-                title: <FormattedMessage id="account.detail.telefoonnummer" />,
-                detail: (
-                  <DescriptionListDetail translate="no">
-                    {telefoonnummer?.waarde}
-                  </DescriptionListDetail>
-                ),
-                action: (
-                  <Link
-                    icon={<EditIcon />}
-                    iconAlign="start"
-                    href={paths.changeContactInfo("telefoonnummer")}
-                    Link={PortalLink}
-                  >
-                    <FormattedMessage id="account.edit" />
-                  </Link>
-                ),
-              },
-            ]}
-          />
-        </PageGrid>
-      )}
+      <ContactBlok contact={contact} fout={contactFout} paths={paths} />
       <FoutBlok
         fout={persoonFout}
         id="persoonsgegevens"
