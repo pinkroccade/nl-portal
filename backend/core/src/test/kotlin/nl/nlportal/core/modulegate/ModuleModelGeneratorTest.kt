@@ -17,6 +17,10 @@ package nl.nlportal.core.modulegate
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
 
 /** Seam: het modulemodel is de gesorteerde, stabiele JSON-weergave van de `ModuleFlag`-definities. */
 class ModuleModelGeneratorTest {
@@ -61,4 +65,58 @@ class ModuleModelGeneratorTest {
     fun `koppelingen staan gesorteerd, ongeacht de volgorde in de definitie`() {
         assertThat(ModuleModelGenerator.generate(listOf(zaken))).contains("\"koppelingen\" : [ \"catalogiapi\", \"zakenapi\" ]")
     }
+
+    @Test
+    fun `ontdek leest de ModuleFlag-beans zonder parameters en voegt vereiste modules zonder eigen bean toe`() {
+        val gevonden =
+            ModuleModelGenerator.ontdek(
+                listOf(ModuleBonenConfiguratie::class.java.name, ZonderModuleBonenConfiguratie::class.java.name),
+                javaClass.classLoader,
+            )
+
+        assertThat(gevonden.map { it.module }).containsExactlyInAnyOrder("alfa", "vereist")
+    }
+
+    @Test
+    fun `ontdek slaat klassen buiten nl nlportal over zonder ze te laden`() {
+        val gevonden = ModuleModelGenerator.ontdek(listOf("org.example.BestaatNiet", ModuleBonenConfiguratie::class.java.name), javaClass.classLoader)
+
+        assertThat(gevonden.map { it.module }).contains("alfa")
+    }
+
+    @Test
+    fun `ontdek op het klassenpad van core vindt geen module en faalt niet`() {
+        assertThat(ModuleModelGenerator.ontdek()).isEmpty()
+    }
+
+    @Test
+    fun `main schrijft het model naar het opgegeven bestand en maakt de map aan`(
+        @TempDir map: Path,
+    ) {
+        val doel = map.resolve("diep/modules.json")
+
+        ModuleModelGenerator.main(arrayOf(doel.toString()))
+
+        assertThat(Files.readString(doel)).isEqualTo(ModuleModelGenerator.generate(emptyList()))
+    }
+
+    @Test
+    fun `main zonder doelbestand weigert`() {
+        assertThrows<IllegalStateException> { ModuleModelGenerator.main(emptyArray()) }
+    }
+}
+
+private val VEREIST = ModuleFlag("vereist")
+
+/** Testdubbel: een auto-configuratie met een ModuleFlag-bean, een vereiste module zonder eigen bean en een bean met parameter (die telt niet). */
+class ModuleBonenConfiguratie {
+    fun alfaModuleFlag(): ModuleFlag = ModuleFlag("alfa", requires = listOf(VEREIST))
+
+    @Suppress("unused")
+    fun metParameter(naam: String): ModuleFlag = ModuleFlag(naam)
+}
+
+class ZonderModuleBonenConfiguratie {
+    @Suppress("unused")
+    fun iets(): String = "geen module"
 }

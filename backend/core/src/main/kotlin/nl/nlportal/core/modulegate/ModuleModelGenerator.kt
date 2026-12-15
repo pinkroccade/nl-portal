@@ -28,6 +28,7 @@ import java.nio.file.Path
  */
 object ModuleModelGenerator {
     const val SCHEMA_VERSIE = 1
+    private const val EIGEN_PAKKET = "nl.nlportal."
     private const val BRON = "ModuleFlag in backend (nl.nlportal.core.modulegate)"
 
     private val mapper = JsonMapper.builder().build()
@@ -46,15 +47,20 @@ object ModuleModelGenerator {
      * Alle `ModuleFlag`-beans van de auto-configuraties op het klassenpad. Een auto-configuratie die een `ModuleFlag` aanbiedt doet dat via een
      * bean-methode zonder parameters; daardoor valt een nieuwe module vanzelf in het model, zonder lijst om bij te houden.
      */
-    fun ontdek(classLoader: ClassLoader = Thread.currentThread().contextClassLoader): List<ModuleFlag> =
-        ImportCandidates
-            .load(AutoConfiguration::class.java, classLoader)
-            .filter { it.startsWith("nl.nlportal.") } // de auto-configuraties van Spring Boot en bibliotheken laden optionele klassen die ontbreken
+    fun ontdek(classLoader: ClassLoader = Thread.currentThread().contextClassLoader): List<ModuleFlag> = ontdek(ImportCandidates.load(AutoConfiguration::class.java, classLoader).toList(), classLoader)
+
+    /** De ontdekking over de opgegeven auto-configuratieklassen; alleen klassen in `nl.nlportal.` tellen mee. */
+    internal fun ontdek(
+        autoConfiguraties: List<String>,
+        classLoader: ClassLoader,
+    ): List<ModuleFlag> =
+        autoConfiguraties
+            .filter { it.startsWith(EIGEN_PAKKET) } // de auto-configuraties van Spring Boot en bibliotheken laden optionele klassen die ontbreken
             .map { Class.forName(it, false, classLoader) }
-            .filter { type -> type.methods.any { it.returnType == ModuleFlag::class.java && it.parameterCount == 0 } }
             .flatMap { type ->
-                val instance = type.getDeclaredConstructor().newInstance()
-                type.methods.filter { it.returnType == ModuleFlag::class.java && it.parameterCount == 0 }.map { it.invoke(instance) as ModuleFlag }
+                val bonen = type.methods.filter { it.returnType == ModuleFlag::class.java && it.parameterCount == 0 }
+                val instance = if (bonen.isEmpty()) null else type.getDeclaredConstructor().newInstance()
+                bonen.map { it.invoke(instance) as ModuleFlag }
             }.let { bonen -> bonen + bonen.flatMap { it.allRequired } } // een vereiste module zonder eigen bean (documentenapis) hoort er ook in
             .distinctBy { it.module }
 
