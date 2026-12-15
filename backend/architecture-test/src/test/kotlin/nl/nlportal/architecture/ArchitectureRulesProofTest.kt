@@ -234,4 +234,44 @@ class ArchitectureRulesProofTest {
     fun `coroutine rule passes on code that uses the caller scope`() {
         rules().noNewCoroutineScopes().check(classesOf("coroutineclean"))
     }
+
+    @Test
+    fun `random rule fails on java util Random, Math random and ThreadLocalRandom`() {
+        assertThatThrownBy { rules().noPredictableRandom().check(classesOf("randomvio")) }
+            .isInstanceOf(AssertionError::class.java)
+            .hasMessageContaining("UsesJavaRandom")
+            .hasMessageContaining("UsesMathRandom")
+            .hasMessageContaining("UsesThreadLocalRandom")
+    }
+
+    @Test
+    fun `random rule passes on SecureRandom`() {
+        rules().noPredictableRandom().check(classesOf("randomclean"))
+    }
+
+    @Test
+    fun `broad catch rule fails on catch of Exception and Throwable`() {
+        assertThatThrownBy { rules().noUnreviewedBroadCatch().check(classesOf("catchvio")) }
+            .isInstanceOf(AssertionError::class.java)
+            .hasMessageContaining("CatchesException")
+            .hasMessageContaining("CatchesThrowable")
+    }
+
+    @Test
+    fun `broad catch rule passes on a specific catch and on finally`() {
+        rules().noUnreviewedBroadCatch().check(classesOf("catchclean"))
+    }
+
+    @Test
+    fun `broad catch rule passes for a class on the exception list`() {
+        val uitzonderingen = mapOf("$base.catchvio.CatchesException" to "proof", "$base.catchvio.CatchesThrowable" to "proof")
+        ArchitectureRules(emptyList(), uitzonderingen).noUnreviewedBroadCatch().check(classesOf("catchvio"))
+    }
+
+    @Test
+    fun `an exception entry without a broad catch is reported as outdated`() {
+        val uitzonderingen = mapOf("$base.catchvio.CatchesException" to "proof", "$base.catchclean.CatchesSpecificType" to "proof", "$base.weg.Bestaatniet" to "proof")
+        assertThat(ArchitectureRules(emptyList(), uitzonderingen).verouderdeCatchUitzonderingen(ClassFileImporter().importPackages("$base.catchvio", "$base.catchclean")))
+            .containsExactlyInAnyOrder("$base.catchclean.CatchesSpecificType", "$base.weg.Bestaatniet")
+    }
 }

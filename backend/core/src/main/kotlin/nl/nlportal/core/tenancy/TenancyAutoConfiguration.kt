@@ -62,8 +62,8 @@ class TenancyAutoConfiguration {
         modules: TenantModules,
         environment: Environment,
     ): TenantDirectory {
-        require(!properties.directory.isNullOrBlank()) { "nl-portal.tenancy.directory is leeg; noem de map met de tenantbestanden" }
-        val tenants = TenantFileLoader(modules = modules, sleutelmap = environment.getProperty(SLEUTELMAP)?.takeIf { it.isNotBlank() }?.let { Path.of(it) }).load(Path.of(properties.directory!!)).orThrow()
+        val directory = requireNotNull(properties.directory?.takeIf { it.isNotBlank() }) { "nl-portal.tenancy.directory is leeg; noem de map met de tenantbestanden" }
+        val tenants = TenantFileLoader(modules = modules, sleutelmap = environment.getProperty(SLEUTELMAP)?.takeIf { it.isNotBlank() }?.let { Path.of(it) }).load(Path.of(directory)).orThrow()
         logger.info { "Tenants geladen: ${tenants.joinToString { "${it.oin} (${it.domeinen.joinToString()})" }}" }
         return TenantDirectory(tenants)
     }
