@@ -4,7 +4,7 @@
 
 Geaccepteerd (#148, onderdeel van [#143](https://github.com/pinkroccade/nl-portal/issues/143)). Vult
 [ADR 0014](./0014-feature-flags-via-openfeature.md) aan; die legt het mechanisme vast, deze ADR de
-afspraken eromheen. De CI-controle op vervaldatums en de eigenaar-controle zijn nog niet gebouwd.
+afspraken eromheen. De CI-controle op eigenaar en vervaldatum is gebouwd (aanvulling 2026-12-15).
 
 **Aanvulling 2026-11-21** ([ADR 0021](./0021-gedeelde-multi-tenant-runtime-met-cellen.md)): de moduleflag, die
 bepaalt of een module voor een tenant beschikbaar is, is een *permission*-flag:
@@ -26,6 +26,14 @@ module-endpoint zonder registratie bij die gate is onbereikbaar. De fail-closed 
 daarmee ook voor een vergeten aanroep, niet alleen voor een ontbrekende flag.
 
 **Aanvulling 2026-11-29**: de evaluatiecontext wordt per request expliciet opgebouwd en meegegeven (beslissing 8).
+
+**Aanvulling 2026-12-15** (#669): eigenaar en vervaldatum staan als `metadata` per flag in het flagd-bestand: `owner` (team of rol),
+`type` (`permission`, `ops`, `release`, `experiment`), `description` en, voor release- en experiment-flags, `expires` (`JJJJ-MM-DD`).
+Het meegeleverde bestand (`default.flagd.json`) is de bron van waarheid voor de catalogus; de flagtabel in `feature-flags.md` wordt eruit
+gegenereerd (`mise run docs:flags`). `mise run flags:check` (ook in CI) weigert een flag zonder die velden, een release- of experiment-flag zonder
+`expires`, een verlopen `expires` en een flag die wel in de code maar niet in het meegeleverde bestand staat, of andersom. De OpenFeature Java SDK geeft
+de metadata in bestandsmodus als `flagMetadata` terug (`FlagMetadataTest`); de catalogus leest het bestand zelf en gebruikt de SDK niet. Een tweede
+catalogusformaat en de OpenFeature CLI zijn bewust niet gekozen.
 
 ## Context
 
@@ -88,9 +96,8 @@ alleen de code ziet, vraagt zich af waarom de context zo karig is en waarom flag
 
 ## Gevolgen
 
-- Een nieuwe flag zonder eigenaar of (voor release/experiment) vervaldatum komt niet door CI. Daarvoor
-  is een vervolgticket nodig; het formaat van eigenaar en vervaldatum in het flagd-bestand
-  (bijvoorbeeld `metadata`) is dan nog te kiezen.
+- Een nieuwe flag zonder eigenaar of (voor release/experiment) vervaldatum komt niet door CI: `mise run flags:check` weigert hem
+  (zie de aanvulling van 2026-12-15 voor het formaat).
 - Wie targeting op een ander kenmerk wil, moet dat via een nieuwe ADR of herziening van deze
   toestaan; de context blijft bewust klein.
 - Bestaande tests (`FeatureContextFactoryTest`, `FeatureContextPrivacyTest`) bewaken beslissing 4 al
