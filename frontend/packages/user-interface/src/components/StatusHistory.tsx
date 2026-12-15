@@ -22,7 +22,7 @@ import {
 import { Paragraph } from "@utrecht/component-library-react";
 import { Status } from "@gemeente-denhaag/process-steps";
 import Skeleton from "./Skeleton";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { stringToId } from "../utils/string-to-id";
 import styles from "./StatusHistory.module.scss";
 import {
@@ -78,8 +78,18 @@ const StatusHistory: FC<StatusHistoryProps> = ({
     return "not-checked";
   };
 
+  // substatussen is null als de bron faalde (P-17): meld dat aan de gebruiker, een lege lijst is wel een volledig antwoord.
+  const substatussenOnvolledig = [status, statusHistory]
+    .flat()
+    .some((s) => s?.substatussen === null);
+
   return (
     <div className={styles["status-history-container"]}>
+      {!loading && substatussenOnvolledig && (
+        <Paragraph role="alert">
+          <FormattedMessage id="caseDetails.substatussenOnvolledig" />
+        </Paragraph>
+      )}
       {!loading && statuses ? (
         <Status
           collapsible
