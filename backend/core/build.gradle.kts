@@ -63,6 +63,13 @@ dependencies {
     implementation(Dependencies.openFeatureFlagd) {
         exclude(group = "io.grpc", module = "grpc-netty-shaded")
     }
+    // De POM van flagd vraagt flagd-core als bereik [3.0.0,4.0.0); een bereik wordt elke build opnieuw opgelost en is niet cachebaar (#1211).
+    constraints {
+        implementation(Dependencies.openFeatureFlagdCore) {
+            version { strictly(Versions.openFeatureFlagdCore) }
+            because("vaste versie in plaats van het bereik uit de POM van flagd")
+        }
+    }
 
     // Logging for Kotlin
     api(Dependencies.kotlinLogging)
