@@ -146,14 +146,15 @@ const TestContent = ({
       <MockedProvider mocks={mocks} link={link}>
         <LocalizationProvider>
           <NotificationProvider>
-            <UserProvider>
-              <FrontendConfigProvider restUri="">
+            {/* Dezelfde volgorde als in App.tsx: UserProvider leest de frontendconfiguratie (moduleschakelaars). */}
+            <FrontendConfigProvider restUri="">
+              <UserProvider>
                 <AppProvider>
                   <PageMetaData />
                   <Outlet context={{ paths, themes }} />
                 </AppProvider>
-              </FrontendConfigProvider>
-            </UserProvider>
+              </UserProvider>
+            </FrontendConfigProvider>
           </NotificationProvider>
         </LocalizationProvider>
       </MockedProvider>
