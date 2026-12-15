@@ -16,9 +16,13 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
+import { StatusType, ZaakStatus } from "@nl-portal/nl-portal-api";
 import StatusHistory from "../../components/StatusHistory";
 
-const messages = { "element.loading": "Aan het laden" };
+const messages = {
+  "element.loading": "Aan het laden",
+  "caseDetails.substatussenOnvolledig": "Tussenstappen onvolledig",
+};
 
 const renderStatusHistory = (loading: boolean) =>
   render(
@@ -26,6 +30,23 @@ const renderStatusHistory = (loading: boolean) =>
       <StatusHistory loading={loading} />
     </IntlProvider>,
   );
+
+const renderMetStatus = (substatussen: unknown) => {
+  const status = {
+    statustype: { omschrijving: "Behandeling", isEindstatus: false },
+    substatussen,
+  } as unknown as ZaakStatus;
+  return render(
+    <IntlProvider locale="nl" messages={messages} onError={() => {}}>
+      <StatusHistory
+        loading={false}
+        statuses={[{ omschrijving: "Behandeling" } as StatusType]}
+        status={status}
+        statusHistory={[status]}
+      />
+    </IntlProvider>,
+  );
+};
 
 describe("StatusHistory", () => {
   it("is truthy", () => {
@@ -52,5 +73,19 @@ describe("StatusHistory", () => {
       const plaatsvervanger = within(stapTekst).getByLabelText("Aan het laden");
       expect(plaatsvervanger).toHaveAttribute("aria-busy", "true");
     }
+  });
+
+  it("meldt aan de gebruiker dat tussenstappen onvolledig zijn als de bron faalde (substatussen null)", () => {
+    renderMetStatus(null);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Tussenstappen onvolledig",
+    );
+  });
+
+  it("toont geen melding als de substatussen zijn opgehaald, ook als de lijst leeg is", () => {
+    renderMetStatus([]);
+
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });
