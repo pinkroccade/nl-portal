@@ -38,8 +38,27 @@ import { useContext, useMemo } from "react";
 import UserContext from "../contexts/UserContext";
 import FoutMelding from "../components/FoutMelding";
 import { LinkList } from "@gemeente-denhaag/link-list";
-import { DigitaleAdresType } from "@nl-portal/nl-portal-api";
+import { DigitaleAdresType, PortaalFout } from "@nl-portal/nl-portal-api";
 import AppContext from "../contexts/AppContext";
+
+/** Een blok dat zijn eigen fout toont (ADR 0028), onder zijn kop zodat de melding bij het gegeven staat waar hij bij hoort. */
+const FoutBlok = ({
+  fout,
+  id,
+  titel,
+}: {
+  fout?: PortaalFout;
+  id: string;
+  titel: string;
+}) =>
+  fout && (
+    <PageGrid variant="small">
+      <Heading id={id} as="h3">
+        <FormattedMessage id={titel} />
+      </Heading>
+      <FoutMelding fout={fout} />
+    </PageGrid>
+  );
 
 const AccountPage = () => {
   const { formatDate } = useDateFormatter();
@@ -101,14 +120,11 @@ const AccountPage = () => {
     return (
       <PageGrid>
         <PageHeader title={<FormattedMessage id="pageTitles.account" />} />
-        {contactFout && (
-          <PageGrid variant="small">
-            <Heading id="contact" as="h3">
-              <FormattedMessage id="account.detail.contact" />
-            </Heading>
-            <FoutMelding fout={contactFout} />
-          </PageGrid>
-        )}
+        <FoutBlok
+          fout={contactFout}
+          id="contact"
+          titel="account.detail.contact"
+        />
         {contactDataAvailable && (
           <PageGrid variant="small">
             <Heading id="contact" as="h3">
@@ -158,14 +174,11 @@ const AccountPage = () => {
             />
           </PageGrid>
         )}
-        {bedrijfFout && (
-          <PageGrid variant="small">
-            <Heading id="bedrijfsgegevens" as="h3">
-              <FormattedMessage id="account.companyInfoHeader" />
-            </Heading>
-            <FoutMelding fout={bedrijfFout} />
-          </PageGrid>
-        )}
+        <FoutBlok
+          fout={bedrijfFout}
+          id="bedrijfsgegevens"
+          titel="account.companyInfoHeader"
+        />
         {openKlantAvailable && (
           <PageGrid variant="small">
             <Heading as="h3">
@@ -257,14 +270,11 @@ const AccountPage = () => {
           />
         )}
       </PageGrid>
-      {contactFout && (
-        <PageGrid variant="small">
-          <Heading id="contact" as="h3">
-            <FormattedMessage id="account.detail.contact" />
-          </Heading>
-          <FoutMelding fout={contactFout} />
-        </PageGrid>
-      )}
+      <FoutBlok
+        fout={contactFout}
+        id="contact"
+        titel="account.detail.contact"
+      />
       {contactDataAvailable && (
         <PageGrid variant="small">
           <Heading id="contact" as="h3">
@@ -312,14 +322,11 @@ const AccountPage = () => {
           />
         </PageGrid>
       )}
-      {persoonFout && (
-        <PageGrid variant="small">
-          <Heading id="persoonsgegevens" as="h3">
-            <FormattedMessage id="account.detail.persoonsgegevens" />
-          </Heading>
-          <FoutMelding fout={persoonFout} />
-        </PageGrid>
-      )}
+      <FoutBlok
+        fout={persoonFout}
+        id="persoonsgegevens"
+        titel="account.detail.persoonsgegevens"
+      />
       {openKlantAvailable && (
         <PageGrid variant="small">
           <Heading id="persoonsgegevens" as="h3">
