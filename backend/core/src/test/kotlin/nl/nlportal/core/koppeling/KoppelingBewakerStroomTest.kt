@@ -87,7 +87,7 @@ class KoppelingBewakerStroomTest {
     fun `een storing voor de eerste respons telt wel en opent de circuit breaker`() {
         val bewaker = bewaker()
 
-        repeat(2) { runCatching { bewaker.beschermdStroom<String> { Flux.error(timeout()) }.blockLast() } }
+        repeat(2) { val _ = runCatching { bewaker.beschermdStroom<String> { Flux.error(timeout()) }.blockLast() } }
         val derde = runCatching { bewaker.beschermdStroom<String> { Flux.just("a") }.blockLast() }.exceptionOrNull()
 
         assertThat((derde as KoppelingException).soort).isEqualTo(KoppelingFoutsoort.CIRCUIT_OPEN)
@@ -148,7 +148,7 @@ class KoppelingBewakerStroomTest {
     fun `een onverwachte fout bij een gewone aanroep telt niet als storing`() {
         val bewaker = bewaker()
 
-        repeat(3) { runCatching { bewaker.beschermd(Mono.error<String>(IllegalStateException("kapot"))).block() } }
+        repeat(3) { val _ = runCatching { bewaker.beschermd(Mono.error<String>(IllegalStateException("kapot"))).block() } }
 
         assertThat(bewaker.beschermd(Mono.just("ok")).block()).isEqualTo("ok")
     }

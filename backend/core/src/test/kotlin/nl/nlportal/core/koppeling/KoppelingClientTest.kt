@@ -95,7 +95,7 @@ class KoppelingClientTest {
 
     @AfterEach
     fun stop() {
-        listOf(bron, andereBron, buitenstaander).forEach { runCatching { it.shutdown() } }
+        listOf(bron, andereBron, buitenstaander).forEach { val _ = runCatching { it.shutdown() } }
     }
 
     private fun koppeling(

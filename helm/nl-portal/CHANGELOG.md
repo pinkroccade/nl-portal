@@ -173,3 +173,7 @@ De standaard image-tag (`appVersion`) is nu 0.2.0: de gepromoveerde release. Gee
 ## 0.15.0
 
 De standaard image-tag (`appVersion`) is nu 0.2.1: de gepromoveerde release. Geen wijziging in de values of het contract.
+
+## 0.16.0
+
+De standaard image-tag (`appVersion`) is nu 0.2.2: de gepromoveerde release. Geen wijziging in de values of het contract.

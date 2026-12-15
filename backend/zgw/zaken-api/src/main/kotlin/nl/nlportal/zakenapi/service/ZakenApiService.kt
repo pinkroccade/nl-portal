@@ -96,6 +96,10 @@ class ZakenApiService(
 
     suspend fun getZaakStatus(statusUrl: String): ZaakStatus = zakenApiClient.zaakStatussen().get(extractId(statusUrl)).retrieve()
 
+    /**
+     * Een bronfout (`KoppelingException`) gaat door naar de foutafhandelaar en bereikt de gebruiker als melding op het veld
+     * `substatussen`; een stille lege lijst zou volledigheid suggereren (P-17). Ontbrekende configuratie of tenant faalt eveneens gesloten.
+     */
     suspend fun getZaakSubStatussen(
         zaakUrl: String,
         statusUrl: String,
@@ -150,13 +154,13 @@ class ZakenApiService(
                 .retrieveAll()
                 .filter { it.objectTypeOverige.lowercase(Locale.getDefault()) == "portaalzaakdetails" }
                 .map { getObjectApiZaakDetails(it.objectUrl) }
-                .flatMap { it?.record?.data?.data!! }
+                .flatMap { it.record.data.data }
         return ZaakDetails(zaakUrl, zaakDetailsObjects)
     }
 
     // De URL komt uit een antwoord van de Zaken API en wordt dus niet vertrouwd: de Objecten-koppeling volgt alleen URL's onder haar
     // basis-URL (HostBinding) en stuurt haar token nooit naar een andere host.
-    private suspend fun getObjectApiZaakDetails(objectUrl: String): ObjectsApiObject<ZaakDetailsObject>? =
+    private suspend fun getObjectApiZaakDetails(objectUrl: String): ObjectsApiObject<ZaakDetailsObject> =
         objectenApiService.getObjectByUrl<ZaakDetailsObject>(
             url = objectUrl,
         )

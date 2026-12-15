@@ -94,7 +94,7 @@ class ZakenApiClientTest {
         tenantTest {
             mockServer.enqueue(MockResponse().setResponseCode(503))
 
-            runCatching { zakenApiClient.zoeken().search().retrieve() }
+            val _ = runCatching { zakenApiClient.zoeken().search().retrieve() }
 
             assertEquals(ModuleState.DEGRADED, moduleStatus.snapshot().single().status)
         }

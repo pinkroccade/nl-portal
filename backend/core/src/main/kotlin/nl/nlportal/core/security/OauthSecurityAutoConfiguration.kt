@@ -56,9 +56,9 @@ class OauthSecurityAutoConfiguration {
 
         return http
             .headers { h ->
-                h.frameOptions {
-                    XFrameOptionsServerHttpHeadersWriter.Mode.SAMEORIGIN
-                }
+                // De lambda gaf SAMEORIGIN alleen terug zonder de modus in te stellen; het effectieve gedrag was altijd de
+                // Spring-standaard DENY. Hier expliciet gemaakt; SAMEORIGIN (zoals het ASVS-rapport vermeldt) is een apart besluit.
+                h.frameOptions { it.mode(XFrameOptionsServerHttpHeadersWriter.Mode.DENY) }
                 h.xssProtection(withDefaults())
                 h.cache(withDefaults())
                 securityHeadersConfig.contentSecurityPolicy?.let { spec ->

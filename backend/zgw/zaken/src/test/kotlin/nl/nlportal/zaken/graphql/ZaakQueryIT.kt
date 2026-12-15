@@ -66,6 +66,8 @@ internal class ZaakQueryIT(
         }
     }
 
+    private var substatussenFalen = false
+
     @BeforeEach
     internal fun setUp() {
         setupMockOpenZaakServer()
@@ -902,6 +904,39 @@ internal class ZaakQueryIT(
         assertEquals("klantportaal", responseBody.requiredAt("/besluiten/0/identificatie")?.stringValue())
     }
 
+    @Test
+    @WithBurgerUser("123")
+    fun `een falende bron voor substatussen geeft een KOPPELING_FOUT op dat veld en laat de rest van de zaak intact`() {
+        substatussenFalen = true
+        val query =
+            """
+            query {
+                getZaak(id: "5d479908-fbb7-49c2-98c9-9afecf8de79a") {
+                    identificatie,
+                    status {
+                        statustype { omschrijving },
+                        substatussen { omschrijving }
+                    }
+                }
+            }
+            """.trimIndent()
+
+        httpGraphQlTester
+            .document(query)
+            .execute()
+            .errors()
+            .expect { it.path == "getZaak.status.substatussen" && it.extensions["code"] == "KOPPELING_FOUT" }
+            .verify()
+            .path("getZaak.identificatie")
+            .entity(String::class.java)
+            .isEqualTo("ZAAK-2021-0000000003")
+            .path("getZaak.status.statustype.omschrijving")
+            .entity(String::class.java)
+            .isEqualTo("Zaak afgerond")
+            .path("getZaak.status.substatussen")
+            .valueIsNull()
+    }
+
     fun setupMockOpenZaakServer() {
         val dispatcher: Dispatcher =
             object : Dispatcher() {
@@ -965,7 +1000,7 @@ internal class ZaakQueryIT(
                             }
 
                             "/zaken/api/v1/substatussen" -> {
-                                handleSubStatusListRequest()
+                                if (substatussenFalen) MockResponse().setResponseCode(503) else handleSubStatusListRequest()
                             }
 
                             "/zaken/api/v1/resultaten/095be615-a8ad-4c33-8e9c-c7612fbf6c9f" -> {

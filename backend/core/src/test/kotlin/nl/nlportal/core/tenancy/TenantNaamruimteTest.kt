@@ -339,7 +339,7 @@ class TenantNaamruimteTest {
         TenantFileLoader(modules = TenantModules.van(listOf(module))).load(dir)
 
         assertThat(gezien!!.koppelingen).containsExactlyInAnyOrder("zaken", "brp")
-        assertThat(gezien!!.authHeaders).isEqualTo(mapOf("zaken" to "X-Api-Key"))
+        assertThat(gezien.authHeaders).isEqualTo(mapOf("zaken" to "X-Api-Key"))
     }
 
     // --- review M2: een configuratieklasse hoort bij precies een module ---

@@ -28,6 +28,7 @@ dependencies {
     testImplementation(TestDependencies.archUnitJunit5)
     testImplementation(TestDependencies.junitJupiterTest)
     testImplementation(TestDependencies.assertJCore)
+    testImplementation(TestDependencies.kotlinCoroutines)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

@@ -41,7 +41,7 @@ class RedirectHostsTest {
     fun start() {
         appender.start()
         logger.addAppender(appender)
-        logger.level = Level.ALL
+        logger.level = Level.TRACE
     }
 
     @AfterEach

@@ -92,8 +92,7 @@ class TenantModules private constructor(
 
         /** Zoekt de bijdragen via [ServiceLoader] in [classLoader]. */
         fun ontdek(classLoader: ClassLoader? = TenantModules::class.java.classLoader): TenantModules {
-            @Suppress("UNCHECKED_CAST")
-            val gevonden = ServiceLoader.load(TenantModuleConfiguratie::class.java, classLoader).toList() as List<TenantModuleConfiguratie<*>>
+            val gevonden = ServiceLoader.load(TenantModuleConfiguratie::class.java, classLoader).toList()
             return van(gevonden)
         }
 

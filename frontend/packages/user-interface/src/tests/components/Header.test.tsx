@@ -21,6 +21,7 @@ import { SessionContext } from "@nl-portal/nl-portal-authentication";
 import { LocaleContext } from "@nl-portal/nl-portal-localization";
 import Header from "../../components/Header";
 import AppContext from "../../contexts/AppContext";
+import FrontendConfigContext from "../../contexts/FrontendConfigContext";
 import RouterContext from "../../contexts/RouterContext";
 import UserContext from "../../contexts/UserContext";
 
@@ -78,5 +79,77 @@ describe("Header", () => {
     fireEvent.click(screen.getAllByText("Uitloggen")[0]);
 
     expect(logout).toHaveBeenCalledTimes(1);
+  });
+  describe("titel boven het kruimelpad", () => {
+    const renderHeader = (themaTitel?: string) => {
+      const router = createMemoryRouter([
+        {
+          path: "/",
+          element: (
+            <Header
+              paths={{ account: "/account" } as never}
+              logo={{ href: "/" }}
+            />
+          ),
+        },
+      ]);
+
+      render(
+        <IntlProvider
+          locale="nl"
+          messages={{ "app.appName": "NL Portal" }}
+          onError={() => {}}
+        >
+          <SessionContext.Provider
+            value={{ logout: () => {}, markeerVerlopen: () => {} } as never}
+          >
+            <LocaleContext.Provider
+              value={{
+                currentLocale: "nl-NL",
+                supportedLocales: ["nl-NL"],
+                hrefLang: "nl",
+                setCurrentLocale: () => {},
+              }}
+            >
+              <FrontendConfigContext.Provider
+                value={
+                  {
+                    features: { theme: { title: themaTitel } },
+                    markeerModuleUit: () => {},
+                    ververs: () => Promise.resolve(),
+                  } as never
+                }
+              >
+                <AppContext.Provider value={{ messagesCount: 0 } as never}>
+                  <RouterContext.Provider
+                    value={{ navigationItems: [] } as never}
+                  >
+                    <UserContext.Provider
+                      value={{ username: "Jan", usernameVolmacht: "" } as never}
+                    >
+                      <RouterProvider router={router} />
+                    </UserContext.Provider>
+                  </RouterContext.Provider>
+                </AppContext.Provider>
+              </FrontendConfigContext.Provider>
+            </LocaleContext.Provider>
+          </SessionContext.Provider>
+        </IntlProvider>,
+      );
+    };
+
+    it("toont de titel uit de tenantconfig in plaats van de vaste tekst van het design system", () => {
+      renderHeader("Mijn Gemeente Voorbeeld");
+
+      expect(screen.getByText("Mijn Gemeente Voorbeeld")).toBeTruthy();
+      expect(screen.queryByText("Mijn Den Haag")).toBeNull();
+    });
+
+    it("valt terug op de applicatienaam wanneer de tenantconfig geen titel heeft", () => {
+      renderHeader(undefined);
+
+      expect(screen.getByText("NL Portal")).toBeTruthy();
+      expect(screen.queryByText("Mijn Den Haag")).toBeNull();
+    });
   });
 });

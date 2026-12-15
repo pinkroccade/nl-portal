@@ -188,7 +188,7 @@ internal class DiftarClientTest {
                 { adres, periode -> TestTenants.metTenant(bosrand) { client.ledigingen(adres, periode) } },
                 { adres, periode -> TestTenants.metTenant(bosrand) { client.stortingen(adres, periode) } },
             ).forEach { aanroep ->
-                val fout = assertThrows<KoppelingException>("status $status") { aanroep(Adresvelden("1234AB", 12), periode) }
+                val fout = assertThrows<KoppelingException>("status $status") { val _ = aanroep(Adresvelden("1234AB", 12), periode) }
                 assertThat(fout.status).describedAs("status $status").isEqualTo(status)
             }
         }

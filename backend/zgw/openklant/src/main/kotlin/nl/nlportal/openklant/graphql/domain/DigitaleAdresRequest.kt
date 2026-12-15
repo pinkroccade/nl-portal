@@ -15,6 +15,7 @@
  */
 package nl.nlportal.openklant.graphql.domain
 
+import nl.nlportal.core.util.uitBron
 import java.time.LocalDate
 import java.util.UUID
 import nl.nlportal.openklant.client.domain.OpenKlant2DigitaleAdres
@@ -40,7 +41,7 @@ data class DigitaleAdresRequest(
             adres = waarde,
             omschrijving = omschrijving,
             soortDigitaalAdres = type.name.lowercase(),
-            uuid = uuid!!,
+            uuid = uuid.uitBron("Voor een update is de uuid van het digitale adres nodig"),
             verificatieDatum = verificatieDatum,
         )
 }

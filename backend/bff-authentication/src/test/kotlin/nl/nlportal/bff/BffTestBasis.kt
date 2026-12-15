@@ -226,7 +226,7 @@ abstract class BffTestBasis {
     /** Het tokenverzoek dat het token-endpoint van deze tenant ontving. */
     fun tokenVerzoek(tenant: TestTenant): RecordedRequest {
         repeat(50) {
-            val verzoek = BffTestOmgeving.provider.takeRequest(5, TimeUnit.SECONDS) ?: error("geen tokenverzoek voor ${tenant.naam}")
+            val verzoek = BffTestOmgeving.provider.takeRequest(5, TimeUnit.SECONDS)
             if (verzoek.requestUrl?.encodedPath == "/${tenant.naam}/token") return verzoek
         }
         error("geen tokenverzoek voor ${tenant.naam}")
