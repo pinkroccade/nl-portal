@@ -30,8 +30,8 @@ import org.springframework.graphql.execution.RuntimeWiringConfigurer
 class GraphqlAutoConfiguration {
     @Bean
     fun runtimeWiringConfigurer(): RuntimeWiringConfigurer =
-        RuntimeWiringConfigurer { wiringBuilder: RuntimeWiring.Builder? ->
-            wiringBuilder!!
+        RuntimeWiringConfigurer { wiringBuilder: RuntimeWiring.Builder ->
+            wiringBuilder
                 .scalar(ExtendedScalars.GraphQLBigDecimal)
                 .scalar(ExtendedScalars.GraphQLBigInteger)
                 .scalar(ExtendedScalars.GraphQLLong)
