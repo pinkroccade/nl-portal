@@ -24,6 +24,7 @@ import nl.nlportal.core.tenancy.Omgevingstype
 import nl.nlportal.core.tenancy.TenantContext
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.tenancy.TenantDirectory
+import nl.nlportal.core.util.uitBron
 
 /**
  * De toets op een externe URL die de BFF aan de frontend teruggeeft (formulier-URL, betaal-URL): `https`, geen gebruikersinformatie
@@ -61,7 +62,7 @@ object RedirectHosts {
         omgevingstype: Omgevingstype,
         context: String? = null,
     ): String {
-        val reden = afwijking(url, hosts, omgevingstype) ?: return url!!
+        val reden = afwijking(url, hosts, omgevingstype) ?: return url.uitBron("Een URL zonder afwijking is er altijd")
         val fout = KoppelingException.gesynthetiseerd(module, KoppelingFoutsoort.HOST_BINDING)
         logger.warn { "Externe URL geweigerd: module '$module', reden $reden, referentie ${fout.correlatieId}${context?.let { ", $it" }.orEmpty()}" }
         throw fout

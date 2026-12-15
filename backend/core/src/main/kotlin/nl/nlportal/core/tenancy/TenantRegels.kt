@@ -17,6 +17,7 @@ package nl.nlportal.core.tenancy
 
 import nl.nlportal.core.tenancy.TenantFileViolation.Code
 import java.net.URI
+import java.net.URISyntaxException
 import kotlin.reflect.KClass
 import kotlin.reflect.full.memberProperties
 import kotlin.reflect.full.primaryConstructor
@@ -82,7 +83,13 @@ private fun controleerUrl(
     omschrijving: String,
     omgevingstype: Omgevingstype,
 ): Regelovertreding? {
-    val uri = runCatching { URI(url) }.getOrNull()
+    // Alleen een syntaxfout geeft null; runCatching vangt ook Errors zoals OutOfMemoryError.
+    val uri =
+        try {
+            URI(url)
+        } catch (_: URISyntaxException) {
+            null
+        }
     val scheme = uri?.scheme?.lowercase()
     return when {
         uri == null || scheme !in setOf("http", "https") || uri.host.isNullOrBlank() || uri.userInfo != null -> {

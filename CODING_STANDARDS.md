@@ -37,6 +37,15 @@ overnemen; ontstaat er een controle voor, dan verhuist de regel daarheen.
   een `inline` (zeker `inline reified`) functie niet aan de module toe, dus de dekking wordt een gat in Sonar
   terwijl de logica wel gedraaid wordt; dat gebeurde twee keer. De reified-parameter of lambda blijft in de
   wrapper, de logica staat in een gewone functie die los te testen is en gemeten wordt.
+- **Nullable resultaat van een bron:** `uitBron("wat ontbrak")` in plaats van `!!`; een eigen invariant gaat via
+  `requireNotNull`/`checkNotNull` met een melding. ArchUnit (`noNotNullAssertions`) weigert `!!` in productiecode.
+- **`@Suppress("UNCHECKED_CAST")`:** alleen met een `is`-controle direct ervoor, zodat de cast aantoonbaar klopt en
+  de onderdrukking niets verbergt.
+- **Een nieuwe compilervlag:** eerst bewijzen met de bouw. `allWarningsAsErrors` maakt een overbodige vlag fataal,
+  dus een vlag die niets doet valt op bij de eerste bouw en hoort er dan niet in.
+- **Brede `catch`:** `catch (Exception/Throwable)` mag alleen met een vastgelegde reden in
+  `ArchitectureRules.BREDE_CATCH_UITZONDERINGEN` (ook hier weigert ArchUnit de rest). Een catch in een `suspend`-functie
+  laat `CancellationException` eerst door. Geen `java.util.Random` of `Math.random()`: alleen `SecureRandom`.
 
 ## Volledige gegevens
 

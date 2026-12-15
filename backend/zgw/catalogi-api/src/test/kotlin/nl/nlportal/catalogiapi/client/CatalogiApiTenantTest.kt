@@ -51,7 +51,7 @@ class CatalogiApiTenantTest {
 
     @AfterEach
     fun stop() {
-        listOf(bosrandBron, wijdeVeldBron).forEach { runCatching { it.shutdown() } }
+        listOf(bosrandBron, wijdeVeldBron).forEach { val _ = runCatching { it.shutdown() } }
     }
 
     private fun url(server: MockWebServer) = server.url("/").toString().trimEnd('/')

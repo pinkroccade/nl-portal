@@ -63,3 +63,9 @@ overrides:
 peerDependencyRules:
   allowedVersions:
     eslint: "10"
+
+# De Breadcrumb van het design system heeft "Mijn Den Haag" hardcoded als titel (mobiele weergave). De patch voegt een
+# `title`-prop toe (standaard ongewijzigd); Header geeft er de thematitel van de tenant aan mee. Haal de patch weg zodra
+# @gemeente-denhaag/breadcrumb zelf een `title`-prop heeft.
+patchedDependencies:
+  "@gemeente-denhaag/breadcrumb@5.3.2": patches/@gemeente-denhaag__breadcrumb@5.3.2.patch

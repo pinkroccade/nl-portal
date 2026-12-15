@@ -137,6 +137,8 @@ export const NL_NL_MESSAGES: Messages = {
     "caseDetails.status": "status",
     "caseDetails.documents": "documenten",
     "caseDetails.statusHeader": "Status",
+    "caseDetails.substatussenOnvolledig":
+      "De tussenstappen van de status zijn nu niet op te halen en kunnen onvolledig zijn.",
     "caseDetails.detailsHeader": "Details",
     "caseDetails.contactHeader": "Eerdere contactmomenten",
     "caseDetails.contactError":

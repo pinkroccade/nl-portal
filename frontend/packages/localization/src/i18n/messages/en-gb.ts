@@ -138,6 +138,8 @@ export const EN_GB_MESSAGES: Messages = {
     "caseDetails.status": "status",
     "caseDetails.documents": "documents",
     "caseDetails.statusHeader": "Status",
+    "caseDetails.substatussenOnvolledig":
+      "The intermediate steps of the status cannot be retrieved right now and may be incomplete.",
     "caseDetails.detailsHeader": "Details",
     "caseDetails.contactHeader": "Previous contact moments",
     "caseDetails.contactError": "The contact moments could not be retrieved.",

@@ -89,7 +89,7 @@ fun idTokenDecoderFactory(): ReactiveJwtDecoderFactory<ClientRegistration> = Rea
  */
 fun tokenClient(registraties: TenantClientRegistraties): WebClientReactiveAuthorizationCodeTokenResponseClient =
     WebClientReactiveAuthorizationCodeTokenResponseClient().apply {
-        val assertion = NimbusJwtClientAuthenticationParametersConverter<OAuth2AuthorizationCodeGrantRequest> { registratie -> registraties.sleutelVoor(registratie) as RSAKey }
+        val assertion = NimbusJwtClientAuthenticationParametersConverter<OAuth2AuthorizationCodeGrantRequest> { registratie -> registraties.sleutelVoor(registratie) }
         assertion.setJwtClientAssertionCustomizer { context ->
             context.headers.type("client-authentication+jwt")
             context.claims.audience(listOf(checkNotNull(context.authorizationGrantRequest.clientRegistration.providerDetails.issuerUri)))

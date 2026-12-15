@@ -7,6 +7,21 @@ adheres to [Semantic Versioning](https://semver.org/). Sections are generated fr
 Commits by the changelog bot (`scripts/versie-uit-tags.mjs`) (see [ADR 0004](site/development/adr/0004-changelog-release-proces.md))
 at the moment a release is promoted - not maintained incrementally between releases.
 
+## [0.2.2] - 2026-12-14
+
+### Added
+
+- **core**: laat de Redis-TLS-eis bewust uitzetten in acceptatie en productie (#1162) (`0e96565`)
+
+### Changed
+
+- **core**: rest-fouten als application/problem+json (#1151) (#1156) (`4d51e0a`)
+
+### Fixed
+
+- **taak**: vraag ClamAV alleen als de taakflag voor de tenant aanstaat (#1160) (`ddd2ba7`)
+- **ci**: promote.yml zet changelog- en chart-PR in de merge queue (#1083) (`8f71c2e`)
+
 ## [0.2.1] - 2026-12-09
 
 ### Added

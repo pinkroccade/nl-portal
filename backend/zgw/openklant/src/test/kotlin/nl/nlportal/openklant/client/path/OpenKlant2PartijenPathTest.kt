@@ -23,6 +23,8 @@ import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
 import nl.nlportal.openklant.client.domain.OpenKlant2PartijenFilters
 import nl.nlportal.openklant.client.domain.OpenKlant2PartijenFilters.PARTIJ_IDENTIFICATOR_OBJECT_ID
 import nl.nlportal.openklant.client.domain.OpenKlant2PartijenFilters.SOORT_PARTIJ
+import nl.nlportal.openklant.client.domain.OpenKlant2Partij
+import nl.nlportal.openklant.client.domain.PersoonsIdentificatie
 import nl.nlportal.openklant.client.domain.SoortPartij
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -30,6 +32,8 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import java.util.UUID
 
 class OpenKlant2PartijenPathTest {
     private lateinit var mockServer: MockWebServer
@@ -117,6 +121,41 @@ class OpenKlant2PartijenPathTest {
             .setResponseCode(200)
             .addHeader("Content-Type", "application/json")
             .setBody(body)
+
+    @Test
+    fun `put - should send the partij to the path of its uuid`() =
+        runAlsTenant {
+            val uuid = UUID.randomUUID()
+            mockServer.enqueue(
+                MockResponse()
+                    .setResponseCode(200)
+                    .addHeader("Content-Type", "application/json")
+                    .setBody("""{"indicatieActief":true,"soortPartij":"persoon","uuid":"$uuid","partijIdentificatie":{}}"""),
+            )
+
+            openKlant2Client.path<Partijen>().put(somePartij(uuid))
+            val request = mockServer.takeRequest()
+
+            assertEquals("PUT", request.method)
+            assertEquals("$API_PATH$PATH/$uuid", request.requestUrl?.encodedPath)
+        }
+
+    @Test
+    fun `put - a partij without uuid is refused before any request is made`() =
+        runAlsTenant {
+            val fout = assertThrows<IllegalStateException> { openKlant2Client.path<Partijen>().put(somePartij(null)) }
+
+            assertEquals("Een partij zonder uuid kan niet worden bijgewerkt", fout.message)
+            assertEquals(0, mockServer.requestCount)
+        }
+
+    private fun somePartij(uuid: UUID?) =
+        OpenKlant2Partij(
+            indicatieActief = true,
+            soortPartij = SoortPartij.PERSOON,
+            partijIdentificatie = PersoonsIdentificatie(),
+            uuid = uuid,
+        )
 
     companion object {
         const val PATH = "/partijen"
