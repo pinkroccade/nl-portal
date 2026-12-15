@@ -70,6 +70,20 @@ tasks.register<JavaExec>("generateTenantSchema") {
     )
 }
 
+// Modulemodel (#1212): de ModuleFlag-definities van alle modules als site/public/modules.json, bron voor de docs en de config-viewer.
+// ModuleModelAppTest faalt als het gecommitte bestand verouderd is. `mise run docs:modules-bijwerken` werkt het bij.
+tasks.register<JavaExec>("generateModuleModel") {
+    group = "tenancy"
+    description = "Genereert site/public/modules.json uit de ModuleFlag-definities van alle modules"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("nl.nlportal.core.modulegate.ModuleModelGenerator")
+    args(
+        rootProject.layout.projectDirectory
+            .file("../site/public/modules.json")
+            .asFile.absolutePath,
+    )
+}
+
 // This module is the shipped application: produce a runnable Spring Boot fat jar,
 // disable the plain jar, and never publish it to Maven.
 tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
