@@ -88,4 +88,23 @@ describe("StatusHistory", () => {
 
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("toont de substappen als de substatussen zijn opgehaald", () => {
+    renderMetStatus([
+      {
+        uuid: "1",
+        omschrijving: "Dossier ontvangen",
+        tijdstip: "2026-12-01T10:00:00Z",
+      },
+      {
+        uuid: "2",
+        omschrijving: "Dossier getoetst",
+        tijdstip: "2026-12-02T10:00:00Z",
+      },
+    ]);
+
+    expect(screen.getByText("Dossier ontvangen")).toBeInTheDocument();
+    expect(screen.getByText("Dossier getoetst")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });
