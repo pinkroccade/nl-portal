@@ -24,10 +24,8 @@ import java.util.UUID
 
 class ZoekenImpl(
     val zakenApiClient: ZakenApiClient,
-) : Zaken {
+) : Zoeken {
     override fun search(): SearchZaken = SearchZoekenImpl(zakenApiClient)
-
-    override fun get(id: UUID): GetZaak = throw NotImplementedError()
 }
 
 class SearchZoekenImpl(

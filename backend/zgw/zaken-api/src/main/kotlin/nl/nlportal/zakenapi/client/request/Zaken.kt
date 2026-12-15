@@ -19,9 +19,12 @@ import nl.nlportal.zakenapi.domain.Zaak
 import java.util.UUID
 
 interface Zaken {
-    fun search(): SearchZaken
-
     fun get(id: UUID): GetZaak
+}
+
+/** Zoeken naar zaken via `POST /zaken/_zoek`. */
+interface Zoeken {
+    fun search(): SearchZaken
 }
 
 interface SearchZaken :

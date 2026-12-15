@@ -422,6 +422,12 @@ dir = "site"
 depends = ["docs:install"]
 run = "pnpm run dev"
 
+[tasks."docs:modules-bijwerken"]
+description = "Genereer site/public/modules.json (het modulemodel) opnieuw uit de ModuleFlag-definities van alle modules (commit het resultaat)"
+dir = "backend"
+shell = "bash -c"
+run = "./gradlew :app:generateModuleModel"
+
 [tasks."docs:capabilities"]
 description = "Genereer arc42-hoofdstuk 5/11 en site/likec4/capabilities.generated.c4 opnieuw uit docs/capabilities.yaml"
 run = "node scripts/generate-capabilities-docs.mjs"

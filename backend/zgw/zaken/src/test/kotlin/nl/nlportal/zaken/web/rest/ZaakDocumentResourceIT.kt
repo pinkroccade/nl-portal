@@ -46,7 +46,7 @@ class ZaakDocumentResourceIT(
 
     @Test
     @WithBurgerUser("111111110")
-    fun `should return 401 for user without rol`() {
+    fun `should return 403 for user without rol`() {
         // given
         val zaakDocumentResponse =
             MockResponse()
@@ -79,7 +79,7 @@ class ZaakDocumentResourceIT(
                     .build()
             }.exchange()
             .expectStatus()
-            .isUnauthorized
+            .isForbidden
 
         val zaakDocumentRequest = mockZakenApi.takeRequest()
         val zaakRolRequest = mockZakenApi.takeRequest()

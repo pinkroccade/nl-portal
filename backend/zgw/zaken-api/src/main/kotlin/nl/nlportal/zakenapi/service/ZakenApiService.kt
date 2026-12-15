@@ -15,7 +15,6 @@
  */
 package nl.nlportal.zakenapi.service
 
-import io.github.oshai.kotlinlogging.KotlinLogging
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
@@ -23,8 +22,6 @@ import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.ResultPage
-import nl.nlportal.core.tenancy.TenantContextMissingException
-import nl.nlportal.core.util.ModuleNotConfiguredException
 import nl.nlportal.core.util.ZgwUrls.extractId
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.documentenapi.service.DocumentenApiService
@@ -35,22 +32,26 @@ import nl.nlportal.zakenapi.domain.ZaakDetailsObject
 import nl.nlportal.zakenapi.domain.ZaakDocument
 import nl.nlportal.zakenapi.domain.ZaakPage
 import nl.nlportal.zakenapi.domain.ZaakResultaat
-import nl.nlportal.zakenapi.domain.ZaakRol
 import nl.nlportal.zakenapi.domain.ZaakStatus
 import nl.nlportal.zakenapi.domain.ZaakSubStatus
 import nl.nlportal.zakenapi.domain.ZaakSubStatusDoelgroep
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
 import nl.nlportal.zgw.objectenapi.domain.ObjectsApiObject
 import org.springframework.core.io.buffer.DataBuffer
-import org.springframework.http.HttpStatus
-import org.springframework.web.server.ResponseStatusException
 
 class ZakenApiService(
     private val zakenApiClient: ZakenApiClient,
     private val documentenApiService: DocumentenApiService,
     private val objectenApiService: ObjectenApiService,
-    private val machtigingsbereik: Machtigingsbereik,
+    private val toegang: ZaakToegang,
 ) {
+    constructor(
+        zakenApiClient: ZakenApiClient,
+        documentenApiService: DocumentenApiService,
+        objectenApiService: ObjectenApiService,
+        machtigingsbereik: Machtigingsbereik,
+    ) : this(zakenApiClient, documentenApiService, objectenApiService, StandaardZaakToegang(zakenApiClient, machtigingsbereik))
+
     suspend fun getZaken(
         page: Int,
         pageSize: Int? = null,
@@ -60,15 +61,13 @@ class ZakenApiService(
         identificatie: String? = null,
         omschrijving: String? = null,
         identificatieContains: String? = null,
-        zaakTypeUUIDs: List<UUID> = emptyList(),
+        zaakTypeUUIDs: List<UUID>? = null,
     ): ZaakPage {
+        // Bereik, gevraagde zaaktypen, rol en uitgesloten zaaktypen bepaalt alleen ZaakToegang; een weigering geeft een lege pagina.
         val request =
-            zakenApiClient
-                .zoeken()
-                .search()
-                .page(page)
-                .withAuthentication(authentication)
-                .withRolOmschrijvingGeneriek()
+            toegang.lijst(authentication, zaakTypeUUIDs)
+                ?: return ZaakPage.fromResultPage(page, pageSize ?: 20, ResultPage<Zaak>(count = 0, results = emptyList()))
+        request.page(page)
 
         pageSize?.let { request.pageSize(it) }
         zaakTypeUrl?.let { request.ofZaakType(it) }
@@ -88,114 +87,34 @@ class ZakenApiService(
             request.ofOmschrijving(it)
         }
 
-        val toegestaneZaaktypen = machtigingsbereik.voor(authentication).zaaktypen
-        // Een leeg bereik staat niets toe; zonder deze toets zou het zaaktypefilter wegvallen en alles zichtbaar worden.
-        if (toegestaneZaaktypen != null && toegestaneZaaktypen.isEmpty()) {
-            return ZaakPage.fromResultPage(page, pageSize ?: 20, ResultPage<Zaak>(count = 0, results = emptyList()))
-        }
-        toegestaneZaaktypen?.let { request.ofZaakTypes(it.toList()) }
-
-        val uitgesloten = zakenApiClient.configuratie().uitgeslotenZaaktypeIds()
-        if (uitgesloten.isNotEmpty()) {
-            request.notInZaakTypes(uitgesloten)
-        }
-
-        if (zaakTypeUUIDs.isNotEmpty()) {
-            request.ofZaakTypes(zaakTypeUUIDs.toList())
-        }
-
-        // De bron past zaaktype__not_in toe met zaaktype-URL's uit de Catalogi API; heeft de tenant een eigen Catalogi, dan
-        // komen die URL's niet overeen. Daarom filteren we ook op zaaktype-UUID, onafhankelijk van de URL-basis.
-        return request.retrieve().let { resultaat ->
-            val toegestaan = resultaat.results.filterNot { uitgesloten.isNotEmpty() && isUitgesloten(it.zaaktype, uitgesloten) }
-            val verwijderd = resultaat.results.size - toegestaan.size
-            ZaakPage.fromResultPage(page, pageSize ?: 20, resultaat.copy(count = (resultaat.count - verwijderd).coerceAtLeast(0), results = toegestaan))
-        }
+        return request.retrieve().let { ZaakPage.fromResultPage(page, pageSize ?: 20, toegang.filter(it)) }
     }
-
-    /** Een zaaktype-URL zonder herkenbare UUID geldt als uitgesloten: bij twijfel niet tonen. */
-    private fun isUitgesloten(
-        zaaktypeUrl: String,
-        uitgesloten: List<UUID>,
-    ): Boolean = runCatching { extractId(zaaktypeUrl) }.map { it in uitgesloten }.getOrDefault(true)
 
     suspend fun getZaak(
         id: UUID,
         authentication: PortalAuthentication,
-    ): Zaak {
-        // Get rollen of zaak to check if user has access
-        val zaakRollenRequest =
-            zakenApiClient
-                .zaakRollen()
-                .search()
-                .forZaak(id)
-                .withAuthentication(authentication)
-                .withOmschrijvingGeneriek()
-
-        val rollen: List<ZaakRol> =
-            zaakRollenRequest
-                .retrieveAll()
-
-        // if no rol is found, the current user does not have access to this zaak
-        if (rollen.isEmpty()) {
-            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied to this zaak")
-        }
-
-        val zaak = zakenApiClient.zaken().get(id).retrieve()
-
-        weigerUitgeslotenOfNietToegestaan(zaak, authentication)
-
-        return zaak
-    }
-
-    /**
-     * Een uitgesloten zaaktype komt niet in de lijst; ook een directe aanvraag of een documentdownload geeft dan 404, net als de
-     * Zaken API zelf voor een onbekende resource (zie `ZakenApiClient`). Voor een gebruiker zonder rol bij de zaak blijft het 401:
-     * die controle gaat hieraan vooraf en verraadt niets over de zaak. Daarna volgt de machtiging voor het zaaktype.
-     */
-    private suspend fun weigerUitgeslotenOfNietToegestaan(
-        zaak: Zaak,
-        authentication: PortalAuthentication,
-    ) {
-        val uitgesloten = zakenApiClient.configuratie().uitgeslotenZaaktypeIds()
-        if (uitgesloten.isNotEmpty() && isUitgesloten(zaak.zaaktype, uitgesloten)) {
-            throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        }
-
-        if (!machtigingsbereik.voor(authentication).staatToeZaaktype(extractId(zaak.zaaktype))) {
-            throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access denied to this zaak")
-        }
-    }
+    ): Zaak = toegang.zaak(id, authentication)
 
     suspend fun getZaakStatus(statusUrl: String): ZaakStatus = zakenApiClient.zaakStatussen().get(extractId(statusUrl)).retrieve()
 
+    /**
+     * Een bronfout (`KoppelingException`) gaat door naar de foutafhandelaar en bereikt de gebruiker als melding op het veld
+     * `substatussen`; een stille lege lijst zou volledigheid suggereren (P-17). Ontbrekende configuratie of tenant faalt eveneens gesloten.
+     */
     suspend fun getZaakSubStatussen(
         zaakUrl: String,
         statusUrl: String,
-    ): List<ZaakSubStatus> {
-        try {
-            return zakenApiClient
-                .zaakSubStatussen()
-                .search()
-                .page(1)
-                .forZaak(zaakUrl)
-                .forStatus(statusUrl)
-                .retrieve()
-                .results
-                .filterNot { it.doelgroep == ZaakSubStatusDoelgroep.INTERN }
-                .sortedBy { it.tijdstip }
-        } catch (ex: ModuleNotConfiguredException) {
-            // Ontbrekende configuratie of tenant faalt gesloten, net als de andere operaties: geen stille lege lijst.
-            throw ex
-        } catch (ex: TenantContextMissingException) {
-            throw ex
-        } catch (ex: Exception) {
-            // Geen zaak- of status-URL in de log: een zaak-URL geldt als gevoelig. Bij een koppelingsfout volstaat de referentie.
-            val referentie = (ex as? KoppelingException)?.correlatieId
-            logger.warn { "Could not get zaak sub statussen: ${ex::class.simpleName}, referentie $referentie" }
-        }
-        return emptyList()
-    }
+    ): List<ZaakSubStatus> =
+        zakenApiClient
+            .zaakSubStatussen()
+            .search()
+            .page(1)
+            .forZaak(zaakUrl)
+            .forStatus(statusUrl)
+            .retrieve()
+            .results
+            .filterNot { it.doelgroep == ZaakSubStatusDoelgroep.INTERN }
+            .sortedBy { it.tijdstip }
 
     suspend fun getDocumenten(zaakUrl: String): List<Document> {
         val documents =
@@ -256,29 +175,9 @@ class ZakenApiService(
                 .get(UUID.fromString(zaakDocumentId))
                 .retrieve()
 
-        val zaakRollen =
-            zakenApiClient
-                .zaakRollen()
-                .search()
-                .forZaak(zaakDocument.zaak)
-                .withAuthentication(authentication)
-                .retrieveAll()
-
-        return when (zaakRollen.isNotEmpty()) {
-            true -> {
-                // Dezelfde toegangscontrole als bij de zaak zelf: een uitgesloten of niet-toegestaan zaaktype geeft geen document.
-                weigerUitgeslotenOfNietToegestaan(zakenApiClient.zaken().get(extractId(zaakDocument.zaak)).retrieve(), authentication)
-                // Dezelfde witlijsten als de documentlijst: een document daarbuiten geeft hier dezelfde weigering als geen toegang.
-                documentenApiService.getDocumentVoorDownload(zaakDocument.informatieobject) ?: (null to null)
-            }
-
-            else -> {
-                null to null
-            }
-        }
-    }
-
-    companion object {
-        private val logger = KotlinLogging.logger {}
+        // Dezelfde toegangsbeslissing als bij de zaak zelf: geen rol, een uitgesloten of niet-toegestaan zaaktype geeft geen document.
+        toegang.zaak(extractId(zaakDocument.zaak), authentication)
+        // Dezelfde witlijsten als de documentlijst: een document daarbuiten geeft hier dezelfde weigering als geen toegang.
+        return documentenApiService.getDocumentVoorDownload(zaakDocument.informatieobject) ?: (null to null)
     }
 }

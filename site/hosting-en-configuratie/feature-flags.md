@@ -116,20 +116,6 @@ Bij het opstarten logt de backend een waarschuwing voor elke combinatie van tena
 
 Een module-flag declareert de flags die hij vereist. Een module is alleen bereikbaar als zijn eigen flag en alle vereiste flags (ook die van vereiste modules) aan staan. Een combinatie waarin een vereiste flag uit staat, of ontbreekt, is niet ongeldig voor de applicatie maar fail-closed: de module geeft "niet beschikbaar", ook als zijn eigen flag aan staat. De applicatie start gewoon door.
 
-| Module | Vereist |
-|---|---|
-| `berichten` | `documentenapis` |
-| `documentenapis` | (geen) |
-| `haalcentraal-brp` | (geen) |
-| `taak` | (geen) |
-| `kvk` | (geen) |
-| `afval` | `haalcentraal-brp` |
-| `zaken` | `documentenapis` |
-| `payment-direct` | (geen) |
-| `besluiten` | `documentenapis` |
-| `openklant` | (geen) |
-| `openproduct` | `taak`, `documentenapis` |
-
-De graaf staat in de code bij de module-flag (`BERICHTEN_MODULE`, `DOCUMENTENAPIS_MODULE`, `BRP_MODULE`, `TAAK_MODULE`, `ZAKEN_MODULE`, `KVK_MODULE`, `AFVAL_MODULE`, `BESLUITEN_MODULE`, `OPENKLANT_MODULE`, `OPENPRODUCT_MODULE`); voeg bij een nieuwe module een regel toe aan deze tabel. Staat een vereiste module uit of mist de tenant zijn configuratie, dan is ook de module zelf niet bruikbaar.
+De volledige lijst staat in de [modulereferentie](./modulereferentie.md): per module de vereiste modules (ook indirect), koppelingen en moduleconfiguratie, gegenereerd uit de `ModuleFlag`-definities in de code. Een nieuwe module hoef je hier dus niet meer in een tabel te zetten. Staat een vereiste module uit of mist de tenant zijn configuratie, dan is ook de module zelf niet bruikbaar.
 
 Het meegeleverde bestand (`backend/core/src/main/resources/feature-flags/default.flagd.json`) zet alle toggles en modules uit (ook de afhankelijkheidsvlag `permission.documentenapis.enabled`). Het compose-bestand `docker-compose/imports/flags/nl-portal.flagd.json` zet ze voor de lokale stack aan (en ook `permission.berichten.enabled` en `permission.documentenapis.enabled`), behalve `open-product`, `cases-result-explanation` en de twee afval-flags. De permission-flags staan er per tenant aan, met targeting op het OIN: De Bosrand (`00000099000000000001`) krijgt de modules van de demo en Het Wijde Veld (`00000099000000000002`) alleen `permission.haalcentraal-brp.enabled`; een ander OIN krijgt geen enkele module.

@@ -37,7 +37,7 @@ staat; voeg een nieuwe term toe zodra een module ernaar vernoemd wordt (zie de
 - **Ketenpartner** — een organisatie die bijdraagt aan de afhandeling van een verzoek (niet de klant,
   niet NL Portal zelf).
 - **Zaak** — de ZGW-eenheid die de afhandeling van één verzoek representeert (status, resultaat,
-  betrokkenen, documenten). Beheerd in Open Zaak, getoond door NL Portal.
+  betrokkenen, documenten). Beheerd in een zaakbron, getoond door NL Portal.
 - **Verzoek** — de informatie en trigger die mogelijk leidt tot een product of dienst; wordt
   *niet* door NL Portal zelf ingediend (dat doet een formulierencomponent of vergelijkbaar), maar wel
   door NL Portal getoond. Zie `site/architectuur/patronen/verzoek.md`.
@@ -51,9 +51,20 @@ staat; voeg een nieuwe term toe zodra een module ernaar vernoemd wordt (zie de
   `site/architectuur/arc42/04-oplossingsstrategie.md`.
 - **ZGW (Zaakgericht Werken)** — de VNG-API-standaard-familie (Zaken, Catalogi, Documenten, Besluiten,
   Klantinteracties, Objecten) waarop NL Portal's backend-integraties zijn gebouwd.
-- **Zaakbron** — een ZGW-API waaruit NL Portal zaken en besluiten ontsluit. Een tenant heeft één hoofdbron
-  (Open Zaak) en kan meer bronnen hebben, bijvoorbeeld het vergunningsysteem. Zaken en besluiten uit elke
-  bron hebben dezelfde vorm; een zaak is alleen uniek binnen haar bron. _Vermijd_: domeinbron, tweede zaaksysteem.
+- **Zaakbron** — een ZGW-systeem waaruit NL Portal zaken ontsluit, bijvoorbeeld Open Zaak of het domeingerichte
+  zaaksysteem van een vergunningsysteem. Een tenant heeft een of meer zaakbronnen. Zaken uit elke bron hebben dezelfde
+  vorm voor de inwoner; een zaak is alleen uniek binnen haar bron. _Vermijd_: domeinbron, tweede zaaksysteem.
+- **Hoofdbron** — de zaakbron die geldt voor een verwijzing naar een zaak zonder bron, zoals een bestaande taak of
+  klantcontact die alleen een zaaknummer kent. Het is een standaard voor oudere verwijzingen, geen voorrang: de
+  zaakbronnen zijn voor het overige gelijkwaardig.
+- **Leesbron** — een zaakbron die niet de hoofdbron is. Haar zaken verschijnen in het zakenscherm; andere onderdelen
+  van NL Portal (taken, klantcontacten, producten) gebruiken haar niet.
+- **Zaakreferentie** — de combinatie van een zaakbron en het zaaknummer binnen die bron; samen wijzen ze één zaak aan.
+  _Vermijd_: zaak-id (zonder bron).
+- **Bronlabel** — de naam die een inwoner te lezen krijgt voor een zaakbron, bijvoorbeeld "vergunningsysteem". De
+  gemeente kiest hem; de naam van het systeem zelf (zoals RX-Mission) is intern en komt niet in het scherm.
+- **Ontbrekende bron** — een zaakbron die bij een aanvraag niet antwoordde, waardoor het zakenoverzicht mogelijk
+  onvolledig is. Een overzicht zonder ontbrekende bron geldt als volledig en krijgt geen aparte melding.
 - **BRP (Basisregistratie Personen)** — de landelijke persoonsregistratie; ontsloten via Haal Centraal
   BRP.
 - **DigiD / eHerkenning** — respectievelijk de identiteitsvoorziening voor burgers en voor
