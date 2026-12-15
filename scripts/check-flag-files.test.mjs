@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MEEGELEVERD, backendBronnen, catalogusProblemen, codeFlags, codeProblemen, flagKeys, flagProblemen, flagStates, trackedFlagFiles } from "./check-flag-files.mjs";
+import { MEEGELEVERD, backendBronnen, catalogusProblemen, codeFlags, codeProblemen, onbekendeFlags, flagKeys, flagProblemen, flagStates, trackedFlagFiles } from "./check-flag-files.mjs";
 
 const geldig = {
   flags: { "permission.x.enabled": { state: "ENABLED", variants: { on: true, off: false }, defaultVariant: "off" } },
@@ -159,4 +161,37 @@ test("een flag in de code zonder catalogusregel en een catalogusregel zonder cod
 
 test("de flags in de backendcode en het meegeleverde flagbestand zijn dezelfde", () => {
   assert.deepEqual(codeProblemen(JSON.parse(readFileSync(MEEGELEVERD, "utf8")), codeFlags(backendBronnen())), []);
+});
+
+test("een niet-bestaande datum wordt geweigerd", () => {
+  assert.match(catalogusProblemen(catalogusFlag({ ...volledig, type: "release", expires: "2027-02-30" }), VANDAAG).join("\n"), /expires.*JJJJ-MM-DD/);
+});
+
+test("een ontbrekend type wordt als ontbrekend gemeld, niet als ongeldig", () => {
+  const { type: _weg, ...rest } = volledig;
+  const [p] = catalogusProblemen(catalogusFlag(rest), VANDAAG);
+  assert.match(p, /metadata\.type ontbreekt/);
+  assert.doesNotMatch(p, /ongeldig/);
+});
+
+test("codeFlags leest ook een const val met een type", () => {
+  const bron = `object Namen { const val NAAM: String = "payment-direct" }\nval D = ModuleFlag(Namen.NAAM)`;
+  assert.deepEqual([...codeFlags([bron])], ["permission.payment-direct.enabled"]);
+});
+
+test("een flag in een ander flagbestand die niet in het meegeleverde bestand staat wordt gemeld", () => {
+  const meegeleverd = { flags: { "ops.a": {} } };
+  assert.match(onbekendeFlags({ flags: { "ops.a": {}, "ops.zzz": {} } }, meegeleverd).join("\n"), /ops\.zzz.*meegeleverde/);
+  assert.deepEqual(onbekendeFlags({ flags: { "ops.a": {} } }, meegeleverd), []);
+});
+
+test("het script stopt met exitcode 1 en een melding bij een flag zonder eigenaar", () => {
+  const map = mkdtempSync(join(tmpdir(), "flags-"));
+  const pad = join(map, "x.flagd.json");
+  writeFileSync(pad, JSON.stringify({ flags: { "ops.x": { state: "ENABLED", variants: { on: true }, defaultVariant: "on", metadata: { type: "ops", description: "d" } } } }));
+  const script = join(dirname(fileURLToPath(import.meta.url)), "check-flag-files.mjs");
+  assert.throws(
+    () => execFileSync(process.execPath, [script, pad], { stdio: "pipe" }),
+    (e) => e.status === 1 && /ops\.x.*owner/.test(String(e.stderr)),
+  );
 });

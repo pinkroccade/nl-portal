@@ -47,3 +47,9 @@ test("de flagreferentie in de site is actueel met het meegeleverde flagbestand",
   const verwacht = vervangBlok(doc, renderFlagTabel(JSON.parse(readFileSync(MEEGELEVERD, "utf8"))));
   assert.equal(doc.replace(/\r\n/g, "\n"), verwacht.replace(/\r\n/g, "\n"), "draai `mise run docs:flags` en commit het resultaat");
 });
+
+test("vervangBlok bewaart de regeleinden van het document (CRLF blijft CRLF)", () => {
+  const doc = `voor\r\n${START}\r\noud\r\n${EINDE}\r\nna\r\n`;
+  const nieuw = vervangBlok(doc, "a\nb");
+  assert.equal(nieuw, `voor\r\n${START}\r\na\r\nb\r\n${EINDE}\r\nna\r\n`);
+});

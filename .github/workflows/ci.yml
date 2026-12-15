@@ -29,6 +29,7 @@ jobs:
             frontend: ${{ steps.filter.outputs.frontend }}
             scripts: ${{ steps.filter.outputs.scripts }}
             mise: ${{ steps.filter.outputs.mise }}
+            flags: ${{ steps.filter.outputs.flags }}
             helm: ${{ steps.filter.outputs.helm }}
             workflows: ${{ steps.filter.outputs.workflows }}
             keycloak: ${{ steps.filter.outputs.keycloak }}
@@ -72,6 +73,13 @@ jobs:
                             - 'docker-compose/**'
                         mise:
                             - 'mise.toml'
+                        # Flagcatalogus (#669): de flags in de backendcode, de flagbestanden en de gegenereerde flagtabel moeten gelijk blijven.
+                        flags:
+                            - 'backend/**/src/main/**/*.kt'
+                            - '**/*.flagd.json'
+                            - 'site/hosting-en-configuratie/feature-flags.md'
+                            - 'scripts/generate-flag-docs*'
+                            - 'scripts/check-flag-files*'
                         helm:
                             - 'helm/**'
                             - 'mise.toml'
@@ -204,7 +212,7 @@ jobs:
 
     test-scripts:
         needs: changes
-        if: ${{ needs.changes.outputs.scripts == 'true' }}
+        if: ${{ needs.changes.outputs.scripts == 'true' || needs.changes.outputs.flags == 'true' }}
         runs-on: ubuntu-latest
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -220,6 +228,8 @@ jobs:
                     install: false
             -   name: Run scripts tests
                 run: mise run scripts:test
+            -   name: Check the flag catalogue (metadata, expiry, flags in the code against the bundled flag file)
+                run: mise run flags:check
 
     helm-chart:
         needs: changes

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Genereert de flagtabel in site/hosting-en-configuratie/feature-flags.md uit de metadata in het meegeleverde flagbestand
 // (backend/core/src/main/resources/feature-flags/default.flagd.json; #669, ADR 0020). Wijzig het flagbestand, niet de tabel.
-// Gebruik: `node scripts/generate-flag-docs.mjs` (mise run docs:flags); CI draait `mise run docs:flags-check`.
+// Gebruik: `node scripts/generate-flag-docs.mjs` (mise run docs:flags); de scripts-test (`mise run scripts:test`, ook in CI) faalt als de tabel niet actueel is.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,7 +36,8 @@ export function vervangBlok(doc, blok) {
   const van = doc.indexOf(START);
   const tot = doc.indexOf(EINDE);
   if (van < 0 || tot < van) throw new Error(`${DOC}: de markeringen ${START} en ${EINDE} ontbreken`);
-  return `${doc.slice(0, van + START.length)}\n${blok}\n${doc.slice(tot)}`;
+  const eol = doc.includes("\r\n") ? "\r\n" : "\n";
+  return `${doc.slice(0, van + START.length)}${eol}${blok.replace(/\r?\n/g, eol)}${eol}${doc.slice(tot)}`;
 }
 
 function main() {
