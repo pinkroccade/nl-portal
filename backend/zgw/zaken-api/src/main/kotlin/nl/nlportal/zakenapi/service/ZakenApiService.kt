@@ -20,7 +20,6 @@ import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
-import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.core.util.ZgwUrls.extractId
 import nl.nlportal.documentenapi.domain.Document
@@ -105,6 +104,7 @@ class ZakenApiService(
         zaakUrl: String,
         statusUrl: String,
     ): List<ZaakSubStatus> =
+        // Een fout van de bron is geen 'geen substatussen': de fout (KoppelingException, tenant, configuratie) gaat naar de aanroeper.
         zakenApiClient
             .zaakSubStatussen()
             .search()

@@ -46,7 +46,6 @@ class BesluitenQuery(
         besluit: Besluit,
     ): List<Document> =
         besluitenService.getBesluitDocumenten(
-            authentication = authentication,
             besluit = besluit.url,
         )
 

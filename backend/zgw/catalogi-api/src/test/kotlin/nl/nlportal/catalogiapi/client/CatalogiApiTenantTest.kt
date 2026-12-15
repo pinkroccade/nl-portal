@@ -112,6 +112,23 @@ class CatalogiApiTenantTest {
         }
 
     @Test
+    fun `statustypen en besluittypen lezen alle pagina's, ook als de bron er meer dan een geeft`() =
+        runTest {
+            val client = client()
+            val zaaktype = "https://catalogi.example.nl/catalogi/api/v1/zaaktypen/${UUID.randomUUID()}"
+            bosrandBron.enqueue(json("""{"count":2,"next":"${bosrandBron.url("/catalogi/api/v1/statustypen?page=2")}","results":[{"omschrijving":"s1","volgnummer":1}]}"""))
+            bosrandBron.enqueue(json("""{"count":2,"next":null,"results":[{"omschrijving":"s2","volgnummer":2}]}"""))
+            bosrandBron.enqueue(json("""{"count":2,"next":"${bosrandBron.url("/catalogi/api/v1/besluittypen?page=2")}","results":[{"url":"b1","zaaktypen":[],"omschrijving":null,"besluitcategorie":"c","reactietermijn":null,"publicatieIndicatie":false,"publicatietekst":null,"publicatietermijn":null,"toelichting":null}]}"""))
+            bosrandBron.enqueue(json("""{"count":2,"next":null,"results":[{"url":"b2","zaaktypen":[],"omschrijving":null,"besluitcategorie":"c","reactietermijn":null,"publicatieIndicatie":false,"publicatietekst":null,"publicatietermijn":null,"toelichting":null}]}"""))
+
+            val statustypen = TestTenants.alsTenant(BOSRAND) { client.getStatusTypes(zaaktype) }
+            val besluittypen = TestTenants.alsTenant(BOSRAND) { client.getBesluitTypes(zaaktype) }
+
+            assertThat(statustypen.map { it.omschrijving }).containsExactly("s1", "s2")
+            assertThat(besluittypen.map { it.url }).containsExactly("b1", "b2")
+        }
+
+    @Test
     fun `de zaaktype-URL voor een filter volgt de koppeling van de tenant`() =
         runTest {
             val client = client()
