@@ -49,6 +49,26 @@ curl -u "beheer:$BACKEND_BEHEER_PASSWORD" http://127.0.0.1:8091/actuator/modules
 
 `BACKEND_BEHEER_PASSWORD` staat in `docker-compose/.env`. De gebruikersnaam is `beheer` (`NLPORTAL_BEHEER_GEBRUIKERSNAAM` in `imports/backend.env`) en de poort volgt `BEHEER_PORT`. De statussen, velden en beveiliging staan in [Beheerpoort: modulestatus](./beheer-modulestatus.md). Een module die aan staat zonder koppeling faalt bij het eerste gebruik en toont dan `NOT_CONFIGURED`. Bij sommige modules (bijvoorbeeld KvK en BRP) weigert de backend zelfs te starten; de melding in de log noemt dan de ontbrekende koppeling.
 
+## ClamAV (virusscan) lokaal
+
+Lokaal is de virusscan optioneel: in `ontwikkeling` en `test` neemt de taakmodule uploads ook zonder scanner aan. Wil je het scanpad testen, start dan de scanner met het compose-profiel `clamav`:
+
+```shell
+docker compose --profile clamav up -d nl-portal-clamav
+```
+
+De eerste start downloadt de signature-database en kan enkele minuten duren; de container is klaar zodra de healthcheck slaagt (`docker compose ps`). De scanner luistert op `127.0.0.1:3310` (`CLAMAV_PORT`).
+`docker-compose/imports/backend.env` heeft de verbinding al ingesteld; zonder draaiende scanner faalt een upload pas als er gescand wordt. Controleer de waarden en herstart de backend als je ze wijzigt:
+
+```shell
+NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_ENABLED=true
+NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_HOSTNAME=nl-portal-clamav
+NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_PORT=3310
+```
+
+Draait de backend met `bootRun` op de host in plaats van in compose, gebruik dan `localhost` als hostnaam. De backend logt bij de start `ClamAV virusscan is loaded with host: …`.
+Een testbestand dat de scanner afwijst is het EICAR-testbestand. In Kubernetes: zie [ClamAV draaien in Kubernetes](./kubernetes/how-to-clamav.md).
+
 ## Inloggen met Yivi via Ver.iD (demo)
 
 Het inlogmiddel dat de inwoner ziet is **Yivi**; Ver.iD is de broker waarlangs dat binnenkomt. Dat staat alleen in het realm (fragment `inlogmiddel/yivi-via-verid.json`), de IdP heet `yivi`. Alleen voor de lokale demo (`omgevingstype: ontwikkeling`): de realm-generator weigert Yivi via Ver.iD in elke andere omgeving. Het niveau staat vast op laag (`acr` `http://eidas.europa.eu/LoA/low`), want Ver.iD levert geen betrouwbaarheidsniveau (zie [#529](https://github.com/pinkroccade/nl-portal/issues/529)). Biedt Ver.iD later meer wallets met een BSN aan, dan wordt het middel generiek (#529).

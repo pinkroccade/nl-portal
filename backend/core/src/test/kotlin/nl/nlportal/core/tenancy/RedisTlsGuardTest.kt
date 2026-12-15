@@ -30,6 +30,7 @@ class RedisTlsGuardTest {
         ssl: String? = null,
         url: String? = null,
         bundle: String? = null,
+        tlsVerplicht: String? = null,
         host: String? = "redis.intern",
         wachtwoord: String? = "geheim-wachtwoord",
     ) = RedisTlsGuard(
@@ -37,6 +38,7 @@ class RedisTlsGuardTest {
             ssl?.let { env.setProperty("spring.data.redis.ssl.enabled", it) }
             bundle?.let { env.setProperty("spring.data.redis.ssl.bundle", it) }
             url?.let { env.setProperty("spring.data.redis.url", it) }
+            tlsVerplicht?.let { env.setProperty("nl-portal.redis.tls-verplicht", it) }
             host?.let { env.setProperty("spring.data.redis.host", it) }
             wachtwoord?.let { env.setProperty("spring.data.redis.password", it) }
         },
@@ -46,6 +48,23 @@ class RedisTlsGuardTest {
     fun `productie of acceptatie zonder TLS weigert het opstarten`() {
         for (type in listOf(Omgevingstype.PRODUCTIE, Omgevingstype.ACCEPTATIE)) {
             assertThat(fouten(type, ssl = "false")).describedAs(type.waarde).hasSize(1)
+        }
+    }
+
+    @Test
+    fun `met tls-verplicht uit mag productie of acceptatie zonder TLS, maar host en wachtwoord blijven verplicht`() {
+        for (type in listOf(Omgevingstype.PRODUCTIE, Omgevingstype.ACCEPTATIE)) {
+            assertThat(fouten(type, ssl = "false", tlsVerplicht = "false")).describedAs(type.waarde).isEmpty()
+            assertThat(fouten(type, ssl = "false", tlsVerplicht = "false", wachtwoord = null)).describedAs(type.waarde).hasSize(1)
+            assertThat(fouten(type, ssl = "false", tlsVerplicht = "false", host = "localhost")).describedAs(type.waarde).hasSize(1)
+        }
+    }
+
+    @Test
+    fun `tls-verplicht staat standaard aan en alleen een expliciet false zet het uit`() {
+        assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "false", tlsVerplicht = "true")).hasSize(1)
+        for (waarde in listOf("", "  ", "nee", "0")) {
+            assertThat(fouten(Omgevingstype.PRODUCTIE, ssl = "false", tlsVerplicht = waarde)).describedAs("[$waarde]").hasSize(1)
         }
     }
 

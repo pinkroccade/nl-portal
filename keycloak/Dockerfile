@@ -48,8 +48,12 @@ LABEL org.opencontainers.image.title="nl-portal-keycloak" \
 # overgenomen; `integratietest/image-rechten.test.mjs` bewijst het in het gebouwde image.
 COPY --from=builder /opt/keycloak/ /opt/keycloak/
 # De map /opt/keycloak zelf behoudt bij COPY de eigenaar van het basisimage (uid 1000); alleen die map (geen -R) naar root.
+# Setuid- en setgid-bits eraf, in het hele image: een gecompromitteerd proces kan zo geen rechten winnen via een setuid-programma
+# (de glibc-kwetsbaarheid CVE-2026-136270 is alleen daarmee uit te buiten, zie keycloak/.grype.yaml). Het basisimage heeft er nu geen;
+# dit houdt dat zo bij een volgend basisimage, en `integratietest/image-rechten.test.mjs` bewijst het.
 USER root
-RUN chown 0:0 /opt/keycloak && chmod 755 /opt/keycloak
+RUN chown 0:0 /opt/keycloak && chmod 755 /opt/keycloak \
+    && find / -xdev -type f -perm /6000 -exec chmod a-s {} +
 # Expliciet niet-root; het basisimage heeft dezelfde ENTRYPOINT, die hier dus niet herhaald wordt.
 USER 1000
 CMD ["start", "--optimized"]

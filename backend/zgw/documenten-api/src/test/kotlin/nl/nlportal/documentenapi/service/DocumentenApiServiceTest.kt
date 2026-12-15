@@ -75,7 +75,7 @@ class DocumentenApiServiceTest {
 
     @AfterEach
     fun stop() {
-        listOf(bosrandOpenZaak, bosrandArchief, wijdeVeldOpenZaak).forEach { runCatching { it.shutdown() } }
+        listOf(bosrandOpenZaak, bosrandArchief, wijdeVeldOpenZaak).forEach { val _ = runCatching { it.shutdown() } }
     }
 
     private fun basis(server: MockWebServer) = server.url("/documenten/api/v1").toString()

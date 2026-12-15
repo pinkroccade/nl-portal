@@ -30,6 +30,7 @@ class FoutcodesProofTest {
         """
         ResponseEntity(mapOf("code" to "KOPPELING_FOUT", "correlatieId" to e.correlatieId), HttpStatus.BAD_GATEWAY)
         intern(e, "MODULE_NIET_GECONFIGUREERD")
+        RestProbleem.probleem(HttpStatus.CONTENT_TOO_LARGE, "BESTAND_TE_GROOT", "titel", "detail")
         """.trimIndent()
 
     @Test
@@ -39,6 +40,7 @@ class FoutcodesProofTest {
         assertThat(codes).containsExactly(
             "graphql: MODULE_NOT_AVAILABLE",
             "graphql: TENANT_ONTBREEKT",
+            "rest: BESTAND_TE_GROOT",
             "rest: KOPPELING_FOUT",
             "rest: MODULE_NIET_GECONFIGUREERD",
         )

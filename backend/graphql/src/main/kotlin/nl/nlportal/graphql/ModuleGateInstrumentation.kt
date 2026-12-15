@@ -89,8 +89,8 @@ class ModuleGateInstrumentation(
                     .toFuture()
             toegestaan.thenCompose<Any?> {
                 when (val resultaat = dataFetcher.get(env)) {
-                    is CompletionStage<*> -> resultaat.toCompletableFuture().thenApply { it as Any? }
-                    is Mono<*> -> resultaat.contextWrite(reactorContext).toFuture().thenApply { it as Any? }
+                    is CompletionStage<*> -> resultaat.toCompletableFuture().thenApply<Any?> { it }
+                    is Mono<*> -> resultaat.contextWrite(reactorContext).toFuture().thenApply<Any?> { it }
                     else -> CompletableFuture.completedFuture(resultaat)
                 }
             }

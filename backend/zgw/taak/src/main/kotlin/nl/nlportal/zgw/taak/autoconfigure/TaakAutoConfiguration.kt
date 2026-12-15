@@ -17,9 +17,11 @@ package nl.nlportal.zgw.taak.autoconfigure
 
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.core.modulegate.ModuleFlag
+import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.core.security.config.HttpSecurityConfigurer
 import nl.nlportal.core.tenancy.TenantContext
 import nl.nlportal.core.tenancy.TenantContextMissingException
+import nl.nlportal.core.tenancy.TenantDefinition
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.documentenapi.service.VirusScanService
@@ -51,14 +53,20 @@ class TaakAutoConfiguration {
     fun taakConfiguratieControle(
         directory: TenantDirectory,
         virusScanService: ObjectProvider<VirusScanService>,
-    ) = TaakConfiguratieControle(directory) { virusScanService.getIfAvailable() != null }
+        gate: ObjectProvider<ModuleGate>,
+    ) = TaakConfiguratieControle(directory, { virusScanService.getIfAvailable() != null }) { taakFlagAan(gate, it) }
 
     /**
-     * De virusscan is verplicht zodra een tenant met `modules.taak` productie of acceptatie is (#866); de readiness-probe
+     * De virusscan is verplicht zodra een tenant met `modules.taak` productie of acceptatie is en de flag van de taakmodule voor die tenant aanstaat (#866); de readiness-probe
      * neemt ClamAV dan mee (#887).
      */
     @Bean
-    fun taakVirusscanVerplichting(directory: TenantDirectory) = VirusscanVerplichting { directory.tenants.any { it.module(TaakConfiguratie::class) != null && it.omgevingstype.vereistVirusscan() } }
+    fun taakVirusscanVerplichting(
+        directory: TenantDirectory,
+        gate: ObjectProvider<ModuleGate>,
+    ) = VirusscanVerplichting {
+        directory.tenants.any { it.module(TaakConfiguratie::class) != null && it.omgevingstype.vereistVirusscan() && taakFlagAan(gate, it) }
+    }
 
     @Bean
     @ConditionalOnMissingBean(TaakService::class)
@@ -100,3 +108,9 @@ class TaakAutoConfiguration {
     @ConditionalOnMissingBean(TaakDocumentResourceHttpSecurityConfigurer::class)
     fun taakDocumentResourceHttpSecurityConfigurer(): HttpSecurityConfigurer = TaakDocumentResourceHttpSecurityConfigurer()
 }
+
+/** Zonder gate (een eigen opbouw zonder core) is de flag onbekend en telt de module als aan: liever een scan te veel dan te weinig. */
+private fun taakFlagAan(
+    gate: ObjectProvider<ModuleGate>,
+    tenant: TenantDefinition,
+) = gate.getIfAvailable()?.beoordeel(TAAK_MODULE, tenant.oin)?.flag ?: true

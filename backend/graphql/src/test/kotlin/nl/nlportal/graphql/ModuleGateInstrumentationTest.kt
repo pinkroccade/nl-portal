@@ -39,6 +39,8 @@ import org.springframework.beans.factory.support.StaticListableBeanFactory
 import org.springframework.graphql.data.method.annotation.MutationMapping
 import org.springframework.graphql.data.method.annotation.QueryMapping
 import org.springframework.graphql.data.method.annotation.SchemaMapping
+import reactor.core.publisher.Mono
+import java.util.concurrent.CompletableFuture
 
 /** Elk root-veld loopt eerst door de gate: een module die uit staat en een veld zonder registratie worden geweigerd, de kern en nested velden niet. */
 class ModuleGateInstrumentationTest {
@@ -49,6 +51,12 @@ class ModuleGateInstrumentationTest {
     class ModuleController {
         @QueryMapping
         fun voorbeeld() = "voorbeeld"
+
+        @QueryMapping
+        fun asynchroon() = "asynchroon"
+
+        @QueryMapping
+        fun reactief() = "reactief"
 
         @MutationMapping
         fun wijzig() = "gewijzigd"
@@ -88,15 +96,21 @@ class ModuleGateInstrumentationTest {
             SchemaGenerator().makeExecutableSchema(
                 SchemaParser().parse(
                     """
-                    type Query { voorbeeld: Voorbeeld kern: String onbekend: String }
+                    type Query { voorbeeld: Voorbeeld kern: String onbekend: String asynchroon: String reactief: String }
                     type Mutation { wijzig: String }
                     type Voorbeeld { detail: String extra: String }
                     """.trimIndent(),
                 ),
                 RuntimeWiring
                     .newRuntimeWiring()
-                    .type("Query") { it.dataFetcher("voorbeeld") { Any() }.dataFetcher("kern") { "kern" }.dataFetcher("onbekend") { "onbekend" } }
-                    .type("Mutation") { it.dataFetcher("wijzig") { "gewijzigd" } }
+                    .type("Query") {
+                        it
+                            .dataFetcher("voorbeeld") { Any() }
+                            .dataFetcher("kern") { "kern" }
+                            .dataFetcher("onbekend") { "onbekend" }
+                            .dataFetcher("asynchroon") { CompletableFuture.completedFuture("asynchroon") }
+                            .dataFetcher("reactief") { Mono.just("reactief") }
+                    }.type("Mutation") { it.dataFetcher("wijzig") { "gewijzigd" } }
                     .type("Voorbeeld") { it.dataFetcher("detail") { "detail" }.dataFetcher("extra") { "extra" } }
                     .build(),
             )
@@ -114,6 +128,14 @@ class ModuleGateInstrumentationTest {
 
         assertTrue(resultaat.errors.isEmpty(), resultaat.errors.toString())
         assertEquals(mapOf("voorbeeld" to mapOf("detail" to "detail")), resultaat.getData<Map<String, Any>>())
+    }
+
+    @Test
+    fun `a root field whose fetcher returns a CompletionStage or a Mono still returns its data`() {
+        val resultaat = voerUit(graphQl(moduleAan = true), "{ asynchroon reactief }")
+
+        assertTrue(resultaat.errors.isEmpty(), resultaat.errors.toString())
+        assertEquals(mapOf("asynchroon" to "asynchroon", "reactief" to "reactief"), resultaat.getData<Map<String, Any>>())
     }
 
     @Test
@@ -176,7 +198,7 @@ class ModuleGateInstrumentationTest {
         val beans = StaticListableBeanFactory(mapOf("module" to ModuleController(), "kern" to KernController()))
         val instrumentation = ModuleGateInstrumentation(ModuleEndpoints(beans, listOf(module, extra)), mock())
 
-        assertEquals(setOf("Query.voorbeeld", "Mutation.wijzig", "Query.kern"), instrumentation.wortelvelden.keys)
+        assertEquals(setOf("Query.voorbeeld", "Query.asynchroon", "Query.reactief", "Mutation.wijzig", "Query.kern"), instrumentation.wortelvelden.keys)
         assertTrue(instrumentation.wortelvelden.getValue("Query.kern") is EndpointToewijzing.Kern)
         assertTrue(instrumentation.wortelvelden.getValue("Query.voorbeeld") is EndpointToewijzing.Module)
     }

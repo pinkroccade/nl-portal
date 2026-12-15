@@ -28,7 +28,7 @@ class OinMdcBridgeTest {
     private val bosrand = Oin("00000099000000000001")
 
     init {
-        OinMdcBridge
+        requireNotNull(OinMdcBridge) // forceert de initialisatie van de brug
     }
 
     @AfterEach

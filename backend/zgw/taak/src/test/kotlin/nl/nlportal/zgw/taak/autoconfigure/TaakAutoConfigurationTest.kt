@@ -15,6 +15,11 @@
  */
 package nl.nlportal.zgw.taak.autoconfigure
 
+import nl.nlportal.core.modulegate.ModuleBeoordeling
+import nl.nlportal.core.modulegate.ModuleGate
+import nl.nlportal.zgw.taak.TAAK_MODULE
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doAnswer
 import nl.nlportal.machtigingsbereik.Bereik
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.core.tenancy.Oin
@@ -108,6 +113,28 @@ internal class TaakAutoConfigurationTest {
         runner(TestTenants.directory(zonderTaak)).run { context ->
             assertThat(context.getBean(VirusscanVerplichting::class.java).verplicht()).isFalse()
         }
+    }
+
+    private fun metGate(flagAan: Boolean) =
+        mock<ModuleGate> {
+            on { beoordeel(any(), any()) } doAnswer { ModuleBeoordeling(TAAK_MODULE.module, Oin(it.getArgument<String>(1)), geconfigureerd = true, flag = flagAan) }
+        }
+
+    @Test
+    fun `acceptatie met modules taak maar de taakflag uit start zonder virusscanner en maakt de scan niet verplicht`() {
+        runner(TestTenants.directory(metOmgeving(Omgevingstype.ACCEPTATIE)))
+            .withBean(ModuleGate::class.java, { metGate(flagAan = false) })
+            .run { context ->
+                assertThat(context).hasNotFailed()
+                assertThat(context.getBean(VirusscanVerplichting::class.java).verplicht()).isFalse()
+            }
+    }
+
+    @Test
+    fun `acceptatie met modules taak en de taakflag aan weigert het opstarten zonder virusscanner`() {
+        runner(TestTenants.directory(metOmgeving(Omgevingstype.ACCEPTATIE)))
+            .withBean(ModuleGate::class.java, { metGate(flagAan = true) })
+            .run { context -> assertThat(context).hasFailed() }
     }
 
     private fun melding(fout: Throwable?) = generateSequence(fout) { it.cause }.map { it.message }.joinToString()
