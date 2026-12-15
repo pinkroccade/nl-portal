@@ -17,7 +17,7 @@ api --> authentication : bewaakt (3)
 app --> authentication : bewaakt (2)
 app --> localization : bewaakt (5)
 app --> user_interface : bewaakt (10)
-user_interface --> api : bewaakt (65)
+user_interface --> api : bewaakt (66)
 user_interface --> authentication : bewaakt (12)
 user_interface --> localization : bewaakt (22)
 legend right
