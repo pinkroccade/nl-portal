@@ -48,6 +48,8 @@ export const moduleToestand = (
 
 export interface Features {
   theme: {
+    /** Titel van het portaal voor deze tenant; ontbreekt bij een tenant zonder thematitel. */
+    title?: string;
     logo: string;
     style: string;
   };

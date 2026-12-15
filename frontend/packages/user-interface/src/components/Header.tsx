@@ -23,6 +23,7 @@ import { UIMatch, useMatches } from "react-router";
 import { useIntl } from "react-intl";
 import { useLogout } from "@nl-portal/nl-portal-authentication";
 import AppContext from "../contexts/AppContext";
+import { useFrontendConfig } from "../contexts/FrontendConfigContext";
 import PortalLink from "./PortalLink";
 import RouterContext from "../contexts/RouterContext";
 import UserContext from "../contexts/UserContext";
@@ -40,7 +41,11 @@ const Header = ({ logo, paths }: HeaderProps) => {
   const { messagesCount } = useContext(AppContext);
   const { navigationItems } = useContext(RouterContext);
   const { username, usernameVolmacht } = useContext(UserContext);
+  const { features } = useFrontendConfig();
   const intl = useIntl();
+  // De titel boven het kruimelpad is van de tenant (thematitel), met de applicatienaam als terugval.
+  const portaalTitel =
+    features?.theme?.title || intl.formatMessage({ id: "app.appName" });
 
   const matches = useMatches() as UIMatch<unknown, { label?: string }>[];
   const breadcrumbs = useMemo(() => {
@@ -60,8 +65,8 @@ const Header = ({ logo, paths }: HeaderProps) => {
           }),
         };
       });
-    return { navigationPath: list, Link: PortalLink };
-  }, [matches, intl]);
+    return { navigationPath: list, Link: PortalLink, title: portaalTitel };
+  }, [matches, intl, portaalTitel]);
 
   const languages = useMemo(
     () =>
