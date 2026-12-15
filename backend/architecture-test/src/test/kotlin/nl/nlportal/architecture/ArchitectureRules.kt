@@ -201,8 +201,6 @@ class ArchitectureRules(
                     "JsonPath gooit uiteenlopende runtime-fouten; de variabele blijft weg uit het DMN-verzoek (bekend en gelogd)",
                 "nl.nlportal.payment.direct.service.DirectPaymentService" to
                     "logt per soort en gooit dezelfde fout opnieuw (throw ex): niets wordt ingeslikt",
-                "nl.nlportal.zakenapi.service.ZakenApiService" to
-                    "TODO P-17: logt en geeft een lege lijst terug, dus een stille lege lijst bij een bronfout; vervolgticket om dit te melden aan de gebruiker",
                 "nl.nlportal.zgw.taak.web.rest.TaakDocumentResource" to
                     "een scanner die niet antwoordt is geen schone scan: de upload gaat niet door (fail-closed)",
             )
