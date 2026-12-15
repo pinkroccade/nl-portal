@@ -15,6 +15,7 @@
  */
 package nl.nlportal.core.tenancy
 
+import nl.nlportal.core.util.uitBron
 import java.time.Duration
 import kotlin.reflect.KClass
 import kotlin.reflect.KParameter
@@ -75,10 +76,11 @@ internal class TenantSchemaModel(
         }
         return SchemaKnoop.Object(
             // Een dataclass heeft altijd een primaire constructor (hierboven gecontroleerd).
-            klasse.primaryConstructor!!
+            klasse.primaryConstructor
+                .uitBron("${klasse.simpleName} heeft geen primaire constructor")
                 .parameters
                 .associate { parameter ->
-                    val naam = parameter.name!!
+                    val naam = parameter.name.uitBron("Een parameter van ${klasse.simpleName} heeft geen naam")
                     val eigenschapPad = if (pad.isEmpty()) naam else "$pad.$naam"
                     naam to
                         Eigenschap(
@@ -132,13 +134,21 @@ internal class TenantSchemaModel(
 
             klasse == List::class || klasse == Set::class -> {
                 SchemaKnoop.Lijst(
-                    items = knoop(type.arguments.single().type!!, "$pad[]", modules),
+                    items =
+                        knoop(
+                            type.arguments
+                                .single()
+                                .type
+                                .uitBron("Een lijst in het tenantbestand ('$pad') heeft geen elementtype"),
+                            "$pad[]",
+                            modules,
+                        ),
                     minItems = if (pad in NIET_LEEG) 1 else 0,
                 )
             }
 
             klasse == Map::class -> {
-                val (sleutel, waarde) = type.arguments.map { it.type!! }
+                val (sleutel, waarde) = type.arguments.map { it.type.uitBron("Een map in het tenantbestand ('$pad') heeft geen typeargument") }
                 check(sleutel.classifier == String::class) { "Een map in het tenantbestand heeft tekstsleutels ('$pad')" }
                 SchemaKnoop.Sleutelmap(knoop(waarde, "$pad{}", modules))
             }

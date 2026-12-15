@@ -17,6 +17,7 @@ package nl.nlportal.openklant.client
 
 import nl.nlportal.core.koppeling.KoppelingClient
 import nl.nlportal.core.koppeling.KoppelingRegister
+import nl.nlportal.core.util.uitBron
 import nl.nlportal.openklant.client.path.KlantInteractiesPath
 import nl.nlportal.openklant.tenant.OpenKlantTenantConfiguratie
 import kotlin.reflect.full.primaryConstructor
@@ -28,7 +29,7 @@ import kotlin.reflect.full.primaryConstructor
 class OpenKlant2KlantinteractiesClient(
     private val register: KoppelingRegister,
 ) {
-    inline fun <reified P : KlantInteractiesPath> path(): P = P::class.primaryConstructor!!.call(this)
+    inline fun <reified P : KlantInteractiesPath> path(): P = P::class.primaryConstructor.uitBron("${P::class.simpleName} heeft geen primaire constructor").call(this)
 
     // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
     suspend fun koppeling(): KoppelingClient = register.current(MODULE)
