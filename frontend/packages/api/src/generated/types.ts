@@ -2190,7 +2190,7 @@ export type ZaakStatus = {
   __typename?: 'ZaakStatus';
   datumStatusGezet: Scalars['String']['output'];
   statustype: ZaakStatusType;
-  substatussen: Array<ZaakSubStatus>;
+  substatussen?: Maybe<Array<ZaakSubStatus>>;
   url: Scalars['String']['output'];
   uuid: Scalars['UUID']['output'];
   zaak: Scalars['String']['output'];

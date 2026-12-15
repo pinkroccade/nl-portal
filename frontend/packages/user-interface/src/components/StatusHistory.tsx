@@ -110,7 +110,8 @@ const StatusHistory: FC<StatusHistoryProps> = ({
                     getStepStatus(omschrijving) === "checked"
                       ? "checked"
                       : getStepStatus(omschrijving) === "current" &&
-                          subIndex === currentStatus?.substatussen.length - 1
+                          subIndex ===
+                            (currentStatus?.substatussen?.length ?? 0) - 1
                         ? "current"
                         : "checked",
                 }),
