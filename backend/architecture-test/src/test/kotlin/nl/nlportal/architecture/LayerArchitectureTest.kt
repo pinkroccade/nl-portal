@@ -74,4 +74,9 @@ class LayerArchitectureTest {
     fun `zgw modules and form have no cyclic dependencies`() {
         rules.cycleFree().check(classes)
     }
+
+    @Test
+    fun `production code starts no coroutine scope of its own`() {
+        rules.noNewCoroutineScopes().check(classes)
+    }
 }

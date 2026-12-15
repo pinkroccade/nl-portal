@@ -109,7 +109,7 @@ class ObjectsApiGedragTest {
     fun `een object-id met een puntsegment verlaat het objectenpad niet`() {
         bron.enqueue(json(200, objectJson))
 
-        runCatching { alsBosrand { client.getObjectById<Map<String, Any>>("../x") } }
+        val _ = runCatching { alsBosrand { client.getObjectById<Map<String, Any>>("../x") } }
 
         assertThat(bron.requestCount).isLessThanOrEqualTo(1)
         bron.takeRequest(100, java.util.concurrent.TimeUnit.MILLISECONDS)?.let { assertThat(it.path).startsWith("/api/v2/objects/") }

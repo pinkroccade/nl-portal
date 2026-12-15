@@ -62,7 +62,7 @@ class KoppelingClientStreamTest {
 
     @AfterEach
     fun stop() {
-        listOf(bron, buitenstaander).forEach { runCatching { it.shutdown() } }
+        listOf(bron, buitenstaander).forEach { val _ = runCatching { it.shutdown() } }
     }
 
     private fun koppeling(

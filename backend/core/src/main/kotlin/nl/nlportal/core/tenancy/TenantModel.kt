@@ -91,8 +91,6 @@ data class Sessie(
             absoluut.isPositive() && absoluut <= MAX_ABSOLUUT &&
             inactiviteit <= absoluut
 
-    private fun Duration.isPositive() = !isZero && !isNegative
-
     companion object {
         val MAX_INACTIVITEIT: Duration = Duration.ofMinutes(15)
         val MAX_ABSOLUUT: Duration = Duration.ofHours(8)

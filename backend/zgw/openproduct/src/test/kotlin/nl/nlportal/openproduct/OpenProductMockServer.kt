@@ -28,7 +28,7 @@ object OpenProductMockServer {
     val server: MockWebServer by lazy {
         MockWebServer().also {
             it.start(POORT)
-            Runtime.getRuntime().addShutdownHook(Thread { runCatching { it.shutdown() } })
+            Runtime.getRuntime().addShutdownHook(Thread { val _ = runCatching { it.shutdown() } })
         }
     }
 }

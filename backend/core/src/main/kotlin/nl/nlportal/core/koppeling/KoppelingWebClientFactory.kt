@@ -106,7 +106,7 @@ internal class KoppelingWebClientFactory(
                 val basicAuth =
                     auth.clientId.requireConfigured(modulenaam, "auth.client-id") to
                         auth.secret.requireConfigured(modulenaam, "auth.secret")
-                builder.filter(bearer(TokenCache { haalToken(tokenUrl, basicAuth = basicAuth) }::token))
+                builder.filter(bearer(TokenCache { haalToken(modulenaam, tokenUrl, basicAuth = basicAuth) }::token))
             }
 
             KoppelingAuthType.OAUTH2_PRIVATE_KEY_JWT -> {
@@ -117,6 +117,7 @@ internal class KoppelingWebClientFactory(
                     bearer(
                         TokenCache {
                             haalToken(
+                                modulenaam,
                                 tokenUrl,
                                 extraVelden =
                                     mapOf(
@@ -202,6 +203,7 @@ internal class KoppelingWebClientFactory(
         }
 
     private fun haalToken(
+        koppeling: String,
         tokenUrl: String,
         basicAuth: Pair<String, String>? = null,
         extraVelden: Map<String, String> = emptyMap(),
@@ -218,8 +220,11 @@ internal class KoppelingWebClientFactory(
             .bodyToMono(object : ParameterizedTypeReference<Map<String, Any>>() {})
             .map { antwoord ->
                 val geldigheid = (antwoord["expires_in"] as? Number)?.toLong() ?: DEFAULT_GELDIGHEID_SECONDEN
+                val token =
+                    (antwoord["access_token"] as? String)?.takeIf { it.isNotBlank() }
+                        ?: throw KoppelingException.gesynthetiseerd(koppeling, KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR)
                 AccessToken(
-                    antwoord["access_token"] as String,
+                    token,
                     Instant.now().plus(Duration.ofSeconds(geldigheid)).minus(MARGE),
                 )
             }

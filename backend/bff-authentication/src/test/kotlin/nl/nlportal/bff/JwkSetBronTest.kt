@@ -180,7 +180,7 @@ class JwkSetBronTest {
         val decoder = JwksLogoutTokenDecoders(klok).voor(registratie)
 
         assertThat(decoder.decode(token("a").serialize()).block()).describedAs("een token met een bekende kid wordt geverifieerd").isNotNull()
-        repeat(100) { n -> runCatching { decoder.decode(token("onbekend-$n", sleutelB).serialize()).block() } }
+        repeat(100) { n -> val _ = runCatching { decoder.decode(token("onbekend-$n", sleutelB).serialize()).block() } }
 
         assertThat(server.requestCount).isEqualTo(1)
     }
@@ -216,7 +216,7 @@ class JwkSetBronTest {
         server.dispatcher = jwksDispatcher(sleutels(sleutelA))
         val decoder = NimbusReactiveJwtDecoder.withJwkSetUri(server.url("/certs").toString()).jwsAlgorithm(SignatureAlgorithm.RS256).build()
 
-        repeat(10) { n -> runCatching { decoder.decode(token("onbekend-$n", sleutelB).serialize()).block() } }
+        repeat(10) { n -> val _ = runCatching { decoder.decode(token("onbekend-$n", sleutelB).serialize()).block() } }
 
         assertThat(server.requestCount).describedAs("een ophaling per onbekende kid").isGreaterThan(5)
     }

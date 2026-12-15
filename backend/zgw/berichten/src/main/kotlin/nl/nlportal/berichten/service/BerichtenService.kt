@@ -80,7 +80,7 @@ class BerichtenService(
         updateRequest.record.correctedBy = authentication.identiteit.vertegenwoordigde.identificatie
         updateRequest.record.correctionFor = objectsApiBericht.record.index.toString()
         val updatedObjectsApiBericht = objectenApiService.updateObject(objectsApiBericht.uuid, updateRequest)
-        return updatedObjectsApiBericht?.record?.data?.copy(id = id)
+        return updatedObjectsApiBericht.record.data.copy(id = id)
     }
 
     suspend fun getBerichtDocumentContent(

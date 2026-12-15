@@ -17,6 +17,7 @@ package nl.nlportal.architecture
 
 import com.tngtech.archunit.base.DescribedPredicate
 import com.tngtech.archunit.core.domain.JavaClass
+import com.tngtech.archunit.core.domain.JavaCall
 import com.tngtech.archunit.core.domain.JavaClasses
 import com.tngtech.archunit.lang.ArchRule
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
@@ -65,6 +66,28 @@ class ArchitectureRules(
             .because(
                 "[N-CG-5LAGEN] alleen app stelt de modules samen; laat gedeelde code niet van app afhangen " +
                     "maar verplaats die naar een lagere laag",
+            )
+
+    /**
+     * Geen eigen coroutine-scope in productiecode: `GlobalScope`, `CoroutineScope(...)`, `MainScope()` en `runBlocking` verbreken de
+     * Reactor Context, waardoor de tenant uit de aanroep valt. Gebruik de scope van de aanroeper of de Reactor-brug (`mono`, `awaitSingle`).
+     */
+    fun noNewCoroutineScopes(): ArchRule =
+        noClasses()
+            .should()
+            .callMethodWhere(
+                DescribedPredicate.describe("start a coroutine scope or block on a coroutine") { call: JavaCall<*> ->
+                    val owner = call.targetOwner.name
+                    (owner == "kotlinx.coroutines.CoroutineScopeKt" && call.name in setOf("CoroutineScope", "MainScope")) ||
+                        (owner.startsWith("kotlinx.coroutines.BuildersKt") && call.name.startsWith("runBlocking"))
+                },
+            ).orShould()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName("kotlinx.coroutines.GlobalScope")
+            .allowEmptyShould(false)
+            .because(
+                "een eigen coroutine-scope draagt de Reactor Context niet mee, waardoor de tenant uit de aanroep valt; " +
+                    "gebruik de scope van de aanroeper",
             )
 
     /** Slices per Gradle module (not per package), so modules sharing a package stay distinct. */
