@@ -16,6 +16,7 @@
 package nl.nlportal.zgw.taak.autoconfigure
 
 import nl.nlportal.core.tenancy.Omgevingstype
+import nl.nlportal.core.tenancy.TenantDefinition
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.zgw.taak.tenant.TaakConfiguratie
 import nl.nlportal.zgw.taak.tenant.TaakTenantConfiguratie
@@ -30,11 +31,13 @@ internal fun Omgevingstype.vereistVirusscan() = this == Omgevingstype.PRODUCTIE 
  * de sleutels in het tenantbestand, nooit een waarde.
  *
  * Weigert ook het opstarten zonder virusscanner als een tenant met `modules.taak` het omgevingstype `productie` of `acceptatie` heeft:
- * de taakmodule is de enige die documenten uploadt, en een upload zonder scan wordt daar niet aangenomen. Zonder taakmodule is er geen eis.
+ * de taakmodule is de enige die documenten uploadt, en een upload zonder scan wordt daar niet aangenomen. Zonder taakmodule is er geen eis,
+ * en ook niet voor een tenant waarvan de permission-flag van de taakmodule uit staat: die kan niet uploaden ([taakFlagAan]).
  */
 class TaakConfiguratieControle(
     private val directory: TenantDirectory,
     private val virusscanAanwezig: () -> Boolean,
+    private val taakFlagAan: (TenantDefinition) -> Boolean = { true },
 ) : InitializingBean {
     override fun afterPropertiesSet() {
         val metTaak = directory.tenants.filter { it.module(TaakConfiguratie::class) != null }
@@ -45,7 +48,7 @@ class TaakConfiguratieControle(
             )
         }
         if (!virusscanAanwezig()) {
-            metTaak.firstOrNull { it.omgevingstype.vereistVirusscan() }?.let {
+            metTaak.firstOrNull { it.omgevingstype.vereistVirusscan() && taakFlagAan(it) }?.let {
                 error(
                     "Tenant ${it.oin.value} heeft modules.${TaakTenantConfiguratie.NAAM} en omgevingstype ${it.omgevingstype.waarde}, " +
                         "maar er is geen virusscan geconfigureerd. Zet nl-portal.config.virusscan.clamav.enabled op true en " +

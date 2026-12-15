@@ -68,7 +68,7 @@ class KoppelingModulestatusTest {
 
     @AfterEach
     fun stop() {
-        listOf(bron, andereBron).forEach { runCatching { it.shutdown() } }
+        listOf(bron, andereBron).forEach { val _ = runCatching { it.shutdown() } }
     }
 
     private fun koppeling(server: MockWebServer) =
@@ -141,7 +141,7 @@ class KoppelingModulestatusTest {
     fun `een 4xx van de bron betekent dat de bron bereikbaar is`(code: Int) {
         bron.enqueue(MockResponse().setResponseCode(code))
 
-        runCatching { alsTenant { register().current("zaken").get<Zaak>("/zaken/z-1") } }
+        val _ = runCatching { alsTenant { register().current("zaken").get<Zaak>("/zaken/z-1") } }
 
         assertBereikbaar(stand())
     }
@@ -161,7 +161,7 @@ class KoppelingModulestatusTest {
     fun `een 5xx van de bron is onbereikbaar`(code: Int) {
         bron.enqueue(MockResponse().setResponseCode(code))
 
-        runCatching { alsTenant { register().current("zaken").get<Zaak>("/zaken/z-1") } }
+        val _ = runCatching { alsTenant { register().current("zaken").get<Zaak>("/zaken/z-1") } }
 
         assertOnbereikbaar(stand())
     }
@@ -170,7 +170,7 @@ class KoppelingModulestatusTest {
     fun `een timeout is onbereikbaar`() {
         bron.enqueue(json("""{"id":"traag"}""").setBodyDelay(2, TimeUnit.SECONDS))
 
-        runCatching { alsTenant { register(KoppelingResilienceInstellingen(timeout = Duration.ofMillis(200))).current("zaken").get<Zaak>("/x") } }
+        val _ = runCatching { alsTenant { register(KoppelingResilienceInstellingen(timeout = Duration.ofMillis(200))).current("zaken").get<Zaak>("/x") } }
 
         assertOnbereikbaar(stand())
     }
@@ -179,7 +179,7 @@ class KoppelingModulestatusTest {
     fun `een verbroken verbinding is onbereikbaar`() {
         bron.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
 
-        runCatching { alsTenant { register().current("zaken").get<Zaak>("/x") } }
+        val _ = runCatching { alsTenant { register().current("zaken").get<Zaak>("/x") } }
 
         assertOnbereikbaar(stand())
     }
@@ -188,7 +188,7 @@ class KoppelingModulestatusTest {
     fun `een onbruikbaar antwoord is onbereikbaar`() {
         bron.enqueue(json("geen json"))
 
-        runCatching { alsTenant { register().current("zaken").get<Zaak>("/x") } }
+        val _ = runCatching { alsTenant { register().current("zaken").get<Zaak>("/x") } }
 
         assertOnbereikbaar(stand())
     }
@@ -197,7 +197,7 @@ class KoppelingModulestatusTest {
     fun `een open circuit breaker legt een storing vast, ook als de stand daarvoor bereikbaar was`() {
         repeat(2) { bron.enqueue(MockResponse().setResponseCode(500)) }
         val register = register(KoppelingResilienceInstellingen(vensterGrootte = 2, minimumAanroepen = 2, wachttijdOpen = Duration.ofMinutes(5)))
-        repeat(2) { runCatching { alsTenant { register.current("zaken").get<Zaak>("/x") } } }
+        repeat(2) { val _ = runCatching { alsTenant { register.current("zaken").get<Zaak>("/x") } } }
         status.recordSuccess(bosrand, "zaken", "zaken")
 
         val open = runCatching { alsTenant { register.current("zaken").get<Zaak>("/x") } }.exceptionOrNull() as KoppelingException
@@ -282,7 +282,7 @@ class KoppelingModulestatusTest {
         andereBron.enqueue(json("""{"id":"gezond"}"""))
         val register = register(koppelingen = mapOf(bosrand to mapOf("zaken" to koppeling(bron)), wijdeVeld to mapOf("zaken" to koppeling(andereBron))))
 
-        runCatching { alsTenant(bosrand) { register.current("zaken").get<Zaak>("/x") } }
+        val _ = runCatching { alsTenant(bosrand) { register.current("zaken").get<Zaak>("/x") } }
         alsTenant(wijdeVeld) { register.current("zaken").get<Zaak>("/x") }
 
         assertOnbereikbaar(stand(bosrand))
@@ -296,7 +296,7 @@ class KoppelingModulestatusTest {
         val register = register(koppelingen = mapOf(bosrand to mapOf("documenten-api" to koppeling(bron), "extra-documenten" to koppeling(bron))))
 
         alsTenant { register.current("documenten-api", "documenten-api").get<Zaak>("/x") }
-        runCatching { alsTenant { register.current("documenten-api", "extra-documenten").get<Zaak>("/x") } }
+        val _ = runCatching { alsTenant { register.current("documenten-api", "extra-documenten").get<Zaak>("/x") } }
 
         assertBereikbaar(stand(module = "documenten-api", api = "documenten-api"))
         assertOnbereikbaar(stand(module = "documenten-api", api = "extra-documenten"))
@@ -316,7 +316,7 @@ class KoppelingModulestatusTest {
         bron.enqueue(MockResponse().setResponseCode(204))
         val register = register()
 
-        runCatching { alsTenant { register.current("zaken").post<Zaak, Zaak>("/zaken", Zaak("a")) } }
+        val _ = runCatching { alsTenant { register.current("zaken").post<Zaak, Zaak>("/zaken", Zaak("a")) } }
         assertOnbereikbaar(stand())
         alsTenant { register.current("zaken").delete("/zaken/1") }
 
@@ -329,7 +329,7 @@ class KoppelingModulestatusTest {
         bron.enqueue(MockResponse().setHeader("Content-Type", "application/octet-stream").setBody("inhoud"))
         val register = register()
 
-        runCatching { alsTenant { register.current("zaken").getStream("/download").toList() } }
+        val _ = runCatching { alsTenant { register.current("zaken").getStream("/download").toList() } }
         assertOnbereikbaar(stand())
         alsTenant {
             register

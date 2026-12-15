@@ -24,6 +24,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.junit.jupiter.api.io.TempDir
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -428,6 +430,20 @@ class KoppelingWebClientFactoryTest {
         roep(koppeling, client)
 
         assertEquals(1, tokenVerzoeken().size)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["{\"token_type\":\"Bearer\"}", "{\"access_token\":42}", "{\"access_token\":\"\"}", "{\"access_token\":null}"])
+    fun `een tokenantwoord zonder bruikbaar access_token is een onbruikbaar antwoord van de bron`(antwoord: String) {
+        tokenAntwoord = antwoord
+        val koppeling = clientCredentials()
+
+        val fout =
+            org.junit.jupiter.api
+                .assertThrows<KoppelingException> { roep(koppeling) }
+
+        assertEquals(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, fout.soort)
+        assertEquals("testmodule", fout.koppeling)
     }
 
     @Test

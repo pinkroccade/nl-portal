@@ -16,6 +16,7 @@
 package nl.nlportal.openklant.graphql
 
 import nl.nlportal.core.modulegate.ModuleEndpoint
+import nl.nlportal.core.util.uitBron
 import java.time.LocalDate
 import java.util.UUID
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
@@ -122,7 +123,7 @@ class DigitaleAdresMutation(
         if (digitaleAdresRequest.verificatieCode != null) {
             // there is a verificatie code. first we need to verify the code
             val verifyResponse =
-                verificatieService!!.verify(
+                verificatieService.uitBron("Geen VerificatieService beschikbaar terwijl een verificatiecode is opgegeven").verify(
                     VerificatieVerifyInput(
                         uuid = digitaleAdresRequest.uuid,
                         waarde = digitaleAdresRequest.waarde,
@@ -150,7 +151,7 @@ class DigitaleAdresMutation(
         } else {
             // create a verificatie request
             val createResponse =
-                verificatieService!!.createVerificatie(
+                verificatieService.uitBron("Geen VerificatieService beschikbaar om een verificatie aan te maken").createVerificatie(
                     VerificatieCreateInput(
                         uuid = digitaleAdresRequest.uuid,
                         waarde = digitaleAdresRequest.waarde,

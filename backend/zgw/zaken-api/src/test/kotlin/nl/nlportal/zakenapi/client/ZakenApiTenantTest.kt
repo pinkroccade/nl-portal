@@ -71,7 +71,7 @@ class ZakenApiTenantTest {
 
     @AfterEach
     fun stop() {
-        listOf(bosrandBron, wijdeVeldBron, buitenstaander).forEach { runCatching { it.shutdown() } }
+        listOf(bosrandBron, wijdeVeldBron, buitenstaander).forEach { val _ = runCatching { it.shutdown() } }
     }
 
     private fun url(server: MockWebServer) = server.url("/").toString().trimEnd('/')

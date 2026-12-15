@@ -60,7 +60,7 @@ class ZaakToegangTest {
 
     @AfterEach
     fun stop() {
-        runCatching { bron.shutdown() }
+        val _ = runCatching { bron.shutdown() }
     }
 
     private fun bedrijf(): PortalAuthentication = JwtBuilder().vertegenwoordigdeKvk(kvk).buildAuthentication()

@@ -259,7 +259,7 @@ internal class AfvalQueryIT(
                 .verify()
                 .path("afvalContactUrl")
                 .entity(String::class.java)
-                .get()!!
+                .get()
 
         assertThat(contactUrl).isEqualTo("https://www.example.nl/contact")
         assertThat(brpVerzoeken()).isZero()
@@ -458,7 +458,7 @@ internal class AfvalQueryIT(
             .verify()
             .path("afvalVerbruik")
             .entity(JsonNode::class.java)
-            .get()!!
+            .get()
 
     /** Het tijdstip op [pad] als moment; de tekstvorm bepaalt de `DateTime`-scalar. */
     private fun tijdstip(
@@ -474,7 +474,7 @@ internal class AfvalQueryIT(
             .verify()
             .path("afvalContactUrl")
             .entity(String::class.java)
-            .get()!!
+            .get()
 
     private fun jaren(): JsonNode =
         httpGraphQlTester
@@ -484,7 +484,7 @@ internal class AfvalQueryIT(
             .verify()
             .path("afvalBelastingjaren")
             .entity(JsonNode::class.java)
-            .get()!!
+            .get()
 
     private fun brpVerzoeken(): Int = brpServer.requestCount - brpVerzoekenEerder
 
