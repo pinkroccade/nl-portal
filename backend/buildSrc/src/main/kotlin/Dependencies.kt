@@ -31,6 +31,7 @@ object Dependencies {
     val openFeatureSdk by lazy { "dev.openfeature:sdk:${Versions.openFeatureSdk}" }
     val openFeatureFlagd by lazy { "dev.openfeature.contrib.providers:flagd:${Versions.openFeatureFlagd}" }
     val openFeatureFlagdCore by lazy { "dev.openfeature.contrib.tools:flagd-core" }
+    val openFeatureFlagdApi by lazy { "dev.openfeature.contrib.tools:flagd-api" }
     val kotlinLogging by lazy { "io.github.oshai:kotlin-logging-jvm:${Versions.kotlinLogging}" }
     val resilience4jCircuitBreaker by lazy { "io.github.resilience4j:resilience4j-circuitbreaker:${Versions.resilience4j}" }
     val resilience4jBulkhead by lazy { "io.github.resilience4j:resilience4j-bulkhead:${Versions.resilience4j}" }
