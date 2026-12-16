@@ -869,14 +869,13 @@ class OpenProductService(
         }
 
         // 3. get Zaken with filters; ZakenApiService doorsnijdt de zaaktypen van het product met het machtigingsbereik
+        // Alle zaken of een fout: een pagina van een vaste grootte zou zaken stil achterhouden (P-17). pageSize is alleen nog een beperking van de uitvoer.
         return zakenApiService
-            .getZaken(
+            .getAlleZaken(
                 authentication = authentication,
-                page = 1,
-                pageSize = pageSize,
                 isOpen = isOpen,
                 zaakTypeUUIDs = zaakTypes.toList(),
-            ).content
+            ).let { alle -> pageSize?.let { alle.take(it) } ?: alle }
     }
 
     /**
@@ -900,12 +899,7 @@ class OpenProductService(
                 themas = themas,
             )
         val taken =
-            taakService
-                .getTakenV2(
-                    authentication = authentication,
-                    pageNumber = 1,
-                    pageSize = pageSize ?: 999,
-                ).content
+            taakService.getAlleTakenV2(authentication).let { alle -> pageSize?.let { alle.take(it) } ?: alle }
 
         // when no tasks are found, just return immediately
         if (taken.isEmpty()) {
