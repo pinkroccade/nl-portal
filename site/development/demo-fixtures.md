@@ -58,7 +58,7 @@ Fixtures worden geladen zodra een profiel met een import-sidecar start; er is ge
 | Demo (`compose.demo.yaml`) | Open Zaak, Objecten en Open Notificaties |
 | Profielen `openzaak`, `openklant`, `openproduct` los | Alleen de sidecar van dat profiel |
 | Profiel `objecten` | Twee sidecars: Objecten (`open-object-import`) en Open Notificaties (`open-notificaties-import`) |
-| Profielen `brp-mock`, `bewoning`, `clamav` | Geen: dat zijn mocks of services zonder fixtures |
+| Profielen `brp-mock`, `bewoning`, `clamav`, `zaakbron` | Geen: dat zijn mocks of services zonder fixtures |
 | Dev-variant (`compose.dev.yaml`) | Geen verschil: alleen de herkomst van de portal-images verandert |
 | Perf-overlay (`mise run perf:stack-up`, `compose.perf.yaml` op de demo) | Ja, dezelfde fixtures. `mise run perf:seed` voegt daar een eigen, deterministische dataset aan toe (testgebruikers `burger-001`..., eigen BSN's buiten de demodata, zaken en taken via de API's). Dat seed-script gebruikt de fixtures niet. |
 | `mise run dev:setup` ([#151](https://github.com/pinkroccade/nl-portal/issues/151)) | Nee: genereert alleen secrets, de Keycloak-realms (`docker-compose/.generated`), `docker-compose/.env` en `.env.properties`. De fixtures komen mee met `docker compose up`. |
