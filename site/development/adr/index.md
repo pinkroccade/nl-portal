@@ -29,6 +29,8 @@ alternatief serieus is overwogen.
   merge queue op `main`, `ci.yml` voorbereid op `merge_group`, proef vóór het aanzetten; wacht op de beheerders (#764).
 - [ADR 0032: assume breach als aanvulling op ASVS](./0032-assume-breach-als-aanvulling-op-asvs.md):
   principe P-18, vijf aangenomen inbreuken, drie vragen per ontwerp (beperken, ontdekken, herstellen), geldt bij nieuw werk en refactoring; wacht op beoordeling door de architect (#1239).
+- [ADR 0033: foutcontract voor browsernavigaties van de BFF](./0033-foutcontract-voor-browsernavigaties-van-de-bff.md):
+  echte status met JSON voor API-clients en een HTML-pagina met meta refresh naar het inlogscherm voor browsers, een referentienummer uit het securityevent, `TE_VEEL_VERZOEKEN` als vijfde uitkomst en een `type`-URN per fout; wacht op beoordeling door de architect (#1246).
 - [ADR 0028: gedeelde datalaag en fouttaxonomie voor de frontend](./0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md):
   `useModuleQuery`, één lijstcomponent, een Apollo `errorLink` met vier uitkomsten en een zichtbaar referentienummer; `degraded` als
   toestand vooraf; gebouwd in #712.
