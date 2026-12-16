@@ -14,11 +14,12 @@ note as frontend_rules
   import/no-cycle: geen cyclische imports tussen packages (actief)
 end note
 api --> authentication : bewaakt (3)
+app --> api : bewaakt (1)
 app --> authentication : bewaakt (2)
 app --> localization : bewaakt (5)
 app --> user_interface : bewaakt (10)
-user_interface --> api : bewaakt (66)
-user_interface --> authentication : bewaakt (12)
+user_interface --> api : bewaakt (70)
+user_interface --> authentication : bewaakt (13)
 user_interface --> localization : bewaakt (22)
 legend right
   zwart: de richting van deze import is toegestaan en wordt door ESLint bewaakt; het getal is het aantal imports
