@@ -107,6 +107,32 @@ class TaakServiceTest {
         }
 
     @Test
+    fun `getAlleTakenV2 leest alle pagina's en niet alleen de eerste`() =
+        runTest(ReactorContext(TestTenants.tenantContext())) {
+            val volgende = mockServer.url("/objects?page=2").toString()
+            mockServer.enqueue(mockJsonResponse(resultPage(taakJson()).replace("\"next\": null", "\"next\": \"$volgende\"").replace("\"count\": 1", "\"count\": 2")))
+            mockServer.enqueue(mockJsonResponse(resultPage(taakJson()).replace("\"count\": 1", "\"count\": 2")))
+
+            val taken = service.getAlleTakenV2(burger())
+
+            assertEquals(2, taken.size)
+            assertEquals(2, mockServer.requestCount)
+            assertEquals("1", takeRequestUrl().queryParameter("page"))
+            assertEquals("2", takeRequestUrl().queryParameter("page"))
+        }
+
+    @Test
+    fun `getAlleTakenV2 faalt in plaats van een kortere lijst als de bron blijft doorverwijzen`() =
+        runTest(ReactorContext(TestTenants.tenantContext())) {
+            val volgende = mockServer.url("/objects?page=2").toString()
+            repeat(100) { mockServer.enqueue(mockJsonResponse(resultPage(taakJson()).replace("\"next\": null", "\"next\": \"$volgende\""))) }
+
+            val fout = assertThrows<KoppelingException> { service.getAlleTakenV2(burger()) }
+
+            assertEquals(KoppelingFoutsoort.PAGINA_LIMIET, fout.soort)
+        }
+
+    @Test
     fun `getTakenV2 geeft niets en doet geen verzoek bij een leeg bereik`() =
         runTest(ReactorContext(TestTenants.tenantContext())) {
             bereik = Bereik.GEEN

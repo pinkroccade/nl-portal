@@ -60,6 +60,16 @@ interface ZaakBron {
         vraag: ZaakVraag = ZaakVraag(),
     ): ZaakPage
 
+    /**
+     * Alle zaken die [zaken] met deze filters pagina voor pagina zou geven, voor een aanroeper die een volledige lijst nodig heeft.
+     * Heeft de bron er meer dan de paginagrens toelaat, dan volgt een `KoppelingException` (soort PAGINA_LIMIET), geen kortere lijst (P-17).
+     */
+    suspend fun alleZaken(
+        authentication: PortalAuthentication,
+        isOpen: Boolean? = null,
+        zaakTypeUUIDs: List<UUID>? = null,
+    ): List<Zaak>
+
     /** De zaak voor het detail; een weigering is een `GeenToegangException`, dezelfde voor elk geval waarin de gebruiker hem niet mag zien. */
     suspend fun zaak(
         uuid: UUID,

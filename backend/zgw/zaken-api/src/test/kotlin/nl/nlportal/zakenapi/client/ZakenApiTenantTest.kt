@@ -386,6 +386,24 @@ class ZakenApiTenantTest {
         }
 
     @Test
+    fun `getAlleZaken leest ook de tweede pagina en geeft een leeg bereik niets zonder de bron te bevragen`() =
+        runTest {
+            val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))
+            val burger = JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()
+            bosrandBron.enqueue(pagina("", next = "${url(bosrandBron)}/zaken/api/v1/zaken/_zoek?page=2"))
+            bosrandBron.enqueue(leeg())
+
+            TestTenants.alsTenant(BOSRAND) {
+                bronVoor(client, machtigingen = Machtigingsbereik { Bereik.Onbeperkt }).alleZaken(burger)
+            }
+
+            assertThat(bosrandBron.requestCount).isEqualTo(2)
+            val geenBereik = bronVoor(client, machtigingen = Machtigingsbereik { Bereik.GEEN })
+            assertThat(TestTenants.alsTenant(BOSRAND) { geenBereik.alleZaken(burger) }).isEmpty()
+            assertThat(bosrandBron.requestCount).isEqualTo(2)
+        }
+
+    @Test
     fun `een zoekvraag haalt alle paginas op via het paginanummer en volgt geen URL van de bron`() =
         runTest {
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))

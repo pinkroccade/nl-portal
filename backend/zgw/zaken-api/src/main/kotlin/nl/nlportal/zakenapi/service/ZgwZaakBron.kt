@@ -31,6 +31,7 @@ import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.zakenapi.client.ZaakBronConfiguratie
 import nl.nlportal.zakenapi.client.ZakenApiClient
+import nl.nlportal.zakenapi.client.request.SearchZaken
 import nl.nlportal.zakenapi.domain.Zaak
 import nl.nlportal.zakenapi.domain.ZaakDetails
 import nl.nlportal.zakenapi.domain.ZaakDetailsObject
@@ -85,6 +86,17 @@ class ZgwZaakBron(
 
         val gefilterd = toegang.filter(request.retrieve(), authentication)
         return ZaakPage.fromResultPage(vraag.page, vraag.pageSize ?: STANDAARD_PAGINAGROOTTE, gefilterd.copy(results = gefilterd.gebruikerPagineert().map { it.metBron() }))
+    }
+
+    override suspend fun alleZaken(
+        authentication: PortalAuthentication,
+        isOpen: Boolean?,
+        zaakTypeUUIDs: List<UUID>?,
+    ): List<Zaak> {
+        val request = toegang.lijst(authentication, zaakTypeUUIDs) ?: return emptyList()
+        isOpen?.let { request.isOpen(it) }
+        val alle = request.retrieveAll()
+        return toegang.filter(ResultPage(count = alle.size, results = alle), authentication).gebruikerPagineert().map { it.metBron() }
     }
 
     override suspend fun zaak(
