@@ -19,6 +19,7 @@ import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import nl.nlportal.core.koppeling.bewustEerstePagina
+import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.core.koppeling.ResultPage
@@ -27,6 +28,7 @@ import nl.nlportal.core.util.ZgwUrls.extractId
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.zakenapi.client.ZakenApiClient
+import nl.nlportal.zakenapi.client.request.SearchZaken
 import nl.nlportal.zakenapi.domain.Zaak
 import nl.nlportal.zakenapi.domain.ZaakDetails
 import nl.nlportal.zakenapi.domain.ZaakDetailsObject
@@ -69,26 +71,40 @@ class ZakenApiService(
             toegang.lijst(authentication, zaakTypeUUIDs)
                 ?: return ZaakPage.fromResultPage(page, pageSize ?: 20, ResultPage<Zaak>(count = 0, results = emptyList()))
         request.page(page)
-
         pageSize?.let { request.pageSize(it) }
-        zaakTypeUrl?.let { request.ofZaakType(it) }
-        isOpen?.let {
-            request.isOpen(isOpen)
-        }
-
-        identificatie?.let {
-            request.ofIdentificatie(identificatie)
-        }
-
-        identificatieContains?.let {
-            request.ofIdenfitifactieContains(identificatieContains)
-        }
-
-        omschrijving?.let {
-            request.ofOmschrijving(it)
-        }
+        filters(request, zaakTypeUrl, isOpen, identificatie, omschrijving, identificatieContains)
 
         return request.retrieve().let { ZaakPage.fromResultPage(page, pageSize ?: 20, toegang.filter(it)) }
+    }
+
+    /**
+     * Alle zaken die [getZaken] met deze filters pagina voor pagina zou geven, voor een aanroeper die een volledige lijst nodig heeft.
+     * Heeft de bron er meer dan de paginagrens toelaat, dan volgt een `KoppelingException` (soort PAGINA_LIMIET), geen kortere lijst (P-17).
+     */
+    suspend fun getAlleZaken(
+        authentication: PortalAuthentication,
+        isOpen: Boolean? = null,
+        zaakTypeUUIDs: List<UUID>? = null,
+    ): List<Zaak> {
+        val request = toegang.lijst(authentication, zaakTypeUUIDs) ?: return emptyList()
+        filters(request, null, isOpen, null, null, null)
+        val alle = request.retrieveAll()
+        return toegang.filter(ResultPage(count = alle.size, results = alle)).gebruikerPagineert()
+    }
+
+    private fun filters(
+        request: SearchZaken,
+        zaakTypeUrl: String?,
+        isOpen: Boolean?,
+        identificatie: String?,
+        omschrijving: String?,
+        identificatieContains: String?,
+    ) {
+        zaakTypeUrl?.let { request.ofZaakType(it) }
+        isOpen?.let { request.isOpen(it) }
+        identificatie?.let { request.ofIdentificatie(it) }
+        identificatieContains?.let { request.ofIdenfitifactieContains(it) }
+        omschrijving?.let { request.ofOmschrijving(it) }
     }
 
     suspend fun getZaak(
