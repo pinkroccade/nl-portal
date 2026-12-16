@@ -454,11 +454,11 @@ class ZakenApiTenantTest {
     @Test
     fun `substatussen lezen ook de tweede pagina`() =
         runTest {
-            val service = ZakenApiService(client(tenant(BOSRAND, bosrandBron, "bosrand")), mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { Bereik.Onbeperkt })
+            val service = bronVoor(client(tenant(BOSRAND, bosrandBron, "bosrand")), machtigingen = Machtigingsbereik { Bereik.Onbeperkt })
             bosrandBron.enqueue(pagina(substatus("2026-01-01T10:00:00Z"), next = "${url(bosrandBron)}/zaken/api/v1/substatussen?page=2"))
             bosrandBron.enqueue(pagina(substatus("2026-01-02T10:00:00Z")))
 
-            val resultaat = TestTenants.alsTenant(BOSRAND) { service.getZaakSubStatussen("http://z/zaak", "http://z/status") }
+            val resultaat = TestTenants.alsTenant(BOSRAND) { service.subStatussen("http://z/zaak", "http://z/status") }
 
             assertThat(resultaat).hasSize(2)
             assertThat(bosrandBron.requestCount).isEqualTo(2)
