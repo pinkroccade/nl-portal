@@ -39,10 +39,9 @@ De virusscan zet je aan met `NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_ENABLED`; zie hier
 
 **Wanneer is ClamAV verplicht?** Alleen voor functionaliteit waarmee documenten worden geüpload, en dat is nu alleen de taakmodule (bijlagen bij een externe taak). Heeft een tenant met `modules.taak` het omgevingstype `productie` of `acceptatie`, dan weigert de backend te starten zonder virusscan (`NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_ENABLED=true` en de host in `NLPORTAL_CONFIG_VIRUSSCAN_CLAMAV_PROPERTIES_HOSTNAME`; in de Helm-chart `backend.modules.clamav`). Een upload zonder bereikbare scanner wordt daar geweigerd met een 503 (`VIRUSSCAN_NIET_BESCHIKBAAR`). Is de scan verplicht, dan telt ClamAV ook mee in de readiness-probe (`clamav`): valt hij weg, dan gaat de pod uit de Service in plaats van dat uploads pas falen (zie [Beheerpoort](./beheer-modulestatus.md#health-probes-redis-en-clamav)). Zonder taakmodule, of in de omgevingstypen `ontwikkeling` en `test`, is ClamAV optioneel.
 
-Elke module die nog niet naar het tenantbestand is gemigreerd heeft daarnaast eigen properties die met hetzelfde patroon worden gezet: `NLPORTAL_CONFIG_<MODULE>_PROPERTIES_<PROPERTY>`. De Zaken API is gemigreerd: zij heeft geen opstartschakelaar meer (alleen de permission-flag `permission.zaken.enabled`), en haar URL, authenticatie en overige gegevens staan per tenant in het [tenantbestand](tenantbestand-flag-en-secret-store.md):
+Elke module die nog niet naar het tenantbestand is gemigreerd heeft daarnaast eigen properties die met hetzelfde patroon worden gezet: `NLPORTAL_CONFIG_<MODULE>_PROPERTIES_<PROPERTY>`. De Zaken API is gemigreerd: zij heeft geen opstartschakelaar meer (alleen de permission-flag `permission.zaken.enabled`), en haar URL, authenticatie en overige gegevens staan per tenant in het [tenantbestand](tenantbestand-flag-en-secret-store.md). Een tenant kan meer dan één zaakbron hebben (een zaaksysteem met eigen koppelingen). Elke bron staat onder `modules.zaken.bronnen`, als map met de sleutel van de bron als naam. Het geheim van een koppeling komt, net als voorheen, uit de secret store, met het OIN van de tenant in de naam (minstens 32 tekens):
 
 ```shell
-NLPORTAL_CONFIG_ZAKENAPI_ENABLED=true
 # het geheim van koppelingen.zakenapi uit het tenantbestand, met het OIN van de tenant in de naam (minstens 32 tekens)
 NL_PORTAL_GEHEIMEN_00000099000000000001_ZAKEN_SECRET=<secret>
 ```
@@ -56,23 +55,51 @@ koppelingen:
             type: zgw-jwt
             clientId: nl-portal
             secret: 00000099000000000001.zaken-secret
+    catalogiapi:
+        url: https://openzaak.example.com
+        auth:
+            type: zgw-jwt
+            clientId: nl-portal
+            secret: 00000099000000000001.catalogiapi-secret
 modules:
-    zakenapi:
-        uitgeslotenZaaktypen: []              # UUID's van zaaktypen die nooit in de lijst komen
-        nnpKvkQueryIdentificatoren: false     # bedrijven zoeken als niet-natuurlijk persoon (kvkNummer)
+    zaken:
+        # Bij meer dan één bron kiest `hoofdbron` de bron voor een verwijzing zonder bron. Weglaten mag alleen bij één bron.
+        # hoofdbron: zaken
+        bronnen:
+            zaken:                                  # de sleutel: kleine letters, cijfers en streepjes, begint met een letter
+                label:
+                    nl: Zaken                       # verplicht; `en` is optioneel
+                zgwVersie: "1.5"                    # verplicht
+                koppelingen:                        # de NAMEN van koppelingen onder `koppelingen`, geen URL of geheim
+                    zaken: zakenapi                 # verplicht
+                    catalogi: catalogiapi           # verplicht
+                    documenten: documenten-api      # verplicht: een document-API van modules.documenten-api
+                    # besluiten: besluitenapi       # optioneel: zonder deze koppeling heeft de bron geen besluiten
+                uitgeslotenZaaktypen: []            # UUID's van zaaktypen die nooit uit deze bron komen
+                nnpKvkQueryIdentificatoren: false   # bedrijven zoeken als niet-natuurlijk persoon (kvkNummer)
+                # bronorganisatie: "051845623"      # optioneel RSIN: zaken met een andere bronorganisatie vallen weg
+                # deadline en cacheTtl: optioneel; weglaten geeft de standaard van de koppeling
 ```
 
-**Let op:** `koppelingen.zakenapi` en `modules.zakenapi` horen bij elkaar: het ene zonder het andere weigert het opstarten, met de OIN van de tenant in de melding. Zijn alle waarden standaard, schrijf dan `modules.zakenapi: {}` (de tenantbestand-loader accepteert dat; het script `mise run dev:setup` kent alleen de uitgeschreven vorm). Het geheim is willekeurig gegenereerd en minstens 32 tekens.
+Per bron gelden de volgende regels:
+
+- `koppelingen` noemt alleen namen. Elke genoemde naam moet onder `koppelingen` bestaan; de URL en het geheim staan daar.
+- `uitgeslotenZaaktypen` en `nnpKvkQueryIdentificatoren` horen bij die bron. Dezelfde zaaktype-UUID in een andere bron betekent niets.
+- `deadline` (hoogstens 30 seconden) en `cacheTtl` (hoogstens een uur) zijn instelbaar; het gedrag daarvan is nog niet in de backend aangesloten.
+
+**Machtigingsbereik per bron.** Een bereik in `modules.machtigingsbereik.bereiken[]` geeft per bronsleutel de toegestane zaaktype-UUID's in `zaaktypenPerBron` (een map van bronsleutel naar lijst). Dat is deny-by-default: een bron zonder regel levert niets. De hoofdbron gebruikt het veld `zaaktypen`; een andere (lees)bron staat alleen in `zaaktypenPerBron`. Een sleutel die geen bron is in `modules.zaken.bronnen` weigert het opstarten; de melding noemt de OIN en het pad, niet de sleutel of een UUID.
+
+**Let op: de omschakeling is een breuk.** `modules.zakenapi` bestaat niet meer; het blok is vervangen door `modules.zaken` met `bronnen`. Vervang het oude blok in het tenantbestand door de vorm hierboven: `uitgeslotenZaaktypen` en `nnpKvkQueryIdentificatoren` gaan naar `modules.zaken.bronnen.<sleutel>`, en `zgwVersie`, `label` en `koppelingen` komen erbij. Bij één bron mag `hoofdbron` ontbreken. De koppelingsnamen (zoals `koppelingen.zakenapi`) blijven gelijk.
 
 De Catalogi API is ook gemigreerd en heeft per tenant alleen een koppeling (geen `modules.catalogiapi`): `koppelingen.catalogiapi` (auth-type `zgw-jwt`, geheim als `NL_PORTAL_GEHEIMEN_<OIN>_CATALOGIAPI_SECRET`). Staat de module aan en heeft geen enkele tenant die koppeling, dan weigert het opstarten.
 
-**Let op:** de URL van `koppelingen.catalogiapi` moet gelijk zijn aan de canonieke zaaktype-URL's die de Zaken API opslaat (het deel vóór `/catalogi/api/v1/zaaktypen/`). Het filter `zaaktype__not_in` voor `modules.zakenapi.uitgeslotenZaaktypen` bouwt zijn waarden uit die URL. Wijkt de URL af (bijvoorbeeld een interne of gateway-URL), dan filtert de Zaken API niets en corrigeert alleen de nafilter op zaaktype-UUID: een zaak van een uitgesloten zaaktype wordt dan niet getoond, maar het totaal en het aantal pagina's tellen die zaken nog wel mee. Een tenant met uitgesloten zaaktypen heeft deze koppeling ook nodig; zonder faalt de zakenlijst bij de eerste aanvraag.
+**Let op:** de URL van de catalogi-koppeling van een bron (`koppelingen.catalogiapi`, de naam die in `modules.zaken.bronnen.<sleutel>.koppelingen.catalogi` staat) moet gelijk zijn aan de canonieke zaaktype-URL's die de zaakbron opslaat van die bron (het deel vóór `/catalogi/api/v1/zaaktypen/`). Het filter `zaaktype__not_in` voor `modules.zaken.bronnen.<sleutel>.uitgeslotenZaaktypen` bouwt zijn waarden uit die URL. Wijkt de URL af (bijvoorbeeld een interne of gateway-URL), dan filtert de zaakbron niets en corrigeert alleen de nafilter op zaaktype-UUID: een zaak van een uitgesloten zaaktype wordt dan niet getoond, maar het totaal en het aantal pagina's tellen die zaken nog wel mee. Een tenant met uitgesloten zaaktypen heeft deze koppeling ook nodig; zonder faalt de zakenlijst bij de eerste aanvraag.
 
 De Besluiten API is ook gemigreerd en heeft per tenant alleen een koppeling (geen `modules.besluitenapi`): `koppelingen.besluitenapi` (auth-type `zgw-jwt`, geheim als `NL_PORTAL_GEHEIMEN_<OIN>_BESLUITENAPI_SECRET`). Staat de module aan en heeft geen enkele tenant die koppeling, dan weigert het opstarten. Besluiten werkt daarmee in een runtime met meer dan één tenant.
 
 OpenKlant is ook gemigreerd: per tenant een koppeling `koppelingen.openklant` (auth-type `api-key` met `headerNaam: Authorization`, geheim als `NL_PORTAL_GEHEIMEN_<OIN>_OPENKLANT_TOKEN` met de waarde `Token <token>`) en `modules.openklant` met de optionele `digitaleAdressenReferentie` en `klantContactCodeRegister` (`zaak`, `product`). Staat de module aan en heeft geen enkele tenant die configuratie, of een tenant de configuratie zonder de koppeling, dan weigert het opstarten. OpenKlant werkt daarmee in een runtime met meer dan één tenant.
 
-**Let op:** de zaken-functionaliteit (`permission.zaken.enabled`) vereist ook `permission.documentenapis.enabled` en per tenant de koppelingen `zakenapi`, `catalogiapi` en `objectenapi`. De volledige afhankelijkheden staan in de [feature flags-referentie](./feature-flags.md#afhankelijkheden-tussen-modules).
+**Let op:** de zaken-functionaliteit (`permission.zaken.enabled`) vereist ook `permission.documentenapis.enabled` en per tenant de koppelingen `zakenapi`, `catalogiapi` en `objectenapi` en `modules.zaken` met minstens één zaakbron. De volledige afhankelijkheden staan in de [feature flags-referentie](./feature-flags.md#afhankelijkheden-tussen-modules).
 
 **Ontbrekende configuratie:** een module die nog niet naar het tenantbestand is gemigreerd controleert zijn verplichte instellingen (URL, `clientId`, `secret` of token) pas bij het eerste gebruik, niet bij het opstarten. Zet je een module aan zonder die instellingen, dan start de backend gewoon op en faalt de eerste aanroep van die module met een foutmelding als `Module 'documentenapis' is not configured: setting 'url' is missing`. Controleer na het aanzetten van een module dus altijd dat een aanroep slaagt; een goede opstart bewijst nog niet dat de configuratie klopt.
 

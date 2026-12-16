@@ -13,6 +13,38 @@ staan, met bestand en regel. Wat niet in de code of documentatie te vinden was, 
 [Nog niet geverifieerd](#nog-niet-geverifieerd). Niets is uitgevoerd: de bevindingen over huidig gedrag komen uit het
 lezen van de code, niet uit een test.
 
+## Stand na #1097 {#stand-na-1097}
+
+Met #1097 is de `ZaakBron`-seam gebouwd: `ZaakBronnen`, `ZgwZaakBron`, `ZaakReferentie` en de configuratie
+`modules.zaken.bronnen` met `zaaktypenPerBron` in `modules.machtigingsbereik`. De eisen hieronder zijn niet
+gewijzigd; deze tabel zet de stand erbij. De "Aanwezig"-regels hieronder beschrijven de stand van 2026-12-11, vóór
+de bouw, en zijn niet bijgewerkt.
+
+| Eis | Stand na #1097 | Bewaakt door (test) |
+|---|---|---|
+| ZB-M1 | gebouwd | `BereikTest` ("een leesbron valt nooit terug op de zaaktypen van de hoofdbron"); `ZaakBronnenTest` ("een leesbron krijgt alleen de zaaktypen van zaaktypenPerBron") |
+| ZB-M2 | gebouwd | `ZakenApiAutoConfigurationTest` (bereik voor een onbekende bron weigert het opstarten); `MachtigingsbereikTenantConfiguratieTest` (ongeldige UUID) |
+| ZB-M3 | gebouwd in de seam | `ZaakToegangTest` ("het bereik en de gevraagde zaaktypen worden doorsneden"); `ZaakBronnenTest` ("een zaak van een ander zaaktype valt weg"). Het bestaande gebrek op `main` is daarmee niet apart opgelost; zie restrisico 7 |
+| ZB-M4 | deels: geen aanroep bij een leeg bereik; `ontbrekendeBronnen` volgt in #1099 | `ZaakBronnenTest` ("een leesbron zonder zaaktypen in het bereik geeft een lege pagina zonder aanroep"); `ZakenApiTenantTest` ("een bedrijf met een leeg bereik ... de bron wordt niet bevraagd") |
+| ZB-M5 | gebouwd en bewaakt | uitsluiting per bron in `ZaakToegang` en `ZakenConfiguratie`; `ZaakBronnenTest` toetst met twee bronnen dat de uitsluiting alleen de eigen bron raakt |
+| ZB-O1 | gebouwd voor de status-URL | `ZaakBronnenTest` ("een URL uit een antwoord naar een andere host wordt niet gevolgd", HOST_BINDING zonder aanroep). Een zaaktype-URL op een andere host heeft geen eigen test |
+| ZB-O2 | in de code (een koppeling per ZGW-component); de test dat het token van de ene koppeling niet naar een andere host gaat, ontbreekt | `ZakenApiTenantTest` ("elke tenant gebruikt de credentials van zijn eigen koppeling") dekt de tenant, niet de component |
+| ZB-O3 | gebouwd | `ZakenTenantConfiguratieTest` ("een bron die naar een niet-bestaande koppeling verwijst weigert het laden"; "een onbekende eigenschap, ook een credential, in de bron weigert het laden") |
+| ZB-Z1 | gebouwd in de code (`ZaakReferentie` zonder identiteit, geen tweede ingang) | de ArchUnit-regel `AuthenticatieParameterRegels` is voor de seam niet apart nagelopen |
+| ZB-Z2 | seamdeel gebouwd; de route met bronsleutel is #1100 | `ZaakBronnenTest` ("een onbekende sleutel weigert zonder enige aanroep"; "een sleutel van een andere tenant geldt niet") |
+| ZB-Z3 | seamdeel gebouwd; de vervolgresolvers in `ZaakQuery` nemen de bron van de ouder-zaak; de detailroute met bronsleutel is #1100 | `ZaakBronnenTest` ("de bron van een zaak komt van de seam en kan niet door het antwoord worden vervalst"; "een URL ... naar een andere host ... HOST_BINDING") |
+| ZB-Z6 | gebouwd | `ZaakBronnenTest` ("een zaak van een andere bronorganisatie of zonder valt weg") |
+| ZB-D1 | configuratie gebouwd (deadline hoogstens 30 seconden); het gedrag volgt in #1099 | validatie in `ZakenTenantConfiguratie` |
+| ZB-D4 | gebouwd: elke koppeling heeft eigen bulkhead en breaker | `ZaakBronnenTest` ("een falende leesbron laat de hoofdbron ongemoeid"); een test met een open breaker ontbreekt |
+| ZB-Z4 | niet gebouwd; het rol-nafilter op de leesbron volgt in #1099 | - |
+| ZB-D3 | niet gebouwd (batching per bron) | - |
+| ZB-C1 t/m ZB-C4 | niet gebouwd: er is geen cache. `cacheTtl` is alleen configuratie; het gedrag volgt in #1113 | - |
+| ZB-Z5 | voor de lijst niet apart nagelopen; het detail en de download (#1100) zijn niet gebouwd | - |
+| ZB-F3 | niet nagelopen; de voorbeeldconfiguratie-controle hoort bij #1101 | - |
+
+Niet gebouwd in #1097: ZB-Z7, ZB-D2, ZB-F1, ZB-F2, ZB-F4, ZB-F5, ZB-C5, ZB-O4 en ZB-O5 (volgen uit #1098 t/m #1102).
+Het volgen van `next`-links bij paginering is ook niet gebouwd; zoekvragen halen pagina's op via het paginanummer.
+
 ## Integratie / wijziging
 
 - **Wat**: een tweede ZGW-zaakbron (eerste voorbeeld: het domeingerichte zaaksysteem van RX-Mission op OneGround,

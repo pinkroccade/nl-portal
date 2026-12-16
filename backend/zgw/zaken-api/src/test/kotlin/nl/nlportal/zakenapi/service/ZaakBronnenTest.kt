@@ -86,10 +86,11 @@ class ZaakBronnenTest {
     private fun bronnen(
         bereik: Bereik,
         leesBronorganisatie: String? = null,
+        hoofdUitgesloten: List<String> = emptyList(),
     ): ZaakBronnen {
         val configuratie =
             ZakenTestConfiguratie.metBronnen(
-                ZakenTestConfiguratie.bron(),
+                ZakenTestConfiguratie.bron(uitgeslotenZaaktypen = hoofdUitgesloten),
                 ZakenTestConfiguratie.bron(sleutel = "lees", zaken = "zakenapi-lees", catalogi = "catalogiapi-lees", bronorganisatie = leesBronorganisatie),
                 hoofdbron = ZakenTestConfiguratie.HOOFDBRON,
             )
@@ -200,6 +201,19 @@ class ZaakBronnenTest {
             val pagina = TestTenants.alsTenant(BOSRAND) { bronnen.bron("lees").zaken(bedrijf()) }
 
             assertThat(pagina.content).singleElement().satisfies({ assertThat(it.bron).isEqualTo("lees") })
+        }
+
+    @Test
+    fun `een uitgesloten zaaktype geldt alleen voor de bron die het uitsluit (ZB-M5)`() =
+        runTest {
+            hoofd.enqueue(pagina(zaakJson(typeB)))
+            lees.enqueue(pagina(zaakJson(typeB)))
+            val bronnen = bronnen(Bereik.Onbeperkt, hoofdUitgesloten = listOf("$typeB"))
+
+            TestTenants.alsTenant(BOSRAND) {
+                assertThat(bronnen.hoofdbron().zaken(bedrijf()).content).isEmpty()
+                assertThat(bronnen.bron("lees").zaken(bedrijf()).content).hasSize(1)
+            }
         }
 
     @Test

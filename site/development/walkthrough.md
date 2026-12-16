@@ -126,8 +126,10 @@ Volg één functie van scherm tot bron:
    een module kan per tenant uit staan (permissie-flag, fail-closed; zie het
    [module-gate-patroon](./workflows/module-gate-patroon.md) en
    [ADR 0026](./adr/0026-least-functionality-in-een-gedeelde-runtime.md), nog *Voorgesteld*).
-4. **Bronaanroep:** `ZakenApiService.getZaken` (`backend/zgw/zaken-api/.../service/ZakenApiService.kt`) bouwt
-   het zoekverzoek op, past machtiging en uitgesloten zaaktypen toe en vraagt de ZGW Zaken API.
+4. **Bronaanroep:** `ZaakQuery` vraagt de hoofdbron op via `ZaakBronnen` (`backend/zgw/zaken-api/.../service/ZaakBronnen.kt`).
+   Die bron is een `ZaakBron`; de ZGW-implementatie `ZgwZaakBron.zaken` (`.../service/ZgwZaakBron.kt`) bouwt het zoekverzoek
+   op en vraagt de ZGW Zaken API. Bereik, gevraagde zaaktypen en uitgesloten zaaktypen bepaalt `ZaakToegang` (`.../service/ZaakToegang.kt`).
+   De configuratie van de bronnen komt uit `modules.zaken` (`ZakenConfiguratie` in `.../client/ZakenConfiguratie.kt`).
 5. **Aanvullende velden:** velden als `status`, `documenten`, `zaaktype` en `besluiten` zijn
    `@SchemaMapping`-methoden op `ZaakQuery` die pas draaien als de frontend ze opvraagt; ze halen hun data
    bij Catalogi, Documenten en Besluiten.
