@@ -15,6 +15,7 @@
  */
 plugins {
     kotlin("jvm")
+    `java-test-fixtures`
 }
 
 val isLib = true

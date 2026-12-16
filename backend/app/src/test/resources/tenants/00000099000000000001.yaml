@@ -109,8 +109,18 @@ modules:
     brp:
         # Doelbinding BRP per gemeente; leeg of weglaten geeft de standaardvelden en alle woonplaatsen.
         toegestaneWoonplaatsenBewoning: []
-    zakenapi:
-        nnpKvkQueryIdentificatoren: false
+    zaken:
+        # De hoofdbron is de eerste bron; een leesbron komt erbij zodra de gemeente een tweede zaaksysteem heeft.
+        bronnen:
+            - sleutel: zaken
+              label:
+                  nl: Zaken
+              zgwVersie: "1.5"
+              koppelingen:
+                  zaken: zakenapi
+                  catalogi: catalogiapi
+                  documenten: documenten-api
+              nnpKvkQueryIdentificatoren: false
     taak:
         objectTypeUrl: http://localhost:56789/api/v2/objecttypes/00000000-0000-0000-0000-000000000001
         formulierObjectTypeUrl: http://localhost:56789/api/v2/objecttypes/00000000-0000-0000-0000-000000000002

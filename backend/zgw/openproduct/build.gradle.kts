@@ -33,6 +33,7 @@ dependencies {
     implementation("org.springframework.data:spring-data-commons")
 
     testImplementation(testFixtures(project(":core")))
+    testImplementation(testFixtures(project(":zgw:zaken-api")))
     testImplementation(project(":portal-authentication-test"))
     testImplementation(project(":bff-authentication-test"))
     testImplementation(TestDependencies.springBootTest)

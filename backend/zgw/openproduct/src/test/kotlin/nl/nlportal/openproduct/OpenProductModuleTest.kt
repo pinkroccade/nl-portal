@@ -29,7 +29,6 @@ import nl.nlportal.openproduct.graphql.OpenProductPrijsQuery
 import nl.nlportal.openproduct.graphql.OpenProductQuery
 import nl.nlportal.openproduct.graphql.OpenProductThemaQuery
 import nl.nlportal.openproduct.graphql.OpenProductTypeQuery
-import nl.nlportal.zakenapi.client.ZakenApiClient
 import nl.nlportal.zgw.taak.TAAK_MODULE
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -39,7 +38,7 @@ class OpenProductModuleTest {
     fun `the openproduct flag requires taak and documentenapis, the koppelingen and the module configuration`() {
         assertEquals("permission.openproduct.enabled", OPENPRODUCT_MODULE.flag.key)
         assertEquals(listOf(TAAK_MODULE, DOCUMENTENAPIS_MODULE), OPENPRODUCT_MODULE.requires)
-        assertEquals(setOf(ZakenApiClient.MODULE, "openproduct", "openproduct-producttypen"), OPENPRODUCT_MODULE.koppelingen)
+        assertEquals(setOf("openproduct", "openproduct-producttypen"), OPENPRODUCT_MODULE.koppelingen)
         assertEquals("openproduct", OPENPRODUCT_MODULE.moduleConfiguratie)
     }
 

@@ -29,8 +29,11 @@ import nl.nlportal.core.tenancy.TenantDefinition
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.testing.TestTenants.BOSRAND
 import nl.nlportal.core.testing.TestTenants.WIJDE_VELD
+import nl.nlportal.documentenapi.client.DocumentenApiClient
 import nl.nlportal.documentenapi.service.DocumentenApiService
-import nl.nlportal.zakenapi.service.ZakenApiService
+import nl.nlportal.zakenapi.ZakenTestConfiguratie
+import nl.nlportal.zakenapi.service.StandaardZaakToegang
+import nl.nlportal.zakenapi.service.ZgwZaakBron
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
 import okhttp3.mockwebserver.Dispatcher
@@ -74,6 +77,13 @@ class ZakenApiTenantTest {
         listOf(bosrandBron, wijdeVeldBron, buitenstaander).forEach { val _ = runCatching { it.shutdown() } }
     }
 
+    private fun bronVoor(
+        client: ZakenApiClient,
+        documenten: DocumentenApiService = mock<DocumentenApiService>(),
+        objecten: ObjectenApiService = mock<ObjectenApiService>(),
+        machtigingen: Machtigingsbereik,
+    ) = ZgwZaakBron(client, documenten, mock<DocumentenApiClient>(), objecten, StandaardZaakToegang(client, machtigingen))
+
     private fun url(server: MockWebServer) = server.url("/").toString().trimEnd('/')
 
     private fun leeg() = pagina("")
@@ -90,7 +100,7 @@ class ZakenApiTenantTest {
         oin: nl.nlportal.core.tenancy.Oin,
         bron: MockWebServer,
         clientId: String,
-        configuratie: ZakenApiConfiguratie = ZakenApiConfiguratie(),
+        configuratie: ZakenConfiguratie = ZakenTestConfiguratie.enkeleBron(),
     ): TenantDefinition =
         TestTenants.tenant(
             oin,
@@ -99,7 +109,7 @@ class ZakenApiTenantTest {
                     "zakenapi" to TestTenants.zgwKoppeling(url(bron), clientId, "zaken-secret", oin = oin),
                     "catalogiapi" to TestTenants.zgwKoppeling(catalogiUrl(oin), clientId, "catalogi-secret", oin = oin),
                 ),
-            modules = mapOf("zakenapi" to configuratie),
+            modules = mapOf(ZakenTenantConfiguratie.NAAM to configuratie),
         )
 
     private fun client(
@@ -107,7 +117,7 @@ class ZakenApiTenantTest {
         status: ModuleStatusRegistry = ModuleStatusRegistry(),
     ): ZakenApiClient {
         val register = TestTenants.register(*tenants, status = status)
-        return ZakenApiClient(register, TestTenants.directory(*tenants), CatalogiApiClient(register))
+        return ZakenApiClient(register, TestTenants.directory(*tenants), CatalogiApiClient(register), ZakenTestConfiguratie.HOOFDBRON)
     }
 
     /** Elke tenant heeft een eigen Catalogi API; de URL is alleen een filterwaarde, de tests roepen hem niet aan. */
@@ -222,9 +232,9 @@ class ZakenApiTenantTest {
     fun `een bedrijf met een leeg bereik krijgt geen zaken en de bron wordt niet bevraagd`() =
         runTest {
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))
-            val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { Bereik.GEEN })
+            val service = bronVoor(client, machtigingen = Machtigingsbereik { Bereik.GEEN })
 
-            val pagina = TestTenants.alsTenant(BOSRAND) { service.getZaken(1, authentication = JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+            val pagina = TestTenants.alsTenant(BOSRAND) { service.zaken(JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
 
             assertThat(pagina.content).isEmpty()
             assertThat(bosrandBron.requestCount).isZero()
@@ -236,17 +246,17 @@ class ZakenApiTenantTest {
             val uitgesloten = "c2d3e114-bbe4-478d-80de-e8a8c8f8a948"
             val client =
                 client(
-                    tenant(BOSRAND, bosrandBron, "bosrand", ZakenApiConfiguratie(uitgeslotenZaaktypen = listOf(uitgesloten))),
+                    tenant(BOSRAND, bosrandBron, "bosrand", ZakenTestConfiguratie.enkeleBron(uitgeslotenZaaktypen = listOf(uitgesloten))),
                     tenant(WIJDE_VELD, wijdeVeldBron, "wijdeveld"),
                 )
             val machtigingen = Machtigingsbereik { Bereik.Onbeperkt }
-            val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), machtigingen)
+            val service = bronVoor(client, machtigingen = machtigingen)
             bosrandBron.enqueue(leeg())
             wijdeVeldBron.enqueue(leeg())
             val burger = JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()
 
-            TestTenants.alsTenant(BOSRAND) { service.getZaken(1, authentication = burger) }
-            TestTenants.alsTenant(WIJDE_VELD) { service.getZaken(1, authentication = burger) }
+            TestTenants.alsTenant(BOSRAND) { service.zaken(burger) }
+            TestTenants.alsTenant(WIJDE_VELD) { service.zaken(burger) }
 
             assertThat(bosrandBron.takeRequest().body.readUtf8())
                 .isEqualTo("""{"$BSN_PARAMETER":["$bsn"],"rol__omschrijvingGeneriek":["initiator"],"zaaktype__not_in":["${catalogiUrl(BOSRAND)}/catalogi/api/v1/zaaktypen/$uitgesloten"]}""")
@@ -258,8 +268,8 @@ class ZakenApiTenantTest {
         runTest {
             val uitgesloten = "c2d3e114-bbe4-478d-80de-e8a8c8f8a948"
             val toegestaan = "5f1c9a3e-2b7d-4c58-9d6a-0e8f4b1a7c33"
-            val client = client(tenant(BOSRAND, bosrandBron, "bosrand", ZakenApiConfiguratie(uitgeslotenZaaktypen = listOf(uitgesloten))))
-            val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { Bereik.Onbeperkt })
+            val client = client(tenant(BOSRAND, bosrandBron, "bosrand", ZakenTestConfiguratie.enkeleBron(uitgeslotenZaaktypen = listOf(uitgesloten))))
+            val service = bronVoor(client, machtigingen = Machtigingsbereik { Bereik.Onbeperkt })
 
             // De bron heeft een eigen Catalogi: de zaaktype-URL's in het filter zaaktype__not_in komen daar niet mee overeen.
             fun zaak(
@@ -270,7 +280,7 @@ class ZakenApiTenantTest {
                 """"startdatum":"2026-01-01","einddatum":null,"status":null}"""
             bosrandBron.enqueue(pagina(listOf(zaak(1, uitgesloten), zaak(2, toegestaan), zaak(3, uitgesloten.uppercase())).joinToString(","), count = 3))
 
-            val resultaat = TestTenants.alsTenant(BOSRAND) { service.getZaken(1, authentication = JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+            val resultaat = TestTenants.alsTenant(BOSRAND) { service.zaken(JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
 
             assertThat(resultaat.content.map { it.identificatie }).containsExactly("Z2")
             assertThat(resultaat.totalElements).isEqualTo(1)
@@ -280,16 +290,16 @@ class ZakenApiTenantTest {
     fun `het filter op uitgesloten zaaktypen gebruikt de Catalogi-koppeling van elke tenant`() =
         runTest {
             val uitgesloten = "c2d3e114-bbe4-478d-80de-e8a8c8f8a948"
-            val configuratie = ZakenApiConfiguratie(uitgeslotenZaaktypen = listOf(uitgesloten))
+            val configuratie = ZakenTestConfiguratie.enkeleBron(uitgeslotenZaaktypen = listOf(uitgesloten))
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand", configuratie), tenant(WIJDE_VELD, wijdeVeldBron, "wijdeveld", configuratie))
             val machtigingen = Machtigingsbereik { Bereik.Onbeperkt }
-            val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), machtigingen)
+            val service = bronVoor(client, machtigingen = machtigingen)
             bosrandBron.enqueue(leeg())
             wijdeVeldBron.enqueue(leeg())
             val burger = JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()
 
-            TestTenants.alsTenant(BOSRAND) { service.getZaken(1, authentication = burger) }
-            TestTenants.alsTenant(WIJDE_VELD) { service.getZaken(1, authentication = burger) }
+            TestTenants.alsTenant(BOSRAND) { service.zaken(burger) }
+            TestTenants.alsTenant(WIJDE_VELD) { service.zaken(burger) }
 
             assertThat(bosrandBron.takeRequest().body.readUtf8()).contains("\"${catalogiUrl(BOSRAND)}/catalogi/api/v1/zaaktypen/$uitgesloten\"").doesNotContain(catalogiUrl(WIJDE_VELD))
             assertThat(wijdeVeldBron.takeRequest().body.readUtf8()).contains("\"${catalogiUrl(WIJDE_VELD)}/catalogi/api/v1/zaaktypen/$uitgesloten\"").doesNotContain(catalogiUrl(BOSRAND))
@@ -300,9 +310,9 @@ class ZakenApiTenantTest {
         runTest {
             val uitgesloten = "c2d3e114-bbe4-478d-80de-e8a8c8f8a948"
             val toegestaan = "5f1c9a3e-2b7d-4c58-9d6a-0e8f4b1a7c33"
-            val client = client(tenant(BOSRAND, bosrandBron, "bosrand", ZakenApiConfiguratie(uitgeslotenZaaktypen = listOf(uitgesloten))))
+            val client = client(tenant(BOSRAND, bosrandBron, "bosrand", ZakenTestConfiguratie.enkeleBron(uitgeslotenZaaktypen = listOf(uitgesloten))))
             val machtigingen = Machtigingsbereik { Bereik.Onbeperkt }
-            val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), machtigingen)
+            val service = bronVoor(client, machtigingen = machtigingen)
             val zaakId = UUID.randomUUID()
             val burger = JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()
 
@@ -322,10 +332,10 @@ class ZakenApiTenantTest {
                 }
 
             bosrandBron.dispatcher = antwoorden(uitgesloten.uppercase())
-            TestTenants.alsTenant(BOSRAND) { assertThrows<GeenToegangException> { service.getZaak(zaakId, burger) } }
+            TestTenants.alsTenant(BOSRAND) { assertThrows<GeenToegangException> { service.zaak(zaakId, burger) } }
 
             bosrandBron.dispatcher = antwoorden(toegestaan)
-            assertThat(TestTenants.alsTenant(BOSRAND) { service.getZaak(zaakId, burger) }.identificatie).isEqualTo("Z1")
+            assertThat(TestTenants.alsTenant(BOSRAND) { service.zaak(zaakId, burger) }.identificatie).isEqualTo("Z1")
         }
 
     @Test
@@ -401,13 +411,13 @@ class ZakenApiTenantTest {
         runTest {
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))
             val objecten = ObjectenApiService(ObjectsApiClient(TestTenants.register(tenant(BOSRAND, bosrandBron, "bosrand").let { it.copy(koppelingen = it.koppelingen + ("objectenapi" to TestTenants.koppeling("https://objecten.example.nl"))) })))
-            val service = ZakenApiService(client, mock<DocumentenApiService>(), objecten, Machtigingsbereik { Bereik.Onbeperkt })
+            val service = bronVoor(client, mock<DocumentenApiService>(), objecten, Machtigingsbereik { Bereik.Onbeperkt })
             val zaakObject =
                 """{"url":"http://z/1","uuid":"1","zaak":"http://z/zaak","object":"https://evil.example/api/v2/objects/1","objectType":"overige","objectTypeOverige":"portaalzaakdetails"}"""
             bosrandBron.enqueue(pagina(zaakObject))
 
             val zaakUrl = "https://zaken.example.nl/zaken/api/v1/zaken/2941048a-7290-4a78-8c4e-14feaec137dc"
-            val fout = TestTenants.alsTenant(BOSRAND) { assertThrows<KoppelingException> { service.getZaakDetails(zaakUrl) } }
+            val fout = TestTenants.alsTenant(BOSRAND) { assertThrows<KoppelingException> { service.details(zaakUrl) } }
 
             assertThat(fout.soort).isEqualTo(nl.nlportal.core.koppeling.KoppelingFoutsoort.HOST_BINDING)
         }
@@ -415,19 +425,19 @@ class ZakenApiTenantTest {
     @Test
     fun `substatussen falen gesloten bij ontbrekende configuratie of tenant, geen stille lege lijst`() =
         runTest {
-            val service = ZakenApiService(client(TestTenants.tenant(WIJDE_VELD)), mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { Bereik.Onbeperkt })
+            val service = bronVoor(client(TestTenants.tenant(WIJDE_VELD)), machtigingen = Machtigingsbereik { Bereik.Onbeperkt })
 
-            TestTenants.alsTenant(WIJDE_VELD) { assertThrows<nl.nlportal.core.util.ModuleNotConfiguredException> { service.getZaakSubStatussen("http://z/zaak", "http://z/status") } }
-            assertThrows<nl.nlportal.core.tenancy.TenantContextMissingException> { service.getZaakSubStatussen("http://z/zaak", "http://z/status") }
+            TestTenants.alsTenant(WIJDE_VELD) { assertThrows<nl.nlportal.core.util.ModuleNotConfiguredException> { service.subStatussen("http://z/zaak", "http://z/status") } }
+            assertThrows<nl.nlportal.core.tenancy.TenantContextMissingException> { service.subStatussen("http://z/zaak", "http://z/status") }
         }
 
     @Test
     fun `een storing van de bron bij substatussen is een fout en geen lege lijst`() =
         runTest {
-            val service = ZakenApiService(client(tenant(BOSRAND, bosrandBron, "bosrand")), mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { Bereik.Onbeperkt })
+            val service = bronVoor(client(tenant(BOSRAND, bosrandBron, "bosrand")), machtigingen = Machtigingsbereik { Bereik.Onbeperkt })
             bosrandBron.enqueue(MockResponse().setResponseCode(503))
 
-            val fout = TestTenants.alsTenant(BOSRAND) { assertThrows<KoppelingException> { service.getZaakSubStatussen("http://z/zaak", "http://z/status") } }
+            val fout = TestTenants.alsTenant(BOSRAND) { assertThrows<KoppelingException> { service.subStatussen("http://z/zaak", "http://z/status") } }
 
             assertThat(fout.soort).isEqualTo(KoppelingFoutsoort.BRON_NIET_CONFORM)
         }
@@ -476,29 +486,29 @@ class ZakenApiTenantTest {
     @Test
     fun `een zaaktype-URL zonder UUID telt bij een directe aanvraag als uitgesloten`() =
         runTest {
-            val client = client(tenant(BOSRAND, bosrandBron, "bosrand", ZakenApiConfiguratie(uitgeslotenZaaktypen = listOf("c2d3e114-bbe4-478d-80de-e8a8c8f8a948"))))
+            val client = client(tenant(BOSRAND, bosrandBron, "bosrand", ZakenTestConfiguratie.enkeleBron(uitgeslotenZaaktypen = listOf("c2d3e114-bbe4-478d-80de-e8a8c8f8a948"))))
             val machtigingen = Machtigingsbereik { Bereik.Onbeperkt }
-            val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), machtigingen)
+            val service = bronVoor(client, machtigingen = machtigingen)
             val zaakId = UUID.randomUUID()
             bosrandBron.dispatcher = zaakBron(zaakId, "https://eigen-catalogi.example.nl/catalogi/api/v1/zaaktypen/geen-uuid")
 
             TestTenants.alsTenant(BOSRAND) {
-                assertThrows<GeenToegangException> { service.getZaak(zaakId, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+                assertThrows<GeenToegangException> { service.zaak(zaakId, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
             }
         }
 
     @Test
     fun `een zaaktype-URL zonder UUID komt niet in de lijst als er zaaktypen zijn uitgesloten`() =
         runTest {
-            val client = client(tenant(BOSRAND, bosrandBron, "bosrand", ZakenApiConfiguratie(uitgeslotenZaaktypen = listOf("c2d3e114-bbe4-478d-80de-e8a8c8f8a948"))))
-            val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { Bereik.Onbeperkt })
+            val client = client(tenant(BOSRAND, bosrandBron, "bosrand", ZakenTestConfiguratie.enkeleBron(uitgeslotenZaaktypen = listOf("c2d3e114-bbe4-478d-80de-e8a8c8f8a948"))))
+            val service = bronVoor(client, machtigingen = Machtigingsbereik { Bereik.Onbeperkt })
             val zaak =
                 """{"uuid":"a1b2c3d4-0000-4000-8000-000000000001","url":"https://eigen.example.nl/zaken/api/v1/zaken/a1b2c3d4-0000-4000-8000-000000000001",""" +
                     """"identificatie":"Z1","omschrijving":"o","zaaktype":"https://eigen-catalogi.example.nl/catalogi/api/v1/zaaktypen/geen-uuid",""" +
                     """"startdatum":"2026-01-01","einddatum":null,"status":null}"""
             bosrandBron.enqueue(pagina(zaak, count = 1))
 
-            val resultaat = TestTenants.alsTenant(BOSRAND) { service.getZaken(1, authentication = JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+            val resultaat = TestTenants.alsTenant(BOSRAND) { service.zaken(JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
 
             assertThat(resultaat.content).isEmpty()
         }
@@ -507,14 +517,14 @@ class ZakenApiTenantTest {
     fun `de inhoud van een document bij een zaak van een uitgesloten zaaktype is niet te downloaden`() =
         runTest {
             val uitgesloten = "c2d3e114-bbe4-478d-80de-e8a8c8f8a948"
-            val client = client(tenant(BOSRAND, bosrandBron, "bosrand", ZakenApiConfiguratie(uitgeslotenZaaktypen = listOf(uitgesloten))))
+            val client = client(tenant(BOSRAND, bosrandBron, "bosrand", ZakenTestConfiguratie.enkeleBron(uitgeslotenZaaktypen = listOf(uitgesloten))))
             val machtigingen = Machtigingsbereik { Bereik.Onbeperkt }
             val documenten = mock<DocumentenApiService>()
-            val service = ZakenApiService(client, documenten, mock<ObjectenApiService>(), machtigingen)
+            val service = bronVoor(client, documenten, mock<ObjectenApiService>(), machtigingen)
             bosrandBron.dispatcher = zaakBron(UUID.randomUUID(), "https://eigen-catalogi.example.nl/catalogi/api/v1/zaaktypen/$uitgesloten")
 
             TestTenants.alsTenant(BOSRAND) {
-                assertThrows<GeenToegangException> { service.getZaakDocumentContent(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+                assertThrows<GeenToegangException> { service.documentInhoud(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
             }
             verify(documenten, never()).getDocumentVoorDownload(any<String>())
         }
@@ -534,11 +544,11 @@ class ZakenApiTenantTest {
     fun `een zaak die de bron niet kent (404) is dezelfde weigering als geen toegang`() =
         runTest {
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))
-            val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { Bereik.Onbeperkt })
+            val service = bronVoor(client, machtigingen = Machtigingsbereik { Bereik.Onbeperkt })
             bosrandBron.dispatcher = rolDanStatus(404)
 
             TestTenants.alsTenant(BOSRAND) {
-                assertThrows<GeenToegangException> { service.getZaak(UUID.randomUUID(), JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+                assertThrows<GeenToegangException> { service.zaak(UUID.randomUUID(), JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
             }
         }
 
@@ -546,10 +556,10 @@ class ZakenApiTenantTest {
     fun `een document dat de bron niet kent (404) wordt niet geleverd, net als zonder toegang`() =
         runTest {
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))
-            val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { Bereik.Onbeperkt })
+            val service = bronVoor(client, machtigingen = Machtigingsbereik { Bereik.Onbeperkt })
             bosrandBron.dispatcher = rolDanStatus(404)
 
-            val inhoud = TestTenants.alsTenant(BOSRAND) { service.getZaakDocumentContent(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+            val inhoud = TestTenants.alsTenant(BOSRAND) { service.documentInhoud(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
 
             assertThat(inhoud).isEqualTo(null to null)
         }
@@ -558,14 +568,14 @@ class ZakenApiTenantTest {
     fun `een 401 of 403 van de bron bij een zaak of document is een KoppelingException TOEGANG_GEWEIGERD en geen weigering of sessiefout`() =
         runTest {
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))
-            val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { Bereik.Onbeperkt })
+            val service = bronVoor(client, machtigingen = Machtigingsbereik { Bereik.Onbeperkt })
             val burger = JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()
 
             listOf(401, 403).forEach { code ->
                 bosrandBron.dispatcher = rolDanStatus(code)
                 TestTenants.alsTenant(BOSRAND) {
-                    assertThat(assertThrows<KoppelingException> { service.getZaak(UUID.randomUUID(), burger) }.soort).isEqualTo(KoppelingFoutsoort.TOEGANG_GEWEIGERD)
-                    assertThat(assertThrows<KoppelingException> { service.getZaakDocumentContent(ZAAKDOCUMENT_ID, burger) }.soort).isEqualTo(KoppelingFoutsoort.TOEGANG_GEWEIGERD)
+                    assertThat(assertThrows<KoppelingException> { service.zaak(UUID.randomUUID(), burger) }.soort).isEqualTo(KoppelingFoutsoort.TOEGANG_GEWEIGERD)
+                    assertThat(assertThrows<KoppelingException> { service.documentInhoud(ZAAKDOCUMENT_ID, burger) }.soort).isEqualTo(KoppelingFoutsoort.TOEGANG_GEWEIGERD)
                 }
             }
         }
@@ -576,10 +586,10 @@ class ZakenApiTenantTest {
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))
             val machtigingen = Machtigingsbereik { Bereik.Onbeperkt }
             val documenten = mock<DocumentenApiService> { onBlocking { getDocumentVoorDownload(any<String>()) } doReturn null }
-            val service = ZakenApiService(client, documenten, mock<ObjectenApiService>(), machtigingen)
+            val service = bronVoor(client, documenten, mock<ObjectenApiService>(), machtigingen)
             bosrandBron.dispatcher = zaakBron(UUID.randomUUID(), "https://eigen-catalogi.example.nl/catalogi/api/v1/zaaktypen/5f1c9a3e-2b7d-4c58-9d6a-0e8f4b1a7c33")
 
-            val (document, inhoud) = TestTenants.alsTenant(BOSRAND) { service.getZaakDocumentContent(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+            val (document, inhoud) = TestTenants.alsTenant(BOSRAND) { service.documentInhoud(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
 
             assertThat(document).isNull()
             assertThat(inhoud).isNull()
@@ -591,11 +601,11 @@ class ZakenApiTenantTest {
             val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))
             val machtigingen = Machtigingsbereik { Bereik.GEEN }
             val documenten = mock<DocumentenApiService>()
-            val service = ZakenApiService(client, documenten, mock<ObjectenApiService>(), machtigingen)
+            val service = bronVoor(client, documenten, mock<ObjectenApiService>(), machtigingen)
             bosrandBron.dispatcher = zaakBron(UUID.randomUUID(), "https://eigen-catalogi.example.nl/catalogi/api/v1/zaaktypen/5f1c9a3e-2b7d-4c58-9d6a-0e8f4b1a7c33")
 
             TestTenants.alsTenant(BOSRAND) {
-                assertThrows<GeenToegangException> { service.getZaakDocumentContent(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+                assertThrows<GeenToegangException> { service.documentInhoud(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
             }
             verify(documenten, never()).getDocumentVoorDownload(any<String>())
         }

@@ -26,14 +26,14 @@ import nl.nlportal.zgw.taak.TAAK_MODULE
 /**
  * De permission-flag van de openproductmodule: `permission.openproduct.enabled`. De `OpenProductService` gebruikt de zaken-, taak- en
  * documentenservices (onderzoek #145), dus de module vereist taak (met de Objecten API) en documentenapis en is alleen bruikbaar voor een
- * tenant met `koppelingen.zakenapi`, `koppelingen.openproduct` en `koppelingen.openproduct-producttypen` en `modules.openproduct` in het tenantbestand
+ * tenant met `koppelingen.openproduct` en `koppelingen.openproduct-producttypen`, `modules.openproduct` en `modules.zaken` (de hoofdbron) in het tenantbestand
  * (ADR 0021, 0026). De koppeling `openproduct-dmn` is optioneel: zonder haar vallen alleen de beslissingen van productacties weg.
  */
 val OPENPRODUCT_MODULE =
     ModuleFlag(
         "openproduct",
         requires = listOf(TAAK_MODULE, DOCUMENTENAPIS_MODULE),
-        koppelingen = setOf(ZakenApiClient.MODULE, OpenProductClient.MODULE, OpenProductTypeClient.MODULE),
+        koppelingen = setOf(OpenProductClient.MODULE, OpenProductTypeClient.MODULE),
         moduleConfiguratie = OpenProductTenantConfiguratie.NAAM,
         bronnen = setOf(ZakenApiClient.MODULE, OpenProductTenantConfiguratie.NAAM),
     )

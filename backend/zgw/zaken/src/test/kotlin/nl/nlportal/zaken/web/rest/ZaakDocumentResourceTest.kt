@@ -20,7 +20,8 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.documentenapi.domain.Document
-import nl.nlportal.zakenapi.service.ZakenApiService
+import nl.nlportal.zakenapi.service.ZaakBron
+import nl.nlportal.zakenapi.service.ZaakBronnen
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -34,9 +35,14 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 class ZaakDocumentResourceTest {
-    private val zakenApiService: ZakenApiService = mock()
+    private val hoofdbron: ZaakBron = mock()
+    private val zaakBronnen: ZaakBronnen = mock()
     private val authentication: PortalAuthentication = mock()
-    private val resource = ZaakDocumentResource(zakenApiService)
+    private val resource = ZaakDocumentResource(zaakBronnen)
+
+    init {
+        runBlocking { whenever(zaakBronnen.hoofdbron()).thenReturn(hoofdbron) }
+    }
 
     @Test
     fun `Content-Disposition header is safely encoded when filename contains CRLF`() {
@@ -53,7 +59,7 @@ class ZaakDocumentResourceTest {
                 vertrouwelijkheidaanduiding = null,
             )
         runBlocking {
-            whenever(zakenApiService.getZaakDocumentContent("id", authentication))
+            whenever(hoofdbron.documentInhoud("id", authentication))
                 .thenReturn(document to emptyFlow())
         }
 
@@ -73,7 +79,7 @@ class ZaakDocumentResourceTest {
     fun `a document the user may not see is refused with geen toegang`() {
         val echteAuthentication = JwtBuilder().vertegenwoordigdeBsn("123456782").buildAuthentication()
         runBlocking {
-            whenever(zakenApiService.getZaakDocumentContent("id", echteAuthentication)).thenReturn(null to null)
+            whenever(hoofdbron.documentInhoud("id", echteAuthentication)).thenReturn(null to null)
         }
 
         assertThrows<GeenToegangException> {

@@ -24,6 +24,7 @@ import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.machtigingsbereik.Bereik
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
+import nl.nlportal.documentenapi.client.DocumentenApiClient
 import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.zakenapi.TestHelper.testDocument
 import nl.nlportal.zakenapi.TestHelper.testZaakDocument
@@ -47,7 +48,7 @@ class ZakenApiServiceTest {
     private lateinit var zakenApiClient: ZakenApiClient
 
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
-    private lateinit var zakenApiService: ZakenApiService
+    private lateinit var zakenApiService: ZgwZaakBron
 
     @Mock(answer = Answers.RETURNS_DEEP_STUBS)
     private lateinit var objectenApiService: ObjectenApiService
@@ -63,11 +64,12 @@ class ZakenApiServiceTest {
         MockitoAnnotations.openMocks(this)
 
         zakenApiService =
-            ZakenApiService(
+            ZgwZaakBron(
                 zakenApiClient,
                 documentenApiService,
+                org.mockito.kotlin.mock<DocumentenApiClient>(),
                 objectenApiService,
-                Machtigingsbereik { Bereik.Onbeperkt },
+                StandaardZaakToegang(zakenApiClient, Machtigingsbereik { Bereik.Onbeperkt }),
             )
     }
 
@@ -95,7 +97,7 @@ class ZakenApiServiceTest {
                 .doReturn(testDocument to getTestFileContent())
 
             // when, then
-            assertThrows<GeenToegangException> { zakenApiService.getZaakDocumentContent(testZaakDocument.uuid, authentication) }
+            assertThrows<GeenToegangException> { zakenApiService.documentInhoud(testZaakDocument.uuid, authentication) }
         }
 
     private fun getTestFileContent(): Flow<DataBuffer> {

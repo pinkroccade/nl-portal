@@ -15,6 +15,7 @@
  */
 package nl.nlportal.zakenapi.domain
 
+import com.fasterxml.jackson.annotation.JsonIgnore
 import java.time.LocalDate
 import java.util.UUID
 
@@ -28,4 +29,18 @@ data class Zaak(
     val einddatum: LocalDate?,
     val status: String?,
     val resultaat: String? = null,
-)
+    /** Het RSIN van de organisatie die de zaak vastlegde; de bron kan het weglaten. */
+    val bronorganisatie: String? = null,
+    /**
+     * De sleutel van de bron waaruit de zaak komt, door de bron zelf gezet na het lezen (ZB-Z3). Een antwoord van de bron kan dit veld
+     * nooit zetten, ook niet met een veld van dezelfde naam.
+     */
+    @field:JsonIgnore val bron: String? = null,
+) {
+    /** De verwijzing naar deze zaak; een zaak die niet door een bron is gelezen heeft er geen en dat is een fout. */
+    @get:JsonIgnore
+    val referentie: ZaakReferentie
+        get() = ZaakReferentie(checkNotNull(bron) { "Een zaak zonder bron" }, uuid)
+
+    override fun toString(): String = "Zaak(uuid=$uuid, bron=$bron)"
+}

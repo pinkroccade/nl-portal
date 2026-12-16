@@ -28,7 +28,8 @@ import nl.nlportal.machtigingsbereik.BereikConfiguratie
 import nl.nlportal.machtigingsbereik.MachtigingsbereikConfiguratie
 import nl.nlportal.machtigingsbereik.MachtigingsbereikTenantConfiguratie
 import nl.nlportal.openproduct.tenant.OpenProductConfiguratie
-import nl.nlportal.zakenapi.client.ZakenApiConfiguratie
+import nl.nlportal.zakenapi.ZakenTestConfiguratie
+import nl.nlportal.zakenapi.client.ZakenTenantConfiguratie
 import nl.nlportal.zgw.taak.tenant.TaakConfiguratie
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -65,7 +66,7 @@ open class OpenProductTestTenantConfiguratie {
                             ),
                         modules =
                             mapOf(
-                                "zakenapi" to ZakenApiConfiguratie(),
+                                ZakenTenantConfiguratie.NAAM to ZakenTestConfiguratie.enkeleBron(),
                                 MachtigingsbereikTenantConfiguratie.NAAM to
                                     MachtigingsbereikConfiguratie(
                                         alleMachtigingenUuid = ALLE_MACHTIGINGEN,

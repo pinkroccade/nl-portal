@@ -24,7 +24,6 @@ import nl.nlportal.catalogiapi.domain.ResultaatType
 import nl.nlportal.catalogiapi.domain.StatusType
 import nl.nlportal.catalogiapi.domain.ZaakStatusType
 import nl.nlportal.catalogiapi.domain.ZaakType
-import nl.nlportal.catalogiapi.service.CatalogiApiService
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.zakenapi.domain.Zaak
@@ -33,7 +32,8 @@ import nl.nlportal.zakenapi.domain.ZaakPage
 import nl.nlportal.zakenapi.domain.ZaakResultaat
 import nl.nlportal.zakenapi.domain.ZaakStatus
 import nl.nlportal.zakenapi.domain.ZaakSubStatus
-import nl.nlportal.zakenapi.service.ZakenApiService
+import nl.nlportal.zakenapi.service.ZaakBronnen
+import nl.nlportal.zakenapi.service.ZaakVraag
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.QueryMapping
 import org.springframework.graphql.data.method.annotation.SchemaMapping
@@ -42,9 +42,8 @@ import org.springframework.stereotype.Controller
 @ModuleEndpoint("zaken")
 @Controller
 open class ZaakQuery(
-    val zakenApiService: ZakenApiService,
+    val zaakBronnen: ZaakBronnen,
     val besluitenService: BesluitenService,
-    val catalogiApiService: CatalogiApiService,
 ) {
     @QueryMapping
     open suspend fun getZaken(
@@ -57,15 +56,19 @@ open class ZaakQuery(
         @Argument omschrijving: String? = null,
         @Argument identificatieContains: String? = null,
     ): ZaakPage =
-        zakenApiService.getZaken(
-            page = page ?: 1,
-            pageSize = pageSize,
+        // Het zakenscherm leest voor nu de hoofdbron; het samenvoegen van alle bronnen volgt in #1099.
+        zaakBronnen.hoofdbron().zaken(
             authentication = authentication,
-            zaakTypeUrl = zaakTypeUrl,
-            isOpen = isOpen,
-            identificatie = identificatie,
-            omschrijving = omschrijving,
-            identificatieContains = identificatieContains,
+            vraag =
+                ZaakVraag(
+                    page = page ?: 1,
+                    pageSize = pageSize,
+                    zaakTypeUrl = zaakTypeUrl,
+                    isOpen = isOpen,
+                    identificatie = identificatie,
+                    omschrijving = omschrijving,
+                    identificatieContains = identificatieContains,
+                ),
         )
 
     @QueryMapping
@@ -73,76 +76,79 @@ open class ZaakQuery(
         @Argument id: UUID,
         authentication: PortalAuthentication,
     ): Zaak =
-        zakenApiService.getZaak(
-            id = id,
+        // Een verwijzing zonder bron is de hoofdbron; de route met bronsleutel volgt in #1100.
+        zaakBronnen.hoofdbron().zaak(
+            uuid = id,
             authentication = authentication,
         )
 
     @SchemaMapping(typeName = "Zaak", field = "status")
     suspend fun status(
         zaak: Zaak,
-    ): ZaakStatus? = zaak.status?.let { zakenApiService.getZaakStatus(it) }
+    ): ZaakStatus? = zaak.status?.let { zaakBronnen.vanBron(zaak.bron).status(it) }
 
     @SchemaMapping(typeName = "Zaak", field = "statusGeschiedenis")
     suspend fun statusGeschiedenis(
         zaak: Zaak,
-    ): List<ZaakStatus> = zakenApiService.getZaakStatusHistory(zaak.uuid)
+    ): List<ZaakStatus> = zaakBronnen.vanBron(zaak.bron).statusGeschiedenis(zaak.uuid)
 
     @SchemaMapping(typeName = "Zaak", field = "documenten")
     suspend fun documenten(
         zaak: Zaak,
-    ): List<Document> = zakenApiService.getDocumenten(zaak.url)
+    ): List<Document> = zaakBronnen.vanBron(zaak.bron).documenten(zaak.url)
 
     @SchemaMapping(typeName = "Zaak", field = "statussen")
     suspend fun statussen(
         zaak: Zaak,
-    ): List<StatusType> = catalogiApiService.getZaakStatusTypes(zaak.zaaktype)
+    ): List<StatusType> = zaakBronnen.vanBron(zaak.bron).statustypen(zaak.zaaktype)
 
     @SchemaMapping(typeName = "Zaak", field = "zaaktype")
     suspend fun zaaktype(
         zaak: Zaak,
-    ): ZaakType = catalogiApiService.getZaakType(zaak.zaaktype)
+    ): ZaakType = zaakBronnen.vanBron(zaak.bron).zaaktype(zaak.zaaktype)
 
     @SchemaMapping(typeName = "Zaak", field = "zaakdetails")
     suspend fun zaakdetails(
         zaak: Zaak,
-    ): ZaakDetails = zakenApiService.getZaakDetails(zaak.url)
+    ): ZaakDetails = zaakBronnen.vanBron(zaak.bron).details(zaak.url)
 
     @ModuleVeld("besluiten")
     @SchemaMapping(typeName = "Zaak", field = "besluiten")
     suspend fun besluiten(
         zaak: Zaak,
     ): List<Besluit> =
-        besluitenService.getBesluiten(
-            zaak = zaak.url,
-        )
+        // De Besluiten-koppeling is er voor nu alleen voor de hoofdbron; een leesbron heeft geen besluiten (besluiten per bron volgt in #1100).
+        if (zaakBronnen.vanBron(zaak.bron).isHoofdbron()) {
+            besluitenService.getBesluiten(
+                zaak = zaak.url,
+            )
+        } else {
+            emptyList()
+        }
 
     @SchemaMapping(typeName = "Zaak", field = "resultaat")
     suspend fun resultaat(
         zaak: Zaak,
     ): ZaakResultaat? =
         zaak.resultaat?.let {
-            zakenApiService.getZaakResultaat(it)
+            zaakBronnen.vanBron(zaak.bron).resultaat(it)
         }
 
     @SchemaMapping(typeName = "ZaakResultaat", field = "resultaattype")
     suspend fun resultaattype(
         zaakResultaat: ZaakResultaat,
-    ): ResultaatType =
-        catalogiApiService.getResultaatType(
-            resultaatTypeUrl = zaakResultaat.resultaattype,
-        )
+    ): ResultaatType = zaakBronnen.vanBron(zaakResultaat.bron).resultaattype(zaakResultaat.resultaattype)
 
     @SchemaMapping(typeName = "ZaakStatus", field = "statustype")
     suspend fun statustype(
         zaakStatus: ZaakStatus,
-    ): ZaakStatusType = catalogiApiService.getZaakStatusType(zaakStatus.statustype)
+    ): ZaakStatusType = zaakBronnen.vanBron(zaakStatus.bron).statustype(zaakStatus.statustype)
 
     @SchemaMapping(typeName = "ZaakStatus", field = "substatussen")
     suspend fun substatussen(
         zaakStatus: ZaakStatus,
     ): List<ZaakSubStatus> =
-        zakenApiService.getZaakSubStatussen(
+        zaakBronnen.vanBron(zaakStatus.bron).subStatussen(
             zaakUrl = zaakStatus.zaak,
             statusUrl = zaakStatus.url,
         )

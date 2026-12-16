@@ -47,6 +47,38 @@ internal class BereikTest {
     }
 
     @Test
+    fun `een leesbron valt nooit terug op de zaaktypen van de hoofdbron (ZB-M1)`() {
+        val bereik = Bereik.Beperkt(zaaktypen = setOf(toegestaan))
+
+        val leesbron = bereik.voorBron("vergunningen", hoofdbron = false)
+
+        assertThat(leesbron.zaaktypen).isEmpty()
+        assertThat(leesbron.staatToeZaaktype(toegestaan)).isFalse()
+        assertThat(leesbron.filterZaaktypen(listOf(toegestaan))).isEmpty()
+    }
+
+    @Test
+    fun `een leesbron krijgt alleen de zaaktypen die voor die bron zijn genoemd`() {
+        val bereik = Bereik.Beperkt(zaaktypen = setOf(toegestaan), zaaktypenPerBron = mapOf("vergunningen" to setOf(anders)))
+
+        assertThat(bereik.voorBron("vergunningen", hoofdbron = false).zaaktypen).containsExactly(anders)
+        assertThat(bereik.voorBron("andere", hoofdbron = false).zaaktypen).isEmpty()
+    }
+
+    @Test
+    fun `de hoofdbron gebruikt de zaaktypen en nooit die van een leesbron`() {
+        val bereik = Bereik.Beperkt(zaaktypen = setOf(toegestaan), zaaktypenPerBron = mapOf("vergunningen" to setOf(anders)))
+
+        assertThat(bereik.voorBron("zaken", hoofdbron = true).zaaktypen).containsExactly(toegestaan)
+    }
+
+    @Test
+    fun `een onbeperkt bereik blijft onbeperkt voor elke bron en het lege bereik leeg`() {
+        assertThat(Bereik.Onbeperkt.voorBron("vergunningen", hoofdbron = false)).isEqualTo(Bereik.Onbeperkt)
+        assertThat(Bereik.GEEN.voorBron("vergunningen", hoofdbron = false).zaaktypen).isEmpty()
+    }
+
+    @Test
     fun `een onbeperkt bereik staat altijd toe, ook zonder gevraagde typen`() {
         assertThat(Bereik.Onbeperkt.staatEenVanDeZaaktypenToe(emptyList())).isTrue()
         assertThat(Bereik.Onbeperkt.staatEenVanDeProducttypenToe(listOf(anders))).isTrue()

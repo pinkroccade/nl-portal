@@ -22,6 +22,7 @@ import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.util.ModuleNotConfiguredException
+import nl.nlportal.zakenapi.ZakenTestConfiguratie
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -34,7 +35,7 @@ class ZakenApiClientConfigurationTest {
     private fun client(): ZakenApiClient {
         val tenant = TestTenants.tenant()
         val register = TestTenants.register(tenant, status = registry)
-        return ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register))
+        return ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register), ZakenTestConfiguratie.HOOFDBRON)
     }
 
     @Test
@@ -70,14 +71,10 @@ class ZakenApiClientConfigurationTest {
         }
 
     @Test
-    fun `ontbrekende configuratie komt als NOT_CONFIGURED in de modulestatus`() =
+    fun `ontbrekende configuratie weigert de aanroep met ModuleNotConfiguredException`() =
         runTest {
             TestTenants.alsTenant {
                 assertThrows<ModuleNotConfiguredException> { client().zaken().get(UUID.randomUUID()).retrieve() }
             }
-
-            val status = registry.snapshot().single()
-            assertEquals("zakenapi", status.module)
-            assertEquals(ModuleState.NOT_CONFIGURED, status.status)
         }
 }

@@ -45,6 +45,8 @@ data class BereikConfiguratie(
     val zaaktypen: List<String> = emptyList(),
     val taaktypen: List<String> = emptyList(),
     val producttypen: List<String> = emptyList(),
+    /** Per bronsleutel (`modules.zaken.bronnen`) de zaaktypen van die leesbron; `zaaktypen` geldt alleen voor de hoofdbron (ZB-M1). */
+    val zaaktypenPerBron: Map<String, List<String>> = emptyMap(),
 )
 
 /** Draagt [MachtigingsbereikConfiguratie] bij aan het tenantbestand; geregistreerd via `META-INF/services`. */
@@ -67,6 +69,10 @@ class MachtigingsbereikTenantConfiguratie : TenantModuleConfiguratie<Machtigings
                 if (bereik.naam.isBlank()) add(ModuleOvertreding("$pad.naam", "is leeg"))
                 bereik.zaaktypen.forEachIndexed { i, waarde -> if (!isUuid(waarde)) add(ModuleOvertreding("$pad.zaaktypen[$i]", GEEN_UUID)) }
                 bereik.producttypen.forEachIndexed { i, waarde -> if (!isUuid(waarde)) add(ModuleOvertreding("$pad.producttypen[$i]", GEEN_UUID)) }
+                bereik.zaaktypenPerBron.forEach { (bron, typen) ->
+                    if (bron.isBlank()) add(ModuleOvertreding("$pad.zaaktypenPerBron", "bevat een lege bronsleutel"))
+                    typen.forEachIndexed { i, waarde -> if (!isUuid(waarde)) add(ModuleOvertreding("$pad.zaaktypenPerBron.$bron[$i]", GEEN_UUID)) }
+                }
                 bereik.taaktypen.forEachIndexed { i, waarde -> if (waarde.isBlank()) add(ModuleOvertreding("$pad.taaktypen[$i]", "is leeg")) }
             }
             if (configuratie.alleMachtigingenUuid?.lowercase() in uuids) {

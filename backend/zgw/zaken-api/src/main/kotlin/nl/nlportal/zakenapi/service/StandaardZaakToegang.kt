@@ -21,13 +21,14 @@ import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.core.koppeling.nietGevondenAlsNull
 import nl.nlportal.core.util.ZgwUrls.extractId
+import nl.nlportal.machtigingsbereik.Bereik
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.zakenapi.client.ZakenApiClient
 import nl.nlportal.zakenapi.client.request.SearchZaken
 import nl.nlportal.zakenapi.domain.Zaak
 
-/** De toegangsbeslissing voor de Zaken API van de tenant; zie [ZaakToegang]. */
+/** De toegangsbeslissing voor de Zaken API van één zaakbron van de tenant ([ZakenApiClient.sleutel]); zie [ZaakToegang]. */
 class StandaardZaakToegang(
     private val zakenApiClient: ZakenApiClient,
     private val machtigingsbereik: Machtigingsbereik,
@@ -36,7 +37,7 @@ class StandaardZaakToegang(
         authentication: PortalAuthentication,
         gevraagdeZaaktypen: Collection<UUID>?,
     ): SearchZaken? {
-        val toegestaan = doorsnede(machtigingsbereik.voor(authentication).zaaktypen, gevraagdeZaaktypen)
+        val toegestaan = doorsnede(bereik(authentication).zaaktypen, gevraagdeZaaktypen)
         if (toegestaan != null && toegestaan.isEmpty()) {
             return null
         }
@@ -57,14 +58,24 @@ class StandaardZaakToegang(
 
     // De bron past zaaktype__not_in toe met zaaktype-URL's uit de Catalogi API; heeft de tenant een eigen Catalogi, dan komen die
     // URL's niet overeen. Daarom filteren we ook op zaaktype-UUID, onafhankelijk van de URL-basis.
-    override suspend fun filter(resultaat: ResultPage<Zaak>): ResultPage<Zaak> {
-        val uitgesloten = zakenApiClient.configuratie().uitgeslotenZaaktypeIds()
-        if (uitgesloten.isEmpty()) {
+    override suspend fun filter(
+        resultaat: ResultPage<Zaak>,
+        authentication: PortalAuthentication,
+    ): ResultPage<Zaak> {
+        val configuratie = zakenApiClient.configuratie()
+        val uitgesloten = configuratie.uitgeslotenZaaktypeIds()
+        val bereik = bereik(authentication)
+        val pagina = resultaat.gebruikerPagineert()
+        val toegestaan =
+            pagina.filter {
+                !(uitgesloten.isNotEmpty() && isUitgesloten(it.zaaktype, uitgesloten)) &&
+                    staatToe(bereik, it.zaaktype) &&
+                    komtVanBronorganisatie(it, configuratie.bronorganisatie)
+            }
+        val verwijderd = pagina.size - toegestaan.size
+        if (verwijderd == 0) {
             return resultaat
         }
-        val pagina = resultaat.gebruikerPagineert()
-        val toegestaan = pagina.filterNot { isUitgesloten(it.zaaktype, uitgesloten) }
-        val verwijderd = pagina.size - toegestaan.size
         return resultaat.copy(count = (resultaat.count - verwijderd).coerceAtLeast(0), results = toegestaan)
     }
 
@@ -95,15 +106,31 @@ class StandaardZaakToegang(
         zaak: Zaak,
         authentication: PortalAuthentication,
     ) {
-        val uitgesloten = zakenApiClient.configuratie().uitgeslotenZaaktypeIds()
+        val configuratie = zakenApiClient.configuratie()
+        val uitgesloten = configuratie.uitgeslotenZaaktypeIds()
         if (uitgesloten.isNotEmpty() && isUitgesloten(zaak.zaaktype, uitgesloten)) {
             throw GeenToegangException()
         }
 
-        if (!machtigingsbereik.voor(authentication).staatToeZaaktype(extractId(zaak.zaaktype))) {
+        if (!staatToe(bereik(authentication), zaak.zaaktype) || !komtVanBronorganisatie(zaak, configuratie.bronorganisatie)) {
             throw GeenToegangException()
         }
     }
+
+    /** Het bereik van de gebruiker zoals het voor déze bron geldt: de hoofdbron gebruikt `zaaktypen`, een leesbron alleen `zaaktypenPerBron`. */
+    private suspend fun bereik(authentication: PortalAuthentication): Bereik = machtigingsbereik.voor(authentication).voorBron(zakenApiClient.sleutel, zakenApiClient.isHoofdbron())
+
+    /** Een zaaktype-URL zonder herkenbare UUID geldt als niet toegestaan: bij twijfel niet tonen. */
+    private fun staatToe(
+        bereik: Bereik,
+        zaaktypeUrl: String,
+    ): Boolean = bereik.zaaktypen == null || runCatching { bereik.staatToeZaaktype(extractId(zaaktypeUrl)) }.getOrDefault(false)
+
+    /** Is een bronorganisatie ingesteld, dan telt alleen een zaak die haar noemt: een ontbrekende of andere waarde geeft geen toegang (ZB-Z6). */
+    private fun komtVanBronorganisatie(
+        zaak: Zaak,
+        bronorganisatie: String?,
+    ): Boolean = bronorganisatie == null || zaak.bronorganisatie == bronorganisatie
 
     /** Een zaaktype-URL zonder herkenbare UUID geldt als uitgesloten: bij twijfel niet tonen. */
     private fun isUitgesloten(
