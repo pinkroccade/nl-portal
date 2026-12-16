@@ -2,6 +2,11 @@
   "$schema": "https://flagd.dev/schema/v0/flags.json",
   "flags": {
     "permission.berichten.enabled": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "permission",
+        "description": "Zet de module berichten aan voor een tenant (berichten ophalen, ongelezen teller en documentdownload)."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -10,6 +15,11 @@
       "defaultVariant": "on"
     },
     "permission.haalcentraal-brp.enabled": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "permission",
+        "description": "Zet de BRP-module aan voor een tenant (persoonsgegevens en het aantal bewoners)."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -18,6 +28,11 @@
       "defaultVariant": "on"
     },
     "permission.taak.enabled": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "permission",
+        "description": "Zet de taakmodule aan voor een tenant (taken, formulieren en documentupload bij een taak)."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -26,6 +41,11 @@
       "defaultVariant": "on"
     },
     "permission.besluiten.enabled": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "permission",
+        "description": "Zet de besluitenmodule aan voor een tenant (besluiten bij een zaak)."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -34,6 +54,11 @@
       "defaultVariant": "on"
     },
     "permission.openklant.enabled": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "permission",
+        "description": "Zet de openklantmodule aan voor een tenant (klantcontacten en digitale adressen)."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -42,6 +67,11 @@
       "defaultVariant": "on"
     },
     "permission.openproduct.enabled": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "permission",
+        "description": "Zet de openproductmodule aan voor een tenant (thema's, producten, acties en bestanden)."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -50,6 +80,11 @@
       "defaultVariant": "on"
     },
     "permission.kvk.enabled": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "permission",
+        "description": "Zet de KvK-module aan voor een tenant (bedrijfsgegevens uit het handelsregister)."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -58,6 +93,11 @@
       "defaultVariant": "on"
     },
     "permission.afval.enabled": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "permission",
+        "description": "Zet de afvalmodule aan voor een tenant (afvalverbruik en belastingjaren); vereist de BRP-module."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -67,6 +107,11 @@
       "targeting": { "if": [{ "in": [{ "var": "tenant" }, ["00000099000000000001"]] }, "on", "off"] }
     },
     "permission.zaken.enabled": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "permission",
+        "description": "Zet de zakenmodule aan voor een tenant (zaken met statussen, rollen, besluiten en documenten)."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -75,6 +120,11 @@
       "defaultVariant": "on"
     },
     "permission.payment-direct.enabled": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "permission",
+        "description": "Zet de betaalmodule (Worldline Direct) aan voor een tenant; niet voor productie."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -83,6 +133,11 @@
       "defaultVariant": "on"
     },
     "permission.documentenapis.enabled": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "permission",
+        "description": "Afhankelijkheidsvlag van de documenten API; modules die documenten serveren vereisen hem."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -91,6 +146,11 @@
       "defaultVariant": "on"
     },
     "ops.frontend.message-count": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "ops",
+        "description": "Toont het aantal ongelezen berichten in de frontend."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -99,6 +159,11 @@
       "defaultVariant": "on"
     },
     "ops.frontend.cases-partial-search": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "ops",
+        "description": "Zoeken op zaaknummer vindt ook gedeeltelijke overeenkomsten."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -107,6 +172,11 @@
       "defaultVariant": "on"
     },
     "ops.frontend.open-product": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "ops",
+        "description": "Haalt Open Product-thema's en producten op en toont ze op het overzicht."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -115,6 +185,11 @@
       "defaultVariant": "on"
     },
     "ops.frontend.cases-result-explanation": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "ops",
+        "description": "Toont de toelichting op het resultaat van een zaak op de zaakpagina."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -123,6 +198,11 @@
       "defaultVariant": "off"
     },
     "ops.frontend.my-inhabitant-count": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "ops",
+        "description": "Toont het aantal inwoners op het adres op de accountpagina."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -131,6 +211,11 @@
       "defaultVariant": "on"
     },
     "ops.frontend.cases-contact-moments": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "ops",
+        "description": "Haalt de contactmomenten bij een zaak op en toont ze op de zaakpagina."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -139,6 +224,11 @@
       "defaultVariant": "on"
     },
     "ops.frontend.overview-intro": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "ops",
+        "description": "Toont de begroeting met de naam van de gebruiker bovenaan het overzicht."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -147,6 +237,11 @@
       "defaultVariant": "on"
     },
     "ops.frontend.overview-maintenance-alert": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "ops",
+        "description": "Toont de onderhoudsmelding op het overzicht."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,
@@ -155,6 +250,11 @@
       "defaultVariant": "on"
     },
     "ops.afval.zoeken-op-verblijfsobject": {
+      "metadata": {
+        "owner": "platformteam",
+        "type": "ops",
+        "description": "Kiest of de afvalbevraging op de adresvelden of op het verblijfsobject-id zoekt."
+      },
       "state": "ENABLED",
       "variants": {
         "on": true,

@@ -182,7 +182,7 @@ de rest zie je alleen bij de review, dus loop de lijst af. De volgorde volgt het
 - [ ] **likec4**: `site/likec4/components.c4` en `model.c4` voor de module en de externe bron; valideer met `mise run likec4:validate`.
   De PlantUML-modulekaart `site/architectuur/img/plantuml/modules.puml` (en de gegenereerde `.svg`) hoort erbij; raakt de module de frontend, dan ook `frontend.puml`.
 - [ ] **arc42**: hoofdstuk 5 (bouwblok in de lijst) en hoofdstuk 8 (foutcodes, flags) in `site/architectuur/arc42/`.
-- [ ] **[`feature-flags.md`](../../hosting-en-configuratie/feature-flags.md)**: de flags, en de afhankelijkheid in de tabel van `requires`.
+- [ ] **[`feature-flags.md`](../../hosting-en-configuratie/feature-flags.md)**: de afhankelijkheid in de tabel van `requires` en de toelichting per module; de flagtabel zelf komt uit de `metadata` in `default.flagd.json` (`mise run docs:flags`).
 - [ ] **GLOSSARY.md**: de domeintermen, vóór de code (via `domain-modeling`).
 - [ ] **Integratiepagina** in `site/architectuur/integraties/<module>.md` voor de informatieadviseur, met de keten, de gegevens per bron en de fouten.
 - [ ] **Threat model** `site/architectuur/integraties/<module>-threat-model.md` volgens het [werkblad](./threat-model-template.md), vóór het skelet.
