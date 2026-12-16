@@ -55,7 +55,7 @@
     "flag" : "permission.openproduct.enabled",
     "requires" : [ "taak", "documentenapis" ],
     "allRequired" : [ "documentenapis", "taak" ],
-    "koppelingen" : [ "openproduct", "openproduct-producttypen", "zakenapi" ],
+    "koppelingen" : [ "openproduct", "openproduct-producttypen" ],
     "moduleConfiguratie" : "openproduct"
   }, {
     "module" : "payment-direct",
@@ -76,7 +76,7 @@
     "flag" : "permission.zaken.enabled",
     "requires" : [ "documentenapis" ],
     "allRequired" : [ "documentenapis" ],
-    "koppelingen" : [ "catalogiapi", "objectenapi", "zakenapi" ],
-    "moduleConfiguratie" : "zakenapi"
+    "koppelingen" : [ "objectenapi" ],
+    "moduleConfiguratie" : "zaken"
   } ]
 }

@@ -18,13 +18,12 @@ package nl.nlportal.zakenapi.autoconfigure
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.machtigingsbereik.Machtigingsbereik
+import nl.nlportal.documentenapi.client.DocumentenApiClient
 import nl.nlportal.documentenapi.service.DocumentenApiService
-import nl.nlportal.zakenapi.client.ZakenApiClient
-import nl.nlportal.zakenapi.client.controleerKoppelingenHebbenModulegegevens
-import nl.nlportal.zakenapi.service.StandaardZaakToegang
-import nl.nlportal.zakenapi.service.ZaakToegang
-import nl.nlportal.zakenapi.service.ZakenApiService
+import nl.nlportal.machtigingsbereik.Machtigingsbereik
+import nl.nlportal.machtigingsbereik.MachtigingsbereikConfiguratie
+import nl.nlportal.zakenapi.client.controleerZaaktypenPerBron
+import nl.nlportal.zakenapi.service.ZaakBronnen
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
 import org.springframework.beans.factory.InitializingBean
 import org.springframework.boot.autoconfigure.AutoConfiguration
@@ -34,40 +33,27 @@ import org.springframework.context.annotation.Bean
 @AutoConfiguration
 class ZakenApiAutoConfiguration {
     @Bean
-    @ConditionalOnMissingBean(ZaakToegang::class)
-    fun zaakToegang(
-        zakenApiClient: ZakenApiClient,
-        machtigingsbereik: Machtigingsbereik,
-    ): ZaakToegang = StandaardZaakToegang(zakenApiClient, machtigingsbereik)
-
-    @Bean
-    @ConditionalOnMissingBean(ZakenApiService::class)
-    fun zakenApiService(
-        zakenApiClient: ZakenApiClient,
-        documentenApiService: DocumentenApiService,
-        objectenApiService: ObjectenApiService,
-        zaakToegang: ZaakToegang,
-    ): ZakenApiService =
-        ZakenApiService(
-            zakenApiClient = zakenApiClient,
-            documentenApiService = documentenApiService,
-            objectenApiService = objectenApiService,
-            toegang = zaakToegang,
-        )
-
-    @Bean
-    fun zakenApiClient(
-        koppelingRegister: KoppelingRegister,
+    @ConditionalOnMissingBean(ZaakBronnen::class)
+    fun zaakBronnen(
         tenantDirectory: TenantDirectory,
+        koppelingRegister: KoppelingRegister,
         catalogiApiClient: CatalogiApiClient,
-    ): ZakenApiClient =
-        ZakenApiClient(
-            koppelingRegister,
-            tenantDirectory,
-            catalogiApiClient,
+        documentenApiService: DocumentenApiService,
+        documentenApiClient: DocumentenApiClient,
+        objectenApiService: ObjectenApiService,
+        machtigingsbereik: Machtigingsbereik,
+    ): ZaakBronnen =
+        ZaakBronnen(
+            directory = tenantDirectory,
+            register = koppelingRegister,
+            catalogi = catalogiApiClient,
+            documentenApiService = documentenApiService,
+            documentenApiClient = documentenApiClient,
+            objectenApiService = objectenApiService,
+            machtigingsbereik = machtigingsbereik,
         )
 
-    /** Een tenant met `koppelingen.zakenapi` zonder `modules.zakenapi` weigert het opstarten, in plaats van pas bij de eerste inwoner te falen. */
+    /** Een bereik met `zaaktypenPerBron` voor een sleutel die geen bron van de tenant is weigert het opstarten, in plaats van stil leeg te blijven (ZB-M2). */
     @Bean
-    fun zakenApiModulegegevensControle(tenantDirectory: TenantDirectory) = InitializingBean { controleerKoppelingenHebbenModulegegevens(tenantDirectory) }
+    fun zaaktypenPerBronControle(tenantDirectory: TenantDirectory) = InitializingBean { controleerZaaktypenPerBron(tenantDirectory) }
 }

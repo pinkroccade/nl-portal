@@ -145,8 +145,18 @@ modules:
         # Optioneel: de contactpagina van de gemeente waar de pagina Mijn afval naar linkt als het overzicht mogelijk onvolledig is.
         # Zonder deze waarde toont het portaal de melding zonder link.
         contactUrl: https://www.example.nl/contact
-    zakenapi:
-        nnpKvkQueryIdentificatoren: false
+    zaken:
+        # De sleutel van een bron is functioneel (nooit de productnaam). Bij meer dan een bron kiest `hoofdbron` de bron voor een verwijzing zonder bron.
+        bronnen:
+            zaken:
+                label:
+                    nl: Zaken
+                zgwVersie: "1.5"
+                koppelingen:
+                    zaken: zakenapi
+                    catalogi: catalogiapi
+                    documenten: documenten-api
+                nnpKvkQueryIdentificatoren: false
     taak:
         # Het objecttype waarin de taken van deze gemeente staan (Open Object); de taken lopen via de koppeling objectenapi.
         objectTypeUrl: http://nl-portal-open-object:8010/api/v2/objecttypes/b4a617af-6969-45e8-9afd-d51e170716d5

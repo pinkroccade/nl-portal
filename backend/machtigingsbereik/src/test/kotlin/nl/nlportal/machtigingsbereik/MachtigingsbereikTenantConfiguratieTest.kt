@@ -32,7 +32,8 @@ class MachtigingsbereikTenantConfiguratieTest {
         zaaktypen: List<String> = emptyList(),
         taaktypen: List<String> = emptyList(),
         producttypen: List<String> = emptyList(),
-    ) = BereikConfiguratie(uuid, naam, zaaktypen, taaktypen, producttypen)
+        zaaktypenPerBron: Map<String, List<String>> = emptyMap(),
+    ) = BereikConfiguratie(uuid, naam, zaaktypen, taaktypen, producttypen, zaaktypenPerBron)
 
     @Test
     fun `de SPI is geregistreerd onder de naam machtigingsbereik`() {
@@ -77,6 +78,26 @@ class MachtigingsbereikTenantConfiguratieTest {
 
         assertThat(spi.valideer(configuratie).map { it.pad })
             .containsExactlyInAnyOrder("bereiken[1].uuid", "bereiken[1].naam", "bereiken[1].taaktypen[0]")
+    }
+
+    @Test
+    fun `zaaktypenPerBron met een ongeldig UUID of een lege sleutel wordt geweigerd zonder de waarde te noemen (ZB-M2)`() {
+        val configuratie =
+            MachtigingsbereikConfiguratie(
+                bereiken = listOf(bereik(zaaktypenPerBron = mapOf("vergunningen" to listOf(ander, "geheim-1"), " " to listOf(ander)))),
+            )
+
+        val overtredingen = spi.valideer(configuratie)
+
+        assertThat(overtredingen.map { it.pad }).containsExactlyInAnyOrder("bereiken[0].zaaktypenPerBron.vergunningen[1]", "bereiken[0].zaaktypenPerBron")
+        assertThat(overtredingen.map { it.bericht }).noneMatch { it.contains("geheim") }
+    }
+
+    @Test
+    fun `zaaktypenPerBron met geldige UUIDs is geldig`() {
+        val configuratie = MachtigingsbereikConfiguratie(bereiken = listOf(bereik(zaaktypenPerBron = mapOf("vergunningen" to listOf(ander)))))
+
+        assertThat(spi.valideer(configuratie)).isEmpty()
     }
 
     @Test

@@ -45,7 +45,15 @@ data class BrpConfiguratieVoorTest(
     val toegestaneWoonplaatsenBewoning: List<String> = emptyList(),
 )
 
-data class ZakenApiConfiguratieVoorTest(
+data class ZakenConfiguratieVoorTest(
+    val hoofdbron: String? = null,
+    val bronnen: Map<String, ZaakBronVoorTest> = emptyMap(),
+)
+
+data class ZaakBronVoorTest(
+    val label: Map<String, String> = emptyMap(),
+    val zgwVersie: String? = null,
+    val koppelingen: Map<String, String> = emptyMap(),
     val nnpKvkQueryIdentificatoren: Boolean = false,
 )
 
@@ -126,9 +134,9 @@ private object VerificatieVoorTest : TenantModuleConfiguratie<VerificatieConfigu
     override val klasse = VerificatieConfiguratieVoorTest::class
 }
 
-private object ZakenApiVoorTest : TenantModuleConfiguratie<ZakenApiConfiguratieVoorTest> {
-    override val naam = "zakenapi"
-    override val klasse = ZakenApiConfiguratieVoorTest::class
+private object ZakenVoorTest : TenantModuleConfiguratie<ZakenConfiguratieVoorTest> {
+    override val naam = "zaken"
+    override val klasse = ZakenConfiguratieVoorTest::class
 }
 
 private object AfvalVoorTest : TenantModuleConfiguratie<AfvalConfiguratieVoorTest> {
@@ -153,7 +161,7 @@ class SessieEnUitlogUnitTest {
     private val store = InMemoryWebSessionStore().also { it.setClock(klok) }
     private val idResolver = CookieWebSessionIdResolver().also { it.cookieName = BffNamen.SESSIE_COOKIE }
     private val demo: TenantDefinition =
-        TenantFileLoader(modules = TenantModules.van(listOf(BrpVoorTest, AfvalVoorTest, ZakenApiVoorTest, DocumentenApiVoorTest, TaakVoorTest, BerichtenVoorTest, OpenKlantVoorTest, OpenProductVoorTest, VerificatieVoorTest)))
+        TenantFileLoader(modules = TenantModules.van(listOf(BrpVoorTest, AfvalVoorTest, ZakenVoorTest, DocumentenApiVoorTest, TaakVoorTest, BerichtenVoorTest, OpenKlantVoorTest, OpenProductVoorTest, VerificatieVoorTest)))
             .load(Path.of("../../docker-compose/imports/tenants"))
             .also { assertThat(it.violations).isEmpty() }
             .tenants

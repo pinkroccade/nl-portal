@@ -15,6 +15,7 @@
  */
 package nl.nlportal.zakenapi.domain
 
+import com.fasterxml.jackson.annotation.JsonIgnore
 import java.util.UUID
 import nl.nlportal.catalogiapi.domain.ResultaatType
 import nl.nlportal.catalogiapi.service.CatalogiApiService
@@ -25,6 +26,8 @@ data class ZaakResultaat(
     val zaak: String,
     val toelichting: String? = null,
     val resultaattype: String,
+    /** De sleutel van de bron waaruit het resultaat komt, door de bron zelf gezet (ZB-Z3); een antwoord kan het niet zetten. */
+    @field:JsonIgnore val bron: String? = null,
 ) {
     suspend fun resultaattype(
         catalogiApiService: CatalogiApiService,

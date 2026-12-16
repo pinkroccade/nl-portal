@@ -19,19 +19,20 @@ import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.documentenapi.DOCUMENTENAPIS_MODULE
 import nl.nlportal.zakenapi.client.ZakenApiClient
+import nl.nlportal.zakenapi.client.ZakenTenantConfiguratie
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 
 /**
  * De permission-flag van de zakenmodule: `permission.zaken.enabled`. De module serveert zaakdocumenten en vereist daarom
- * documentenapis. Hij is alleen bruikbaar voor een tenant met `koppelingen.zakenapi`, `koppelingen.catalogiapi` en
- * `koppelingen.objectenapi` en `modules.zakenapi` in het tenantbestand (ADR 0021, 0026). De gate-naam is `zaken`, zoals de
- * frontend de oude property `zakenapi` al noemt.
+ * documentenapis. Hij is alleen bruikbaar voor een tenant met `koppelingen.objectenapi` en `modules.zaken` in het tenantbestand
+ * (ADR 0021, 0026); de koppelingen van elke zaakbron (Zaken, Catalogi, Documenten) staan met naam in `modules.zaken.bronnen` en
+ * worden bij het laden van het tenantbestand gecontroleerd. De status van die koppelingen staat onder de modulenamen `bronnen`.
  */
 val ZAKEN_MODULE =
     ModuleFlag(
         "zaken",
         requires = listOf(DOCUMENTENAPIS_MODULE),
-        koppelingen = setOf(ZakenApiClient.MODULE, CatalogiApiClient.MODULE, ObjectsApiClient.MODULE),
-        moduleConfiguratie = ZakenApiClient.MODULE,
+        koppelingen = setOf(ObjectsApiClient.MODULE),
+        moduleConfiguratie = ZakenTenantConfiguratie.NAAM,
         bronnen = setOf(ZakenApiClient.MODULE, CatalogiApiClient.MODULE, ObjectsApiClient.MODULE),
     )

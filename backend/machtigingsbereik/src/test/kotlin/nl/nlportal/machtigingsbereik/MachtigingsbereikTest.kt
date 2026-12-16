@@ -32,6 +32,7 @@ internal class MachtigingsbereikTest {
     private val alleMachtigingen = UUID.fromString("a2535f93-8e93-40a0-8263-80cf8e62df66")
     private val zaaktypeBosrand = UUID.fromString("7f202c60-5b60-4d7d-9f30-5d9c5b3fac33")
     private val zaaktypeWijdeVeld = UUID.fromString("80313d71-6c71-4e8e-a041-6ead6c40bd44")
+    private val zaaktypeVergunning = UUID.fromString("a3525f93-8e93-40a0-8263-80cf8e62df66")
     private val producttypeBosrand = UUID.fromString("91424e82-7d82-4f9f-b152-7fbe7d51ce55")
 
     private val directory =
@@ -51,6 +52,7 @@ internal class MachtigingsbereikTest {
                                             zaaktypen = listOf(zaaktypeBosrand.toString()),
                                             taaktypen = listOf("toegestaan"),
                                             producttypen = listOf(producttypeBosrand.toString()),
+                                            zaaktypenPerBron = mapOf("vergunningen" to listOf(zaaktypeVergunning.toString())),
                                         ),
                                     ),
                             ),
@@ -122,6 +124,27 @@ internal class MachtigingsbereikTest {
             assertThat(bereik.staatToeProducttype(producttypeBosrand)).isTrue()
             assertThat(bereik.staatToeProducttype(UUID.randomUUID())).isFalse()
             assertThat(bereik.filterZaaktypen(listOf(zaaktypeWijdeVeld, zaaktypeBosrand))).containsExactly(zaaktypeBosrand)
+        }
+
+    @Test
+    fun `het bereik per bron komt uit zaaktypenPerBron en nooit uit zaaktypen (ZB-M1)`() =
+        runTest {
+            val bereik = TestTenants.alsTenant(BOSRAND) { machtigingsbereik.voor(bedrijf(bereikBosrand)) }
+
+            val vergunningen = bereik.voorBron("vergunningen", hoofdbron = false)
+
+            assertThat(vergunningen.staatToeZaaktype(zaaktypeVergunning)).isTrue()
+            assertThat(vergunningen.staatToeZaaktype(zaaktypeBosrand)).isFalse()
+            assertThat(bereik.voorBron("zonder-regel", hoofdbron = false).staatToeZaaktype(zaaktypeBosrand)).isFalse()
+            assertThat(bereik.staatToeZaaktype(zaaktypeVergunning)).isFalse()
+        }
+
+    @Test
+    fun `het bereik dat alles toestaat geldt voor alle bronnen (besluit 8)`() =
+        runTest {
+            val bereik = TestTenants.alsTenant(BOSRAND) { machtigingsbereik.voor(bedrijf(alleMachtigingen)) }
+
+            assertThat(bereik.voorBron("vergunningen", hoofdbron = false).staatToeZaaktype(zaaktypeWijdeVeld)).isTrue()
         }
 
     @Test

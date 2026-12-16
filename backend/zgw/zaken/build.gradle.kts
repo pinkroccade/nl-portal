@@ -34,6 +34,7 @@ dependencies {
     implementation("org.springframework.data:spring-data-commons")
 
     testImplementation(testFixtures(project(":core")))
+    testImplementation(testFixtures(project(":zgw:zaken-api")))
     testImplementation(TestDependencies.kotlinTest)
     testImplementation(TestDependencies.junitJupiterTest)
     testImplementation(TestDependencies.springBootTest)

@@ -27,7 +27,7 @@ import nl.nlportal.openproduct.client.OpenProductTypeClient
 import nl.nlportal.openproduct.service.OpenProductDmnService
 import nl.nlportal.openproduct.service.OpenProductPrefillService
 import nl.nlportal.openproduct.service.OpenProductService
-import nl.nlportal.zakenapi.service.ZakenApiService
+import nl.nlportal.zakenapi.service.ZaakBronnen
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.taak.service.TaakService
 import org.springframework.boot.autoconfigure.AutoConfiguration
@@ -60,7 +60,7 @@ class OpenProductAutoConfiguration {
     fun openProductService(
         openProductClient: OpenProductClient,
         openProductTypeClient: OpenProductTypeClient,
-        zakenApiService: ZakenApiService,
+        zaakBronnen: ZaakBronnen,
         taakService: TaakService,
         machtigingsbereik: Machtigingsbereik,
         documentenApiService: DocumentenApiService,
@@ -68,7 +68,7 @@ class OpenProductAutoConfiguration {
         OpenProductService(
             openProductClient = openProductClient,
             openProductTypeClient = openProductTypeClient,
-            zakenApiService = zakenApiService,
+            zaakBronnen = zaakBronnen,
             taakService = taakService,
             machtigingsbereik = machtigingsbereik,
             documentenApiService = documentenApiService,

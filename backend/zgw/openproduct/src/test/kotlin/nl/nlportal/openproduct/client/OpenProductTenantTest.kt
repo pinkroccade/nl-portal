@@ -33,7 +33,7 @@ import nl.nlportal.openproduct.client.domain.OpenProductDmnRequestMapping
 import nl.nlportal.openproduct.openProductGeheimen
 import nl.nlportal.openproduct.openProductTestTenant
 import nl.nlportal.openproduct.service.OpenProductService
-import nl.nlportal.zakenapi.service.ZakenApiService
+import nl.nlportal.zakenapi.service.ZaakBronnen
 import nl.nlportal.zgw.taak.service.TaakService
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -74,7 +74,7 @@ class OpenProductTenantTest {
         return OpenProductService(
             openProductClient = OpenProductClient(register),
             openProductTypeClient = OpenProductTypeClient(register),
-            zakenApiService = mock<ZakenApiService>(),
+            zaakBronnen = mock<ZaakBronnen>(),
             machtigingsbereik = Machtigingsbereik { bereik },
             documentenApiService = mock<DocumentenApiService>(),
             taakService = mock<TaakService>(),

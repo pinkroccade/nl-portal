@@ -31,7 +31,9 @@ import nl.nlportal.openproduct.client.OpenProductClient
 import nl.nlportal.openproduct.client.OpenProductTypeClient
 import nl.nlportal.openproduct.client.domain.OpenProductUrl
 import nl.nlportal.zakenapi.domain.Zaak
-import nl.nlportal.zakenapi.service.ZakenApiService
+import nl.nlportal.zakenapi.service.ZaakBron
+import nl.nlportal.zakenapi.service.ZaakBronnen
+import kotlinx.coroutines.runBlocking
 import nl.nlportal.zgw.taak.service.TaakService
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -62,7 +64,10 @@ class OpenProductServiceTest {
     private lateinit var taakService: TaakService
 
     @Mock
-    private lateinit var zakenApiService: ZakenApiService
+    private lateinit var zaakBronnen: ZaakBronnen
+
+    @Mock
+    private lateinit var hoofdbron: ZaakBron
 
     private lateinit var mockServer: MockWebServer
     private lateinit var openProductTypeClient: OpenProductTypeClient
@@ -71,6 +76,7 @@ class OpenProductServiceTest {
     @BeforeEach
     fun setUp() {
         MockitoAnnotations.openMocks(this)
+        runBlocking { whenever(zaakBronnen.hoofdbron()).thenReturn(hoofdbron) }
 
         mockServer = MockWebServer()
         mockServer.start()
@@ -85,7 +91,7 @@ class OpenProductServiceTest {
             OpenProductService(
                 openProductClient = openProductClient,
                 openProductTypeClient = openProductTypeClient,
-                zakenApiService = zakenApiService,
+                zaakBronnen = zaakBronnen,
                 machtigingsbereik = Machtigingsbereik { Bereik.Onbeperkt },
                 documentenApiService = documentenApiService,
                 taakService = taakService,
@@ -155,8 +161,8 @@ class OpenProductServiceTest {
                     status = null,
                 )
 
-            whenever(zakenApiService.getZaak(id = eq(okZaakId), authentication = any())).thenReturn(zaak)
-            whenever(zakenApiService.getZaak(id = eq(brokenZaakId), authentication = any()))
+            whenever(hoofdbron.zaak(uuid = eq(okZaakId), authentication = any())).thenReturn(zaak)
+            whenever(hoofdbron.zaak(uuid = eq(brokenZaakId), authentication = any()))
                 .thenThrow(bronStoring())
 
             val result =
@@ -177,7 +183,7 @@ class OpenProductServiceTest {
         runTest(ReactorContext(TestTenants.tenantContext())) {
             val authentication = JwtBuilder().vertegenwoordigdeBsn("123456789").buildAuthentication()
             val zaakId = UUID.randomUUID()
-            whenever(zakenApiService.getZaak(id = eq(zaakId), authentication = any()))
+            whenever(hoofdbron.zaak(uuid = eq(zaakId), authentication = any()))
                 .thenThrow(IllegalStateException("programmeerfout"))
 
             assertFailsWith<IllegalStateException> {

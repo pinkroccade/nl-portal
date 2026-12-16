@@ -1,0 +1,260 @@
+/*
+ * Copyright 2026 PinkRoccade Local Government B.V.
+ *
+ * Licensed under EUPL, Version 1.2 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package nl.nlportal.zakenapi.service
+
+import kotlinx.coroutines.test.runTest
+import nl.nlportal.catalogiapi.client.CatalogiApiClient
+import nl.nlportal.core.koppeling.GeenToegangException
+import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.koppeling.KoppelingFoutsoort
+import nl.nlportal.core.testing.TestTenants
+import nl.nlportal.core.testing.TestTenants.BOSRAND
+import nl.nlportal.documentenapi.client.DocumentenApiClient
+import nl.nlportal.documentenapi.service.DocumentenApiService
+import nl.nlportal.machtigingsbereik.Bereik
+import nl.nlportal.machtigingsbereik.Machtigingsbereik
+import nl.nlportal.portal.authentication.domain.PortalAuthentication
+import nl.nlportal.portal.authentication.test.JwtBuilder
+import nl.nlportal.zakenapi.ZakenTestConfiguratie
+import nl.nlportal.zakenapi.client.ZakenTenantConfiguratie
+import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
+import okhttp3.mockwebserver.Dispatcher
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.mockito.kotlin.mock
+import java.util.UUID
+
+/**
+ * De seam over twee bronnen (een hoofdbron en een leesbron): wat bij welke bron aankomt, wat een bron niet kan vervalsen en wat een
+ * onbekende sleutel doet. De tests toetsen wat er naar elke bron gaat (ZB-M1, ZB-M3, ZB-M4, ZB-Z2, ZB-Z3, ZB-Z6, ZB-D4).
+ */
+class ZaakBronnenTest {
+    private val typeA = UUID.fromString("11111111-1111-4111-8111-111111111111")
+    private val typeB = UUID.fromString("22222222-2222-4222-8222-222222222222")
+    private val zaakId = UUID.fromString("a1b2c3d4-0000-4000-8000-000000000001")
+    private lateinit var hoofd: MockWebServer
+    private lateinit var lees: MockWebServer
+    private lateinit var catalogi: MockWebServer
+
+    @BeforeEach
+    fun start() {
+        hoofd = MockWebServer().apply { start() }
+        lees = MockWebServer().apply { start() }
+        catalogi = MockWebServer().apply { start() }
+    }
+
+    @AfterEach
+    fun stop() {
+        listOf(hoofd, lees, catalogi).forEach { val _ = runCatching { it.shutdown() } }
+    }
+
+    private fun bedrijf(): PortalAuthentication = JwtBuilder().vertegenwoordigdeKvk("12345678").buildAuthentication()
+
+    private fun basis(server: MockWebServer) = server.url("/").toString().trimEnd('/')
+
+    private fun zaakJson(
+        zaaktype: UUID,
+        bronorganisatie: String? = null,
+    ) = """{"uuid":"$zaakId","url":"${basis(lees)}/zaken/api/v1/zaken/$zaakId","identificatie":"Z1","omschrijving":"o",""" +
+        """"zaaktype":"${basis(catalogi)}/catalogi/api/v1/zaaktypen/$zaaktype","startdatum":"2026-01-01","einddatum":null,"status":null,""" +
+        """"bron":"hoofd"${bronorganisatie?.let { ""","bronorganisatie":"$it"""" }.orEmpty()}}"""
+
+    private fun pagina(vararg zaken: String) =
+        MockResponse()
+            .setHeader("Content-Type", "application/json")
+            .setBody("""{"count":${zaken.size},"next":null,"previous":null,"results":[${zaken.joinToString(",")}]}""")
+
+    private fun bronnen(
+        bereik: Bereik,
+        leesBronorganisatie: String? = null,
+        hoofdUitgesloten: List<String> = emptyList(),
+    ): ZaakBronnen {
+        val configuratie =
+            ZakenTestConfiguratie.metBronnen(
+                ZakenTestConfiguratie.bron(uitgeslotenZaaktypen = hoofdUitgesloten),
+                ZakenTestConfiguratie.bron(sleutel = "lees", zaken = "zakenapi-lees", catalogi = "catalogiapi-lees", bronorganisatie = leesBronorganisatie),
+                hoofdbron = ZakenTestConfiguratie.HOOFDBRON,
+            )
+        val tenant =
+            TestTenants.tenant(
+                BOSRAND,
+                koppelingen =
+                    mapOf(
+                        "zakenapi" to TestTenants.zgwKoppeling(basis(hoofd), "bosrand", "zaken-secret", oin = BOSRAND),
+                        "catalogiapi" to TestTenants.zgwKoppeling(basis(catalogi), "bosrand", "catalogi-secret", oin = BOSRAND),
+                        "zakenapi-lees" to TestTenants.zgwKoppeling(basis(lees), "bosrand", "zaken-secret", oin = BOSRAND),
+                        "catalogiapi-lees" to TestTenants.zgwKoppeling(basis(catalogi), "bosrand", "catalogi-secret", oin = BOSRAND),
+                    ),
+                modules = mapOf(ZakenTenantConfiguratie.NAAM to configuratie),
+            )
+        val register = TestTenants.register(tenant)
+        return ZaakBronnen(
+            TestTenants.directory(tenant),
+            register,
+            CatalogiApiClient(register),
+            mock<DocumentenApiService>(),
+            mock<DocumentenApiClient>(),
+            mock<ObjectenApiService>(),
+            Machtigingsbereik { bereik },
+        )
+    }
+
+    @Test
+    fun `een onbekende sleutel weigert zonder enige aanroep`() =
+        runTest {
+            val bronnen = bronnen(Bereik.Onbeperkt)
+
+            TestTenants.alsTenant(BOSRAND) {
+                assertThrows<GeenToegangException> { bronnen.bron("bestaat-niet") }
+                assertThrows<GeenToegangException> { bronnen.referentie("bestaat-niet", zaakId) }
+            }
+
+            assertThat(hoofd.requestCount + lees.requestCount + catalogi.requestCount).isZero()
+        }
+
+    @Test
+    fun `een sleutel van een andere tenant geldt niet`() =
+        runTest {
+            val andere = TestTenants.tenant(TestTenants.WIJDE_VELD, modules = mapOf(ZakenTenantConfiguratie.NAAM to ZakenTestConfiguratie.enkeleBron()))
+            val directory = TestTenants.directory(andere)
+            val register = TestTenants.register(andere)
+            val vanAndere = ZaakBronnen(directory, register, CatalogiApiClient(register), mock(), mock(), mock(), Machtigingsbereik { Bereik.Onbeperkt })
+
+            TestTenants.alsTenant(TestTenants.WIJDE_VELD) {
+                assertThrows<GeenToegangException> { vanAndere.bron("lees") }
+            }
+        }
+
+    @Test
+    fun `een verwijzing zonder bron is de hoofdbron`() =
+        runTest {
+            val bronnen = bronnen(Bereik.Onbeperkt)
+
+            TestTenants.alsTenant(BOSRAND) {
+                assertThat(bronnen.referentie(null, zaakId).bron).isEqualTo(ZakenTestConfiguratie.HOOFDBRON)
+                assertThat(bronnen.hoofdbron().sleutel).isEqualTo(ZakenTestConfiguratie.HOOFDBRON)
+                assertThat(bronnen.alle().map { it.sleutel }).containsExactly(ZakenTestConfiguratie.HOOFDBRON, "lees")
+            }
+        }
+
+    @Test
+    fun `een leesbron krijgt alleen de zaaktypen van zaaktypenPerBron en de hoofdbron krijgt niets`() =
+        runTest {
+            lees.enqueue(pagina())
+            val bronnen = bronnen(Bereik.Beperkt(zaaktypen = setOf(typeA), zaaktypenPerBron = mapOf("lees" to setOf(typeB))))
+
+            TestTenants.alsTenant(BOSRAND) { bronnen.bron("lees").zaken(bedrijf()) }
+
+            val body = lees.takeRequest().body.readUtf8()
+            assertThat(body).contains("$typeB").doesNotContain("$typeA")
+            assertThat(hoofd.requestCount).isZero()
+        }
+
+    @Test
+    fun `een leesbron zonder zaaktypen in het bereik geeft een lege pagina zonder aanroep`() =
+        runTest {
+            val bronnen = bronnen(Bereik.Beperkt(zaaktypen = setOf(typeA)))
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { bronnen.bron("lees").zaken(bedrijf()) }
+
+            assertThat(pagina.content).isEmpty()
+            assertThat(lees.requestCount).isZero()
+        }
+
+    @Test
+    fun `een zaak van een ander zaaktype dan het bereik valt weg ook als de bron hem toch stuurt`() =
+        runTest {
+            lees.enqueue(pagina(zaakJson(typeB), zaakJson(typeA)))
+            val bronnen = bronnen(Bereik.Beperkt(zaaktypen = emptySet(), zaaktypenPerBron = mapOf("lees" to setOf(typeB))))
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { bronnen.bron("lees").zaken(bedrijf()) }
+
+            assertThat(pagina.content.map { it.zaaktype }).allMatch { it.endsWith("$typeB") }
+            assertThat(pagina.content).hasSize(1)
+        }
+
+    @Test
+    fun `de bron van een zaak komt van de seam en kan niet door het antwoord van de bron worden vervalst`() =
+        runTest {
+            lees.enqueue(pagina(zaakJson(typeB)))
+            val bronnen = bronnen(Bereik.Onbeperkt)
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { bronnen.bron("lees").zaken(bedrijf()) }
+
+            assertThat(pagina.content).singleElement().satisfies({ assertThat(it.bron).isEqualTo("lees") })
+        }
+
+    @Test
+    fun `een uitgesloten zaaktype geldt alleen voor de bron die het uitsluit (ZB-M5)`() =
+        runTest {
+            hoofd.enqueue(pagina(zaakJson(typeB)))
+            lees.enqueue(pagina(zaakJson(typeB)))
+            val bronnen = bronnen(Bereik.Onbeperkt, hoofdUitgesloten = listOf("$typeB"))
+
+            TestTenants.alsTenant(BOSRAND) {
+                assertThat(bronnen.hoofdbron().zaken(bedrijf()).content).isEmpty()
+                assertThat(bronnen.bron("lees").zaken(bedrijf()).content).hasSize(1)
+            }
+        }
+
+    @Test
+    fun `een zaak van een andere bronorganisatie of zonder valt weg`() =
+        runTest {
+            lees.enqueue(pagina(zaakJson(typeB, "123456782"), zaakJson(typeB, "999999999"), zaakJson(typeB)))
+            val bronnen = bronnen(Bereik.Onbeperkt, leesBronorganisatie = "123456782")
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { bronnen.bron("lees").zaken(bedrijf()) }
+
+            assertThat(pagina.content).hasSize(1)
+            assertThat(pagina.content.single().bronorganisatie).isEqualTo("123456782")
+        }
+
+    @Test
+    fun `een URL uit een antwoord naar een andere host wordt niet gevolgd`() =
+        runTest {
+            val bronnen = bronnen(Bereik.Onbeperkt)
+
+            val fout =
+                TestTenants.alsTenant(BOSRAND) {
+                    assertThrows<KoppelingException> { bronnen.bron("lees").status("http://aanvaller.example/zaken/api/v1/statussen/$zaakId") }
+                }
+
+            assertThat(fout.soort).isEqualTo(KoppelingFoutsoort.HOST_BINDING)
+            assertThat(hoofd.requestCount + lees.requestCount + catalogi.requestCount).isZero()
+        }
+
+    @Test
+    fun `een falende leesbron laat de hoofdbron ongemoeid`() =
+        runTest {
+            lees.dispatcher =
+                object : Dispatcher() {
+                    override fun dispatch(request: RecordedRequest) = MockResponse().setResponseCode(500)
+                }
+            hoofd.enqueue(pagina())
+            val bronnen = bronnen(Bereik.Onbeperkt)
+
+            TestTenants.alsTenant(BOSRAND) {
+                assertThrows<KoppelingException> { bronnen.bron("lees").zaken(bedrijf()) }
+                assertThat(bronnen.hoofdbron().zaken(bedrijf()).content).isEmpty()
+            }
+        }
+}

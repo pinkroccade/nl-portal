@@ -29,7 +29,7 @@ import nl.nlportal.openproduct.client.OpenProductTypeClient
 import nl.nlportal.openproduct.openProductGeheimen
 import nl.nlportal.openproduct.openProductTestTenant
 import nl.nlportal.portal.authentication.test.JwtBuilder
-import nl.nlportal.zakenapi.service.ZakenApiService
+import nl.nlportal.zakenapi.service.ZaakBronnen
 import nl.nlportal.zgw.taak.service.TaakService
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -70,7 +70,7 @@ class OpenProductServiceVolledigTest {
     private lateinit var taakService: TaakService
 
     @Mock
-    private lateinit var zakenApiService: ZakenApiService
+    private lateinit var zaakBronnen: ZaakBronnen
 
     private lateinit var mockServer: MockWebServer
     private lateinit var bron: BronMetPaginas
@@ -93,7 +93,7 @@ class OpenProductServiceVolledigTest {
             OpenProductService(
                 openProductClient = OpenProductClient(register),
                 openProductTypeClient = OpenProductTypeClient(register),
-                zakenApiService = zakenApiService,
+                zaakBronnen = zaakBronnen,
                 machtigingsbereik = Machtigingsbereik { Bereik.Onbeperkt },
                 documentenApiService = documentenApiService,
                 taakService = taakService,

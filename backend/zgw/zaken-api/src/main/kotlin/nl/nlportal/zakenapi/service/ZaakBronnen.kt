@@ -1,0 +1,79 @@
+/*
+ * Copyright 2026 PinkRoccade Local Government B.V.
+ *
+ * Licensed under EUPL, Version 1.2 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package nl.nlportal.zakenapi.service
+
+import nl.nlportal.catalogiapi.client.CatalogiApiClient
+import nl.nlportal.core.koppeling.GeenToegangException
+import nl.nlportal.core.koppeling.KoppelingRegister
+import nl.nlportal.core.tenancy.TenantDirectory
+import nl.nlportal.documentenapi.client.DocumentenApiClient
+import nl.nlportal.documentenapi.service.DocumentenApiService
+import nl.nlportal.machtigingsbereik.Machtigingsbereik
+import nl.nlportal.zakenapi.client.ZakenApiClient
+import nl.nlportal.zakenapi.client.ZakenConfiguratie
+import nl.nlportal.zakenapi.domain.ZaakReferentie
+import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
+import java.util.UUID
+
+/**
+ * De zaakbronnen van de huidige tenant (`modules.zaken.bronnen`): de ene plek waar een bronsleutel wordt opgelost. De sleutel wordt
+ * alleen opgezocht in de configuratie van de tenant uit de coroutinecontext; een onbekende sleutel, ook die van een andere tenant,
+ * weigert zonder enige aanroep en met dezelfde `GeenToegangException` als geen toegang (ZB-Z2). Er wordt niets per tenant bewaard.
+ */
+class ZaakBronnen(
+    private val directory: TenantDirectory,
+    private val register: KoppelingRegister,
+    private val catalogi: CatalogiApiClient,
+    private val documentenApiService: DocumentenApiService,
+    private val documentenApiClient: DocumentenApiClient,
+    private val objectenApiService: ObjectenApiService,
+    private val machtigingsbereik: Machtigingsbereik,
+) {
+    /** De bron voor een verwijzing zonder bron: `modules.zaken.hoofdbron`, anders de eerste bron. */
+    suspend fun hoofdbron(): ZaakBron = bouw(directory.module<ZakenConfiguratie>().hoofdbronSleutel())
+
+    /** De bron met [sleutel]; `null` is de hoofdbron. Een sleutel die de tenant niet kent weigert. */
+    suspend fun bron(sleutel: String?): ZaakBron {
+        val configuratie = directory.module<ZakenConfiguratie>()
+        val gekozen = sleutel ?: configuratie.hoofdbronSleutel()
+        if (configuratie.bron(gekozen) == null) throw GeenToegangException()
+        return bouw(gekozen)
+    }
+
+    /** De bron van een zaak, status of resultaat dat een bron heeft gelezen; een object zonder bron is een programmeerfout. */
+    suspend fun vanBron(sleutel: String?): ZaakBron = bron(checkNotNull(sleutel) { "Een object zonder bron" })
+
+    /** De verwijzing naar de zaak [uuid] in [bron]; zonder bron geldt de hoofdbron. De sleutel wordt gecontroleerd. */
+    suspend fun referentie(
+        bron: String?,
+        uuid: UUID,
+    ): ZaakReferentie = ZaakReferentie(bron(bron).sleutel, uuid)
+
+    /** De bron die [referentie] noemt. */
+    suspend fun bron(referentie: ZaakReferentie): ZaakBron = bron(referentie.bron)
+
+    /** Alle bronnen van de tenant, de hoofdbron eerst. */
+    suspend fun alle(): List<ZaakBron> {
+        val configuratie = directory.module<ZakenConfiguratie>()
+        val hoofd = configuratie.hoofdbronSleutel()
+        return (listOf(hoofd) + configuratie.bronnen.keys.filter { it != hoofd }).map(::bouw)
+    }
+
+    private fun bouw(sleutel: String): ZaakBron {
+        val client = ZakenApiClient(register, directory, catalogi, sleutel)
+        return ZgwZaakBron(client, documentenApiService, documentenApiClient, objectenApiService, StandaardZaakToegang(client, machtigingsbereik))
+    }
+}

@@ -22,7 +22,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.Flow
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.documentenapi.util.FilenameSanitizer
-import nl.nlportal.zakenapi.service.ZakenApiService
+import nl.nlportal.zakenapi.service.ZaakBronnen
 import org.springframework.core.io.buffer.DataBuffer
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
@@ -36,7 +36,7 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping(value = ["/api"])
 class ZaakDocumentResource(
-    private val zakenApiService: ZakenApiService,
+    private val zaakBronnen: ZaakBronnen,
 ) : RestFaalbeleid() {
     override val foutContext = "een zaakdocument"
 
@@ -46,8 +46,10 @@ class ZaakDocumentResource(
         authentication: PortalAuthentication,
     ): ResponseEntity<Flow<DataBuffer>> {
         val (document, content) =
-            zakenApiService
-                .getZaakDocumentContent(
+            // De route zonder bron is de hoofdbron; de route met bronsleutel volgt in #1100.
+            zaakBronnen
+                .hoofdbron()
+                .documentInhoud(
                     zaakDocumentId = zaakDocumentId,
                     authentication = authentication,
                 )

@@ -16,13 +16,12 @@
 package nl.nlportal.zaken.autoconfigure
 
 import nl.nlportal.besluiten.service.BesluitenService
-import nl.nlportal.catalogiapi.service.CatalogiApiService
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.core.security.config.HttpSecurityConfigurer
 import nl.nlportal.zaken.ZAKEN_MODULE
 import nl.nlportal.zaken.graphql.ZaakQuery
 import nl.nlportal.zaken.security.config.ZaakDocumentResourceHttpSecurityConfigurer
-import nl.nlportal.zakenapi.service.ZakenApiService
+import nl.nlportal.zakenapi.service.ZaakBronnen
 import nl.nlportal.zaken.web.rest.ZaakDocumentResource
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
@@ -37,19 +36,17 @@ class ZakenAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean(ZaakQuery::class)
     fun zaakQuery(
-        zakenApiService: ZakenApiService,
+        zaakBronnen: ZaakBronnen,
         besluitenService: BesluitenService,
-        catalogiApiService: CatalogiApiService,
     ): ZaakQuery =
         ZaakQuery(
-            zakenApiService = zakenApiService,
+            zaakBronnen = zaakBronnen,
             besluitenService = besluitenService,
-            catalogiApiService = catalogiApiService,
         )
 
     @Bean
     @ConditionalOnMissingBean(ZaakDocumentResource::class)
-    fun zaakDocumentResource(zakenApiService: ZakenApiService): ZaakDocumentResource = ZaakDocumentResource(zakenApiService)
+    fun zaakDocumentResource(zaakBronnen: ZaakBronnen): ZaakDocumentResource = ZaakDocumentResource(zaakBronnen)
 
     @Bean
     @ConditionalOnMissingBean(ZaakDocumentResourceHttpSecurityConfigurer::class)

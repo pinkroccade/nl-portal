@@ -70,7 +70,8 @@ import nl.nlportal.openproduct.client.path.Schemas
 import nl.nlportal.openproduct.client.path.Themas
 import nl.nlportal.openproduct.graphql.domain.OpenProductThemaHierarchy
 import nl.nlportal.zakenapi.domain.Zaak
-import nl.nlportal.zakenapi.service.ZakenApiService
+import nl.nlportal.zakenapi.service.ZaakBronnen
+import nl.nlportal.zakenapi.service.ZaakVraag
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.objectenapi.domain.Comparator
 import nl.nlportal.zgw.objectenapi.domain.ObjectSearchParameter
@@ -84,7 +85,7 @@ import nl.nlportal.zgw.taak.service.TaakService
 class OpenProductService(
     private val openProductClient: OpenProductClient,
     private val openProductTypeClient: OpenProductTypeClient,
-    private val zakenApiService: ZakenApiService,
+    private val zaakBronnen: ZaakBronnen,
     private val machtigingsbereik: Machtigingsbereik,
     private val documentenApiService: DocumentenApiService,
     private val taakService: TaakService,
@@ -868,10 +869,12 @@ class OpenProductService(
             }
         }
 
-        // 3. get Zaken with filters; ZakenApiService doorsnijdt de zaaktypen van het product met het machtigingsbereik
+        // 3. alle zaken met filters; de zaakbron doorsnijdt de zaaktypen van het product met het machtigingsbereik van die bron.
+        // Producten verwijzen naar zaken van de hoofdbron: de bron is hier expliciet gekozen, niet afgeleid.
         // Alle zaken of een fout: een pagina van een vaste grootte zou zaken stil achterhouden (P-17). pageSize is alleen nog een beperking van de uitvoer.
-        return zakenApiService
-            .getAlleZaken(
+        return zaakBronnen
+            .hoofdbron()
+            .alleZaken(
                 authentication = authentication,
                 isOpen = isOpen,
                 zaakTypeUUIDs = zaakTypes.toList(),
@@ -944,9 +947,10 @@ class OpenProductService(
         lijstZonderMislukteBronnen(
             items = zaken,
         ) { zaak ->
-            zakenApiService.getZaak(
+            // Een zaak bij een product is een zaak van de hoofdbron; de bron is hier expliciet gekozen, niet afgeleid.
+            zaakBronnen.hoofdbron().zaak(
                 authentication = authentication,
-                id = extractId(zaak.url.uitBron("Een zaak bij het product heeft geen url")),
+                uuid = extractId(zaak.url.uitBron("Een zaak bij het product heeft geen url")),
             )
         }.items
 

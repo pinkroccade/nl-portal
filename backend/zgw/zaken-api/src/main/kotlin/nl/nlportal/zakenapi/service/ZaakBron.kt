@@ -1,0 +1,122 @@
+/*
+ * Copyright 2026 PinkRoccade Local Government B.V.
+ *
+ * Licensed under EUPL, Version 1.2 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package nl.nlportal.zakenapi.service
+
+import kotlinx.coroutines.flow.Flow
+import nl.nlportal.catalogiapi.domain.ResultaatType
+import nl.nlportal.catalogiapi.domain.StatusType
+import nl.nlportal.catalogiapi.domain.ZaakStatusType
+import nl.nlportal.catalogiapi.domain.ZaakType
+import nl.nlportal.documentenapi.domain.Document
+import nl.nlportal.portal.authentication.domain.PortalAuthentication
+import nl.nlportal.zakenapi.client.ZaakBronConfiguratie
+import nl.nlportal.zakenapi.domain.Zaak
+import nl.nlportal.zakenapi.domain.ZaakDetails
+import nl.nlportal.zakenapi.domain.ZaakPage
+import nl.nlportal.zakenapi.domain.ZaakResultaat
+import nl.nlportal.zakenapi.domain.ZaakStatus
+import nl.nlportal.zakenapi.domain.ZaakSubStatus
+import org.springframework.core.io.buffer.DataBuffer
+import java.util.UUID
+
+/**
+ * Wat een zakenscherm van één zaakbron (een ZGW-zaaksysteem van de gemeente) leest: de lijst, het detail, de documenten en de
+ * catalogusgegevens, alleen lezen. Elke aanroep gaat naar de koppelingen van déze bron en nooit naar die van een andere (ZB-O1, ZB-O2),
+ * en elke zaak, status en resultaat die terugkomt draagt de sleutel van de bron ([Zaak.bron]) zodat een vervolgresolver bij dezelfde
+ * bron uitkomt (ZB-Z3). Een instantie bedient de tenant uit de coroutinecontext; er wordt niets per tenant bewaard.
+ *
+ * De toegangsbeslissing zit in de bron ([ZaakToegang]): de identiteit komt alleen als [PortalAuthentication], nooit als BSN of KvK
+ * (ZB-Z1). Een weigering is een `GeenToegangException`; een bronfout is een `KoppelingException` en wordt hier nooit gevangen.
+ *
+ * Alle bronnen zijn voor nu een ZGW-bron ([ZgwZaakBron]); een tweede soort bron krijgt pas een eigen implementatie als het echt nodig
+ * is (ZGW-versies verschillen in de lezer, niet in de seam).
+ */
+interface ZaakBron {
+    /** De sleutel van de bron in `modules.zaken.bronnen`. */
+    val sleutel: String
+
+    /** De gegevens van de bron bij de huidige tenant: label, ZGW-versie, deadline. */
+    suspend fun configuratie(): ZaakBronConfiguratie
+
+    /** Of dit de bron is voor een verwijzing zonder bron en voor `Bereik.zaaktypen`. */
+    suspend fun isHoofdbron(): Boolean
+
+    /** Een pagina zaken van de gebruiker uit deze bron; zonder toegestaan zaaktype een lege pagina zonder aanroep naar de bron (ZB-M4). */
+    suspend fun zaken(
+        authentication: PortalAuthentication,
+        vraag: ZaakVraag = ZaakVraag(),
+    ): ZaakPage
+
+    /**
+     * Alle zaken die [zaken] met deze filters pagina voor pagina zou geven, voor een aanroeper die een volledige lijst nodig heeft.
+     * Heeft de bron er meer dan de paginagrens toelaat, dan volgt een `KoppelingException` (soort PAGINA_LIMIET), geen kortere lijst (P-17).
+     */
+    suspend fun alleZaken(
+        authentication: PortalAuthentication,
+        isOpen: Boolean? = null,
+        zaakTypeUUIDs: List<UUID>? = null,
+    ): List<Zaak>
+
+    /** De zaak voor het detail; een weigering is een `GeenToegangException`, dezelfde voor elk geval waarin de gebruiker hem niet mag zien. */
+    suspend fun zaak(
+        uuid: UUID,
+        authentication: PortalAuthentication,
+    ): Zaak
+
+    suspend fun status(statusUrl: String): ZaakStatus
+
+    suspend fun statusGeschiedenis(zaakId: UUID): List<ZaakStatus>
+
+    /** Een bronfout bereikt de gebruiker als melding, nooit als lege lijst: een stille lege lijst zou volledigheid suggereren (P-17). */
+    suspend fun subStatussen(
+        zaakUrl: String,
+        statusUrl: String,
+    ): List<ZaakSubStatus>
+
+    suspend fun documenten(zaakUrl: String): List<Document>
+
+    /** De inhoud van een zaakdocument na dezelfde toegangsbeslissing als de zaak; `(null, null)` als de bron het document niet kent. */
+    suspend fun documentInhoud(
+        zaakDocumentId: String,
+        authentication: PortalAuthentication,
+    ): Pair<Document?, Flow<DataBuffer>?>
+
+    suspend fun resultaat(resultaatUrl: String): ZaakResultaat
+
+    /** De portaalgegevens bij een zaak; alleen de hoofdbron kent ze (de Objecten API is er één per tenant), een leesbron geeft er geen. */
+    suspend fun details(zaakUrl: String): ZaakDetails
+
+    suspend fun zaaktype(zaaktypeUrl: String): ZaakType
+
+    suspend fun statustypen(zaaktypeUrl: String): List<StatusType>
+
+    suspend fun statustype(statustypeUrl: String): ZaakStatusType
+
+    suspend fun resultaattype(resultaattypeUrl: String): ResultaatType
+}
+
+/** De filters van een zakenlijst; de bereikfilters (machtiging, uitsluiting, rol) komen nooit van de aanroeper maar uit [ZaakToegang]. */
+data class ZaakVraag(
+    val page: Int = 1,
+    val pageSize: Int? = null,
+    val zaakTypeUrl: String? = null,
+    val isOpen: Boolean? = null,
+    val identificatie: String? = null,
+    val omschrijving: String? = null,
+    val identificatieContains: String? = null,
+    /** Een gevraagd zaaktypefilter (OpenProduct); het wordt met het bereik van de bron doorsneden, nooit eroverheen gelegd (ZB-M3). */
+    val zaakTypeUUIDs: List<UUID>? = null,
+)

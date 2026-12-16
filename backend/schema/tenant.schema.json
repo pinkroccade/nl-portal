@@ -307,6 +307,16 @@
                       "type" : "string",
                       "minLength" : 1
                     }
+                  },
+                  "zaaktypenPerBron" : {
+                    "type" : "object",
+                    "additionalProperties" : {
+                      "type" : "array",
+                      "items" : {
+                        "type" : "string",
+                        "minLength" : 1
+                      }
+                    }
                   }
                 },
                 "required" : [ "uuid", "naam" ],
@@ -467,20 +477,83 @@
           },
           "additionalProperties" : false
         },
-        "zakenapi" : {
+        "zaken" : {
           "type" : "object",
           "properties" : {
-            "uitgeslotenZaaktypen" : {
-              "type" : "array",
-              "items" : {
-                "type" : "string",
-                "minLength" : 1
-              }
+            "hoofdbron" : {
+              "type" : "string",
+              "minLength" : 1
             },
-            "nnpKvkQueryIdentificatoren" : {
-              "type" : "boolean"
+            "bronnen" : {
+              "type" : "object",
+              "additionalProperties" : {
+                "type" : "object",
+                "properties" : {
+                  "label" : {
+                    "type" : "object",
+                    "additionalProperties" : {
+                      "type" : "string",
+                      "minLength" : 1
+                    }
+                  },
+                  "koppelingen" : {
+                    "type" : "object",
+                    "properties" : {
+                      "zaken" : {
+                        "type" : "string",
+                        "minLength" : 1
+                      },
+                      "catalogi" : {
+                        "type" : "string",
+                        "minLength" : 1
+                      },
+                      "documenten" : {
+                        "type" : "string",
+                        "minLength" : 1
+                      },
+                      "besluiten" : {
+                        "type" : "string",
+                        "minLength" : 1
+                      }
+                    },
+                    "required" : [ "zaken", "catalogi", "documenten" ],
+                    "additionalProperties" : false
+                  },
+                  "zgwVersie" : {
+                    "type" : "string",
+                    "minLength" : 1
+                  },
+                  "deadline" : {
+                    "type" : "string",
+                    "pattern" : "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+                    "description" : "ISO-8601-duur, bijvoorbeeld PT15M"
+                  },
+                  "cacheTtl" : {
+                    "type" : "string",
+                    "pattern" : "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+                    "description" : "ISO-8601-duur, bijvoorbeeld PT15M"
+                  },
+                  "uitgeslotenZaaktypen" : {
+                    "type" : "array",
+                    "items" : {
+                      "type" : "string",
+                      "minLength" : 1
+                    }
+                  },
+                  "nnpKvkQueryIdentificatoren" : {
+                    "type" : "boolean"
+                  },
+                  "bronorganisatie" : {
+                    "type" : "string",
+                    "minLength" : 1
+                  }
+                },
+                "required" : [ "label", "koppelingen", "zgwVersie" ],
+                "additionalProperties" : false
+              }
             }
           },
+          "required" : [ "bronnen" ],
           "additionalProperties" : false
         }
       },
