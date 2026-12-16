@@ -87,6 +87,14 @@ principe dat geen controle kan zien; noem in de review het principe-ID als een w
   PR noemt. BSN, KVK-nummer en naam staan nooit in logs of telemetrie, en niets wordt persistent opgeslagen dat
   bij een bronregistratie hoort.
 
+### Assume breach
+
+- (P-18) Een ontwerp of wijziging aan authenticatie, autorisatie, geheimen, koppelingen of tenantscheiding noemt per
+  relevant scenario (overgenomen pod, gestolen sessie, gelekt tenantgeheim, besmette afhankelijkheid,
+  overgenomen buurcomponent) de blast radius, het signaal voor een beheerder (zonder persoonsgegevens) en hoe
+  toegang wordt ingetrokken. Een scenario dat niet speelt, wordt als zodanig genoemd. Bestaande code hoeft er niet
+  voor om te worden gebouwd.
+
 ### Least functionality
 
 - (P-07) Een nieuwe module of koppeling staat voor een tenant pas aan via een fail-closed permission-flag,

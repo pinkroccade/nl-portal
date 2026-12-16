@@ -49,6 +49,7 @@ als BIO2-claim.
 | P-15 | Elke controle bewaakt een principe | Proportionele controles |
 | P-16 | Eén implementatie per koppelingsgedrag | Modulaire kern, DRY |
 | P-17 | De inwoner ziet gegevens compleet, of hoort dat ze het niet zijn | Privacy by design |
+| P-18 | Ga uit van een inbreuk | Assume breach |
 
 ## Register
 
@@ -381,3 +382,26 @@ afgekapte lijst worden niet als volledige lijst gelezen, en `ResultPage.results`
 
 **Toetsing:** ArchUnit-regel: `PagineringRegels.geenItemsVanAfgekapteLijst`, `PagineringRegels.resultsAlleenViaHelper`;
 Reviewpunt: [volledige gegevens](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#volledige-gegevens)
+
+### P-18 Ga uit van een inbreuk
+
+**Statement:** NL Portal gaat ervan uit dat een inbreuk kan optreden, ook bij naleving van ASVS: een ontwerp beperkt de
+schade en maakt de inbreuk zichtbaar. Dit is een aanvulling op P-01, geen vervanging.
+
+**Rationale:** ASVS beschrijft hoe we een inbreuk voorkomen; geen verzameling eisen voorkomt alles. NL Portal is een
+gedeelde runtime voor meerdere gemeenten en verwerkt overheidsidentiteit en BRP-gegevens, dus de schade van één
+inbreuk kan meerdere gemeenten raken. Wat we vooraf beperken, hoeven we achteraf niet te herstellen.
+
+**Implications:** Een ontwerp of wijziging aan authenticatie, autorisatie, geheimen, koppelingen of tenantscheiding
+beantwoordt per relevant scenario drie vragen: hoe groot is de blast radius (beperken), welk signaal ziet een
+beheerder zonder persoonsgegevens (ontdekken, P-05) en hoe trekken we toegang in en rouleren we geheimen (herstellen).
+De scenario's zijn: een overgenomen pod, een gestolen sessie, een gelekt tenantgeheim, een besmette afhankelijkheid of
+image, en een overgenomen buurcomponent (Keycloak, cloud gateway, Redis). Buiten scope, wel benoemd: een kwaadwillende
+beheerder met volledige clustertoegang en een compromis van het hostingplatform. Het principe geldt bij nieuw werk en
+refactoring; bestaande code wordt er niet in één keer aan aangepast, gaten gaan als kleine issues in het backlog
+(uitwerking in [ADR 0032](../development/adr/0032-assume-breach-als-aanvulling-op-asvs.md)). Wat de toetsing niet
+ziet: er is nog geen automatische controle; het hele principe is een reviewpunt.
+
+**Bron:** `N-NIST-SP-800-207`, `N-BIO2-1.3` (ISO/IEC 27002:2022 5.24 t/m 5.28, 8.15 en 8.16), `N-ASVS-5.0`
+
+**Toetsing:** Reviewpunt: [assume breach](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#assume-breach)

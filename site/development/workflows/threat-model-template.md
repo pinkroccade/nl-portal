@@ -34,3 +34,16 @@ boundary die dit werkblad verdient.
 - **Risiconiveau**: Laag / Midden / Hoog
 - **Vervolgstap**: _nieuwe ADR nodig (`site/development/adr`)? Extra test? Alleen documenteren in
   `site/architectuur/arc42/08-dwarsdoorsnede-concepten.md`?_
+
+## Aangenomen inbreuk (P-18)
+
+Beantwoord per relevant scenario; schrijf "n.v.t." met een reden als het niet speelt
+([ADR 0032](../adr/0032-assume-breach-als-aanvulling-op-asvs.md)).
+
+| Scenario | Beperken: blast radius | Ontdekken: signaal zonder persoonsgegevens | Herstellen: intrekken en roteren |
+|---|---|---|---|
+| Overgenomen pod | | | |
+| Gestolen sessie van een burger | | | |
+| Gelekt tenantgeheim of -configuratie | | | |
+| Besmette afhankelijkheid of image | | | |
+| Overgenomen buurcomponent (Keycloak, gateway, Redis) | | | |
