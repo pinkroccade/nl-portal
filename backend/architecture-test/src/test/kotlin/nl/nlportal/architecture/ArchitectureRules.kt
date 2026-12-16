@@ -197,8 +197,6 @@ class ArchitectureRules(
                     "een mislukte JWKS-ophaal houdt de vorige set en probeert na de cooldown opnieuw; alleen de klassenaam in de log",
                 "nl.nlportal.core.koppeling.ClientAssertion" to
                     "elke leesfout van het sleutelbestand wordt een vaste melding zonder oorzaak, zodat sleuteldetails niet lekken",
-                "nl.nlportal.openproduct.service.OpenProductDmnService" to
-                    "JsonPath gooit uiteenlopende runtime-fouten; de variabele blijft weg uit het DMN-verzoek (bekend en gelogd)",
                 "nl.nlportal.payment.direct.service.DirectPaymentService" to
                     "logt per soort en gooit dezelfde fout opnieuw (throw ex): niets wordt ingeslikt",
                 "nl.nlportal.zgw.taak.web.rest.TaakDocumentResource" to
