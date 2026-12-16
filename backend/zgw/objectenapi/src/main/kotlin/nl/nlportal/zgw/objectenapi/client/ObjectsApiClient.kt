@@ -51,6 +51,13 @@ open class ObjectsApiClient(
         ordering: String? = null,
     ): ResultPage<ObjectsApiObject<T>> = getObjects(objectSearchParameters, objectTypeUrl, page, pageSize, ordering, typeReferentie<ResultPage<ObjectsApiObject<T>>>())
 
+    /** Alle pagina's samen, of een [nl.nlportal.core.koppeling.KoppelingException] (soort PAGINA_LIMIET) als de bron er meer geeft dan de grens: nooit een kortere lijst. */
+    suspend inline fun <reified T> getAlleObjects(
+        objectSearchParameters: List<ObjectSearchParameter>,
+        objectTypeUrl: String? = null,
+        ordering: String? = null,
+    ): List<ObjectsApiObject<T>> = getAlleObjects(objectSearchParameters, objectTypeUrl, ordering, typeReferentie<ResultPage<ObjectsApiObject<T>>>())
+
     suspend inline fun <reified T> updateObject(
         objectUuid: UUID,
         objectsApiObject: UpdateObjectsApiObjectRequest<T>,
@@ -93,6 +100,27 @@ open class ObjectsApiClient(
     }
 
     @PublishedApi
+    internal suspend fun <T> getAlleObjects(
+        objectSearchParameters: List<ObjectSearchParameter>,
+        objectTypeUrl: String?,
+        ordering: String?,
+        type: ParameterizedTypeReference<ResultPage<ObjectsApiObject<T>>>,
+    ): List<ObjectsApiObject<T>> {
+        // Een KoppelingClient wordt niet bewaard (ook niet door de lambda): elke pagina haalt hem opnieuw bij het register.
+        return koppeling().let {
+            it.volledigOfFout(
+                it.pagesTotGrens { nummer, _ ->
+                    val query = mutableMapOf("page" to listOf(nummer.toString()), "pageSize" to listOf(ALLE_PAGINAGROOTTE.toString()))
+                    objectTypeUrl?.let { query["type"] = listOf(it) }
+                    query["data_attrs"] = listOf(ObjectSearchParameter.toQueryParameter(objectSearchParameters))
+                    ordering?.let { query["ordering"] = listOf(it) }
+                    koppeling().get(OBJECTEN_PAD, type, query, CRS_HEADERS)
+                },
+            )
+        }
+    }
+
+    @PublishedApi
     internal suspend fun <T> updateObject(
         objectUuid: UUID,
         objectsApiObject: UpdateObjectsApiObjectRequest<T>,
@@ -107,6 +135,8 @@ open class ObjectsApiClient(
 
     companion object {
         const val MODULE = "objectenapi"
+
+        private const val ALLE_PAGINAGROOTTE = 100
 
         private const val OBJECTEN_PAD = "/api/v2/objects"
 

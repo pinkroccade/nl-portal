@@ -88,6 +88,18 @@ open class TaakService(
         ).let { TaakPageV2.fromResultPage(pageNumber, pageSize, it) }
     }
 
+    /**
+     * Alle taken van de gebruiker (open), pagina voor pagina gelezen via de koppeling. Heeft de bron er meer dan de paginagrens toelaat,
+     * dan volgt een `KoppelingException` (soort PAGINA_LIMIET), geen kortere lijst (P-17).
+     */
+    suspend fun getAlleTakenV2(authentication: PortalAuthentication): List<TaakV2> {
+        val objectTypeUrl = tenantDirectory.module<TaakConfiguratie>().objectTypeUrl
+        val parameters = zoekParameters(authentication, null, null, null) ?: return emptyList()
+        return objectsApiClient
+            .getAlleObjects<TaakObjectV2>(parameters, objectTypeUrl, ORDERING)
+            .map { TaakV2.fromObjectsApi(it) }
+    }
+
     suspend fun getTaakByIdV2(
         id: UUID,
         authentication: PortalAuthentication,
@@ -160,6 +172,23 @@ open class TaakService(
         status: TaakStatus?,
         title: String?,
     ): ResultPage<ObjectsApiObject<T>> {
+        val objectSearchParameters = zoekParameters(authentication, zaakUUID, status, title) ?: return ResultPage(count = 0, results = emptyList())
+        return objectsApiClient.getObjects<T>(
+            objectSearchParameters = objectSearchParameters,
+            objectTypeUrl = objectTypeUrl,
+            page = pageNumber,
+            pageSize = pageSize,
+            ordering = ORDERING,
+        )
+    }
+
+    /** De zoekparameters van de taken van de gebruiker; `null` bij een leeg bereik (dan is er niets te zoeken). */
+    private suspend fun zoekParameters(
+        authentication: PortalAuthentication,
+        zaakUUID: UUID?,
+        status: TaakStatus?,
+        title: String?,
+    ): List<ObjectSearchParameter>? {
         val objectSearchParameters = mutableListOf<ObjectSearchParameter>()
 
         objectSearchParameters.addAll(getUserSearchParameters(authentication))
@@ -196,17 +225,11 @@ open class TaakService(
 
         machtigingsbereik.voor(authentication).taaktypen?.let {
             // Een leeg bereik staat niets toe; zonder deze toets zou de bron zonder eigenaarfilter alles teruggeven.
-            if (it.isEmpty()) return ResultPage(count = 0, results = emptyList())
+            if (it.isEmpty()) return null
             objectSearchParameters.add(ObjectSearchParameter("eigenaar", Comparator.IN_LIST, it.joinToString("|")))
         }
 
-        return objectsApiClient.getObjects<T>(
-            objectSearchParameters = objectSearchParameters,
-            objectTypeUrl = objectTypeUrl,
-            page = pageNumber,
-            pageSize = pageSize,
-            ordering = "-record__startAt",
-        )
+        return objectSearchParameters
     }
 
     private fun getUserSearchParameters(authentication: PortalAuthentication): List<ObjectSearchParameter> =
@@ -240,5 +263,9 @@ open class TaakService(
         if (!isAuthorized || !machtigingsbereik.voor(authentication).staatToeTaaktype(taakObject.record.data.eigenaar)) {
             throw GeenToegangException()
         }
+    }
+
+    private companion object {
+        const val ORDERING = "-record__startAt"
     }
 }
