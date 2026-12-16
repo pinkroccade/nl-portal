@@ -137,7 +137,7 @@ eigen bestand. Een test met twee tenants zet de flag voor één OIN aan (zie `Mo
 1. Declareer de `ModuleFlag` met `koppelingen` en `moduleConfiguratie` en registreer hem als bean.
 2. Zet `@ModuleEndpoint("<module>")` op elke controller van de module en verwijder de `ModuleGate`-parameter
    en elke `require`-aanroep.
-3. Voeg `permission.<module>.enabled` toe aan `default.flagd.json` (uit) en aan de flagbestanden van compose en de tenants (aan).
+3. Voeg `permission.<module>.enabled` toe aan `default.flagd.json` (uit) en aan de flagbestanden van compose en de tenants (aan), elk met `metadata` (`owner`, `type: permission`, `description`); draai daarna `mise run docs:flags` voor de flagtabel en `mise run flags:check`.
 4. Declareer de vereiste modules met `requires`, schrijf de tests voor aan, uit, een uitgeschakelde afhankelijkheid en een tweede tenant,
-   en neem de flag en de afhankelijkheid op in de [feature flags-referentie](../../hosting-en-configuratie/feature-flags.md).
+   en neem de afhankelijkheid op in de tabel van de [feature flags-referentie](../../hosting-en-configuratie/feature-flags.md).
 5. Zet geen `@ConditionalOnProperty` op de autoconfiguratie: de beans van de module zijn er altijd.

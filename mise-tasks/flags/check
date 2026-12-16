@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Controleer de flagbestanden in de repo (*.flagd.json): state, variants en defaultVariant moeten kloppen, anders negeert de provider de flag stilzwijgend (#630)"
+#MISE description="Controleer de flagbestanden in de repo (*.flagd.json): structuur (#630), catalogus-metadata (owner, type, description, expires; #669) en dat de flags in de backendcode en het meegeleverde bestand dezelfde zijn"
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
