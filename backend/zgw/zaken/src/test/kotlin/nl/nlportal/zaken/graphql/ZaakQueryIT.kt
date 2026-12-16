@@ -1229,8 +1229,8 @@ internal class ZaakQueryIT(
             """
             {
               "count": 1,
-              "next": "http://api.example.org/accounts/?page=4",
-              "previous": "http://api.example.org/accounts/?page=2",
+              "next": null,
+              "previous": null,
               "results": [
                 {
                   "url": "${url.trimEnd('/')}/zaken/api/v1/statussen/e8b5fe34-be17-4e34-a2b8-81f8a4f96201",

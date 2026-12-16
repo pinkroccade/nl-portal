@@ -122,14 +122,14 @@ class ZgwZaakBron(
         zaakUrl: String,
         statusUrl: String,
     ): List<ZaakSubStatus> =
+        // Alle pagina's (boven de paginagrens volgt een KoppelingException, soort PAGINA_LIMIET) en een fout van de bron is geen 'geen substatussen':
+        // de fout (KoppelingException, tenant, configuratie) gaat naar de aanroeper.
         zakenApiClient
             .zaakSubStatussen()
             .search()
-            .page(1)
             .forZaak(zaakUrl)
             .forStatus(statusUrl)
-            .retrieve()
-            .bewustEerstePagina()
+            .retrieveAll()
             .filterNot { it.doelgroep == ZaakSubStatusDoelgroep.INTERN }
             .sortedBy { it.tijdstip }
 
