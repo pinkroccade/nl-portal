@@ -48,6 +48,30 @@
             "matchStrings": ["keycloakVersion=(?<currentValue>\\S+)"],
             "depNameTemplate": "quay.io/keycloak/keycloak",
             "datasourceTemplate": "docker"
+        },
+        {
+            "customType": "regex",
+            "description": "openFeatureFlagd in backend/buildSrc Versions.kt (flagd-provider), als Maven-update; groep openfeature-flagd.",
+            "managerFilePatterns": ["/^backend/buildSrc/src/main/kotlin/Versions[.]kt$/"],
+            "matchStrings": ["const val openFeatureFlagd = \"(?<currentValue>[^\"]+)\""],
+            "depNameTemplate": "dev.openfeature.contrib.providers:flagd",
+            "datasourceTemplate": "maven"
+        },
+        {
+            "customType": "regex",
+            "description": "openFeatureFlagdCore in Versions.kt (vaste versie in plaats van het bereik uit de POM van flagd), als Maven-update; groep openfeature-flagd.",
+            "managerFilePatterns": ["/^backend/buildSrc/src/main/kotlin/Versions[.]kt$/"],
+            "matchStrings": ["const val openFeatureFlagdCore = \"(?<currentValue>[^\"]+)\""],
+            "depNameTemplate": "dev.openfeature.contrib.tools:flagd-core",
+            "datasourceTemplate": "maven"
+        },
+        {
+            "customType": "regex",
+            "description": "openFeatureFlagdApi in Versions.kt (vaste versie in plaats van het bereik uit de POM van flagd-core), als Maven-update; groep openfeature-flagd.",
+            "managerFilePatterns": ["/^backend/buildSrc/src/main/kotlin/Versions[.]kt$/"],
+            "matchStrings": ["const val openFeatureFlagdApi = \"(?<currentValue>[^\"]+)\""],
+            "depNameTemplate": "dev.openfeature.contrib.tools:flagd-api",
+            "datasourceTemplate": "maven"
         }
     ],
     "packageRules": [
@@ -89,6 +113,12 @@
             "matchUpdateTypes": ["minor", "patch", "digest"],
             "groupName": "keycloak",
             "groupSlug": "keycloak"
+        },
+        {
+            "description": "De drie flagd-versies (flagd, flagd-core, flagd-api) vormen een keten en gaan samen in één PR, ook bij een major: ze moeten bij elkaar passen. Na de bump: mise run security:verify-dependencies en de parent-POM controleren (site/development/workflows/dependency-updates.md, sectie flagd-keten).",
+            "matchDepNames": ["dev.openfeature.contrib.providers:flagd", "dev.openfeature.contrib.tools:flagd-core", "dev.openfeature.contrib.tools:flagd-api"],
+            "groupName": "openfeature-flagd",
+            "groupSlug": "openfeature-flagd"
         },
         {
             "description": "De standaard gradle-manager mag org.keycloak:* niet zelf voorstellen: keycloakVersion in keycloak/provider/gradle.properties volgt de Keycloak-groep via de regex-manager (quay.io/keycloak/keycloak, samen met de Dockerfile). Een tweede voorstel via Maven Central valt anders in de groep \"all non-major dependencies\" en loopt uit de pas met het basisimage.",
