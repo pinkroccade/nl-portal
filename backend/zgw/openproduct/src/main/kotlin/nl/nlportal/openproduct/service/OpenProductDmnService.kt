@@ -16,6 +16,7 @@
 package nl.nlportal.openproduct.service
 
 import com.jayway.jsonpath.JsonPath
+import com.jayway.jsonpath.PathNotFoundException
 import io.github.oshai.kotlinlogging.KotlinLogging
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.core.koppeling.lijstZonderMislukteBronnen
@@ -171,16 +172,15 @@ class OpenProductDmnService(
     private fun findVariableInJson(
         regex: String,
         source: String,
-    ): Any? {
+    ): Any? =
         try {
-            val inputJsonPath = JsonPath.parse(source)
-            return inputJsonPath.read<Any>(regex)
-        } catch (ex: Exception) {
-            // Geen waarde is iets anders dan een lege string: de variabele blijft weg uit het verzoek aan de beslissing.
-            logger.warn { "Variabele niet uit het product te halen (${ex::class.simpleName}), variabele overgeslagen" }
+            JsonPath.parse(source).read<Any>(regex)
+        } catch (ex: PathNotFoundException) {
+            // Alleen een ontbrekend pad is "geen waarde": de variabele blijft weg uit het verzoek aan de beslissing.
+            // Elke andere fout (ongeldige bron of expressie) laat het verzoek falen: een beslissing op onvolledige invoer is geen beslissing.
+            logger.warn { "Variabele niet in het product gevonden (${ex::class.simpleName}), variabele overgeslagen" }
+            null
         }
-        return null
-    }
 
     companion object {
         val logger = KotlinLogging.logger {}
