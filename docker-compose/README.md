@@ -141,10 +141,10 @@ In het tenantbestand van De Bosrand is hij de bron `vergunningen` naast de hoofd
 
 > **Niet geverifieerd tegen RX.**
 > De antwoorden zijn vastgelegd in de vorm die de publieke ZGW-specificatie (ZRC 1.5, ZTC 1.3) beschrijft, en niet overgenomen van een
-echt RX-antwoord: er is nog geen toegang tot RX preprod (zie
-[onderzoek RX-zaken-API](../site/development/research/rx-zaken-api-en-baseline.md)). Alle gegevens zijn verzonnen en elk antwoord draagt de header
-`X-Fixture-Herkomst` met die waarschuwing. Ordering, paginagrootte en `expand` van RX zijn dus niet nagebootst. De mock geeft altijd één pagina
-(`next: null`) en negeert `ordering`, `pageSize` en `expand`; de rolcontrole (`/rollen`) beslist hij niet per BSN, de toegang volgt hier alleen uit het zoeken per BSN.
+> echt RX-antwoord: er is nog geen toegang tot RX preprod (zie
+> [onderzoek RX-zaken-API](../site/development/research/rx-zaken-api-en-baseline.md)). Alle gegevens zijn verzonnen en elk antwoord draagt de header
+> `X-Fixture-Herkomst` met die waarschuwing. Ordering, paginagrootte en `expand` van RX zijn dus niet nagebootst. De mock geeft altijd één pagina
+> (`next: null`) en negeert `ordering`, `pageSize`, `expand` en het filter open of gesloten, en geeft bij elk zaaktype dezelfde drie statustypen; de rolcontrole (`/rollen`) beslist hij niet per BSN, de toegang volgt hier alleen uit het zoeken per BSN.
 
 Het scenario volgt uit de testpersoon, zodat je niet hoeft te herstarten:
 
@@ -153,7 +153,7 @@ Het scenario volgt uit de testpersoon, zodat je niet hoeft te herstarten:
 | Petra Pronk (`petra`) | 999994049 | Normaal: een open (bouw) en een afgeronde zaak (evenement, met resultaat) |
 | Merel Kooyman (`merel`) | 999993847 | Normaal: één open kapvergunning, naast haar zaken in Open Zaak (samengestelde lijst) |
 | Fenna Falen (`fenna`) | 999994050 | Fout: het zoeken geeft een 503 (`problem+json`) |
-| Tim Trager (`tim`) | 999994062 | Traag: het zoeken antwoordt na 20 seconden (de bron `vergunningen` heeft een deadline van 5 seconden) |
+| Tim Trager (`tim`) | 999994062 | Traag: het zoeken antwoordt na 20 seconden. De bron `vergunningen` heeft een deadline van 5 seconden, maar die wordt pas afgedwongen na #1099; tot dan wacht de aanroep de volle 20 seconden |
 | Leon Leeg (`leon`) | 999994074 | Leeg: de bron antwoordt zonder zaken |
 
 Een eigen scenario zet je tijdelijk bij een draaiende mock via de MockServer-API
