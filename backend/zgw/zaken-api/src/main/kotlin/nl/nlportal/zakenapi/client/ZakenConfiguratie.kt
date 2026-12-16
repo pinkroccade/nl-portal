@@ -54,7 +54,7 @@ data class ZakenConfiguratie(
  *
  * @property label de naam voor de inwoner per taal (`nl`, `en`); `nl` is verplicht en de terugval. Nooit de systeemnaam.
  * @property koppelingen de namen van de koppelingen onder `koppelingen` die bij deze bron horen.
- * @property zgwVersie de ZGW-standaardversie van de bron, bijvoorbeeld `1.5`; de ondersteuningsmatrix volgt in #1098.
+ * @property zgwVersie de ZGW-standaardversie van de bron, bijvoorbeeld `1.5`; moet in de [ZgwVersieMatrix] staan, anders weigert het opstarten.
  * @property deadline hoe lang een aanroep naar deze bron mag duren; weglaten geeft de standaard van de koppeling. Gedrag volgt in #1099.
  * @property cacheTtl hoe lang catalogusgegevens van deze bron bewaard blijven; weglaten geeft de standaard. Gedrag volgt in #1113.
  * @property uitgeslotenZaaktypen UUID's van zaaktypen die nooit uit déze bron komen (ZB-M5); voor een andere bron betekent dezelfde UUID niets.
@@ -127,7 +127,11 @@ class ZakenTenantConfiguratie : TenantModuleConfiguratie<ZakenConfiguratie> {
                 bron.koppelingen.alsLijst().forEach { (veld, koppeling) ->
                     if (koppeling.isBlank()) add(ModuleOvertreding("$pad.koppelingen.$veld", "is leeg"))
                 }
-                if (!ZGW_VERSIE.matches(bron.zgwVersie)) add(ModuleOvertreding("$pad.zgwVersie", "geen versie van de vorm 1.5"))
+                if (!ZGW_VERSIE.matches(bron.zgwVersie)) {
+                    add(ModuleOvertreding("$pad.zgwVersie", "geen versie van de vorm 1.5"))
+                } else if (!ZgwVersieMatrix.isOndersteund(bron.zgwVersie)) {
+                    add(ModuleOvertreding("$pad.zgwVersie", "niet ondersteund; ondersteund: ${ZgwVersieMatrix.ondersteundeVersies.joinToString()}"))
+                }
                 bron.deadline?.let { if (it.isNegative || it.isZero || it > MAX_DEADLINE) add(ModuleOvertreding("$pad.deadline", "groter dan nul en hoogstens $MAX_DEADLINE")) }
                 bron.cacheTtl?.let { if (it.isNegative || it.isZero || it > MAX_CACHE_TTL) add(ModuleOvertreding("$pad.cacheTtl", "groter dan nul en hoogstens $MAX_CACHE_TTL")) }
                 bron.uitgeslotenZaaktypen.forEachIndexed { i, waarde ->

@@ -20,6 +20,7 @@ import nl.nlportal.catalogiapi.domain.ResultaatType
 import nl.nlportal.catalogiapi.domain.StatusType
 import nl.nlportal.catalogiapi.domain.ZaakStatusType
 import nl.nlportal.catalogiapi.domain.ZaakType
+import nl.nlportal.core.koppeling.ApiVersieControle
 import nl.nlportal.core.koppeling.KoppelingClient
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.koppeling.get
@@ -34,9 +35,14 @@ class CatalogiApiClient(
     private val register: KoppelingRegister,
     /** De naam van de koppeling in het tenantbestand; een zaakbron met een eigen Catalogi API kiest er een via [voorKoppeling]. */
     private val koppelingNaam: String = MODULE,
+    /** Toetst de `API-version`-header van elk antwoord aan de ondersteunde versies; een afwijking wordt gelogd. */
+    private val apiVersie: ApiVersieControle? = null,
 ) {
     /** Dezelfde client voor de Catalogi API van een andere koppeling; de status blijft onder [MODULE] staan, per koppeling. */
-    fun voorKoppeling(naam: String): CatalogiApiClient = CatalogiApiClient(register, naam)
+    fun voorKoppeling(
+        naam: String,
+        apiVersie: ApiVersieControle? = null,
+    ): CatalogiApiClient = CatalogiApiClient(register, naam, apiVersie)
 
     suspend fun getStatusTypes(zaakType: String): List<StatusType> = haalLijst("statustypen", mapOf("zaaktype" to listOf(zaakType), "status" to listOf("definitief")))
 
@@ -78,7 +84,7 @@ class CatalogiApiClient(
     ): List<T> = koppeling().getAllPages<T>("$PAD/$pad", query, CRS_HEADERS)
 
     // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
-    private suspend fun koppeling(): KoppelingClient = register.current(MODULE, koppelingNaam)
+    private suspend fun koppeling(): KoppelingClient = register.current(MODULE, koppelingNaam).metApiVersie(apiVersie)
 
     companion object {
         /** Modulenaam = sleutel in `nl-portal.config` en naam van de koppeling in het tenantbestand. */

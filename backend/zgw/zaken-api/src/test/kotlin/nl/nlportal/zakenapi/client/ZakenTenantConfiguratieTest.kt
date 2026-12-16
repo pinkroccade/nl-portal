@@ -154,6 +154,14 @@ class ZakenTenantConfiguratieTest {
     }
 
     @Test
+    fun `een goed gevormde maar niet-ondersteunde ZGW-versie weigert het laden en noemt de ondersteunde versies`() {
+        val resultaat = metBronnen(minimaleBron.replace("\"1.5\"", "\"9.9\""))
+
+        assertThat(resultaat.violations.map { it.pad }).containsExactly("modules.zaken.bronnen.zaken.zgwVersie")
+        assertThat(resultaat.violations.single().bericht).contains("1.5")
+    }
+
+    @Test
     fun `een onbekende eigenschap, ook een credential, in de bron weigert het laden (ZB-O3)`() {
         val resultaat = metBronnen(minimaleBron + "        url: https://oud.example.nl\n        secret: geheim\n")
 

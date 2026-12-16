@@ -71,9 +71,13 @@ class KoppelingClient internal constructor(
     private val eigenHeader: String? = null,
     private val status: ModuleStatusRegistry = ModuleStatusRegistry(),
     private val module: String = naam,
+    private val apiVersie: ApiVersieControle? = null,
 ) {
     /** Dezelfde client (zelfde verbinding, limiet en circuit breaker) die zijn status onder [module] vastlegt; het register zet dit per aanroep van `current`. */
-    internal fun voorModule(module: String) = KoppelingClient(naam, oin, basis, webClient, bewaker, eigenHeader, status, module)
+    internal fun voorModule(module: String) = KoppelingClient(naam, oin, basis, webClient, bewaker, eigenHeader, status, module, apiVersie)
+
+    /** Dezelfde client, die bij elk geslaagd antwoord de `API-version`-header toetst aan [controle] en een afwijking logt (het antwoord blijft ongewijzigd); `null` toetst niets. */
+    fun metApiVersie(controle: ApiVersieControle?) = KoppelingClient(naam, oin, basis, webClient, bewaker, eigenHeader, status, module, controle)
 
     internal fun bindMetrics(
         registry: io.micrometer.core.instrument.MeterRegistry,
@@ -362,8 +366,14 @@ class KoppelingClient internal constructor(
                 // ondertekent (gcs-v1-hmac) tekent het content-type mee, en dat staat anders pas na het filter op het verzoek.
                 if (body != null && koppen.contentType == null) koppen.contentType = MediaType.APPLICATION_JSON
             }.let { if (body != null) it.bodyValue(body) else it }
-            .exchangeToMono { antwoord -> if (antwoord.statusCode().is2xxSuccessful) succes(antwoord) else foutAntwoord(antwoord) }
-            .timeout(bewaker.timeout)
+            .exchangeToMono { antwoord ->
+                if (antwoord.statusCode().is2xxSuccessful) {
+                    apiVersie?.controleer(naam, antwoord.headers().asHttpHeaders().getFirst(API_VERSION_HEADER))
+                    succes(antwoord)
+                } else {
+                    foutAntwoord(antwoord)
+                }
+            }.timeout(bewaker.timeout)
             .onErrorMap { zetOm(it) }
 
     /** De controles vooraf, gedeeld door elke aanroep: de tenant, de headers en de host-binding; geeft het doel. */
@@ -489,6 +499,8 @@ class KoppelingClient internal constructor(
 
         /** Brokken die tussen de bron en de afnemer mogen wachten; klein, want bij annuleren gaan ze verloren. */
         const val STROOM_BUFFER = 4
+
+        private const val API_VERSION_HEADER = "API-version"
 
         private val logger = KotlinLogging.logger {}
         private val MAPPER: JsonMapper = JsonMapper.builder().build()
