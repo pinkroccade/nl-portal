@@ -583,6 +583,21 @@ services:
             - afval
         image: ghcr.io/pinkroccade/diftar-api/mock:1.2.0@sha256:4cc6a649f0266d9eb0f729a8a6c33b9fea847e526a8f0343ce27f01a4f76e8b8
 
+    # De mock van een tweede zaakbron (#1101, epic #1086): vastgelegde ZGW-antwoorden zoals het zaaksysteem van een vergunningsysteem (RX-Mission)
+    # ze kan geven. De vorm komt uit de publieke ZGW-spec en is niet geverifieerd tegen RX. Het scenario volgt uit de testpersoon (fout, traag, leeg);
+    # zie README.md, "Tweede zaakbron (zaakbron-mock)". Het image is MockServer, de verwachtingen staan in imports/zaakbron-mock/.
+    nl-portal-zaakbron-mock:
+        container_name: nl-portal-zaakbron-mock
+        ports:
+            - "127.0.0.1:${ZAAKBRON_MOCK_PORT:-1081}:1080"
+        profiles:
+            - zaakbron
+        image: mockserver/mockserver:5.15.0@sha256:0f9ef78c94894ac3e70135d156193b25e23872575d58e2228344964273b4af6b
+        environment:
+            MOCKSERVER_INITIALIZATION_JSON_PATH: /config/expectations.json
+        volumes:
+            - ./imports/zaakbron-mock/expectations.json:/config/expectations.json:ro
+
     nl-portal-clamav:
         container_name: nl-portal-clamav
         ports:

@@ -157,6 +157,82 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "username": "petra",
+      "enabled": true,
+      "firstName": "Petra",
+      "lastName": "Pronk",
+      "emailVerified": false,
+      "attributes": {
+        "acting_subject_id": [
+          "s00000000:999994049"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "petra",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "fenna",
+      "enabled": true,
+      "firstName": "Fenna",
+      "lastName": "Falen",
+      "emailVerified": false,
+      "attributes": {
+        "acting_subject_id": [
+          "s00000000:999994050"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "fenna",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "tim",
+      "enabled": true,
+      "firstName": "Tim",
+      "lastName": "Trager",
+      "emailVerified": false,
+      "attributes": {
+        "acting_subject_id": [
+          "s00000000:999994062"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "tim",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "leon",
+      "enabled": true,
+      "firstName": "Leon",
+      "lastName": "Leeg",
+      "emailVerified": false,
+      "attributes": {
+        "acting_subject_id": [
+          "s00000000:999994074"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "leon",
+          "temporary": false
+        }
+      ]
     }
   ],
   "browserFlow": "sim-browser",

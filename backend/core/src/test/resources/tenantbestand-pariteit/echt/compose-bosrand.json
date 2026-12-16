@@ -60,6 +60,27 @@
         "secret": "00000099000000000001.zaken-secret"
       }
     },
+    "zaken-vergunningen": {
+      "url": "http://nl-portal-zaakbron-mock:1080",
+      "leverancier": "Zaakbron-mock",
+      "auth": {
+        "type": "geen"
+      }
+    },
+    "catalogi-vergunningen": {
+      "url": "http://nl-portal-zaakbron-mock:1080",
+      "leverancier": "Zaakbron-mock",
+      "auth": {
+        "type": "geen"
+      }
+    },
+    "documenten-vergunningen": {
+      "url": "http://nl-portal-zaakbron-mock:1080/documenten/api/v1",
+      "leverancier": "Zaakbron-mock",
+      "auth": {
+        "type": "geen"
+      }
+    },
     "catalogiapi": {
       "url": "http://nl-portal-openzaak.test:8001",
       "auth": {
@@ -128,6 +149,9 @@
         },
         "documenten-dummydoc": {
           "rsin": "051845623"
+        },
+        "documenten-vergunningen": {
+          "rsin": "051845623"
         }
       },
       "vertrouwelijkheidsaanduidingWitlijst": [
@@ -152,6 +176,7 @@
       "contactUrl": "https://www.example.nl/contact"
     },
     "zaken": {
+      "hoofdbron": "zaken",
       "bronnen": {
         "zaken": {
           "label": {
@@ -164,6 +189,19 @@
             "documenten": "documenten-api"
           },
           "nnpKvkQueryIdentificatoren": false
+        },
+        "vergunningen": {
+          "label": {
+            "nl": "Vergunningen",
+            "en": "Permits"
+          },
+          "zgwVersie": "1.5",
+          "koppelingen": {
+            "zaken": "zaken-vergunningen",
+            "catalogi": "catalogi-vergunningen",
+            "documenten": "documenten-vergunningen"
+          },
+          "deadline": "PT5S"
         }
       }
     },
