@@ -48,9 +48,14 @@ for (const tenant of TENANTS) {
       // Een actie die de BFF aanroept: doorklikken naar Mijn gegevens (client-side navigatie, geen herlaadbeurt).
       await page.getByRole("link", { name: "Mijn gegevens" }).first().click();
 
-      await expect(page.getByRole("alert")).toContainText(
-        "Uw sessie is verlopen. Log opnieuw in om verder te gaan.",
-      );
+      // Wacht op de verlopen-melding zelf, niet op "de" alert: zolang de SPA de verlopen sessie nog niet heeft opgemerkt, staan
+      // op de pagina de koppelingsfouten van de blokken (op de smoke-stack zijn de bronnen niet bereikbaar, #1227). Een locator op
+      // alleen de rol levert dan twee elementen en faalt direct op strict mode, zonder te wachten tot de melding verschijnt.
+      await expect(
+        page.getByRole("alert").filter({
+          hasText: "Uw sessie is verlopen. Log opnieuw in om verder te gaan.",
+        }),
+      ).toBeVisible();
       await expect(
         page.getByRole("heading", { name: "Inloggen", level: 1 }),
       ).toBeVisible();
