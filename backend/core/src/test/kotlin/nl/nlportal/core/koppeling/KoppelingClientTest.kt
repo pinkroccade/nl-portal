@@ -160,6 +160,26 @@ class KoppelingClientTest {
     }
 
     @Test
+    fun `een client met een API-versiecontrole leest een afwijkend antwoord gewoon en logt de afwijking zonder de body`() {
+        val logger = org.slf4j.LoggerFactory.getLogger(ApiVersieControle::class.java) as ch.qos.logback.classic.Logger
+        val appender =
+            ch.qos.logback.core.read
+                .ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>()
+                .apply { start() }
+        logger.addAppender(appender)
+        try {
+            bron.enqueue(json("""{"id":"geheime-zaak"}""").setHeader("API-version", "9.9.0"))
+
+            val zaak = alsTenant(bosrand) { register().current("zaken").metApiVersie(ApiVersieControle("ZRC", setOf("1.5"))).get<Zaak>("/zaken/z-1") }
+
+            assertThat(zaak).isEqualTo(Zaak("geheime-zaak"))
+            assertThat(appender.list.map { it.formattedMessage }.single()).contains("zaken", "9.9.0", "ZRC").doesNotContain("geheime-zaak")
+        } finally {
+            logger.detachAppender(appender)
+        }
+    }
+
+    @Test
     fun `muteren stuurt de body mee en geeft het antwoord terug, verwijderen geeft niets`() {
         bron.enqueue(json("""{"id":"nieuw"}""", 201))
         bron.enqueue(MockResponse().setResponseCode(204))

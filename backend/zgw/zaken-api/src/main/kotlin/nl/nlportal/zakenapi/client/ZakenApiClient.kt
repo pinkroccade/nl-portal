@@ -66,7 +66,10 @@ class ZakenApiClient(
     suspend fun isHoofdbron(): Boolean = zakenConfiguratie().hoofdbronSleutel() == sleutel
 
     /** De Catalogi API van deze bron. */
-    suspend fun catalogiApi(): CatalogiApiClient = catalogi.voorKoppeling(configuratie().koppelingen.catalogi)
+    suspend fun catalogiApi(): CatalogiApiClient {
+        val configuratie = configuratie()
+        return catalogi.voorKoppeling(configuratie.koppelingen.catalogi, ZgwVersieMatrix.apiVersieControle(configuratie.zgwVersie, ZgwComponent.ZTC))
+    }
 
     /** De URL van een zaak in de Zaken API van de huidige tenant, voor een filter in een volgende aanroep. */
     suspend fun getZaakUrl(zaakId: UUID): String = koppeling().url("$ZAKEN_PAD/zaken/$zaakId")
@@ -118,7 +121,11 @@ class ZakenApiClient(
     internal suspend fun <T> uitvoeren(aanroep: suspend (KoppelingClient) -> T): T = aanroep(koppeling())
 
     // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
-    private suspend fun koppeling(): KoppelingClient = register.current(MODULE, configuratie().koppelingen.zaken)
+    private suspend fun koppeling(): KoppelingClient {
+        val configuratie = configuratie()
+        val koppeling = register.current(MODULE, configuratie.koppelingen.zaken)
+        return ZgwVersieMatrix.apiVersieControle(configuratie.zgwVersie, ZgwComponent.ZRC)?.let { koppeling.metApiVersie(it) } ?: koppeling
+    }
 
     fun zaken(): Zaken = ZakenImpl(this)
 

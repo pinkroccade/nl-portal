@@ -69,7 +69,7 @@ modules:
             zaken:                                  # de sleutel: kleine letters, cijfers en streepjes, begint met een letter
                 label:
                     nl: Zaken                       # verplicht; `en` is optioneel
-                zgwVersie: "1.5"                    # verplicht
+                zgwVersie: "1.5"                    # verplicht; alleen versies uit de ondersteuningsmatrix, anders start de backend niet
                 koppelingen:                        # de NAMEN van koppelingen onder `koppelingen`, geen URL of geheim
                     zaken: zakenapi                 # verplicht
                     catalogi: catalogiapi           # verplicht
