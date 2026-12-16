@@ -32,24 +32,25 @@ object ZakenTestConfiguratie {
         uitgeslotenZaaktypen: List<String> = emptyList(),
         nnpKvkQueryIdentificatoren: Boolean = false,
         bronorganisatie: String? = null,
-    ) = ZaakBronConfiguratie(
-        sleutel = sleutel,
-        label = mapOf("nl" to "Zaken"),
-        koppelingen = ZaakBronKoppelingen(zaken = zaken, catalogi = catalogi, documenten = documenten),
-        zgwVersie = "1.5",
-        uitgeslotenZaaktypen = uitgeslotenZaaktypen,
-        nnpKvkQueryIdentificatoren = nnpKvkQueryIdentificatoren,
-        bronorganisatie = bronorganisatie,
-    )
+    ): Pair<String, ZaakBronConfiguratie> =
+        sleutel to
+            ZaakBronConfiguratie(
+                label = mapOf("nl" to "Zaken"),
+                koppelingen = ZaakBronKoppelingen(zaken = zaken, catalogi = catalogi, documenten = documenten),
+                zgwVersie = "1.5",
+                uitgeslotenZaaktypen = uitgeslotenZaaktypen,
+                nnpKvkQueryIdentificatoren = nnpKvkQueryIdentificatoren,
+                bronorganisatie = bronorganisatie,
+            )
 
     /** `modules.zaken` met één bron (de hoofdbron), zoals een tenant voorheen met `modules.zakenapi` had. */
     fun enkeleBron(
         uitgeslotenZaaktypen: List<String> = emptyList(),
         nnpKvkQueryIdentificatoren: Boolean = false,
-    ) = ZakenConfiguratie(bronnen = listOf(bron(uitgeslotenZaaktypen = uitgeslotenZaaktypen, nnpKvkQueryIdentificatoren = nnpKvkQueryIdentificatoren)))
+    ) = ZakenConfiguratie(bronnen = mapOf(bron(uitgeslotenZaaktypen = uitgeslotenZaaktypen, nnpKvkQueryIdentificatoren = nnpKvkQueryIdentificatoren)))
 
     fun metBronnen(
-        vararg bronnen: ZaakBronConfiguratie,
+        vararg bronnen: Pair<String, ZaakBronConfiguratie>,
         hoofdbron: String? = null,
-    ) = ZakenConfiguratie(hoofdbron = hoofdbron, bronnen = bronnen.toList())
+    ) = ZakenConfiguratie(hoofdbron = hoofdbron, bronnen = bronnen.toMap())
 }

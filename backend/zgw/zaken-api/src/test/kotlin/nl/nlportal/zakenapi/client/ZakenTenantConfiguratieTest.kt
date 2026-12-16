@@ -44,8 +44,11 @@ class ZakenTenantConfiguratieTest {
     private fun koppeling(naam: String) = "  $naam:\n    url: http://localhost:8001\n    auth:\n      type: zgw-jwt\n      clientId: nl-portal\n      secret: $bosrand.$naam-secret\n"
 
     private val koppelingen = "koppelingen:\n" + koppeling("zakenapi") + koppeling("catalogiapi") + koppeling("documenten-api")
-    private val bronKoppelingen = "      koppelingen:\n        zaken: zakenapi\n        catalogi: catalogiapi\n        documenten: documenten-api\n"
-    private val minimaleBron = "    - sleutel: zaken\n      label:\n        nl: Zaken\n      zgwVersie: \"1.5\"\n$bronKoppelingen"
+    private val bronKoppelingen = "        koppelingen:\n          zaken: zakenapi\n          catalogi: catalogiapi\n          documenten: documenten-api\n"
+
+    private fun bron(sleutel: String = "zaken") = "      $sleutel:\n        label:\n          nl: Zaken\n        zgwVersie: \"1.5\"\n$bronKoppelingen"
+
+    private val minimaleBron = bron()
 
     private fun laad(extra: String): TenantFileResult {
         Files.writeString(
@@ -69,7 +72,7 @@ class ZakenTenantConfiguratieTest {
 
         assertThat(resultaat.violations).isEmpty()
         val configuratie = resultaat.tenants.single().requireModule<ZakenConfiguratie>()
-        val bron = configuratie.bronnen.single()
+        val bron = configuratie.bronnen.getValue("zaken")
         assertThat(configuratie.hoofdbronSleutel()).isEqualTo("zaken")
         assertThat(bron.koppelingen).isEqualTo(ZaakBronKoppelingen("zakenapi", "catalogiapi", "documenten-api"))
         assertThat(bron.uitgeslotenZaaktypen).isEmpty()
@@ -82,8 +85,8 @@ class ZakenTenantConfiguratieTest {
     fun `een volledige bron met deadline, cache-TTL, uitsluitingen en bronorganisatie wordt gelezen`() {
         val resultaat =
             metBronnen(
-                minimaleBron + "      deadline: PT5S\n      cacheTtl: PT10M\n      uitgeslotenZaaktypen: [c2d3e114-bbe4-478d-80de-e8a8c8f8a948]\n" +
-                    "      nnpKvkQueryIdentificatoren: true\n      bronorganisatie: \"123456782\"\n",
+                minimaleBron + "        deadline: PT5S\n        cacheTtl: PT10M\n        uitgeslotenZaaktypen: [c2d3e114-bbe4-478d-80de-e8a8c8f8a948]\n" +
+                    "        nnpKvkQueryIdentificatoren: true\n        bronorganisatie: \"123456782\"\n",
             )
 
         assertThat(resultaat.violations).isEmpty()
@@ -92,7 +95,7 @@ class ZakenTenantConfiguratieTest {
                 .single()
                 .requireModule<ZakenConfiguratie>()
                 .bronnen
-                .single()
+                .getValue("zaken")
         assertThat(bron.deadline).isEqualTo(Duration.ofSeconds(5))
         assertThat(bron.cacheTtl).isEqualTo(Duration.ofMinutes(10))
         assertThat(bron.uitgeslotenZaaktypeIds()).hasSize(1)
@@ -102,7 +105,7 @@ class ZakenTenantConfiguratieTest {
 
     @Test
     fun `het label volgt de taal met nl als terugval`() {
-        val bron = ZakenTestConfiguratie.bron().copy(label = mapOf("nl" to "vergunningsysteem", "en" to "permit system"))
+        val bron = ZakenTestConfiguratie.bron().second.copy(label = mapOf("nl" to "vergunningsysteem", "en" to "permit system"))
 
         assertThat(bron.labelVoor(java.util.Locale.forLanguageTag("en"))).isEqualTo("permit system")
         assertThat(bron.labelVoor(java.util.Locale.forLanguageTag("nl"))).isEqualTo("vergunningsysteem")
@@ -113,22 +116,22 @@ class ZakenTenantConfiguratieTest {
     fun `een bron die naar een niet-bestaande koppeling verwijst weigert het laden, met pad en zonder de naam (ZB-O3)`() {
         val resultaat = metBronnen(minimaleBron.replace("catalogi: catalogiapi", "catalogi: geheime-koppeling"))
 
-        assertThat(resultaat.violations.map { it.pad }).containsExactly("modules.zaken.bronnen[0].koppelingen.catalogi")
+        assertThat(resultaat.violations.map { it.pad }).containsExactly("modules.zaken.bronnen.zaken.koppelingen.catalogi")
         assertThat(resultaat.violations.joinToString { it.bericht }).doesNotContain("geheime-koppeling")
     }
 
     @Test
-    fun `zonder bronnen, met een dubbele of ongeldige sleutel, zonder nl-label en met een onbekende hoofdbron wordt het laden geweigerd`() {
+    fun `zonder bronnen, zonder hoofdbron bij twee bronnen, met een ongeldige sleutel, zonder nl-label en met een onbekende hoofdbron wordt het laden geweigerd`() {
         val zonder = laad(koppelingen + "modules:\n  zaken:\n    bronnen: []\n")
-        val dubbel = metBronnen(minimaleBron + minimaleBron)
-        val ongeldig = metBronnen(minimaleBron.replace("sleutel: zaken", "sleutel: RX-Mission"))
+        val zonderHoofdbron = metBronnen(minimaleBron + bron("vergunningen"))
+        val ongeldig = metBronnen(bron("RX-Mission"))
         val zonderNl = metBronnen(minimaleBron.replace("nl: Zaken", "en: Cases"))
         val hoofdbron = laad(koppelingen + "modules:\n  zaken:\n    hoofdbron: onbekend\n    bronnen:\n" + minimaleBron)
 
         assertThat(zonder.violations.map { it.pad }).containsExactly("modules.zaken.bronnen")
-        assertThat(dubbel.violations.map { it.pad }).containsExactly("modules.zaken.bronnen[1].sleutel")
-        assertThat(ongeldig.violations.map { it.pad }).containsExactly("modules.zaken.bronnen[0].sleutel")
-        assertThat(zonderNl.violations.map { it.pad }).containsExactly("modules.zaken.bronnen[0].label")
+        assertThat(zonderHoofdbron.violations.map { it.pad }).containsExactly("modules.zaken.hoofdbron")
+        assertThat(ongeldig.violations.map { it.pad }).containsExactly("modules.zaken.bronnen")
+        assertThat(zonderNl.violations.map { it.pad }).containsExactly("modules.zaken.bronnen.zaken.label")
         assertThat(hoofdbron.violations.map { it.pad }).containsExactly("modules.zaken.hoofdbron")
     }
 
@@ -136,23 +139,23 @@ class ZakenTenantConfiguratieTest {
     fun `een ongeldige ZGW-versie, deadline, cache-TTL, bronorganisatie of uitsluiting wordt geweigerd zonder de waarde te noemen (ZB-C3)`() {
         val resultaat =
             metBronnen(
-                minimaleBron.replace("\"1.5\"", "geheim-versie") + "      deadline: PT31S\n      cacheTtl: PT2H\n      bronorganisatie: geheim-rsin\n" +
-                    "      uitgeslotenZaaktypen: [geheime-waarde]\n",
+                minimaleBron.replace("\"1.5\"", "geheim-versie") + "        deadline: PT31S\n        cacheTtl: PT2H\n        bronorganisatie: geheim-rsin\n" +
+                    "        uitgeslotenZaaktypen: [geheime-waarde]\n",
             )
 
         assertThat(resultaat.violations.map { it.pad }).containsExactlyInAnyOrder(
-            "modules.zaken.bronnen[0].zgwVersie",
-            "modules.zaken.bronnen[0].deadline",
-            "modules.zaken.bronnen[0].cacheTtl",
-            "modules.zaken.bronnen[0].bronorganisatie",
-            "modules.zaken.bronnen[0].uitgeslotenZaaktypen[0]",
+            "modules.zaken.bronnen.zaken.zgwVersie",
+            "modules.zaken.bronnen.zaken.deadline",
+            "modules.zaken.bronnen.zaken.cacheTtl",
+            "modules.zaken.bronnen.zaken.bronorganisatie",
+            "modules.zaken.bronnen.zaken.uitgeslotenZaaktypen[0]",
         )
         assertThat(resultaat.violations.joinToString { it.bericht }).doesNotContain("geheim")
     }
 
     @Test
     fun `een onbekende eigenschap, ook een credential, in de bron weigert het laden (ZB-O3)`() {
-        val resultaat = metBronnen(minimaleBron + "      url: https://oud.example.nl\n      secret: geheim\n")
+        val resultaat = metBronnen(minimaleBron + "        url: https://oud.example.nl\n        secret: geheim\n")
 
         assertThat(resultaat.violations).isNotEmpty
     }
@@ -168,7 +171,7 @@ class ZakenTenantConfiguratieTest {
     fun `de uitgesloten zaaktypen komen als UUID uit de configuratie`() {
         val id = "c2d3e114-bbe4-478d-80de-e8a8c8f8a948"
 
-        assertThat(ZakenTestConfiguratie.bron(uitgeslotenZaaktypen = listOf(id)).uitgeslotenZaaktypeIds()).containsExactly(java.util.UUID.fromString(id))
+        assertThat(ZakenTestConfiguratie.bron(uitgeslotenZaaktypen = listOf(id)).second.uitgeslotenZaaktypeIds()).containsExactly(java.util.UUID.fromString(id))
     }
 
     @Test

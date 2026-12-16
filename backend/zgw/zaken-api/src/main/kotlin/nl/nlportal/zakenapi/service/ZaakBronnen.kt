@@ -69,7 +69,7 @@ class ZaakBronnen(
     suspend fun alle(): List<ZaakBron> {
         val configuratie = directory.module<ZakenConfiguratie>()
         val hoofd = configuratie.hoofdbronSleutel()
-        return (listOf(hoofd) + configuratie.bronnen.map { it.sleutel }.filter { it != hoofd }).map(::bouw)
+        return (listOf(hoofd) + configuratie.bronnen.keys.filter { it != hoofd }).map(::bouw)
     }
 
     private fun bouw(sleutel: String): ZaakBron {

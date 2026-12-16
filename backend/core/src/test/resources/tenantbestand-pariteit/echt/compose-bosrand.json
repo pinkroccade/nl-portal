@@ -151,8 +151,21 @@
     "afval": {
       "contactUrl": "https://www.example.nl/contact"
     },
-    "zakenapi": {
-      "nnpKvkQueryIdentificatoren": false
+    "zaken": {
+      "bronnen": {
+        "zaken": {
+          "label": {
+            "nl": "Zaken"
+          },
+          "zgwVersie": "1.5",
+          "koppelingen": {
+            "zaken": "zakenapi",
+            "catalogi": "catalogiapi",
+            "documenten": "documenten-api"
+          },
+          "nnpKvkQueryIdentificatoren": false
+        }
+      }
     },
     "taak": {
       "objectTypeUrl": "http://nl-portal-open-object:8010/api/v2/objecttypes/b4a617af-6969-45e8-9afd-d51e170716d5",

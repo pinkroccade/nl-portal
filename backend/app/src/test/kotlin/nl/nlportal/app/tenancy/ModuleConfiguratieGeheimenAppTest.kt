@@ -25,11 +25,8 @@ import org.junit.jupiter.api.Test
  * met een geheimachtige naam is een `@NietErfbaar` credential (geen geheim, bijvoorbeeld een sleutelpad) of staat hieronder met reden.
  */
 class ModuleConfiguratieGeheimenAppTest {
-    /**
-     * Eigenschapnamen of volledige paden (`<module>.<veld>`) die op een geheim lijken maar er geen zijn; elk met een reden
-     * (`zaken.bronnen.sleutel` is de naam van een zaakbron, een identificatie als `rx-mission`, geen credential).
-     */
-    private val uitzonderingen = setOf("zaken.bronnen.sleutel")
+    /** Eigenschapnamen of volledige paden (`<module>.<veld>`) die op een geheim lijken maar er geen zijn; elk met een reden. */
+    private val uitzonderingen = emptySet<String>()
 
     @Test
     fun `geen moduleconfiguratie bevat een geheim als gewone tekst`() {

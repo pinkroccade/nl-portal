@@ -29,28 +29,29 @@ import kotlin.reflect.KClass
 /**
  * De zaakbronnen van één tenant, onder `modules.zaken.bronnen` in het tenantbestand. Elke bron is een ZGW-zaaksysteem met eigen
  * koppelingen; de URL en de authenticatie staan onder `koppelingen`, nooit hier ([ZaakBronKoppelingen] noemt alleen namen, ZB-O3).
- * Een tenant met één bron gedraagt zich als voorheen met `modules.zakenapi`.
+ * De bronnen staan als map met de sleutel van de bron als naam (het tenantbestand kent geen lijsten van mappen). Een tenant met één bron
+ * gedraagt zich als voorheen met `modules.zakenapi`.
  *
  * Beide waarden horen bij de gemeente en komen nooit uit `base.yaml` ([NietErfbaar]).
  *
  * @property hoofdbron de sleutel van de bron die geldt voor een verwijzing zonder bron en voor `Machtigingsbereik.zaaktypen`; weglaten
- * geeft de eerste bron van [bronnen].
- * @property bronnen de bronnen van de tenant, minstens één; een sleutel komt één keer voor.
+ * mag alleen bij één bron, bij meer bronnen is de keuze uitdrukkelijk (de volgorde in een bestand beslist niet).
+ * @property bronnen de bronnen van de tenant per sleutel, minstens één.
  */
 data class ZakenConfiguratie(
     @NietErfbaar val hoofdbron: String? = null,
-    @NietErfbaar val bronnen: List<ZaakBronConfiguratie>,
+    @NietErfbaar val bronnen: Map<String, ZaakBronConfiguratie>,
 ) {
     /** De sleutel van de hoofdbron: de gekozen, anders de eerste. De validatie bij het opstarten garandeert dat hij bestaat. */
-    fun hoofdbronSleutel(): String = hoofdbron ?: bronnen.first().sleutel
+    fun hoofdbronSleutel(): String = hoofdbron ?: bronnen.keys.first()
 
-    fun bron(sleutel: String): ZaakBronConfiguratie? = bronnen.firstOrNull { it.sleutel == sleutel }
+    fun bron(sleutel: String): ZaakBronConfiguratie? = bronnen[sleutel]
 }
 
 /**
- * Eén zaakbron.
+ * Eén zaakbron; de sleutel (de naam onder `bronnen`) is technisch, komt in de URL en in de status en is functioneel, nooit de productnaam van
+ * het systeem (ZB-F3).
  *
- * @property sleutel technische naam, in de URL en in de status; functioneel en nooit de productnaam van het systeem (ZB-F3).
  * @property label de naam voor de inwoner per taal (`nl`, `en`); `nl` is verplicht en de terugval. Nooit de systeemnaam.
  * @property koppelingen de namen van de koppelingen onder `koppelingen` die bij deze bron horen.
  * @property zgwVersie de ZGW-standaardversie van de bron, bijvoorbeeld `1.5`; de ondersteuningsmatrix volgt in #1098.
@@ -62,7 +63,6 @@ data class ZakenConfiguratie(
  * `bronorganisatie` weg (ZB-Z6).
  */
 data class ZaakBronConfiguratie(
-    val sleutel: String,
     val label: Map<String, String>,
     val koppelingen: ZaakBronKoppelingen,
     val zgwVersie: String,
@@ -108,8 +108,8 @@ class ZakenTenantConfiguratie : TenantModuleConfiguratie<ZakenConfiguratie> {
         context: ModuleContext,
     ): List<ModuleOvertreding> =
         valideer(configuratie) +
-            configuratie.bronnen.flatMapIndexed { index, bron ->
-                val pad = "bronnen[$index].koppelingen"
+            configuratie.bronnen.flatMap { (sleutel, bron) ->
+                val pad = "bronnen.$sleutel.koppelingen"
                 bron.koppelingen.alsLijst().mapNotNull { (veld, koppeling) ->
                     if (koppeling in context.koppelingen) null else ModuleOvertreding("$pad.$veld", "er is geen koppeling met deze naam onder koppelingen")
                 }
@@ -118,13 +118,10 @@ class ZakenTenantConfiguratie : TenantModuleConfiguratie<ZakenConfiguratie> {
     override fun valideer(configuratie: ZakenConfiguratie): List<ModuleOvertreding> =
         buildList {
             if (configuratie.bronnen.isEmpty()) add(ModuleOvertreding("bronnen", "minstens een bron"))
-            val sleutels = mutableSetOf<String>()
-            configuratie.bronnen.forEachIndexed { index, bron ->
-                val pad = "bronnen[$index]"
-                if (!SLEUTEL.matches(bron.sleutel)) {
-                    add(ModuleOvertreding("$pad.sleutel", "kleine letters, cijfers en streepjes, beginnend met een letter, hoogstens $MAX_SLEUTEL tekens"))
-                } else if (!sleutels.add(bron.sleutel)) {
-                    add(ModuleOvertreding("$pad.sleutel", "komt vaker voor"))
+            configuratie.bronnen.forEach { (sleutel, bron) ->
+                val pad = "bronnen.$sleutel"
+                if (!SLEUTEL.matches(sleutel)) {
+                    add(ModuleOvertreding("bronnen", "een sleutel bestaat uit kleine letters, cijfers en streepjes, begint met een letter en heeft hoogstens $MAX_SLEUTEL tekens"))
                 }
                 addAll(valideerLabel(bron, pad))
                 bron.koppelingen.alsLijst().forEach { (veld, koppeling) ->
@@ -139,6 +136,7 @@ class ZakenTenantConfiguratie : TenantModuleConfiguratie<ZakenConfiguratie> {
                 bron.bronorganisatie?.let { if (!RSIN.matches(it)) add(ModuleOvertreding("$pad.bronorganisatie", "geen RSIN van negen cijfers")) }
             }
             configuratie.hoofdbron?.let { if (configuratie.bron(it) == null) add(ModuleOvertreding("hoofdbron", "is geen sleutel van een bron")) }
+            if (configuratie.hoofdbron == null && configuratie.bronnen.size > 1) add(ModuleOvertreding("hoofdbron", "vereist bij meer dan een bron"))
         }
 
     private fun valideerLabel(
@@ -188,7 +186,7 @@ fun controleerZaaktypenPerBron(directory: TenantDirectory) {
             val bekend =
                 zaken
                     ?.bronnen
-                    ?.map { it.sleutel }
+                    ?.keys
                     .orEmpty()
                     .toSet() - setOfNotNull(zaken?.hoofdbronSleutel())
             val genoemd =
