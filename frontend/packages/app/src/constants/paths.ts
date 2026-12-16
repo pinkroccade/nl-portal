@@ -13,13 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { zaakPad } from "@nl-portal/nl-portal-api";
 import { definePaths } from "@nl-portal/nl-portal-user-interface";
 
 export const paths = definePaths({
   noMatch: "/pagina-niet-gevonden",
   overview: "/",
   cases: "/zaken",
-  case: (id = ":id") => `/zaken/zaak/${id}`,
+  case: (id = ":id") => zaakPad({ uuid: String(id) }),
   tasks: "/taken",
   task: (id = ":id") => `/taken/taak/${id}`,
   messages: "/berichten",

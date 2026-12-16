@@ -22,3 +22,12 @@ data class ResultPage<T>(
     val previous: String? = null,
     val results: List<T> = emptyList(),
 )
+
+/**
+ * Het resultaat van [KoppelingClient.getPagesTotGrens]: de items die binnen de paginagrens vielen. [afgekapt] betekent dat de bron meer
+ * items heeft dan hier staan; de aanroeper moet dat tonen of loggen en mag de lijst niet als volledig behandelen.
+ */
+data class BegrensdeLijst<T>(
+    val items: List<T>,
+    val afgekapt: Boolean,
+)

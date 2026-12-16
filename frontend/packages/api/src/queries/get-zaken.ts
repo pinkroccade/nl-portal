@@ -15,6 +15,26 @@
  */
 import { gql } from "@apollo/client";
 
+/** De velden van een zaak zoals een zakenlijst hem toont. */
+export const ZAAK_LIJST_ITEM_FIELDS = gql`
+  fragment ZaakLijstItem on Zaak {
+    uuid
+    omschrijving
+    identificatie
+    zaaktype {
+      identificatie
+      omschrijving
+    }
+    startdatum
+    status {
+      statustype {
+        isEindstatus
+        omschrijving
+      }
+    }
+  }
+`;
+
 export const QUERY_GET_ZAKEN = gql`
   query GetZaken(
     $page: Int
@@ -33,23 +53,12 @@ export const QUERY_GET_ZAKEN = gql`
       identificatieContains: $identificatieContains
     ) {
       content {
-        uuid
-        omschrijving
-        identificatie
-        zaaktype {
-          identificatie
-          omschrijving
-        }
-        startdatum
-        status {
-          statustype {
-            isEindstatus
-            omschrijving
-          }
-        }
+        ...ZaakLijstItem
       }
       totalElements
       totalPages
     }
   }
+
+  ${ZAAK_LIJST_ITEM_FIELDS}
 `;

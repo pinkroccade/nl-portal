@@ -129,6 +129,32 @@ Commit de bijgewerkte `backend/gradle/verification-metadata.xml` in dezelfde PR.
 niet geverifieerd; een vergeten regeneratie faalt zichtbaar in CI (`_validate-build.yml`), niet
 stilzwijgend.
 
+### Versiebereiken en de flagd-keten
+
+Een versiebereik in een POM (bijvoorbeeld `[3.0.0,4.0.0)`) wordt elke build opnieuw opgelost: Gradle vraagt
+`maven-metadata.xml` op, die niet te cachen is, en een tijdelijke Maven-fout (429/5xx) laat de hele build falen
+(#1211, #1223, #1224). De flagd-keten (`flagd` → `flagd-core` → `flagd-api` → `dev.openfeature.contrib:parent`) bevatte drie
+van die bereiken. Ze zijn vastgezet:
+
+- `flagd-core` en `flagd-api`: een strikte `constraints`-regel in `backend/core/build.gradle.kts`, met de versies uit `Versions.kt`.
+- `dev.openfeature.contrib:parent`: een constraint werkt niet op een parent-POM (Gradle leest die buiten de
+  afhankelijkheidsgraaf), ook `resolutionStrategy` en substitutie niet; gemeten. Daarom staat de parent 1.0.0 in een eigen
+  exclusieve repository, `backend/gradle/openfeature-parent-repo` (de POM is byte-gelijk aan Maven Central en wordt door
+  `verification-metadata.xml` gecontroleerd). Gradle vindt het bereik daar zonder netwerkaanvraag.
+
+Renovate stelt de drie versies in `Versions.kt` samen voor als groep `openfeature-flagd`. Bij zo'n PR:
+
+1. Controleer in de POM van de nieuwe `flagd-api` welke parent en welk bereik die vraagt; kopieer bij een andere parent-versie de
+   POM van Maven Central naar `backend/gradle/openfeature-parent-repo/dev/openfeature/contrib/parent/<versie>/` en pas
+   `maven-metadata.xml` ernaast aan.
+2. `mise run security:verify-dependencies` (handmatig, zie hierboven) en commit `verification-metadata.xml`.
+3. `mise run backend:versiebereiken-check` (ook onderdeel van `mise run lint`).
+
+**Vangnet**: `mise run backend:versiebereiken-check` faalt als de opgeloste graaf van `compileClasspath`, `runtimeClasspath` en
+`testRuntimeClasspath` van een backendmodule een dynamische versie (bereik, `+`, `latest.*`) bevat die niet door een strikte
+constraint is vastgezet. Het ziet de graaf, niet de parent-POM's: een nieuwe parent met een bereik vangt stap 1 af. Niet gemeten:
+buildscript- en pluginclasspaths en `keycloak/provider`.
+
 Alleen de backend heeft dit vandaag — het frontend-equivalent (pnpm's eigen
 `pnpm-lock.yaml`-integriteitshashes) bestaat al impliciet via `pnpm-lock.yaml` zelf, dat elke
 install al verifieert.

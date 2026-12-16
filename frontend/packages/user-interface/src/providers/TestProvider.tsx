@@ -21,6 +21,7 @@ import {
 import { MockedResponse } from "@apollo/client/testing";
 import type { ApolloLink } from "@apollo/client";
 import { MockedProvider } from "@apollo/client/testing/react";
+import { zaakPad } from "@nl-portal/nl-portal-api";
 import { Outlet, RouteObject } from "react-router";
 import { Paths, definePaths } from "../interfaces/paths";
 import { NotificationProvider } from "../contexts/NotificationContext";
@@ -45,7 +46,7 @@ export const testPaths = definePaths({
   noMatch: "/404",
   overview: "/",
   cases: "/zaken",
-  case: (id = ":id") => `/zaken/zaak/${id}`,
+  case: (id = ":id") => zaakPad({ uuid: String(id) }),
   tasks: "/taken",
   task: (id = ":id") => `/taken/taak/${id}`,
   messages: "/berichten",
@@ -146,14 +147,15 @@ const TestContent = ({
       <MockedProvider mocks={mocks} link={link}>
         <LocalizationProvider>
           <NotificationProvider>
-            <UserProvider>
-              <FrontendConfigProvider restUri="">
+            {/* Dezelfde volgorde als in App.tsx: UserProvider leest de frontendconfiguratie (moduleschakelaars). */}
+            <FrontendConfigProvider restUri="">
+              <UserProvider>
                 <AppProvider>
                   <PageMetaData />
                   <Outlet context={{ paths, themes }} />
                 </AppProvider>
-              </FrontendConfigProvider>
-            </UserProvider>
+              </UserProvider>
+            </FrontendConfigProvider>
           </NotificationProvider>
         </LocalizationProvider>
       </MockedProvider>

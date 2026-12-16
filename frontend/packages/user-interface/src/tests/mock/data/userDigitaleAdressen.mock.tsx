@@ -29,9 +29,28 @@ export const getUserDigitaleAdressen = {
           type: "EMAIL",
           omschrijving: "email",
           referentie: "",
+          verificatieDatum: null,
+          verificatieNeeded: false,
           __typename: "DigitaleAdresResponse",
         },
       ],
     },
   },
 };
+
+/** De digitale-adressen-query die met een GraphQL-fout met `code` (en optioneel een `correlatieId`) antwoordt. */
+export const getUserDigitaleAdressenFout = (
+  code: string,
+  correlatieId?: string,
+) => ({
+  request: { query: QUERY_GET_USER_DIGITALE_ADRESSEN, variables: {} },
+  result: {
+    data: null,
+    errors: [
+      {
+        message: "fout van de backend",
+        extensions: { code, ...(correlatieId && { correlatieId }) },
+      },
+    ],
+  },
+});

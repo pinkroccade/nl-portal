@@ -14,14 +14,19 @@
  * limitations under the License.
  */
 import { useIntl } from "react-intl";
-import { Zaak } from "@nl-portal/nl-portal-api";
+import { ZaakLijstItemFragment } from "@nl-portal/nl-portal-api";
 import { CaseCard } from "@gemeente-denhaag/card";
 import PortalLink from "./PortalLink";
 import { useOutletContext } from "react-router";
 import { RouterOutletContext } from "../interfaces/router-outlet-context";
 
+/** Het fragment van de zakenlijst, maar met een optionele status: ook een volledige `Zaak` (overzicht, thema) past erin. */
+export type CaseItem = Omit<ZaakLijstItemFragment, "status"> & {
+  status?: ZaakLijstItemFragment["status"];
+};
+
 interface Props {
-  cs: Zaak;
+  cs: CaseItem;
   listView?: boolean;
 }
 

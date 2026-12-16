@@ -19,7 +19,6 @@ import nl.nlportal.besluiten.client.BesluitenApiClient
 import nl.nlportal.besluiten.domain.Besluit
 import nl.nlportal.besluiten.domain.BesluitAuditTrail
 import java.util.UUID
-import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.documentenapi.service.DocumentenApiService
 
@@ -30,7 +29,6 @@ class BesluitenService(
     suspend fun getBesluiten(
         besluitType: String? = null,
         identificatie: String? = null,
-        page: Int? = 1,
         verantwoordelijkeOrganisatie: String? = null,
         zaak: String? = null,
     ): List<Besluit> {
@@ -38,7 +36,6 @@ class BesluitenService(
             besluitenApiClient.getBesluiten(
                 besluitType = besluitType,
                 identificatie = identificatie,
-                page = page,
                 verantwoordelijkeOrganisatie = verantwoordelijkeOrganisatie,
                 zaak = zaak,
             )
@@ -49,7 +46,6 @@ class BesluitenService(
     suspend fun getBesluitAuditTrails(besluitId: UUID): List<BesluitAuditTrail> = besluitenApiClient.getBesluitAuditTrails(besluitId).sortedBy { it.aanmaakdatum }
 
     suspend fun getBesluitDocumenten(
-        authentication: PortalAuthentication,
         besluit: String,
         informatieobject: String? = null,
     ): List<Document> {
@@ -62,7 +58,8 @@ class BesluitenService(
             besluitDocuments.map {
                 documentenApiService
                     .getDocument(it.informatieobject)
-                    .copy(identificatie = authentication.identiteit.vertegenwoordigde.identificatie)
+                    // Het UUID van het informatieobject is de verwijzing; nooit de identiteit van de ingelogde partij (BSN/KvK).
+                    .let { document -> document.copy(identificatie = document.uuid.toString()) }
             },
         )
     }

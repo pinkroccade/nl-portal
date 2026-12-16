@@ -63,11 +63,15 @@ dependencies {
     implementation(Dependencies.openFeatureFlagd) {
         exclude(group = "io.grpc", module = "grpc-netty-shaded")
     }
-    // De POM van flagd vraagt flagd-core als bereik [3.0.0,4.0.0); een bereik wordt elke build opnieuw opgelost en is niet cachebaar (#1211).
+    // De POM van flagd vraagt flagd-core als bereik [3.0.0,4.0.0) en die van flagd-core vraagt flagd-api als bereik [1.0.0,2.0.0); een bereik wordt elke build opnieuw opgelost en is niet cachebaar (#1211).
     constraints {
         implementation(Dependencies.openFeatureFlagdCore) {
             version { strictly(Versions.openFeatureFlagdCore) }
             because("vaste versie in plaats van het bereik uit de POM van flagd")
+        }
+        implementation(Dependencies.openFeatureFlagdApi) {
+            version { strictly(Versions.openFeatureFlagdApi) }
+            because("vaste versie in plaats van het bereik uit de POM van flagd-core")
         }
     }
 
@@ -106,8 +110,9 @@ pitest {
             .map { it.split(",").toSet() }
             .orElse(setOf("nl.nlportal.core.*")),
     )
-    // Kotlin genereert null-checks en logging-aanroepen waarvan mutaties geen gedrag veranderen (equivalente mutanten).
-    avoidCallsTo.set(setOf("kotlin.jvm.internal", "mu", "io.github.oshai.kotlinlogging", "org.slf4j"))
+    // Kotlin genereert null-checks, logging-aanroepen en in suspend-functies `ResultKt.throwOnFailure` (de coroutine-toestandsmachine)
+    // waarvan mutaties geen gedrag veranderen of niet via gedrag te doden zijn (equivalente mutanten).
+    avoidCallsTo.set(setOf("kotlin.jvm.internal", "kotlin.ResultKt", "mu", "io.github.oshai.kotlinlogging", "org.slf4j"))
     threads.set(4)
     outputFormats.set(setOf("HTML", "XML"))
     timestampedReports.set(false)

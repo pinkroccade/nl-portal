@@ -17,6 +17,8 @@ import io.spring.gradle.dependencymanagement.dsl.DependencyManagementExtension
 import io.spring.gradle.dependencymanagement.org.codehaus.plexus.interpolation.os.Os.FAMILY_MAC
 import org.apache.tools.ant.taskdefs.condition.Os
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+import org.gradle.api.artifacts.component.ModuleComponentSelector
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import java.net.URI
 
 plugins {
@@ -100,6 +102,14 @@ spotless {
 
 allprojects {
     repositories {
+        // Parent-POM van flagd-api (#1224): de POM van flagd-api vraagt die als bereik [1.0,2.0). Een parent loopt niet langs
+        // constraints of resolutionStrategy; zonder deze repo vraagt Gradle elke build maven-metadata.xml op en valt een
+        // tijdelijke Maven-fout de build. De repo bevat alleen 1.0.0 (byte-gelijk aan Central, gecontroleerd door
+        // verification-metadata.xml) en is exclusief voor dit ene module.
+        exclusiveContent {
+            forRepository { maven(rootProject.layout.projectDirectory.dir("gradle/openfeature-parent-repo")) }
+            filter { includeModule("dev.openfeature.contrib", "parent") }
+        }
         // Always first ask Google's mirror of Maven Central: Central rate-limits (HTTP 429) shared runner IPs (CI and
         // Renovate's artifact update, which cannot pass an environment variable from the repository config).
         // A 404 falls through to mavenCentral(); artifact hashes are still checked by gradle/verification-metadata.xml.
@@ -224,6 +234,46 @@ allprojects {
     tasks.register<HtmlDependencyReportTask>("htmlDependencyReport") {
         projects = setOf(project)
         reports.html.outputLocation = rootProject.layout.buildDirectory.dir("reports/project/dependencies/$rapportSubmap")
+    }
+}
+
+// Vangnet (#1224): faalt als de opgeloste graaf van compile-, runtime- en testRuntimeClasspath een dynamische versie
+// (bereik, +, latest.*) bevat die niet door een strikte constraint op een vaste versie is vastgezet. Een bereik wordt elke
+// build opnieuw opgelost en laat de build falen bij een tijdelijke Maven-fout. Per project een eigen taak, om dezelfde
+// reden als htmlDependencyReport hierboven. Draai met `mise run backend:versiebereiken-check`.
+allprojects {
+    tasks.register("controleerVersiebereiken") {
+        group = "verification"
+        description = "Faalt bij een niet-vastgezet dynamisch versiebereik in de opgeloste graaf"
+        doLast {
+            fun dynamisch(v: String) = v.isNotBlank() && (v.any { it in "[]()" } || v.endsWith("+") || v.startsWith("latest."))
+            val schendingen = sortedSetOf<String>()
+            listOf("compileClasspath", "runtimeClasspath", "testRuntimeClasspath").forEach { naam ->
+                val configuratie = configurations.findByName(naam)?.takeIf { it.isCanBeResolved } ?: return@forEach
+                val edges =
+                    configuratie.incoming.resolutionResult.allDependencies
+                        .filterIsInstance<ResolvedDependencyResult>()
+                val vastgezet =
+                    edges
+                        .mapNotNull { it.requested as? ModuleComponentSelector }
+                        .filter { it.versionConstraint.strictVersion.isNotBlank() && !dynamisch(it.versionConstraint.strictVersion) }
+                        .map { it.moduleIdentifier }
+                        .toSet()
+                edges.mapNotNull { it.requested as? ModuleComponentSelector }.forEach { s ->
+                    val vc = s.versionConstraint
+                    val bereik = listOf(vc.requiredVersion, vc.preferredVersion, vc.strictVersion).firstOrNull(::dynamisch)
+                    if (bereik != null && s.moduleIdentifier !in vastgezet) {
+                        schendingen += "${s.group}:${s.module}:$bereik (${project.path}:$naam)"
+                    }
+                }
+            }
+            if (schendingen.isNotEmpty()) {
+                throw GradleException(
+                    "Niet-vastgezette versiebereiken in de opgeloste graaf; zet ze vast met een strikte constraint (zie site/development/workflows/dependency-updates.md):\n" +
+                        schendingen.joinToString("\n") { " - $it" },
+                )
+            }
+        }
     }
 }
 
