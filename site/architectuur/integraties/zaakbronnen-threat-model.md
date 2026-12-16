@@ -37,8 +37,8 @@ de bouw, en zijn niet bijgewerkt.
 | ZB-D1 | configuratie gebouwd (deadline hoogstens 30 seconden); het gedrag volgt in #1099 | validatie in `ZakenTenantConfiguratie` |
 | ZB-D4 | gebouwd: elke koppeling heeft eigen bulkhead en breaker | `ZaakBronnenTest` ("een falende leesbron laat de hoofdbron ongemoeid"); een test met een open breaker ontbreekt |
 | ZB-Z4 | niet gebouwd; het rol-nafilter op de leesbron volgt in #1099 | - |
-| ZB-D3 | niet gebouwd (batching per bron) | - |
-| ZB-C1 t/m ZB-C4 | niet gebouwd: er is geen cache. `cacheTtl` is alleen configuratie; het gedrag volgt in #1113 | - |
+| ZB-D3 | gebouwd voor catalogusobjecten (#1113): zaaktype, statustype, statustypenlijst en resultaattype kosten per bron één aanroep per verschillende URL, onafhankelijk van het aantal zaken. De status en het resultaat zelf zijn per zaak een eigen resource zonder bulkfilter in ZGW 1.5 (`expand` bestaat alleen op `GET /zaken`, niet op `_zoek`) en blijven een aanroep per zaak, begrensd door `pageSize` (ZB-D2, #1099) en de bulkhead van de koppeling | `ZaakBronnenTest` ("twintig zaken van twee zaaktypen kosten per bron een vast aantal catalogusaanvragen") |
+| ZB-C1 t/m ZB-C4 | gebouwd (#1113): `CatalogusCache` (Caffeine, in-process, vluchtig volgens ADR 0017); sleutel (OIN, bronsleutel, soort, volledige URL), alleen de vier catalogussoorten, maximaal 5.000 entries, TTL uit `cacheTtl` (standaard 10 minuten, hoogstens een uur), geen foutcaching en geen lege lijst | `CatalogusCacheTest` (tenantisolatie, bronisolatie, TTL, begrenzing, fout niet onthouden), `ZaakBronnenTest` |
 | ZB-Z5 | voor de lijst niet apart nagelopen; het detail en de download (#1100) zijn niet gebouwd | - |
 | ZB-F3 | niet nagelopen; de voorbeeldconfiguratie-controle hoort bij #1101 | - |
 

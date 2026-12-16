@@ -15,6 +15,9 @@
  */
 package nl.nlportal.zakenapi.service
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.core.koppeling.GeenToegangException
@@ -256,5 +259,86 @@ class ZaakBronnenTest {
                 assertThrows<KoppelingException> { bronnen.bron("lees").zaken(bedrijf()) }
                 assertThat(bronnen.hoofdbron().zaken(bedrijf()).content).isEmpty()
             }
+        }
+
+    private fun catalogusAntwoorden(): Map<String, Int> {
+        val aantallen = java.util.concurrent.ConcurrentHashMap<String, Int>()
+        catalogi.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest): MockResponse {
+                    val pad = request.requestUrl!!.encodedPath
+                    aantallen.merge(request.path.orEmpty(), 1, Int::plus)
+                    val body =
+                        if (pad.endsWith("/statustypen")) {
+                            """{"count":1,"next":null,"previous":null,"results":[{"omschrijving":"s","volgnummer":1}]}"""
+                        } else {
+                            """{"identificatie":"x","omschrijving":"o","isEindstatus":false}"""
+                        }
+                    return MockResponse().setHeader("Content-Type", "application/json").setBody(body)
+                }
+            }
+        return aantallen
+    }
+
+    @Test
+    fun `twintig zaken van twee zaaktypen kosten per bron een vast aantal catalogusaanvragen`() =
+        runTest {
+            val aantallen = catalogusAntwoorden()
+            val bronnen = bronnen(Bereik.Onbeperkt)
+            val zaaktypen = listOf(typeA, typeB).map { "${basis(catalogi)}/catalogi/api/v1/zaaktypen/$it" }
+            val statustypen = listOf(typeA, typeB).map { "${basis(catalogi)}/catalogi/api/v1/statustypen/$it" }
+
+            TestTenants.alsTenant(BOSRAND) {
+                coroutineScope {
+                    (0 until 20)
+                        .map { n ->
+                            async {
+                                val bron = bronnen.hoofdbron()
+                                bron.zaaktype(zaaktypen[n % 2])
+                                bron.statustypen(zaaktypen[n % 2])
+                                bron.statustype(statustypen[n % 2])
+                            }
+                        }.awaitAll()
+                }
+            }
+
+            // Twee zaaktypen: twee zaaktypen, twee statustypelijsten en twee statustypen, onafhankelijk van twintig zaken (ZB-D3).
+            assertThat(catalogi.requestCount).isEqualTo(6)
+            assertThat(aantallen.values).allMatch { it == 1 }
+        }
+
+    @Test
+    fun `dezelfde zaaktype-url in twee bronnen wordt per bron opgehaald`() =
+        runTest {
+            catalogusAntwoorden()
+            val bronnen = bronnen(Bereik.Onbeperkt)
+            val url = "${basis(catalogi)}/catalogi/api/v1/zaaktypen/$typeA"
+
+            TestTenants.alsTenant(BOSRAND) {
+                bronnen.hoofdbron().zaaktype(url)
+                bronnen.bron("lees").zaaktype(url)
+                bronnen.hoofdbron().zaaktype(url)
+                bronnen.bron("lees").zaaktype(url)
+            }
+
+            assertThat(catalogi.requestCount).isEqualTo(2)
+        }
+
+    @Test
+    fun `een falende catalogus wordt niet onthouden`() =
+        runTest {
+            val bronnen = bronnen(Bereik.Onbeperkt)
+            val url = "${basis(catalogi)}/catalogi/api/v1/zaaktypen/$typeA"
+            catalogi.enqueue(MockResponse().setResponseCode(500))
+            catalogi.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody("""{"identificatie":"x","omschrijving":"herstel"}"""))
+
+            val zaaktype =
+                TestTenants.alsTenant(BOSRAND) {
+                    assertThrows<KoppelingException> { bronnen.hoofdbron().zaaktype(url) }
+                    bronnen.hoofdbron().zaaktype(url)
+                }
+
+            assertThat(zaaktype.omschrijving).isEqualTo("herstel")
+            assertThat(catalogi.requestCount).isEqualTo(2)
         }
 }

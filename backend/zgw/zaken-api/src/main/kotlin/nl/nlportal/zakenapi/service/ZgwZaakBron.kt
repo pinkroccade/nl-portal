@@ -31,6 +31,7 @@ import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.zakenapi.client.ZaakBronConfiguratie
 import nl.nlportal.zakenapi.client.ZakenApiClient
+import nl.nlportal.zakenapi.client.ZakenTenantConfiguratie
 import nl.nlportal.zakenapi.client.request.SearchZaken
 import nl.nlportal.zakenapi.domain.Zaak
 import nl.nlportal.zakenapi.domain.ZaakDetails
@@ -60,6 +61,7 @@ class ZgwZaakBron(
     private val documentenApiClient: DocumentenApiClient,
     private val objectenApiService: ObjectenApiService,
     private val toegang: ZaakToegang,
+    private val cache: CatalogusCache = CatalogusCache(),
 ) : ZaakBron {
     override val sleutel: String get() = zakenApiClient.sleutel
 
@@ -183,13 +185,15 @@ class ZgwZaakBron(
         return ZaakDetails(zaakUrl, zaakDetailsObjects)
     }
 
-    override suspend fun zaaktype(zaaktypeUrl: String): ZaakType = zakenApiClient.catalogiApi().getZaakTypeVanUrl(zaaktypeUrl)
+    override suspend fun zaaktype(zaaktypeUrl: String): ZaakType = cache.zaaktype(sleutel, zaaktypeUrl, cacheTtl()) { zakenApiClient.catalogiApi().getZaakTypeVanUrl(zaaktypeUrl) }
 
-    override suspend fun statustypen(zaaktypeUrl: String): List<StatusType> = zakenApiClient.catalogiApi().getStatusTypes(zaaktypeUrl).sortedBy { it.volgnummer }
+    override suspend fun statustypen(zaaktypeUrl: String): List<StatusType> = cache.statustypen(sleutel, zaaktypeUrl, cacheTtl()) { zakenApiClient.catalogiApi().getStatusTypes(zaaktypeUrl).sortedBy { it.volgnummer } }
 
-    override suspend fun statustype(statustypeUrl: String): ZaakStatusType = zakenApiClient.catalogiApi().getStatusTypeVanUrl(statustypeUrl)
+    override suspend fun statustype(statustypeUrl: String): ZaakStatusType = cache.statustype(sleutel, statustypeUrl, cacheTtl()) { zakenApiClient.catalogiApi().getStatusTypeVanUrl(statustypeUrl) }
 
-    override suspend fun resultaattype(resultaattypeUrl: String): ResultaatType = zakenApiClient.catalogiApi().getResultaatTypeVanUrl(resultaattypeUrl)
+    override suspend fun resultaattype(resultaattypeUrl: String): ResultaatType = cache.resultaattype(sleutel, resultaattypeUrl, cacheTtl()) { zakenApiClient.catalogiApi().getResultaatTypeVanUrl(resultaattypeUrl) }
+
+    private suspend fun cacheTtl() = configuratie().cacheTtl ?: ZakenTenantConfiguratie.STANDAARD_CACHE_TTL
 
     private suspend fun zaakDocumenten(zaakUrl: String): List<ZaakDocument> =
         zakenApiClient

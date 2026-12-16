@@ -56,7 +56,7 @@ data class ZakenConfiguratie(
  * @property koppelingen de namen van de koppelingen onder `koppelingen` die bij deze bron horen.
  * @property zgwVersie de ZGW-standaardversie van de bron, bijvoorbeeld `1.5`; de ondersteuningsmatrix volgt in #1098.
  * @property deadline hoe lang een aanroep naar deze bron mag duren; weglaten geeft de standaard van de koppeling. Gedrag volgt in #1099.
- * @property cacheTtl hoe lang catalogusgegevens van deze bron bewaard blijven; weglaten geeft de standaard. Gedrag volgt in #1113.
+ * @property cacheTtl hoe lang catalogusgegevens van deze bron bewaard blijven; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_CACHE_TTL].
  * @property uitgeslotenZaaktypen UUID's van zaaktypen die nooit uit déze bron komen (ZB-M5); voor een andere bron betekent dezelfde UUID niets.
  * @property nnpKvkQueryIdentificatoren zoek een bedrijf als niet-natuurlijk persoon (`kvkNummer`) in plaats van op `annIdentificatie`.
  * @property bronorganisatie het RSIN dat de zaken van deze bron dragen; is het gezet, dan laat de bron elke zaak met een andere
@@ -170,6 +170,9 @@ class ZakenTenantConfiguratie : TenantModuleConfiguratie<ZakenConfiguratie> {
 
         /** Een catalogus verandert zelden, maar een uur is de grens voor wat een wijziging in het zaaktype mag nalopen (ZB-C3). */
         val MAX_CACHE_TTL: Duration = Duration.ofHours(1)
+
+        /** De bewaartermijn van catalogusgegevens zonder `cacheTtl` bij de bron. */
+        val STANDAARD_CACHE_TTL: Duration = Duration.ofMinutes(10)
     }
 }
 

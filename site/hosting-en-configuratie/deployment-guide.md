@@ -78,14 +78,14 @@ modules:
                 uitgeslotenZaaktypen: []            # UUID's van zaaktypen die nooit uit deze bron komen
                 nnpKvkQueryIdentificatoren: false   # bedrijven zoeken als niet-natuurlijk persoon (kvkNummer)
                 # bronorganisatie: "051845623"      # optioneel RSIN: zaken met een andere bronorganisatie vallen weg
-                # deadline en cacheTtl: optioneel; weglaten geeft de standaard van de koppeling
+                # deadline en cacheTtl: optioneel; weglaten geeft de standaard (deadline: die van de koppeling, cacheTtl: 10 minuten)
 ```
 
 Per bron gelden de volgende regels:
 
 - `koppelingen` noemt alleen namen. Elke genoemde naam moet onder `koppelingen` bestaan; de URL en het geheim staan daar.
 - `uitgeslotenZaaktypen` en `nnpKvkQueryIdentificatoren` horen bij die bron. Dezelfde zaaktype-UUID in een andere bron betekent niets.
-- `deadline` (hoogstens 30 seconden) en `cacheTtl` (hoogstens een uur) zijn instelbaar; het gedrag daarvan is nog niet in de backend aangesloten.
+- `deadline` (hoogstens 30 seconden) en `cacheTtl` (hoogstens een uur) zijn instelbaar; `cacheTtl` bepaalt hoe lang catalogusgegevens (zaaktype, statustype, resultaattype) in het geheugen van de backend blijven (standaard 10 minuten). De cache is vluchtig en per tenant en bron gescheiden; een herstart leegt hem. Het gedrag van `deadline` is nog niet in de backend aangesloten.
 
 **Machtigingsbereik per bron.** Een bereik in `modules.machtigingsbereik.bereiken[]` geeft per bronsleutel de toegestane zaaktype-UUID's in `zaaktypenPerBron` (een map van bronsleutel naar lijst). Dat is deny-by-default: een bron zonder regel levert niets. De hoofdbron gebruikt het veld `zaaktypen`; een andere (lees)bron staat alleen in `zaaktypenPerBron`. Een sleutel die geen bron is in `modules.zaken.bronnen` weigert het opstarten; de melding noemt de OIN en het pad, niet de sleutel of een UUID.
 
