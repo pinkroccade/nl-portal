@@ -16,6 +16,8 @@
 package nl.nlportal.core.koppeling
 
 import io.micrometer.core.instrument.MeterRegistry
+import nl.nlportal.core.modulestatus.ModuleStatusRegistry
+import nl.nlportal.core.modulestatus.Oorzaak
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantContext
@@ -33,10 +35,12 @@ import java.net.URI
  * eigen authenticatie, een eigen limiet en een eigen circuit breaker.
  *
  * Een koppeling zonder (volledige) configuratie staat niet in het register en telt als "niet geconfigureerd": [current]
- * geeft dan een duidelijke fout. Een ongeldige basis-URL laat het bouwen van het register falen.
+ * geeft dan een duidelijke fout en legt `NOT_CONFIGURED` vast in de modulestatus, onder de gevraagde module en koppeling (ADR 0030, besluit 4).
+ * Een ongeldige basis-URL laat het bouwen van het register falen.
  */
 class KoppelingRegister internal constructor(
     private val perTenant: Map<Oin, Map<String, KoppelingClient>>,
+    private val status: ModuleStatusRegistry = ModuleStatusRegistry(),
 ) {
     /** De koppeling van de huidige tenant voor [module]: de gekozen koppeling, anders die met de modulenaam. */
     suspend fun current(
@@ -55,8 +59,14 @@ class KoppelingRegister internal constructor(
         koppeling: String?,
     ): KoppelingClient {
         val naam = koppeling ?: module
-        val koppelingen = perTenant[oin].requireConfigured(module, "koppelingen van de tenant")
-        return koppelingen[naam].requireConfigured(module, "koppeling '$naam'")
+        return try {
+            val koppelingen = perTenant[oin].requireConfigured(module, "koppelingen van de tenant")
+            // De client legt zijn status onder de gevraagde module vast; de API is de naam van de koppeling.
+            koppelingen[naam].requireConfigured(module, "koppeling '$naam'").voorModule(module)
+        } catch (e: ModuleNotConfiguredException) {
+            status.recordFailure(oin, module, naam, Oorzaak.NOT_CONFIGURED)
+            throw e
+        }
     }
 
     internal companion object {
@@ -69,12 +79,14 @@ class KoppelingRegister internal constructor(
             webClientBuilder: WebClient.Builder,
             resilience: KoppelingResilienceInstellingen = KoppelingResilienceInstellingen(),
             zgwJwtGenerator: ZgwJwtGenerator = ZgwJwtGenerator(),
+            status: ModuleStatusRegistry = ModuleStatusRegistry(),
         ): KoppelingRegister {
             val factory = KoppelingWebClientFactory(webClientBuilder, zgwJwtGenerator)
             return KoppelingRegister(
                 gemigreerd.mapValues { (oin, koppelingen) ->
-                    koppelingen.map { (naam, koppeling) -> naam to maakStrengeClient(factory, oin, naam, koppeling, resilience) }.toMap()
+                    koppelingen.map { (naam, koppeling) -> naam to maakStrengeClient(factory, oin, naam, koppeling, resilience, status) }.toMap()
                 },
+                status,
             )
         }
 
@@ -88,6 +100,7 @@ class KoppelingRegister internal constructor(
             webClientBuilder: WebClient.Builder,
             resilience: KoppelingResilienceInstellingen = KoppelingResilienceInstellingen(),
             zgwJwtGenerator: ZgwJwtGenerator = ZgwJwtGenerator(),
+            status: ModuleStatusRegistry = ModuleStatusRegistry(),
         ): KoppelingRegister {
             tenants.forEach { it.controleerOpstart(bron) }
             return bouw(
@@ -95,6 +108,7 @@ class KoppelingRegister internal constructor(
                 webClientBuilder,
                 resilience,
                 zgwJwtGenerator,
+                status,
             )
         }
 
@@ -104,9 +118,10 @@ class KoppelingRegister internal constructor(
             naam: String,
             koppeling: Koppeling,
             resilience: KoppelingResilienceInstellingen,
+            status: ModuleStatusRegistry,
         ): KoppelingClient =
             try {
-                bouwClient(factory, oin, naam, koppeling, resilience)
+                bouwClient(factory, oin, naam, koppeling, resilience, status)
             } catch (e: ModuleNotConfiguredException) {
                 throw IllegalStateException("Tenant ${oin.value}: koppeling '$naam' is onvolledig: ${e.message}", e)
             } catch (e: IllegalArgumentException) {
@@ -119,10 +134,11 @@ class KoppelingRegister internal constructor(
             naam: String,
             koppeling: Koppeling,
             resilience: KoppelingResilienceInstellingen,
+            status: ModuleStatusRegistry,
         ): KoppelingClient {
             val basis = basisUrl(naam, koppeling.url.requireConfigured(naam, "url"))
             val eigenHeader = koppeling.auth.headerName.takeIf { koppeling.auth.type == KoppelingAuthType.API_KEY }
-            return KoppelingClient(naam, oin, basis, factory.webClient(naam, koppeling), KoppelingBewaker(naam, "${oin.value}/$naam", resilience), eigenHeader)
+            return KoppelingClient(naam, oin, basis, factory.webClient(naam, koppeling), KoppelingBewaker(naam, "${oin.value}/$naam", resilience), eigenHeader, status)
         }
 
         private fun basisUrl(

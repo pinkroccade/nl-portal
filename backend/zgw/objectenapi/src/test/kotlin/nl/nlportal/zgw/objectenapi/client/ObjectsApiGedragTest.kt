@@ -137,6 +137,19 @@ class ObjectsApiGedragTest {
     }
 
     @Test
+    fun `een pagina behoudt count, next, previous en results en de aanroeper pagineert zelf`() {
+        bron.enqueue(json(200, """{"count":12,"next":"https://bron.example/api/v2/objects?page=3","previous":"https://bron.example/api/v2/objects?page=1","results":[$objectJson]}"""))
+
+        val pagina = alsBosrand { service.getObjects<Map<String, Any>>(emptyList(), "https://types/1", 2, 1) }
+
+        assertThat(pagina.count).isEqualTo(12)
+        assertThat(pagina.next.toString()).isEqualTo("https://bron.example/api/v2/objects?page=3")
+        assertThat(pagina.previous.toString()).isEqualTo("https://bron.example/api/v2/objects?page=1")
+        assertThat(pagina.results).hasSize(1)
+        assertThat(bron.requestCount).isEqualTo(1)
+    }
+
+    @Test
     fun `de client zoekt met een volgorde`() {
         bron.enqueue(json(200, """{"count":0,"results":[]}"""))
 
@@ -149,7 +162,7 @@ class ObjectsApiGedragTest {
     fun `de service haalt een object op id op`() {
         bron.enqueue(json(200, objectJson))
 
-        assertThat(alsBosrand { service.getObjectById<Map<String, Any>>(UUID.randomUUID().toString()) }.record.data).containsKey("a")
+        assertThat(alsBosrand { service.getObjectById<Map<String, Any>>(UUID.randomUUID().toString()) }!!.record.data).containsKey("a")
     }
 
     @Test

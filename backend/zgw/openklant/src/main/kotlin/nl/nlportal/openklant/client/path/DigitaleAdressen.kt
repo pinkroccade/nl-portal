@@ -16,6 +16,7 @@
 package nl.nlportal.openklant.client.path
 
 import nl.nlportal.core.koppeling.get
+import nl.nlportal.core.koppeling.getAllPages
 import nl.nlportal.core.koppeling.post
 import nl.nlportal.core.koppeling.typeReferentie
 import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
@@ -23,7 +24,6 @@ import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient.Companion.C
 import nl.nlportal.openklant.client.domain.OpenKlant2DigitaleAdres
 import nl.nlportal.openklant.client.domain.OpenKlant2DigitaleAdresUpdate
 import nl.nlportal.openklant.client.domain.OpenKlant2DigitaleAdressenFilters
-import nl.nlportal.openklant.client.domain.ResultPage
 import java.util.UUID
 
 class DigitaleAdressen(
@@ -34,8 +34,7 @@ class DigitaleAdressen(
     suspend fun get(searchFilters: List<Pair<OpenKlant2DigitaleAdressenFilters, Any>>? = null): List<OpenKlant2DigitaleAdres> =
         client
             .koppeling()
-            .get<ResultPage<OpenKlant2DigitaleAdres>>(path, searchFilters.query(), CRS_HEADERS)
-            .results
+            .getAllPages<OpenKlant2DigitaleAdres>(path, searchFilters.query(), CRS_HEADERS)
 
     suspend fun get(uuid: UUID): OpenKlant2DigitaleAdres = client.koppeling().get("$path/$uuid", headers = CRS_HEADERS)
 

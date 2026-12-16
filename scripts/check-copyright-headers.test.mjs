@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { checkCopyrightHeaders, inScope, voegKopToe } from "./check-copyright-headers.mjs";
+import { bodyGelijkheid, checkCopyrightHeaders, inScope, isVerplaatsing, VERPLAATSING_DREMPEL, voegKopToe } from "./check-copyright-headers.mjs";
 
 const SCRIPT = fileURLToPath(new URL("./check-copyright-headers.mjs", import.meta.url));
 
@@ -202,5 +202,61 @@ test("cli --fix: een nieuw bestand zonder kop dat git als kopie ziet krijgt de P
     assert.equal(cli(root).code, 1);
     execFileSync("node", [SCRIPT, "--root", root, "--base", "main", "--fix"], { encoding: "utf8", stdio: "pipe" });
     assert.match(readFileSync(join(root, "backend/core/src/main/kotlin/New.kt"), "utf8"), /PinkRoccade/);
+  });
+});
+
+const GROTE_BODY = Array.from({ length: 20 }, (_, i) => `fun functie${i}() = ${i}`).join("\n") + "\n";
+
+test("verplaatsing: een body die voor minstens 70% gelijk blijft telt als verplaatsing, anders als nieuw", () => {
+  assert.equal(bodyGelijkheid(`${RITENSE}${GROTE_BODY}`, `${PINK}${GROTE_BODY}`), 1);
+  assert.equal(bodyGelijkheid(`${RITENSE}${GROTE_BODY}`, `${PINK}class Anders\n`) < VERPLAATSING_DREMPEL, true);
+  assert.equal(isVerplaatsing(`${RITENSE}${GROTE_BODY}`, `${PINK}${GROTE_BODY}`), true);
+  assert.equal(isVerplaatsing(RITENSE, `${PINK}class Anders(val x: Int)\n`), false);
+});
+
+test("cli: een klein nieuw bestand naast een verwijderd Ritense-bestand met andere body is nieuw en krijgt de PinkRoccade-kop", () => {
+  withRepo((root, write) => {
+    git(root, "rm", "-q", "backend/core/src/main/kotlin/Old.kt");
+    write("backend/core/src/main/kotlin/Nieuw.kt", `${PINK}class Nieuw(val x: Int)\n`);
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "nieuw naast verwijderd");
+    // Git ziet dit door de gedeelde kop als hernoeming; de guard hoort dat als nieuw bestand te toetsen.
+    assert.match(git(root, "diff", "-M", "--name-status", "main"), /^R\d*\s/m);
+    const uit = cli(root);
+    assert.equal(uit.code, 0, uit.stderr);
+  });
+});
+
+test("cli: een echte verplaatsing met gelijke body en gewijzigde kop faalt", () => {
+  withRepo((root, write) => {
+    write("backend/core/src/main/kotlin/Old.kt", `${RITENSE}${GROTE_BODY}`);
+    git(root, "commit", "-q", "-am", "grotere basis");
+    git(root, "switch", "-q", "main");
+    git(root, "merge", "-q", "--ff-only", "werk");
+    git(root, "switch", "-q", "-c", "verplaats");
+    git(root, "rm", "-q", "backend/core/src/main/kotlin/Old.kt");
+    write("backend/core/src/main/kotlin/Verplaatst.kt", `${PINK}${GROTE_BODY}`);
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "verplaatst met andere kop");
+    const rood = cli(root);
+    assert.equal(rood.code, 1);
+    assert.match(rood.stderr, /Verplaatst\.kt: de bestaande kop is gewijzigd/);
+  });
+});
+
+test("cli: een kopie met een andere kop volgt de kopie-regel: de PinkRoccade-kop volstaat", () => {
+  withRepo((root, write) => {
+    write("backend/core/src/main/kotlin/Old.kt", `${RITENSE}${GROTE_BODY}`);
+    git(root, "commit", "-q", "-am", "grotere basis");
+    git(root, "switch", "-q", "main");
+    git(root, "merge", "-q", "--ff-only", "werk");
+    git(root, "switch", "-q", "-c", "kopieer");
+    write("backend/core/src/main/kotlin/Old.kt", `${RITENSE}${GROTE_BODY}extra()\n`);
+    write("backend/core/src/main/kotlin/Kopie.kt", `${PINK}${GROTE_BODY}`);
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "kopie");
+    assert.match(git(root, "diff", "-C", "--name-status", "main"), /^C\d*\s/m);
+    const uit = cli(root);
+    assert.equal(uit.code, 0, uit.stderr);
   });
 });

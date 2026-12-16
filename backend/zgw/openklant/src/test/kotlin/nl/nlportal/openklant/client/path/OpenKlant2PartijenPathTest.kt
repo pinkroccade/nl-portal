@@ -100,6 +100,29 @@ class OpenKlant2PartijenPathTest {
         }
 
     @Test
+    fun `get - should follow next pages until all partijen are read`() =
+        runAlsTenant {
+            // given
+            val partij = """{"indicatieActief":true,"soortPartij":"organisatie","partijIdentificatie":{"naam":"%s"}}"""
+            val volgende = mockServer.url("$API_PATH$PATH?page=2")
+            mockServer.enqueue(jsonResponse("""{"count":2,"next":"$volgende","previous":null,"results":[${partij.format("een")}]}"""))
+            mockServer.enqueue(jsonResponse("""{"count":2,"next":null,"previous":null,"results":[${partij.format("twee")}]}"""))
+
+            // when
+            val partijen = openKlant2Client.path<Partijen>().get()
+
+            // then
+            assertEquals(2, partijen.size)
+            assertEquals(2, mockServer.requestCount)
+        }
+
+    private fun jsonResponse(body: String) =
+        MockResponse()
+            .setResponseCode(200)
+            .addHeader("Content-Type", "application/json")
+            .setBody(body)
+
+    @Test
     fun `put - should send the partij to the path of its uuid`() =
         runAlsTenant {
             val uuid = UUID.randomUUID()

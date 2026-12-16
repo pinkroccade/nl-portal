@@ -23,7 +23,6 @@ import kotlinx.coroutines.reactor.awaitSingleOrNull
 import nl.nlportal.afval.client.Adresvelden
 import nl.nlportal.afval.client.DiftarAdres
 import nl.nlportal.afval.client.DiftarClient
-import nl.nlportal.afval.client.DiftarPaginaLimietException
 import nl.nlportal.afval.client.DiftarPeriode
 import nl.nlportal.afval.client.DiftarUitkomst
 import nl.nlportal.afval.client.Lediging
@@ -155,23 +154,28 @@ class AfvalService(
         adres: DiftarAdres,
         periode: DiftarPeriode,
     ): Pair<DiftarUitkomst<Lediging>, DiftarUitkomst<Storting>> =
-        try {
-            coroutineScope {
-                val ledigingen = async { diftar.ledigingen(adres, periode) }
-                val stortingen = async { diftar.stortingen(adres, periode) }
-                ledigingen.await() to stortingen.await()
-            }
-        } catch (_: DiftarPaginaLimietException) {
-            // De foutcode PERIODE_ONGELDIG verbergt deze bronafwijking voor de burger; de beheerder ziet haar hier (geen persoonsgegevens).
-            logger.warn { "Diftar gaf meer pagina's dan de limiet; gemeld als PERIODE_ONGELDIG" }
-            throw AfvalException(AfvalFout.PERIODE_ONGELDIG)
+        coroutineScope {
+            val ledigingen = async { diftar.ledigingen(adres, periode) }
+            val stortingen = async { diftar.stortingen(adres, periode) }
+            ledigingen.await() to stortingen.await()
         }
 
-    /** De items van een gevonden adres; een adres dat Diftar niet kent is een weigering en nooit een lege lijst. */
+    /** De items van een gevonden adres; een adres dat Diftar niet kent en een afgekapte lijst zijn een weigering, nooit een lege of kortere lijst. */
     private fun <T> DiftarUitkomst<T>.items(): List<T> =
         when (this) {
-            DiftarUitkomst.AdresOnbekend -> throw AfvalException(AfvalFout.ADRES_ONBEKEND)
-            is DiftarUitkomst.Gevonden -> items
+            DiftarUitkomst.AdresOnbekend -> {
+                throw AfvalException(AfvalFout.ADRES_ONBEKEND)
+            }
+
+            is DiftarUitkomst.Gevonden -> {
+                items
+            }
+
+            DiftarUitkomst.Afgekapt -> {
+                // De foutcode PERIODE_ONGELDIG verbergt deze bronafwijking voor de burger; de beheerder ziet haar hier (geen persoonsgegevens).
+                logger.warn { "Diftar gaf meer pagina's dan de limiet; gemeld als PERIODE_ONGELDIG" }
+                throw AfvalException(AfvalFout.PERIODE_ONGELDIG)
+            }
         }
 
     /** `true` als [datumTijd] in Europe/Amsterdam op een dag in [periode] valt. */

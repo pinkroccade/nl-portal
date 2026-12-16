@@ -80,7 +80,8 @@ class TaakDocumentResource(
                     return scannerNietBeschikbaar(e)
                 }
             if (virusScanResult?.status == VirusScanStatus.VIRUS_FOUND) {
-                return ResponseEntity(virusScanResult, HttpStatus.BAD_REQUEST)
+                // De virusnaam blijft uit het antwoord: de inwoner hoeft die niet te weten en de naam is geen contract.
+                return probleem(HttpStatus.BAD_REQUEST, "VIRUS_GEVONDEN", "Virus gevonden", "Het bestand bevat schadelijke software en is geweigerd.")
             }
 
             ResponseEntity.ok(

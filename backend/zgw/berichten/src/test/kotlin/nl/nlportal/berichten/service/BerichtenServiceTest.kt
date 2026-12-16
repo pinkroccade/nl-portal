@@ -17,6 +17,10 @@ package nl.nlportal.berichten.service
 
 import kotlinx.coroutines.reactor.ReactorContext
 import kotlinx.coroutines.test.runTest
+import nl.nlportal.core.koppeling.GeenToegangException
+import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.koppeling.KoppelingFoutsoort
+import nl.nlportal.core.koppeling.NietGevondenException
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.berichten.configuratie.BerichtenConfiguratie
 import nl.nlportal.portal.authentication.test.JwtBuilder
@@ -32,8 +36,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.mock
-import org.springframework.http.HttpStatus
-import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 /** Een bericht is alleen toegankelijk voor de vertegenwoordigde aan wie het gericht is. */
@@ -68,9 +70,7 @@ class BerichtenServiceTest {
         runTest(ReactorContext(TestTenants.tenantContext())) {
             mockServer.enqueue(berichtResponse(geopend = true))
 
-            val exception = assertThrows<ResponseStatusException> { service.getBericht(ander, BERICHT_ID) }
-
-            assertEquals(HttpStatus.UNAUTHORIZED, exception.statusCode)
+            assertThrows<GeenToegangException> { service.getBericht(ander, BERICHT_ID) }
         }
 
     @Test
@@ -104,9 +104,7 @@ class BerichtenServiceTest {
         runTest(ReactorContext(TestTenants.tenantContext())) {
             mockServer.enqueue(berichtResponse(geopend = true))
 
-            val exception = assertThrows<ResponseStatusException> { service.getBerichtDocumentContent(ander, BERICHT_ID, DOCUMENT_ID) }
-
-            assertEquals(HttpStatus.UNAUTHORIZED, exception.statusCode)
+            assertThrows<GeenToegangException> { service.getBerichtDocumentContent(ander, BERICHT_ID, DOCUMENT_ID) }
         }
 
     @Test
@@ -114,9 +112,7 @@ class BerichtenServiceTest {
         runTest(ReactorContext(TestTenants.tenantContext())) {
             mockServer.enqueue(berichtResponse(geopend = false))
 
-            val exception = assertThrows<ResponseStatusException> { service.getBerichtDocumentContent(ontvanger, BERICHT_ID, DOCUMENT_ID) }
-
-            assertEquals(HttpStatus.FORBIDDEN, exception.statusCode)
+            assertThrows<GeenToegangException> { service.getBerichtDocumentContent(ontvanger, BERICHT_ID, DOCUMENT_ID) }
         }
 
     @Test
@@ -124,9 +120,30 @@ class BerichtenServiceTest {
         runTest(ReactorContext(TestTenants.tenantContext())) {
             mockServer.enqueue(berichtResponse(geopend = true))
 
-            val exception = assertThrows<ResponseStatusException> { service.getBerichtDocumentContent(ontvanger, BERICHT_ID, DOCUMENT_ID) }
+            assertThrows<GeenToegangException> { service.getBerichtDocumentContent(ontvanger, BERICHT_ID, DOCUMENT_ID) }
+        }
 
-            assertEquals(HttpStatus.UNAUTHORIZED, exception.statusCode)
+    @Test
+    fun `een 404 van de Objecten API is voor bericht en document niet gevonden`() =
+        runTest(ReactorContext(TestTenants.tenantContext())) {
+            mockServer.enqueue(MockResponse().setResponseCode(404))
+            assertThrows<NietGevondenException> { service.getBericht(ontvanger, BERICHT_ID) }
+            mockServer.enqueue(MockResponse().setResponseCode(404))
+            assertThrows<NietGevondenException> { service.getBerichtDocumentContent(ontvanger, BERICHT_ID, DOCUMENT_ID) }
+        }
+
+    @Test
+    fun `een 401 of 403 van de Objecten API is een koppelingsfout en geen 401 of ResponseStatusException`() =
+        runTest(ReactorContext(TestTenants.tenantContext())) {
+            listOf(401, 403).forEach { code ->
+                mockServer.enqueue(MockResponse().setResponseCode(code).addHeader("Content-Type", "application/json").setBody("{}"))
+                val bericht = assertThrows<KoppelingException> { service.getBericht(ontvanger, BERICHT_ID) }
+                mockServer.enqueue(MockResponse().setResponseCode(code).addHeader("Content-Type", "application/json").setBody("{}"))
+                val document = assertThrows<KoppelingException> { service.getBerichtDocumentContent(ontvanger, BERICHT_ID, DOCUMENT_ID) }
+
+                assertEquals(KoppelingFoutsoort.TOEGANG_GEWEIGERD, bericht.soort)
+                assertEquals(KoppelingFoutsoort.TOEGANG_GEWEIGERD, document.soort)
+            }
         }
 
     private fun berichtResponse(geopend: Boolean) =

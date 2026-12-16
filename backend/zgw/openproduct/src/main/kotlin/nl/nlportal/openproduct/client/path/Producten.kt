@@ -21,7 +21,7 @@ import nl.nlportal.openproduct.client.OpenProductClient
 import nl.nlportal.openproduct.client.domain.OpenProductProduct
 import nl.nlportal.openproduct.client.domain.OpenProductProductUpdate
 import nl.nlportal.openproduct.client.domain.OpenProductProductenFilters
-import nl.nlportal.openproduct.client.domain.ResultPage
+import nl.nlportal.core.koppeling.ResultPage
 import java.util.UUID
 
 class Producten(

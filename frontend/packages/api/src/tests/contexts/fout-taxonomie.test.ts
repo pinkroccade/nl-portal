@@ -84,13 +84,28 @@ describe("fouttaxonomie (ADR 0028)", () => {
 
   it.each([
     [401, "sessie-verlopen"],
-    [403, "sessie-verlopen"],
     [404, "module-niet-beschikbaar"],
     [503, "module-niet-beschikbaar"],
     [500, "onverwacht"],
+    // Een bron-401 of -403 komt als 502 (KOPPELING_FOUT) bij de frontend (#1141): nooit een verlopen sessie.
+    [502, "onverwacht"],
   ])("vertaalt HTTP-status %i naar %s", (status, uitkomst) => {
     expect(vertaalFout(serverFout(status)).uitkomst).toBe(uitkomst);
     expect(vertaalRestStatus(status)).toBe(uitkomst);
+  });
+
+  it("leest een REST-403 als geen toegang: de eigen backend weigert een object, de sessie is niet verlopen (#1172)", () => {
+    expect(vertaalRestStatus(403)).toBe("geen-toegang");
+  });
+
+  it("leest een HTTP-403 op GraphQL als verlopen sessie: dat is alleen de origin-/CSRF-controle van de BFF", () => {
+    expect(vertaalFout(serverFout(403)).uitkomst).toBe("sessie-verlopen");
+  });
+
+  it("vertaalt de GraphQL-code GEEN_TOEGANG naar geen toegang", () => {
+    expect(vertaalFout(graphqlFout({ code: "GEEN_TOEGANG" })).uitkomst).toBe(
+      "geen-toegang",
+    );
   });
 
   it("geeft de code van de zwaarste fout ongewijzigd mee, ook als de code onbekend is", () => {

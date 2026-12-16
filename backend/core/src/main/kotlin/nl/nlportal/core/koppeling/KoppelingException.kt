@@ -15,8 +15,6 @@
  */
 package nl.nlportal.core.koppeling
 
-import org.springframework.http.HttpStatus
-import org.springframework.web.server.ResponseStatusException
 import java.net.URI
 import java.util.UUID
 
@@ -43,11 +41,24 @@ enum class KoppelingFoutsoort(
 
     /** Een succesvol antwoord dat leeg is of niet in het verwachte model past. */
     ANTWOORD_ONBRUIKBAAR("antwoord-onbruikbaar", "Het antwoord van de bron is onbruikbaar", 502),
+
+    /**
+     * De bron weigerde de machine-identiteit van de koppeling (401 of 403). Voor de inwoner een gewone koppelingsfout (KOPPELING_FOUT,
+     * nooit een HTTP 401: alleen de eigen sessie levert dat, en de frontend leest elke 401 als verlopen sessie, ADR 0028). De oorzaak staat in de
+     * log en de modulestatus (`Oorzaak.TOEGANG_GEWEIGERD`), niet in het antwoord. Geen storing van de bron voor de circuit breaker.
+     */
+    TOEGANG_GEWEIGERD("toegang-geweigerd", "De bron weigerde de toegang van de koppeling", 502),
     NETWERK("netwerk", "De bron is niet bereikbaar", 502),
     TIMEOUT("timeout", "De bron antwoordde niet binnen de tijd", 504),
 
     /** Een URL buiten de basis-URL van de koppeling; er is niets aangeroepen. */
     HOST_BINDING("host-binding", "De URL valt buiten de basis-URL van de koppeling", 502),
+
+    /**
+     * Een bron die meer pagina's geeft dan de aanroeper toestaat. Voor de frontend een gewone koppelingsfout (502), maar geen storing
+     * van de bron: de bron antwoordt gezond, alleen de lijst is te groot. Dat telt dus niet mee voor de circuit breaker.
+     */
+    PAGINA_LIMIET("pagina-limiet", "De bron geeft meer pagina's dan de limiet toestaat", 502),
 
     /** De limiet op gelijktijdige aanroepen van deze tenant en koppeling is bereikt. */
     LIMIET("limiet", "Te veel gelijktijdige aanroepen van de koppeling", 503),
@@ -110,17 +121,5 @@ class KoppelingConfiguratieException(
     message: String,
 ) : IllegalArgumentException(message)
 
-/** De soorten waarbij de bron zelf antwoordde (met een probleem of een niet-conforme foutstatus), in plaats van een storing onderweg. */
-val BRON_ANTWOORDT: Set<KoppelingFoutsoort> = setOf(KoppelingFoutsoort.BRON_PROBLEEM, KoppelingFoutsoort.BRON_NIET_CONFORM)
-
-/**
- * Een 404 of 401 van de bron als [ResponseStatusException] (zonder de reden van de bron); alles anders blijft een [KoppelingException].
- * De enige plek voor deze omzetting: een module roept dit aan en gooit het resultaat, of de fout zelf als het `null` is.
- */
-fun KoppelingException.naarResponseStatus(): ResponseStatusException? =
-    when {
-        soort !in BRON_ANTWOORDT -> null
-        status == HttpStatus.NOT_FOUND.value() -> ResponseStatusException(HttpStatus.NOT_FOUND)
-        status == HttpStatus.UNAUTHORIZED.value() -> ResponseStatusException(HttpStatus.UNAUTHORIZED)
-        else -> null
-    }
+/** De soorten waarbij de bron zelf antwoordde (met een probleem, een niet-conforme foutstatus of een weigering), in plaats van een storing onderweg. */
+val BRON_ANTWOORDT: Set<KoppelingFoutsoort> = setOf(KoppelingFoutsoort.BRON_PROBLEEM, KoppelingFoutsoort.BRON_NIET_CONFORM, KoppelingFoutsoort.TOEGANG_GEWEIGERD)

@@ -1,9 +1,9 @@
-# 30. REST-fouten als `application/problem+json`
+# 31. REST-fouten als `application/problem+json`
 
 ## Status
 
-Voorgesteld (#1151). De eigenaar beoordeelt het besluit en de open punten onderaan. Hoort bij
-[ADR 0029](0029-koppelingen-een-implementatie-per-gedrag.md) (rij "REST-foutvorm" onder "Afwijkingen en spanningen") en bij
+Geaccepteerd op 2026-12-14 (#1151). De eigenaar heeft het besluit en de open punten onderaan beoordeeld. Hoort bij
+[ADR 0030](0030-koppelingen-een-implementatie-per-gedrag.md) (rij "REST-foutvorm" onder "Afwijkingen en spanningen") en bij
 principe P-10 in het [register](../../architectuur/principes.md).
 
 ## Context
@@ -41,7 +41,7 @@ voor een zichtbaar referentienummer (ADR 0028).
 - **Het oude formaat houden en de afwijking uitleggen (P-09).** Afgewezen: de Design Rules zijn voor de eigen frontend ook
   nuttig (een standaard foutvorm, een `status` in de body) en het kost weinig, omdat de frontend de body niet leest.
 - **Geen extension members, alleen `type` met een URN.** Afgewezen: `code` en `correlatieId` zijn de sleutels waarmee beheer een
-  fout terugvindt (twee lagen foutcode, ADR 0029 besluit 6).
+  fout terugvindt (twee lagen foutcode, ADR 0030 besluit 6).
 
 ## Consequenties
 
@@ -55,6 +55,5 @@ voor een zichtbaar referentienummer (ADR 0028).
   met `WebTestClient.bindToController` aangetoond.
 - De integratietests `BerichtDocumentResourceIT` en `ZaakDocumentResourceIT` (Docker) zijn niet gedraaid; ze controleren alleen
   statuscodes en een `detail` van `ModuleGateWebFilter`, dat niet is gewijzigd.
-- `TaakDocumentResource` geeft bij een gevonden virus nog steeds de `VirusScanResult` als body met status 400; een eigen
-  foutcode (bijvoorbeeld `VIRUS_GEVONDEN`) is een besluit van de eigenaar.
+- `TaakDocumentResource` geeft bij een gevonden virus `application/problem+json` met status 400 en de code `VIRUS_GEVONDEN` (#1176); de virusnaam staat niet in het antwoord. De status 400 sluit aan bij `MIME_TYPE_NIET_TOEGESTAAN`; deze ADR schrijft per code geen status voor.
 - De Design Rules 2.2.3 en de lijst van Forum Standaardisatie: wat precies is besloten over 2.2 is niet vastgesteld.

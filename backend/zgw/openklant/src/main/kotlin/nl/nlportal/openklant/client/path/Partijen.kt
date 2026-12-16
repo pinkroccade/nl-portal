@@ -16,6 +16,7 @@
 package nl.nlportal.openklant.client.path
 
 import nl.nlportal.core.koppeling.get
+import nl.nlportal.core.koppeling.getAllPages
 import nl.nlportal.core.koppeling.post
 import nl.nlportal.core.koppeling.typeReferentie
 import nl.nlportal.core.util.uitBron
@@ -23,7 +24,6 @@ import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient
 import nl.nlportal.openklant.client.OpenKlant2KlantinteractiesClient.Companion.CRS_HEADERS
 import nl.nlportal.openklant.client.domain.OpenKlant2Partij
 import nl.nlportal.openklant.client.domain.OpenKlant2PartijenFilters
-import nl.nlportal.openklant.client.domain.ResultPage
 import java.util.UUID
 
 class Partijen(
@@ -34,8 +34,7 @@ class Partijen(
     suspend fun get(searchFilters: List<Pair<OpenKlant2PartijenFilters, Any>>? = null): List<OpenKlant2Partij> =
         client
             .koppeling()
-            .get<ResultPage<OpenKlant2Partij>>(path, searchFilters.query(), CRS_HEADERS)
-            .results
+            .getAllPages<OpenKlant2Partij>(path, searchFilters.query(), CRS_HEADERS)
 
     suspend fun get(partijId: UUID): OpenKlant2Partij = client.koppeling().get(pad(partijId), headers = CRS_HEADERS)
 

@@ -239,7 +239,7 @@ voorbeeld van de regel in P-09: een nieuwere standaard dan de lijst, toegepast m
 2.1, noemt de uitleg beide en blijft de API aan 2.1 voldoen of legt uit waarom niet. De uitleg voor het GraphQL-contract is
 een open punt voor de analyse van epic [#530](https://github.com/pinkroccade/nl-portal/issues/530). Een fout van een
 REST-endpoint is `application/problem+json` met `status`, `title` en `detail` (RFC 9457) en de extensies `code` en
-`correlatieId`; zie [ADR 0030](../development/adr/0030-rest-fouten-als-problem-json.md).
+`correlatieId`; zie [ADR 0031](../development/adr/0031-rest-fouten-als-problem-json.md).
 
 **Bron:** `N-NLAPI-2.2`, `N-FS-PTOLU`, `N-RFC-9457`
 
@@ -346,12 +346,15 @@ resource-limieten (ASVS 15.2.2) en het gedrag bij een falende bron (ASVS 16.5.2)
 `recordSuccess` buiten core of een `ResponseStatusException` in een client is een ontwerpfout. Core biedt het gedrag als
 kleine functies met een callback, niet als klassenhiërarchie. De ArchUnit-regels bewaken de symptomen (typen,
 aanroepen, catch-blokken); of een interface diep genoeg is, ziet geen regel en is het reviewpunt. Zie
-[ADR 0029](../development/adr/0029-koppelingen-een-implementatie-per-gedrag.md).
+[ADR 0030](../development/adr/0030-koppelingen-een-implementatie-per-gedrag.md).
 
 **Bron:** `N-ASVS-5.0` (15.1.3, 15.2.2, 13.2.4, 16.5.2, 16.5.3), `N-BIO2-1.3` (ISO/IEC 27002:2022 8.27)
 
 **Toetsing:** ArchUnit-regel: `HttpClientRules.noOwnWebClient`;
 ArchUnit-regel: `FaalbeleidRegels.noCatchOfKoppelingException`;
+ArchUnit-regel: `PagineringRegels.geenEigenResultPage`;
+ArchUnit-regel: `PagineringRegels.nextAlleenInCore`;
+ArchUnit-regel: `ModuleStatusRegels.alleenCoreLegtStatusVast`;
 ArchUnit-regel: `ArchitectureRules.coreDoesNotDependOnFeature`;
 Reviewpunt: [koppelingen in core](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#koppelingen-in-core)
 
@@ -366,12 +369,14 @@ een deel geeft, een fout halverwege) wordt als volledig gelezen. De AVG vraagt j
 [ADR 0028](../development/adr/0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md) (besluit 4) is hetzelfde principe
 aan de frontendkant.
 
-**Implications:** Een koppeling geeft een uitkomst die onvolledigheid kan dragen (`Volledig` of `Afgekapt`, ADR 0029) en
+**Implications:** Een koppeling geeft een uitkomst die onvolledigheid kan dragen (`Volledig` of `Afgekapt`, ADR 0030) en
 de aanroeper kiest bewust: een fout, of de gegevens met een `onvolledig`-veld. Een client die maar één pagina leest
 terwijl de bron er meer kan geven, is een gat. Hoe de melding eruitziet is een zaak van de frontend; het contract moet
-genoeg onderscheid bieden om de juiste melding te kiezen. De ArchUnit-regel die dit bewaakt volgt met #1145; tot dan is het
-reviewpunt de toetsing.
+genoeg onderscheid bieden om de juiste melding te kiezen. ArchUnit bewaakt het deel dat bytecode kan zien: de items van een mogelijk
+afgekapte lijst worden niet als volledige lijst gelezen. Of een `results`-lijst van een bronpagina zonder `next` volledig is, ziet
+geen regel (een aanroeper kan bewust één pagina willen); dat blijft het reviewpunt.
 
 **Bron:** `N-AVG-2016` (art. 5 lid 1 onder d), `N-ASVS-5.0` (16.5.3)
 
-**Toetsing:** Reviewpunt: [volledige gegevens](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#volledige-gegevens)
+**Toetsing:** ArchUnit-regel: `PagineringRegels.geenItemsVanAfgekapteLijst`;
+Reviewpunt: [volledige gegevens](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#volledige-gegevens)

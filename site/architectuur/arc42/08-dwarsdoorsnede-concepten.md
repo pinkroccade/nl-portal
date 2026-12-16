@@ -142,19 +142,31 @@ verdwenen of hernoemde code.
 | `ENDPOINT_NIET_GEREGISTREERD` | Het endpoint is niet bij de module-gate geregistreerd. | |
 | `MODULE_NIET_GECONFIGUREERD` | De module is voor de tenant niet ingesteld. | `correlatieId` |
 | `TENANT_ONTBREEKT` | Het verzoek heeft geen tenant. | `correlatieId` |
-| `KOPPELING_FOUT` | Een koppeling is niet beschikbaar of niet goed ingesteld. | `correlatieId` |
+| `KOPPELING_FOUT` | Een koppeling is niet beschikbaar of niet goed ingesteld. Dit geldt ook voor een bron die de machine-identiteit weigert (401 of 403): dat is nooit een sessiefout. De fijne oorzaak staat alleen in de log en de modulestatus, met hetzelfde `correlatieId` ([ADR 0030](../../development/adr/0030-koppelingen-een-implementatie-per-gedrag.md), besluit 6). | `correlatieId` |
 | `AFVAL_*` | Een verwachte weigering van de afvalmodule met een vaste melding, zonder `correlatieId`. De codes staan op [Afval (Diftar)](../integraties/afval.md#foutgedrag). | |
 | `ONBEKENDE_FOUT` | Elke fout die de handler niet kent. Vaste melding: "Er ging iets mis. Probeer het later opnieuw." | `correlatieId` |
 
 Het faalbeleid voor bronnen (alleen een 404 is "niet gevonden", elke andere fout gaat door; een lijst slaat een mislukte bron over en markeert dat) staat in ADR 0003 en in `core/koppeling` (`KoppelingFaalbeleid.kt`). Twee ArchUnit-regels (`FaalbeleidRegels`) bewaken het, met een ratchet-lijst voor nog niet gemigreerde klassen.
+
+De koppelingen zelf leggen de fijne oorzaak vast: `KoppelingClient` zet de modulestatus per aanroep, en de pager in core
+(`pagesTotGrens`) geeft bij een bereikte paginalimiet een `Afgekapt`-uitkomst in plaats van een stil kortere lijst. Dat besluit,
+de twee lagen foutcode en de regel dat een bron-401 of -403 nooit een sessiefout is, staan in
+[ADR 0030](../../development/adr/0030-koppelingen-een-implementatie-per-gedrag.md) (*Geaccepteerd*).
 
 Het `correlatieId` is een UUID (hetzelfde formaat als dat van `KoppelingException`) en staat ook in de
 logregel van de fout. De beheerder zoekt daarop in de log en vindt tenant (OIN, via de MDC van
 `TenantObservability`), GraphQL-pad en oorzaak. Bij `ONBEKENDE_FOUT` logt de handler de volledige
 uitzondering (met stacktrace) één keer op ERROR; de overige interne fouten krijgen een waarschuwing
 zonder stacktrace. De frontend toont de vaste melding met de referentie; het vertalen van codes naar
-teksten volgt in #712. **Niet geverifieerd:** of er een gedeeld patroon voor REST-fouten bestaat; de
-REST-codes staan wel in de snapshot.
+teksten volgt in #712.
+
+### REST-fouten
+
+Een REST-controller erft `RestFaalbeleid` (`core/koppeling`) en geeft geen eigen foutbody. De fout is
+`application/problem+json` volgens RFC 9457 (`RestProbleem`), met `status`, `title`, `detail` en de extension members `code` en
+`correlatieId`, dezelfde codes als in de snapshot. Dat besluit staat in [ADR 0031](../../development/adr/0031-rest-fouten-als-problem-json.md)
+(*Voorgesteld*). **Niet geverifieerd:** of Jackson in de volledige applicatie de extension members op het hoogste niveau
+serialiseert; dat is alleen met `WebTestClient` op een controller aangetoond, en de integratietests (Docker) zijn niet gedraaid.
 
 ## 8.4 Internationalisatie
 
@@ -245,7 +257,9 @@ via een rolling update wordt uitgerold, niet via hot reload; een andere OpenFeat
   (zonder tenant volgt een fout, nooit een standaardtenant) en geeft de `KoppelingClient` van die tenant. De client
   is de enige weg naar een bron: ophalen en muteren met de authenticatie van de koppeling, één foutvorm volgens
   RFC 9457 (`KoppelingException`; gesynthetiseerd bij een niet-conforme bron, een netwerkfout of een 502), één
-  `ResultPage`, **host-binding** (een absolute URL, zoals `next`, wordt alleen gevolgd onder de basis-URL van
+  `ResultPage` met één pager (`pagesTotGrens`: een uitkomst `Volledig` of `Afgekapt`, een limiet op pagina's van core, en
+  `getAllPages` die een afkap als fout geeft), een passieve **modulestatus** per (OIN, module, koppeling) die de client zelf vastlegt
+  (een 401 of 403 van de bron is `TOEGANG_GEWEIGERD` en nooit een sessiefout; zie [ADR 0030](../../development/adr/0030-koppelingen-een-implementatie-per-gedrag.md)), **host-binding** (een absolute URL, zoals `next`, wordt alleen gevolgd onder de basis-URL van
   dezelfde koppeling: schema, host, poort en padprefix; anders een fout zonder aanroep en dus zonder credentials;
   redirects worden nooit gevolgd: de connector van elke koppeling staat in code op niet-volgen, onafhankelijk van `spring.http.clients.redirects`; padtekens `;` en gecodeerde `/`, `\`, NUL en `%` worden geweigerd), en een limiet op gelijktijdige aanroepen plus een circuit breaker per tenant en
   koppeling (Resilience4j; standaardwaarden onder `nl-portal.koppeling-resilience`; alleen storingen van de bron

@@ -27,5 +27,6 @@ val TAAK_MODULE =
     ModuleFlag(
         "taak",
         koppelingen = setOf(ObjectsApiClient.MODULE),
+        bronnen = setOf(ObjectsApiClient.MODULE),
         moduleConfiguratie = TaakTenantConfiguratie.NAAM,
     )

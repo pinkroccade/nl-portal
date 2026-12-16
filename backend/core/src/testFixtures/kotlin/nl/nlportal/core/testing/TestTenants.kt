@@ -19,6 +19,7 @@ import kotlinx.coroutines.reactor.ReactorContext
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import nl.nlportal.core.koppeling.KoppelingRegister
+import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.tenancy.Authenticatie
 import nl.nlportal.core.tenancy.Betrouwbaarheidsniveau
 import nl.nlportal.core.tenancy.GeheimVerwijzing
@@ -120,7 +121,8 @@ object TestTenants {
         vararg tenants: TenantDefinition,
         geheimen: GeheimenBron = ALLE_GEHEIMEN,
         webClientBuilder: WebClient.Builder = WebClient.builder(),
-    ): KoppelingRegister = KoppelingRegister.bouwUitTenants(tenants.toList(), geheimen, webClientBuilder = webClientBuilder)
+        status: ModuleStatusRegistry = ModuleStatusRegistry(),
+    ): KoppelingRegister = KoppelingRegister.bouwUitTenants(tenants.toList(), geheimen, webClientBuilder = webClientBuilder, status = status)
 
     /** Draait [blok] met [oin] als tenant in de coroutinecontext, zoals de tenantresolutie dat voor een request doet. */
     fun <T> metTenant(

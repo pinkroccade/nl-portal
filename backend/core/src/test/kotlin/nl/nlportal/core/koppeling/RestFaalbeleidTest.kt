@@ -72,6 +72,21 @@ class RestFaalbeleidTest {
     }
 
     @Test
+    fun `een 401 of 403 van de bron wordt 502 KOPPELING_FOUT en nooit een 401, zonder de reden van de bron`() {
+        listOf(401, 403).forEach { code ->
+            val fout =
+                KoppelingException("zaken", KoppelingFoutsoort.TOEGANG_GEWEIGERD, KoppelingProblem(title = "geheime reden", status = code, detail = "client x"))
+
+            val antwoord = faalbeleid.koppelingFout(fout)
+
+            assertThat(antwoord.statusCode).isEqualTo(HttpStatus.BAD_GATEWAY)
+            assertThat(antwoord.body!!.ext("code")).isEqualTo("KOPPELING_FOUT")
+            assertThat(antwoord.body!!.ext("correlatieId")).isEqualTo(fout.correlatieId)
+            assertThat(antwoord.body.toString()).doesNotContain("geheime reden", "client x")
+        }
+    }
+
+    @Test
     fun `geen toegang wordt 403 met een eigen correlatieId`() {
         val antwoord = faalbeleid.geenToegang(GeenToegangException())
 
@@ -81,13 +96,36 @@ class RestFaalbeleidTest {
     }
 
     @Test
-    fun `een ResponseStatusException behoudt de status en wordt GEEN_TOEGANG bij 401, 403 en 404`() {
-        listOf(HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN, HttpStatus.NOT_FOUND).forEach { status ->
+    fun `een ResponseStatusException behoudt de status en wordt GEEN_TOEGANG bij 404`() {
+        val antwoord = faalbeleid.statusFout(ResponseStatusException(HttpStatus.NOT_FOUND, "geheime reden"))
+
+        assertThat(antwoord.statusCode).isEqualTo(HttpStatus.NOT_FOUND)
+        assertThat(antwoord.body!!.status).isEqualTo(404)
+        assertThat(antwoord.body!!.ext("code")).isEqualTo("GEEN_TOEGANG")
+        assertThat(antwoord.body.toString()).doesNotContain("geheime reden")
+    }
+
+    @Test
+    fun `een NietGevondenException is voor de inwoner hetzelfde als een 404 van een bron, namelijk 404 GEEN_TOEGANG zonder reden`() {
+        val domein = faalbeleid.nietGevonden(NietGevondenException())
+        val bron = faalbeleid.statusFout(ResponseStatusException(HttpStatus.NOT_FOUND, "geheime reden"))
+
+        assertThat(domein.statusCode).isEqualTo(HttpStatus.NOT_FOUND)
+        assertThat(domein.statusCode).isEqualTo(bron.statusCode)
+        assertThat(domein.body!!.status).isEqualTo(404)
+        assertThat(domein.body!!.ext("code")).isEqualTo(bron.body!!.ext("code")).isEqualTo("GEEN_TOEGANG")
+        assertThat(domein.body!!.ext("correlatieId")).isNotBlank()
+    }
+
+    @Test
+    fun `een ResponseStatusException met 401 of 403 wordt 502 KOPPELING_FOUT en nooit een 401 (alleen de eigen sessie levert dat)`() {
+        listOf(HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN).forEach { status ->
             val antwoord = faalbeleid.statusFout(ResponseStatusException(status, "geheime reden"))
 
-            assertThat(antwoord.statusCode).isEqualTo(status)
-            assertThat(antwoord.body!!.status).isEqualTo(status.value())
-            assertThat(antwoord.body!!.ext("code")).isEqualTo("GEEN_TOEGANG")
+            assertThat(antwoord.statusCode).isEqualTo(HttpStatus.BAD_GATEWAY)
+            assertThat(antwoord.body!!.status).isEqualTo(502)
+            assertThat(antwoord.body!!.ext("code")).isEqualTo("KOPPELING_FOUT")
+            assertThat(antwoord.body!!.ext("correlatieId")).isNotBlank()
             assertThat(antwoord.body.toString()).doesNotContain("geheime reden")
         }
     }

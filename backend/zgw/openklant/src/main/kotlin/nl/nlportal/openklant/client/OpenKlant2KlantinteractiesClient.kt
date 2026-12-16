@@ -32,7 +32,7 @@ class OpenKlant2KlantinteractiesClient(
     inline fun <reified P : KlantInteractiesPath> path(): P = P::class.primaryConstructor.uitBron("${P::class.simpleName} heeft geen primaire constructor").call(this)
 
     // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
-    suspend fun koppeling(): KoppelingClient = register.current(MODULE)
+    internal suspend fun koppeling(): KoppelingClient = register.current(MODULE)
 
     companion object {
         /** Modulenaam en naam van de koppeling in het tenantbestand. */
