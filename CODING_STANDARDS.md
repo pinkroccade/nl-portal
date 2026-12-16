@@ -54,6 +54,11 @@ overnemen; ontstaat er een controle voor, dan verhuist de regel daarheen.
   gebruiker een melding dat de gegevens onvolledig zijn. Een stil kortere of lege lijst is een bug, ook als het per
   endpoint bewust zou zijn. Een client die maar één pagina leest terwijl de bron er meer kan geven, is een gat in
   dit punt. De reviewer let hierop bij elke wijziging aan een koppeling, een paginering of een foutafhandeling.
+- **Eén pagina is een keuze (P-17):** buiten core lees je `ResultPage.results` niet rechtstreeks (ArchUnit, `PagineringRegels.resultsAlleenViaHelper`).
+  Wil je de hele lijst, gebruik de pager (`pagesTotGrens`, `volledigOfFout`). Wil je bewust één pagina, gebruik
+  `gebruikerPagineert()` (de gebruiker pagineert zelf, `count` gaat apart mee) of `bewustEerstePagina()` (een vaste eerste pagina of een
+  opzoeking); beide laten `next` liggen. De reviewer toetst of die keuze klopt: een `bewustEerstePagina()` op een lijst die de
+  inwoner als volledig ziet, is nog steeds een gat. De ratchet-lijst `RESULTS_RATCHET` (met reden per klasse) mag alleen korter worden.
 
 ## Pull requests
 

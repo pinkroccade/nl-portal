@@ -40,4 +40,6 @@ class Pager {
     fun volgende(pagina: nl.nlportal.core.koppeling.ResultPage<String>): String? = pagina.next
 
     fun items(lijst: BegrensdeLijst<String>): List<String> = lijst.items
+
+    fun lijst(pagina: nl.nlportal.core.koppeling.ResultPage<String>): List<String> = pagina.results
 }

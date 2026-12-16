@@ -1,0 +1,7 @@
+.onvolledig-melding {
+  margin-block-end: var(--nlportal-space-block-xl, 1.5rem);
+
+  &__referentie {
+    user-select: all;
+  }
+}

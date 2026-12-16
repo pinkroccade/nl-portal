@@ -35,6 +35,10 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
  * @param nextRatchet klassen buiten core die `next` van een `Pagina` lezen en dus een eigen lus kunnen bouwen.
  * @param afgekaptRatchet klassen buiten core die de items van een `BegrensdeLijst` lezen zonder te weten of hij afgekapt is
  * (P-17: een afgekapte lijst is geen volledige lijst).
+ * @param resultsRatchet klassen buiten core die `ResultPage.results` rechtstreeks lezen in plaats van via `gebruikerPagineert()` of
+ * `bewustEerstePagina()`, met de reden per klasse waarom dat (nog) niet kan.
+ * De vierde regel (`resultsAlleenViaHelper`) laat buiten core alleen `gebruikerPagineert()` en `bewustEerstePagina()` toe voor het lezen van
+ * `ResultPage.results`; de ratchet daarvan heeft een reden per klasse.
  * Een ingang is een volledige klassenaam; ook de binnenklassen (`Naam$...`) vallen eronder. De lijsten zijn een ratchet: een ingang zonder
  * overtreding is verouderd en hoort eruit ([verouderd]).
  */
@@ -43,6 +47,7 @@ class PagineringRegels(
     private val resultPageRatchet: List<String> = emptyList(),
     private val nextRatchet: List<String> = emptyList(),
     private val afgekaptRatchet: List<String> = emptyList(),
+    private val resultsRatchet: Map<String, String> = emptyMap(),
 ) {
     private fun hoortBij(
         klasse: JavaClass,
@@ -129,11 +134,35 @@ class PagineringRegels(
                     "onvolledig-veld; de items lees je alleen in een when-tak op Volledig",
             )
 
+    private fun leestResults(ratchet: Map<String, String>): ArchRule =
+        classes()
+            .that(buitenCore)
+            .should(
+                object : ArchCondition<JavaClass>("not read the results of a ResultPage directly") {
+                    override fun check(
+                        item: JavaClass,
+                        events: ConditionEvents,
+                    ) {
+                        if (valtOnder(item, ratchet.keys.toList())) return
+                        item.methodCallsFromSelf
+                            .filter { it.isResultsVanResultPage() }
+                            .forEach { events.add(SimpleConditionEvent.violated(item, "${it.description} reads the results of a ResultPage directly; use gebruikerPagineert() or bewustEerstePagina()")) }
+                    }
+                },
+            ).allowEmptyShould(false)
+            .because(
+                "een rauwe results is niet te onderscheiden van een vergeten next (P-17): de aanroeper kiest met gebruikerPagineert() of " +
+                    "bewustEerstePagina() bewust één pagina, of leest volledig via de pager (ADR 0030, besluit 8)",
+            )
+
     /**
      * Een implementatie van `next` (een override, of de door Kotlin gegenereerde delegatie naar een standaardgetter van een interface) leest
      * niet: alleen een aanroeper die `next` gebruikt is een overtreding.
      */
     private fun JavaMethodCall.isNextVanPagina() = name == GET_NEXT && target.owner.isAssignableTo(PAGINA) && origin.name != GET_NEXT && !origin.name.startsWith("access\$getNext")
+
+    /** `getResults`, of `getItems` (de standaardgetter van `Pagina` die naar `results` verwijst) op een `ResultPage`. */
+    private fun JavaMethodCall.isResultsVanResultPage() = (name == GET_RESULTS || name == GET_ITEMS) && target.owner.name == CORE_RESULT_PAGE
 
     private fun JavaMethodCall.isItemsVanMogelijkAfgekapteLijst() = name == GET_ITEMS && target.owner.name in setOf(BEGRENSDE_LIJST, AFGEKAPT)
 
@@ -145,6 +174,9 @@ class PagineringRegels(
 
     /** Geen klasse buiten core die de items van een `BegrensdeLijst` of `Afgekapt` leest: alleen `Volledig.items` en `volledigOfFout`. */
     fun geenItemsVanAfgekapteLijst(): ArchRule = leestItemsVanAfgekapteLijst(afgekaptRatchet)
+
+    /** Geen klasse buiten core die `ResultPage.results` rechtstreeks leest: alleen via `gebruikerPagineert()` of `bewustEerstePagina()`. */
+    fun resultsAlleenViaHelper(): ArchRule = leestResults(resultsRatchet)
 
     /** De ratchet-ingangen die geen overtreding meer hebben (of geen klasse meer) en dus uit de lijst moeten. */
     fun verouderd(classes: JavaClasses): List<String> {
@@ -158,9 +190,11 @@ class PagineringRegels(
         val strikResultPage = eigenResultPage(emptyList())
         val strikNext = leestNext(emptyList())
         val strikAfgekapt = leestItemsVanAfgekapteLijst(emptyList())
+        val strikResults = leestResults(emptyMap())
         return resultPageRatchet.filter { !heeftOvertreding(strikResultPage, it) }.map { "resultpage: $it" } +
             nextRatchet.filter { !heeftOvertreding(strikNext, it) }.map { "next: $it" } +
-            afgekaptRatchet.filter { !heeftOvertreding(strikAfgekapt, it) }.map { "afgekapt: $it" }
+            afgekaptRatchet.filter { !heeftOvertreding(strikAfgekapt, it) }.map { "afgekapt: $it" } +
+            resultsRatchet.keys.filter { !heeftOvertreding(strikResults, it) }.map { "results: $it" }
     }
 
     companion object {
@@ -169,6 +203,8 @@ class PagineringRegels(
         private const val BEGRENSDE_LIJST = "nl.nlportal.core.koppeling.BegrensdeLijst"
         private const val AFGEKAPT = "nl.nlportal.core.koppeling.BegrensdeLijst\$Afgekapt"
         private const val GET_NEXT = "getNext"
+        private const val CORE_RESULT_PAGE = "nl.nlportal.core.koppeling.ResultPage"
+        private const val GET_RESULTS = "getResults"
         private const val GET_ITEMS = "getItems"
         private val PAGINA_VORM = setOf("getCount", "getNext", "getPrevious", "getResults")
 
@@ -181,7 +217,19 @@ class PagineringRegels(
         /** Klassen die items van een mogelijk afgekapte lijst als volledige lijst gebruiken. Alleen korter worden. */
         val AFGEKAPT_RATCHET: List<String> = emptyList()
 
+        /**
+         * Klassen die `ResultPage.results` rechtstreeks lezen, met de reden per klasse. Alleen korter worden. Leeg: elke lezer buiten core
+         * (openproduct, de zaken-API, taak) kiest sinds #1191 via `gebruikerPagineert()` of `bewustEerstePagina()` bewust één pagina.
+         */
+        val RESULTS_RATCHET: Map<String, String> = emptyMap()
+
         /** De regels voor de echte code. */
-        val production = PagineringRegels(resultPageRatchet = RESULT_PAGE_RATCHET, nextRatchet = NEXT_RATCHET, afgekaptRatchet = AFGEKAPT_RATCHET)
+        val production =
+            PagineringRegels(
+                resultPageRatchet = RESULT_PAGE_RATCHET,
+                nextRatchet = NEXT_RATCHET,
+                afgekaptRatchet = AFGEKAPT_RATCHET,
+                resultsRatchet = RESULTS_RATCHET,
+            )
     }
 }

@@ -16,6 +16,7 @@
 package nl.nlportal.openproduct.client.path
 
 import nl.nlportal.core.koppeling.get
+import nl.nlportal.core.koppeling.getAllPages
 import nl.nlportal.openproduct.client.OpenProductTypeClient
 import nl.nlportal.openproduct.client.domain.OpenProductActie
 import nl.nlportal.openproduct.client.domain.OpenProductActiesFilters
@@ -28,6 +29,9 @@ class Acties(
     override val path: String = "/acties"
 
     suspend fun get(searchFilters: List<Pair<OpenProductActiesFilters, Any>>? = null): ResultPage<OpenProductActie> = client.koppeling().get(path, searchFilters.query(), CRS_HEADERS)
+
+    /** Alle pagina's van de lijst (volledig of een KoppelingException met soort PAGINA_LIMIET); de pager van de koppeling volgt `next` onder de basis-URL. */
+    suspend fun getAll(searchFilters: List<Pair<OpenProductActiesFilters, Any>>? = null): List<OpenProductActie> = client.koppeling().getAllPages(path, searchFilters.query(), CRS_HEADERS)
 
     suspend fun get(id: UUID): OpenProductActie? = client.koppeling().get("$path/$id", headers = CRS_HEADERS)
 }

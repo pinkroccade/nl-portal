@@ -133,8 +133,8 @@ class ModuleGateHttpTest(
     companion object {
         const val BOSRAND_HOST = TweeTenantsConfiguratie.BOSRAND_HOST
         const val WIJDE_VELD_HOST = TweeTenantsConfiguratie.WIJDE_VELD_HOST
-        val VOORBEELD = ModuleFlag("voorbeeld")
-        val ZONDER_CONFIGURATIE = ModuleFlag("zonderconfiguratie", koppelingen = setOf("ontbrekend"))
+        val VOORBEELD = ModuleFlag("voorbeeld", zonderBronnen = true)
+        val ZONDER_CONFIGURATIE = ModuleFlag("zonderconfiguratie", koppelingen = setOf("ontbrekend"), zonderBronnen = true)
 
         private val vlaggen: Path = Files.createTempFile("gate-flags", ".flagd.json")
 

@@ -58,9 +58,33 @@ export const NL_NL_MESSAGES: Messages = {
       "Uw sessie is verlopen. Log opnieuw in om verder te gaan.",
     "fout.geen-toegang":
       "U heeft geen toegang tot deze gegevens of dit document.",
+    "fout.bestand-verdacht":
+      "Dit bestand kan niet worden verwerkt omdat onze antivirusscanner het als verdacht signaleert. Probeer een ander bestand.",
+    "fout.bestand-te-groot":
+      "Dit bestand is te groot. Kies een kleiner bestand.",
+    "fout.bestandstype-niet-toegestaan":
+      "Dit type bestand kan niet worden geüpload. Kies een ander bestandstype.",
+    "fout.bestand-niet-controleerbaar":
+      "Het bestand kan nu niet worden gecontroleerd. Probeer het later opnieuw.",
     "fout.onverwacht": "Er ging iets niet goed, probeer het later opnieuw.",
     "fout.referentie": "Noem bij contact met de gemeente dit referentienummer:",
     "fout.onvolledig": "De gegevens hieronder kunnen onvolledig zijn.",
+    "onvolledig.title": "Uw overzicht is mogelijk niet volledig",
+    "onvolledig.text.een":
+      "Wat u hieronder ziet klopt, maar het is mogelijk niet compleet. We konden de gegevens uit {bron} nu niet ophalen. Probeer het later opnieuw.",
+    "onvolledig.text.meer":
+      "Wat u hieronder ziet klopt, maar het is mogelijk niet compleet. We konden de gegevens uit {bronnen} nu niet ophalen. Probeer het later opnieuw.",
+    "onvolledig.text.afgekapt":
+      "Wat u hieronder ziet klopt, maar het is niet de volledige lijst: er zijn meer gegevens dan we hier kunnen tonen. Neem contact op met de gemeente als u iets mist.",
+    "onvolledig.opnieuw": "Opnieuw proberen",
+    "onvolledig.referentienummer": "Referentienummer: {referentienummer}",
+    "zaken.onvolledig.title": "Uw overzicht is mogelijk niet volledig",
+    "zaken.onvolledig.text.een":
+      "Wat u hieronder ziet klopt, maar het is mogelijk niet compleet. We konden de zaken uit het {bron} nu niet ophalen. Probeer het later opnieuw.",
+    "zaken.onvolledig.text.meer":
+      "Wat u hieronder ziet klopt, maar het is mogelijk niet compleet. We konden de zaken uit {bronnen} nu niet ophalen. Probeer het later opnieuw.",
+    "zaken.opnieuw": "Opnieuw proberen",
+    "zaken.fout.referentienummer": "Referentienummer: {referentienummer}",
     "menu.authorized-login-label": "Ingelogd namens",
     "breadcrumb.overview": "Overzicht",
     "breadcrumb.cases": "Mijn zaken",

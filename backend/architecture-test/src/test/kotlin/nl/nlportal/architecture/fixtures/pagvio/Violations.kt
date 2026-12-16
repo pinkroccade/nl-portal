@@ -64,4 +64,13 @@ class OpDeRatchet {
     fun volgende(pagina: CoreResultPage<String>): String? = pagina.next
 
     fun items(lijst: BegrensdeLijst<String>): List<String> = lijst.items
+
+    fun lijst(pagina: CoreResultPage<String>): List<String> = pagina.results
+}
+
+/** Leest de lijst van een pagina rechtstreeks: niet te onderscheiden van een vergeten `next`. */
+class LeestResults {
+    fun lijst(pagina: CoreResultPage<String>): List<String> = pagina.results
+
+    fun lijstViaItems(pagina: CoreResultPage<String>): List<String> = pagina.items
 }

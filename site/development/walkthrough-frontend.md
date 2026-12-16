@@ -29,7 +29,7 @@ geldt als uit. Data van een module haal je op met `useModuleQuery("<naam>", Docu
 de module uit staat, gebruikt `errorPolicy: "all"` en geeft elke fout terug als een van vier uitkomsten (module niet beschikbaar,
 koppelingsfout, sessie verlopen, onverwacht; `vertaalFout` in `api/src/contexts/fout-taxonomie.ts`). `<ModuleList>` toont laden,
 leeg, fout en paginatie op één plek, `<FoutMelding>` een fout buiten een lijst, met het `correlatieId` als referentienummer
-([ADR 0028](./adr/0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md)). Een `<SectieFoutgrens>` houdt een fout in één sectie
+([ADR 0028](./adr/0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md)). Ontbreekt een deel van de data (een bron die niet antwoordde, een afgekapte lijst), dan geef je `useModuleQuery` een `onvolledig`-selector mee en toont `<ModuleList>` de lijst met een statusmelding erboven, nooit de lege staat. Een `<SectieFoutgrens>` houdt een fout in één sectie
 binnen die sectie. De configuratie ververst zonder timer: bij terugkeer naar het tabblad (hooguit eens per minuut) en direct na een
 `MODULE_NOT_AVAILABLE`-fout, een koppelingsfout of een netwerkfout, met `If-None-Match` (een 304 laat de state staan). De foutlink
 zit in `ApiProvider` en meldt daar ook een verlopen sessie (401, 403 van de BFF, `UNAUTHENTICATED`);

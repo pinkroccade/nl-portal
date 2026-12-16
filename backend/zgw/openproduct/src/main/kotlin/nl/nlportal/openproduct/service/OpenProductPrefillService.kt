@@ -22,6 +22,7 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 import kotlin.Any
 import kotlin.Pair
+import nl.nlportal.core.koppeling.bewustEerstePagina
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.domain.Vertegenwoordigde
 import nl.nlportal.core.koppeling.RedirectHosts
@@ -74,7 +75,7 @@ class OpenProductPrefillService(
                     pageNumber = 1,
                     pageSize = 1,
                     extraSearchVariables = searchVariables,
-                ).results
+                ).bewustEerstePagina()
 
         if (acties.isEmpty()) {
             throw IllegalArgumentException("Prefill actie kan niet gevonden worden voor $naam")

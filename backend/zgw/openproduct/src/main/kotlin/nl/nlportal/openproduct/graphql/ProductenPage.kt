@@ -15,6 +15,7 @@
  */
 package nl.nlportal.openproduct.graphql
 
+import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.graphql.Page
 import nl.nlportal.openproduct.client.domain.OpenProductProduct
 import nl.nlportal.core.koppeling.ResultPage
@@ -31,7 +32,7 @@ class ProductenPage(
             pageSize: Int,
             resultPage: ResultPage<OpenProductProduct>,
         ): ProductenPage {
-            val content = resultPage.results.map { it }.sortedByDescending { it.aanmaakDatum }
+            val content = resultPage.gebruikerPagineert().map { it }.sortedByDescending { it.aanmaakDatum }
             return ProductenPage(
                 number = pageNumber,
                 size = pageSize,

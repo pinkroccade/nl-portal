@@ -29,6 +29,7 @@ import { File } from "@gemeente-denhaag/file";
 import { Alert } from "@gemeente-denhaag/alert";
 import { Paragraph } from "@utrecht/component-library-react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { PortaalFout, vertaalRestAntwoord } from "@nl-portal/nl-portal-api";
 
 export interface UploadedFile {
   id?: string;
@@ -80,13 +81,17 @@ export const PortalFileUpload = ({
       );
     }
   }, [meegegevenSessieFetch, markeerVerlopen]);
-  const [error, setError] = useState(false);
+  // De uitkomst van de laatste mislukte upload (ADR 0028); `undefined` is geen fout.
+  const [error, setError] = useState<PortaalFout>();
   const [fileList, setFileList] = useState<UploadedFile[]>(initialValue);
 
   const intl = useIntl();
 
-  const handleError = (tempId?: string) => {
-    setError(true);
+  const handleError = (
+    tempId?: string,
+    fout: PortaalFout = { uitkomst: "onverwacht" },
+  ) => {
+    setError(fout);
 
     if (tempId) {
       setFileList((prev) => prev.filter((item) => item.id !== tempId));
@@ -107,7 +112,7 @@ export const PortalFileUpload = ({
     // eslint-disable-next-line no-restricted-properties -- deze component draait binnen Form.io, buiten de React-boom, en kan ApiContext dus niet lezen; ApiProvider legt het REST-pad (geen sessiegegeven) hier neer. Zie #707.
     const restUri = sessionStorage.getItem("REST_URI");
     const uploadLink = `${restUri}/taak/${taakId}/document/content`;
-    setError(false);
+    setError(undefined);
     const formData = new FormData();
     formData.append("file", file);
 
@@ -135,7 +140,7 @@ export const PortalFileUpload = ({
     })
       .then(async (response) => {
         if (!response.ok) {
-          handleError(tempId);
+          handleError(tempId, await vertaalRestAntwoord(response));
           return;
         }
 
@@ -146,7 +151,7 @@ export const PortalFileUpload = ({
           size: file.size,
         };
 
-        setError(false);
+        setError(undefined);
 
         setFileList((prev) =>
           prev.map((item) =>
@@ -174,16 +179,22 @@ export const PortalFileUpload = ({
   }, [fileList, onChange]);
 
   return (
-    <FormField invalid={error}>
+    <FormField invalid={error !== undefined}>
       {!hideLabel && label && <FormLabel htmlFor={id}>{label}</FormLabel>}
       {error && (
         <Alert
           close={() => {
-            setError(false);
+            setError(undefined);
           }}
           text={
             <Paragraph>
-              <FormattedMessage id="formio.fileUpload.error" />
+              <FormattedMessage
+                id={
+                  error.uitkomst === "onverwacht"
+                    ? "formio.fileUpload.error"
+                    : `fout.${error.uitkomst}`
+                }
+              />
             </Paragraph>
           }
           title={intl.formatMessage({ id: "form.error.title" })}

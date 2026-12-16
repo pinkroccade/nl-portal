@@ -124,9 +124,21 @@ elke fout dezelfde zin, ook als het onderdeel nooit bij zijn gemeente hoorde.
 ## Uitwerking bij de bouw (#712)
 
 - **Mapping:** `FOUTCODE_UITKOMST` en `vertaalFout` in `frontend/packages/api/src/contexts/fout-taxonomie.ts`. De test leest
-  `foutcodes.snapshot` en faalt bij een code zonder mapping. REST-codes die alleen bij uploaden voorkomen
-  (`BESTAND_TE_GROOT`, `MIME_TYPE_NIET_TOEGESTAAN`, `VIRUS_GEVONDEN`) vallen onder "onverwacht" en `VIRUSSCAN_NIET_BESCHIKBAAR` onder
-  "koppelingsfout". De upload (`FormIoUploader`) houdt zijn eigen foutmelding per bestand.
+  `foutcodes.snapshot` en faalt bij een code zonder mapping. REST-codes die alleen bij uploaden voorkomen hebben sinds #1190 elk een eigen uitkomst met een eigen
+  inwonertekst (`fout.<uitkomst>`, nl-NL en en-GB, zonder virusnaam of technische details):
+
+  | Backendcode (HTTP-status) | Uitkomst |
+  |---|---|
+  | `VIRUS_GEVONDEN` (400) | `bestand-verdacht` |
+  | `BESTAND_TE_GROOT` (413) | `bestand-te-groot` |
+  | `MIME_TYPE_NIET_TOEGESTAAN` (400) | `bestandstype-niet-toegestaan` |
+  | `VIRUSSCAN_NIET_BESCHIKBAAR` (503) | `bestand-niet-controleerbaar` |
+  | `GEEN_TOEGANG` (403) | `geen-toegang` |
+
+  `vertaalRestAntwoord(response)` leest de `code` uit de `problem+json`-body (ADR 0031) en valt bij een onbekende code of een
+  antwoord zonder JSON-body terug op `vertaalRestStatus`. `FormIoUploader` gebruikt die functie en heeft geen eigen statuscodelogica
+  meer; een onbekende fout toont de generieke uploadtekst (`formio.fileUpload.error`). De `Alert` van het design system blijft
+  ongewijzigd.
 - **`GEEN_TOEGANG`** is sinds #1172 een eigen uitkomst `geen-toegang` (vijfde naast de vier uit besluit 3, tekst "U heeft geen toegang tot deze gegevens of dit document"). Een REST-403 van de eigen backend (`GeenToegangException`, problem+json met `code: GEEN_TOEGANG`, ADR 0031) is geen verlopen sessie: `vertaalRestStatus(403)` geeft `geen-toegang` en `useSessieFetch` meldt de sessie dan niet. Alleen 401 is een verlopen sessie voor REST. Een 403 zonder die body (de origin-/CSRF-controle van de BFF) laat `useSessieFetch` de sessiestatus controleren; de sessie is pas verlopen als die anoniem is. Een HTTP-403 op GraphQL komt alleen van de BFF en blijft `sessie-verlopen`; een GraphQL-fout `GEEN_TOEGANG` komt met status 200 en is nu ook `geen-toegang`. Een bron-401 of -403 is 502 `KOPPELING_FOUT` (ADR 0030, besluit 5).
 - **Foutlink:** de bestaande `maakModuleFoutLink` (uit #666) vertaalt nu elke fout en meldt een verlopen sessie
   (`onSessieVerlopen`, voorheen in de `fetch` van `ApiProvider`) en een koppelingsfout (`onKoppelingsfout`, ververst de
@@ -172,3 +184,59 @@ module: verworpen, één vertaling blijft het uitgangspunt van dit ADR.
 
 **Gevolg.** Een pagina die op `code` stuurt, test elke code die zij kent en de terugval. De code is een vaste waarde zonder
 persoonsgegevens; de backend garandeert dat voor `BekendeFout`.
+
+## Aanvulling: onvolledig als uitkomst (#1116, 2026-12-15)
+
+**Aanleiding.** Een lijst kan data hebben terwijl een deel ontbreekt: een zaakbron die niet antwoordde (`ZaakPage.ontbrekendeBronnen`, epic
+[#1086](https://github.com/pinkroccade/nl-portal/issues/1086), besluit 7: een bronfout is data, geen GraphQL-fout) of een lijst die de pager
+afkapte (`Afgekapt`, [ADR 0030](./0030-koppelingen-een-implementatie-per-gedrag.md), principe P-17). De vier uitkomsten van besluit 3
+kennen alleen "fout", en met `errorPolicy: "all"` is een fout met deeldata al zichtbaar als `<FoutMelding onvolledig>`. Een ontbrekende bron
+is geen fout van het verzoek; hij komt in de data. Zonder eigen uitkomst zou een lege lijst met een ontbrekende bron als "geen zaken"
+verschijnen, en dat is precies wat CODING_STANDARDS ("Volledige gegevens") een bug noemt.
+
+**Besluit.**
+
+1. **`onvolledig` is een eersteklas uitkomst** van `useModuleQuery`, naast `data`, `loading` en `fout`: er is data, maar een deel ontbreekt.
+   Alle bronnen weg is geen `onvolledig` maar de bestaande fout (`KOPPELING_FOUT`, uitkomst "koppelingsfout"); dan is er geen data.
+2. **Eén vorm voor beide oorzaken**, zodat een module hem één keer aansluit (`utils/onvolledig.ts`, exports `Onvolledig`,
+   `OnvolledigeGegevens`, `OntbrekendeBron`):
+
+   ```ts
+   interface OnvolledigeGegevens {
+     ontbrekendeBronnen?: { bronlabel: string; correlatieId?: string | null; reden?: string | null }[] | null;
+     afgekapt?: boolean | null;
+   }
+   ```
+
+   `ontbrekendeBronnen` is de vorm van `ZaakPage.ontbrekendeBronnen` (alleen label, referentienummer en een reden uit een gesloten opsomming;
+   ZB-F2 in het [threat model](../../architectuur/integraties/zaakbronnen-threat-model.md)). `afgekapt` is de uitkomst van de pager. De hook
+   levert `onvolledig` pas als er echt iets ontbreekt (een lijst met `ontbrekendeBronnen: []` en `afgekapt: false` is volledig en krijgt geen melding).
+3. **Generiek, de module levert een selector.** `useModuleQuery(module, query, { onvolledig: (data) => OnvolledigeGegevens })`. De hook kent geen
+   veldnamen van zaken; die staan in de selector van de aanroeper. Een latere backend-`Afgekapt` (T6, #1142) voegt in de selector van de lijst
+   `afgekapt: data.<lijst>.afgekapt` toe en verandert verder niets in hook, `ModuleList` of melding. Zonder de optie is `onvolledig` altijd leeg.
+4. **`<ModuleList onvolledig={...} onOpnieuw={...}>`** toont de bestaande lijst met de melding erboven. Bij een lege lijst met `onvolledig` toont hij
+   nooit `emptyMessage` (ook niet met `showEmpty={false}`): leeg is dan niet bewezen. Heeft de pagina ook een `fout`, dan wint de fout (haar melding zegt al
+   dat gegevens onvolledig kunnen zijn). Tijdens laden staat het skelet en nog geen melding.
+5. **Eén herbruikbare melding, `<OnvolledigMelding>`** (`components/OnvolledigMelding.tsx`), voor alle modules. Standaardteksten `onvolledig.*` (nl-NL en
+   en-GB); een module met eigen schermteksten geeft de sleutels door (`onvolledigBerichten`), bijvoorbeeld `zaken.onvolledig.*` volgens het
+   [schermontwerp](../../architectuur/integraties/zaakbronnen-schermontwerp.md). Meer ontbrekende bronnen staan in één melding; de bronnamen worden met
+   `Intl.ListFormat` gevoegd, zodat de losse "en"-sleutel uit het ontwerp niet nodig is. De `reden` wordt niet getoond.
+
+**Rol en focus (WCAG 2.2, 4.1.3 Statusberichten).**
+
+- **`role="status"`, niet `role="alert"`.** De melding is een waarschuwing bij data die er wel is; de inwoner hoeft niet direct te reageren en
+  de lijst eronder is bruikbaar. `role="alert"` blijft voor het geval waarin de gebruiker niets kan doen zonder te reageren (de bestaande
+  `<FoutMelding>`, alle bronnen weg). De melding wordt na het laden in de DOM gezet, zoals de `degraded`-melding van `<ModuleGate>` (`role="status"`).
+- **De melding neemt nooit zelf de focus.** Een statusbericht mag de focus niet verplaatsen (4.1.3). Hij staat in DOM-volgorde vóór de lijst, zodat de knop
+  "Opnieuw proberen" bij Tab als eerste bereikbaar is.
+- **Focusherstel na opnieuw proberen.** Lukt het opnieuw en verdwijnt de melding, dan verdwijnt de knop met de focus. `<ModuleList>` zet de focus dan op de
+  lijst (`tabIndex={-1}`), maar alleen als de focus op de `body` terugviel; zo gaat Tab door op de plek waar de gebruiker was (2.4.3). Mislukt het opnieuw,
+  dan blijven melding en knop staan en houdt de knop de focus. `onOpnieuw` is de `refetch` van `useModuleQuery`, die `false` geeft bij mislukken.
+
+**Overwogen.** Een vijfde uitkomst naast de fouten in `PortaalFout`: verworpen, want het is geen fout en `vertaalFout` blijft ongemoeid. Per pagina een eigen
+melding: verworpen om dezelfde reden als besluit 2 (de herhaling die dit ADR oplost). Een veldnaam als optie (`{ veld: "ontbrekendeBronnen" }`) in plaats
+van een selector: verworpen, want ook de pager-uitkomst `afgekapt` is een ander veld op een andere plek in de data.
+
+**Nog niet geverifieerd.** Hoe schermlezers de melding voorlezen is niet met een echte schermlezer getest (alleen axe en de rol); het veld
+`ZaakPage.ontbrekendeBronnen` bestaat in dit ticket nog niet in het GraphQL-schema, de selector wordt in #1102 gekoppeld. De tekst voor een afgekapte lijst
+(`onvolledig.text.afgekapt`) staat niet in het goedgekeurde schermontwerp en wacht op akkoord van de eigenaar.

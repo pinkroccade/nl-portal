@@ -18,6 +18,7 @@ package nl.nlportal.zakenapi.service
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
+import nl.nlportal.core.koppeling.bewustEerstePagina
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.core.koppeling.ResultPage
@@ -113,7 +114,7 @@ class ZakenApiService(
             .forZaak(zaakUrl)
             .forStatus(statusUrl)
             .retrieve()
-            .results
+            .bewustEerstePagina()
             .filterNot { it.doelgroep == ZaakSubStatusDoelgroep.INTERN }
             .sortedBy { it.tijdstip }
 

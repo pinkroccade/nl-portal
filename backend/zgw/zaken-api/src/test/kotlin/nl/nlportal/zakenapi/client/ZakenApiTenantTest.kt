@@ -422,12 +422,14 @@ class ZakenApiTenantTest {
         }
 
     @Test
-    fun `substatussen melden een storing van de bron als fout, geen stille lege lijst`() =
+    fun `een storing van de bron bij substatussen is een fout en geen lege lijst`() =
         runTest {
             val service = ZakenApiService(client(tenant(BOSRAND, bosrandBron, "bosrand")), mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { Bereik.Onbeperkt })
             bosrandBron.enqueue(MockResponse().setResponseCode(503))
 
-            TestTenants.alsTenant(BOSRAND) { assertThrows<KoppelingException> { service.getZaakSubStatussen("http://z/zaak", "http://z/status") } }
+            val fout = TestTenants.alsTenant(BOSRAND) { assertThrows<KoppelingException> { service.getZaakSubStatussen("http://z/zaak", "http://z/status") } }
+
+            assertThat(fout.soort).isEqualTo(KoppelingFoutsoort.BRON_NIET_CONFORM)
         }
 
     @Test

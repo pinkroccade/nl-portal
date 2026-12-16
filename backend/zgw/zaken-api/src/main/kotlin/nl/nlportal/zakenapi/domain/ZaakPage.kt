@@ -15,6 +15,7 @@
  */
 package nl.nlportal.zakenapi.domain
 
+import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.graphql.Page
 import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.zakenapi.domain.Zaak
@@ -31,7 +32,7 @@ class ZaakPage(
             pageSize: Int,
             resultPage: ResultPage<Zaak>,
         ): ZaakPage {
-            val zaken = resultPage.results.map { it }
+            val zaken = resultPage.gebruikerPagineert().map { it }
 
             return ZaakPage(
                 number = pageNumber,

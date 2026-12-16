@@ -59,10 +59,33 @@ export const EN_GB_MESSAGES: Messages = {
       "Your session has expired. Please log in again to continue.",
     "fout.geen-toegang":
       "You do not have access to this information or document.",
+    "fout.bestand-verdacht":
+      "This file cannot be processed because our antivirus scanner flags it as suspicious. Try another file.",
+    "fout.bestand-te-groot": "This file is too large. Choose a smaller file.",
+    "fout.bestandstype-niet-toegestaan":
+      "This type of file cannot be uploaded. Choose another file type.",
+    "fout.bestand-niet-controleerbaar":
+      "The file cannot be checked right now. Try again later.",
     "fout.onverwacht": "Something went wrong, please try again later.",
     "fout.referentie":
       "Please mention this reference number when contacting the municipality:",
     "fout.onvolledig": "The information below may be incomplete.",
+    "onvolledig.title": "Your overview may be incomplete",
+    "onvolledig.text.een":
+      "What you see below is correct, but it may not be complete. We could not retrieve the data from {bron} right now. Please try again later.",
+    "onvolledig.text.meer":
+      "What you see below is correct, but it may not be complete. We could not retrieve the data from {bronnen} right now. Please try again later.",
+    "onvolledig.text.afgekapt":
+      "What you see below is correct, but it is not the full list: there is more data than we can show here. Contact the municipality if you are missing something.",
+    "onvolledig.opnieuw": "Try again",
+    "onvolledig.referentienummer": "Reference number: {referentienummer}",
+    "zaken.onvolledig.title": "Your overview may be incomplete",
+    "zaken.onvolledig.text.een":
+      "What you see below is correct, but it may not be complete. We could not retrieve the cases from the {bron} right now. Please try again later.",
+    "zaken.onvolledig.text.meer":
+      "What you see below is correct, but it may not be complete. We could not retrieve the cases from {bronnen} right now. Please try again later.",
+    "zaken.opnieuw": "Try again",
+    "zaken.fout.referentienummer": "Reference number: {referentienummer}",
     "menu.authorized-login-label": "Logged in on behalf of",
     "breadcrumb.overview": "Overview",
     "breadcrumb.cases": "My cases",

@@ -103,6 +103,25 @@ class OpenProductService(
         extraSearchVariables: List<Pair<OpenProductThemasFilters, Any>> = emptyList(),
     ): ResultPage<OpenProductThema> {
         val searchVariables =
+            themasZoekvariabelen(authentication, pageNumber, pageSize, extraSearchVariables)
+                ?: return ResultPage(count = 0, results = emptyList())
+        return openProductTypeClient.path<Themas>().get(searchVariables)
+    }
+
+    /** Alle gepubliceerde thema's binnen het machtigingsbereik, alle pagina's (#1200); een afkap is een KoppelingException, nooit een kortere lijst. */
+    private suspend fun alleThemas(authentication: PortalAuthentication): List<OpenProductThema> {
+        val searchVariables = themasZoekvariabelen(authentication, 1, VOLLEDIGE_LIJST_PAGINAGROOTTE, emptyList()) ?: return emptyList()
+        return openProductTypeClient.path<Themas>().getAll(searchVariables)
+    }
+
+    /** De zoekvariabelen voor thema's; `null` als het machtigingsbereik leeg is (niets toegestaan). */
+    private suspend fun themasZoekvariabelen(
+        authentication: PortalAuthentication,
+        pageNumber: Int,
+        pageSize: Int,
+        extraSearchVariables: List<Pair<OpenProductThemasFilters, Any>>,
+    ): List<Pair<OpenProductThemasFilters, Any>>? {
+        val searchVariables =
             mutableListOf<Pair<OpenProductThemasFilters, Any>>(
                 OpenProductThemasFilters.PAGE to pageNumber.toString(),
                 OpenProductThemasFilters.PAGE_SIZE to pageSize.toString(),
@@ -115,11 +134,10 @@ class OpenProductService(
 
         machtigingsbereik.voor(authentication).producttypen?.let {
             // Een leeg bereik staat niets toe; zonder deze toets zou het filter wegvallen en alles zichtbaar worden.
-            if (it.isEmpty()) return ResultPage(count = 0, results = emptyList())
+            if (it.isEmpty()) return null
             searchVariables.add(OpenProductThemasFilters.PRODUCTTYPEN_UUID_IN to it.joinToString(","))
         }
-
-        return openProductTypeClient.path<Themas>().get(searchVariables)
+        return searchVariables
     }
 
     /**
@@ -128,12 +146,7 @@ class OpenProductService(
      */
     suspend fun getHoofdThemas(
         authentication: PortalAuthentication,
-    ): List<OpenProductThema> =
-        getThemas(
-            authentication = authentication,
-            pageNumber = 1,
-            pageSize = 999,
-        ).results.filter { it.hoofdThema == null }
+    ): List<OpenProductThema> = alleThemas(authentication).filter { it.hoofdThema == null }
 
     /**
      * Get published hoofd themas based of the products of the authenticated user
@@ -144,11 +157,7 @@ class OpenProductService(
         authentication: PortalAuthentication,
     ): List<OpenProductThema> {
         val producten =
-            getProducten(
-                authentication = authentication,
-                pageNumber = 1,
-                pageSize = 999,
-            ).results
+            alleProducten(authentication)
 
         if (producten.isEmpty()) {
             return emptyList()
@@ -156,11 +165,7 @@ class OpenProductService(
 
         val hoofdThemas = mutableSetOf<OpenProductThema>()
         val themas =
-            getThemas(
-                authentication = authentication,
-                pageNumber = 1,
-                pageSize = 999,
-            ).results
+            alleThemas(authentication)
 
         // loop through producten to get via the producttypen the hoofdthemas
         producten.forEach { product ->
@@ -192,11 +197,7 @@ class OpenProductService(
     ): List<OpenProductThemaHierarchy> {
         val themasHierarchy = mutableListOf<OpenProductThemaHierarchy>()
         val themas =
-            getThemas(
-                authentication = authentication,
-                pageNumber = 1,
-                pageSize = 999,
-            ).results
+            alleThemas(authentication)
         val hoofdThemas = themas.filter { it.hoofdThema == null }
 
         hoofdThemas.forEach {
@@ -622,7 +623,48 @@ class OpenProductService(
         productTypeIds: List<UUID>? = null,
     ): ResultPage<OpenProductProduct> {
         val searchVariables =
-            mutableListOf(
+            productenZoekvariabelen(
+                authentication,
+                pageNumber,
+                pageSize,
+                extraSearchVariables,
+                status,
+                productTypeCode,
+                productTypeId,
+                productTypeCodes,
+                productTypeIds,
+            ) ?: return ResultPage(count = 0, results = emptyList())
+        return openProductClient.path<Producten>().get(
+            searchFilters = searchVariables,
+        )
+    }
+
+    /** Alle gepubliceerde producten van de gebruiker binnen het machtigingsbereik, alle pagina's (#1200); een afkap is een KoppelingException. */
+    private suspend fun alleProducten(
+        authentication: PortalAuthentication,
+        extraSearchVariables: List<Pair<OpenProductProductenFilters, String>> = emptyList(),
+    ): List<OpenProductProduct> {
+        val searchVariables =
+            productenZoekvariabelen(authentication, 1, VOLLEDIGE_LIJST_PAGINAGROOTTE, extraSearchVariables, null, null, null, null, null)
+                ?: return emptyList()
+        return openProductClient.path<Producten>().getAll(searchVariables)
+    }
+
+    /** De zoekvariabelen voor producten; `null` als het machtigingsbereik niets toestaat. */
+    @Suppress("LongParameterList")
+    private suspend fun productenZoekvariabelen(
+        authentication: PortalAuthentication,
+        pageNumber: Int,
+        pageSize: Int,
+        extraSearchVariables: List<Pair<OpenProductProductenFilters, String>>,
+        status: OpenProductToegestaneStatus?,
+        productTypeCode: String?,
+        productTypeId: String?,
+        productTypeCodes: List<String>?,
+        productTypeIds: List<UUID>?,
+    ): List<Pair<OpenProductProductenFilters, Any>>? {
+        val searchVariables =
+            mutableListOf<Pair<OpenProductProductenFilters, Any>>(
                 OpenProductProductenFilters.PAGE to pageNumber.toString(),
                 OpenProductProductenFilters.PAGE_SIZE to pageSize.toString(),
                 OpenProductProductenFilters.GEPUBLICEERD to true,
@@ -661,15 +703,12 @@ class OpenProductService(
             }
 
         // Niets toegestaan: zonder deze toets zou het filter wegvallen en alles zichtbaar worden.
-        if (beperkt != null && allowedProductTypes.isEmpty()) return ResultPage(count = 0, results = emptyList())
+        if (beperkt != null && allowedProductTypes.isEmpty()) return null
 
         if (allowedProductTypes.isNotEmpty()) {
             searchVariables.add(OpenProductProductenFilters.PRODUCTTYPE_UUID_IN to allowedProductTypes.joinToString(","))
         }
-
-        return openProductClient.path<Producten>().get(
-            searchFilters = searchVariables,
-        )
+        return searchVariables
     }
 
     /**
@@ -734,12 +773,7 @@ class OpenProductService(
             listOf(
                 OpenProductProductenFilters.THEMA_UUID to thema.uuid.toString(),
             )
-        return getProducten(
-            authentication = authentication,
-            pageNumber = 1,
-            pageSize = 999,
-            extraSearchVariables = searchVariables,
-        ).results
+        return alleProducten(authentication, searchVariables)
     }
 
     suspend fun getThemaLinks(
@@ -751,14 +785,11 @@ class OpenProductService(
             val searchVariables =
                 listOf<Pair<OpenProductLinksFilters, Any>>(
                     OpenProductLinksFilters.PAGE to 1,
-                    OpenProductLinksFilters.PAGE_SIZE to 999,
+                    OpenProductLinksFilters.PAGE_SIZE to VOLLEDIGE_LIJST_PAGINAGROOTTE,
                     OpenProductLinksFilters.PRODUCTTYPE_UUID to productType.uuid.toString(),
                 )
 
-            val linkResponse = openProductTypeClient.path<Links>().get(searchVariables)
-            if (linkResponse.results.isNotEmpty()) {
-                links.addAll(linkResponse.results)
-            }
+            links.addAll(openProductTypeClient.path<Links>().getAll(searchVariables))
         }
 
         return links
@@ -808,11 +839,7 @@ class OpenProductService(
         if (themasList == null) {
             if (themas.isEmpty()) {
                 themasAll.addAll(
-                    getThemas(
-                        authentication = authentication,
-                        pageNumber = 1,
-                        pageSize = 999,
-                    ).results,
+                    alleThemas(authentication),
                 )
             } else {
                 themasAll.addAll(themas)
@@ -866,11 +893,7 @@ class OpenProductService(
         pageSize: Int? = null,
     ): List<TaakV2> {
         val themas =
-            getThemas(
-                authentication = authentication,
-                pageNumber = 1,
-                pageSize = 999,
-            ).results
+            alleThemas(authentication)
         val collectedThemas =
             collectThemaHierarchyUpFromSubThema(
                 themaId = id,
@@ -904,12 +927,7 @@ class OpenProductService(
             )
 
         val producten =
-            getProducten(
-                authentication = authentication,
-                pageNumber = 1,
-                pageSize = 999,
-                extraSearchVariables = searchVariables,
-            ).results
+            alleProducten(authentication, searchVariables)
 
         // filter out the taak which is not connected to a zaak
         return taken
@@ -977,11 +995,14 @@ class OpenProductService(
                 OpenProductActiesFilters.NAAM to naam,
             )
         }
-        return getActies(
-            pageNumber = 1,
-            pageSize = 999,
-            extraSearchVariables = extraSearchVariables,
-        ).results
+        return openProductTypeClient
+            .path<Acties>()
+            .getAll(
+                listOf<Pair<OpenProductActiesFilters, Any>>(
+                    OpenProductActiesFilters.PAGE to 1,
+                    OpenProductActiesFilters.PAGE_SIZE to VOLLEDIGE_LIJST_PAGINAGROOTTE,
+                ) + extraSearchVariables,
+            )
     }
 
     /**
@@ -1137,11 +1158,7 @@ class OpenProductService(
     ): List<OpenProductThemaHierarchy> {
         val themasHierarchy = mutableListOf<OpenProductThemaHierarchy>()
         val themas =
-            getThemas(
-                authentication = authentication,
-                pageNumber = 1,
-                pageSize = 999,
-            ).results
+            alleThemas(authentication)
 
         themasHierarchy.add(
             searchSubThemasHierarchy(
@@ -1185,5 +1202,8 @@ class OpenProductService(
 
     companion object {
         val logger = KotlinLogging.logger {}
+
+        /** De paginagrootte waarmee een volledige lijst wordt gelezen; de pager volgt `next` voor wat er meer is (#1200). */
+        private const val VOLLEDIGE_LIJST_PAGINAGROOTTE = 999
     }
 }

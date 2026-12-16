@@ -15,6 +15,7 @@
  */
 package nl.nlportal.openproduct.graphql
 
+import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.graphql.Page
 import nl.nlportal.openproduct.client.domain.OpenProductLocatie
 import nl.nlportal.core.koppeling.ResultPage
@@ -31,7 +32,7 @@ class LocatiesPage(
             pageSize: Int,
             resultPage: ResultPage<OpenProductLocatie>,
         ): LocatiesPage {
-            val content = resultPage.results.map { it }
+            val content = resultPage.gebruikerPagineert().map { it }
             return LocatiesPage(
                 number = pageNumber,
                 size = pageSize,
