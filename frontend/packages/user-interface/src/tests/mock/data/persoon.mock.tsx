@@ -89,3 +89,17 @@ export const getPersoon = {
     },
   },
 };
+
+/** De persoon-query die met een GraphQL-fout met `code` (en optioneel een `correlatieId`) antwoordt. */
+export const getPersoonFout = (code: string, correlatieId?: string) => ({
+  request: { query: QUERY_GET_PERSOON_V2, variables: {} },
+  result: {
+    data: null,
+    errors: [
+      {
+        message: "fout van de backend",
+        extensions: { code, ...(correlatieId && { correlatieId }) },
+      },
+    ],
+  },
+});

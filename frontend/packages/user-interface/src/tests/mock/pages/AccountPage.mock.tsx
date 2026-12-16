@@ -13,11 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import { ComponentProps } from "react";
+import { SessionContext } from "@nl-portal/nl-portal-authentication";
 import AccountPage from "../../../pages/AccountPage";
 import TestProvider, { testPaths } from "../../../providers/TestProvider";
 import { getPersoon } from "../data/persoon.mock";
 import { getProduct } from "../data/product.mock";
 import { getUnopenedBerichten } from "../data/unopened-berichten";
+import { getUserDigitaleAdressen } from "../data/userDigitaleAdressen.mock";
 
 const routes = [
   {
@@ -31,11 +34,41 @@ const routes = [
   },
 ];
 
-export const MockAccountPage = () => (
-  <TestProvider
-    mocks={[getPersoon, getProduct, getUnopenedBerichten]}
-    routes={routes}
-    initialIndex={0}
-    initialEntries={[testPaths.account]}
-  ></TestProvider>
-);
+/**
+ * De accountpagina met een persoon en digitale adressen; `mocks` vervangt die standaardantwoorden, bijvoorbeeld door een
+ * fout. `bedrijf` laat een bedrijf inloggen in plaats van een burger.
+ */
+export const MockAccountPage = ({
+  mocks = [getPersoon, getUserDigitaleAdressen],
+  bedrijf = false,
+}: {
+  mocks?: ComponentProps<typeof TestProvider>["mocks"];
+  bedrijf?: boolean;
+} = {}) => {
+  const pagina = (
+    <TestProvider
+      mocks={[...mocks, getProduct, getUnopenedBerichten]}
+      routes={routes}
+      initialIndex={0}
+      initialEntries={[testPaths.account]}
+    ></TestProvider>
+  );
+
+  return bedrijf ? (
+    <SessionContext.Provider
+      value={
+        {
+          sessie: { ingelogd: true, vertegenwoordigde: "bedrijf" },
+          isCompany: true,
+          isProxy: false,
+          markeerVerlopen: () => {},
+          logout: () => {},
+        } as never
+      }
+    >
+      {pagina}
+    </SessionContext.Provider>
+  ) : (
+    pagina
+  );
+};

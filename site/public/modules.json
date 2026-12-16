@@ -1,0 +1,82 @@
+{
+  "schemaVersie" : 1,
+  "bron" : "ModuleFlag in backend (nl.nlportal.core.modulegate)",
+  "modules" : [ {
+    "module" : "afval",
+    "flag" : "permission.afval.enabled",
+    "requires" : [ "haalcentraal-brp" ],
+    "allRequired" : [ "haalcentraal-brp" ],
+    "koppelingen" : [ "afval" ],
+    "moduleConfiguratie" : null
+  }, {
+    "module" : "berichten",
+    "flag" : "permission.berichten.enabled",
+    "requires" : [ "documentenapis" ],
+    "allRequired" : [ "documentenapis" ],
+    "koppelingen" : [ "objectenapi" ],
+    "moduleConfiguratie" : "berichten"
+  }, {
+    "module" : "besluiten",
+    "flag" : "permission.besluiten.enabled",
+    "requires" : [ "documentenapis" ],
+    "allRequired" : [ "documentenapis" ],
+    "koppelingen" : [ "besluitenapi" ],
+    "moduleConfiguratie" : null
+  }, {
+    "module" : "documentenapis",
+    "flag" : "permission.documentenapis.enabled",
+    "requires" : [ ],
+    "allRequired" : [ ],
+    "koppelingen" : [ ],
+    "moduleConfiguratie" : "documenten-api"
+  }, {
+    "module" : "haalcentraal-brp",
+    "flag" : "permission.haalcentraal-brp.enabled",
+    "requires" : [ ],
+    "allRequired" : [ ],
+    "koppelingen" : [ "brp" ],
+    "moduleConfiguratie" : "brp"
+  }, {
+    "module" : "kvk",
+    "flag" : "permission.kvk.enabled",
+    "requires" : [ ],
+    "allRequired" : [ ],
+    "koppelingen" : [ "kvk" ],
+    "moduleConfiguratie" : null
+  }, {
+    "module" : "openklant",
+    "flag" : "permission.openklant.enabled",
+    "requires" : [ ],
+    "allRequired" : [ ],
+    "koppelingen" : [ "openklant" ],
+    "moduleConfiguratie" : "openklant"
+  }, {
+    "module" : "openproduct",
+    "flag" : "permission.openproduct.enabled",
+    "requires" : [ "taak", "documentenapis" ],
+    "allRequired" : [ "documentenapis", "taak" ],
+    "koppelingen" : [ "openproduct", "openproduct-producttypen", "zakenapi" ],
+    "moduleConfiguratie" : "openproduct"
+  }, {
+    "module" : "payment-direct",
+    "flag" : "permission.payment-direct.enabled",
+    "requires" : [ ],
+    "allRequired" : [ ],
+    "koppelingen" : [ ],
+    "moduleConfiguratie" : "payment-direct"
+  }, {
+    "module" : "taak",
+    "flag" : "permission.taak.enabled",
+    "requires" : [ ],
+    "allRequired" : [ ],
+    "koppelingen" : [ "objectenapi" ],
+    "moduleConfiguratie" : "taak"
+  }, {
+    "module" : "zaken",
+    "flag" : "permission.zaken.enabled",
+    "requires" : [ "documentenapis" ],
+    "allRequired" : [ "documentenapis" ],
+    "koppelingen" : [ "catalogiapi", "objectenapi", "zakenapi" ],
+    "moduleConfiguratie" : "zakenapi"
+  } ]
+}
