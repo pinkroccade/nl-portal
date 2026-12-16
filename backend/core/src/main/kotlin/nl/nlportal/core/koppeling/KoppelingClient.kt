@@ -76,8 +76,8 @@ class KoppelingClient internal constructor(
     /** Dezelfde client (zelfde verbinding, limiet en circuit breaker) die zijn status onder [module] vastlegt; het register zet dit per aanroep van `current`. */
     internal fun voorModule(module: String) = KoppelingClient(naam, oin, basis, webClient, bewaker, eigenHeader, status, module, apiVersie)
 
-    /** Dezelfde client, die bij elk geslaagd antwoord de `API-version`-header toetst aan [controle] en een afwijking logt (het antwoord blijft ongewijzigd). */
-    fun metApiVersie(controle: ApiVersieControle) = KoppelingClient(naam, oin, basis, webClient, bewaker, eigenHeader, status, module, controle)
+    /** Dezelfde client, die bij elk geslaagd antwoord de `API-version`-header toetst aan [controle] en een afwijking logt (het antwoord blijft ongewijzigd); `null` toetst niets. */
+    fun metApiVersie(controle: ApiVersieControle?) = KoppelingClient(naam, oin, basis, webClient, bewaker, eigenHeader, status, module, controle)
 
     internal fun bindMetrics(
         registry: io.micrometer.core.instrument.MeterRegistry,

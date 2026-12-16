@@ -84,7 +84,7 @@ class CatalogiApiClient(
     ): List<T> = koppeling().getAllPages<T>("$PAD/$pad", query, CRS_HEADERS)
 
     // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
-    private suspend fun koppeling(): KoppelingClient = register.current(MODULE, koppelingNaam).let { k -> if (apiVersie == null) k else k.metApiVersie(apiVersie) }
+    private suspend fun koppeling(): KoppelingClient = register.current(MODULE, koppelingNaam).metApiVersie(apiVersie)
 
     companion object {
         /** Modulenaam = sleutel in `nl-portal.config` en naam van de koppeling in het tenantbestand. */

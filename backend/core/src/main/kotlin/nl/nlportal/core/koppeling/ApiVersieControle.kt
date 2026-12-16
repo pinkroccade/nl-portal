@@ -39,13 +39,19 @@ class ApiVersieControle(
         if (header == null) return
         val ontvangen = VERSIE.matchEntire(header.trim())?.let { "${it.groupValues[1]}.${it.groupValues[2]}" }
         if (ontvangen != null && ontvangen in ondersteund) return
-        val getoond = if (ontvangen == null) ONLEESBAAR else (header.trim())
+        val getoond = if (ontvangen == null) ONLEESBAAR else header.trim()
         if (!eerstGemeld("$koppeling|$component|$getoond")) return
         logger.warn { "Koppeling '$koppeling': API-version $getoond van $component wijkt af van de ondersteunde versies (${ondersteund.sorted().joinToString()})" }
     }
 
-    /** Begrensd: een bron die steeds een andere waarde stuurt vult het geheugen niet; na de grens wordt er niet meer gelogd. */
-    private fun eerstGemeld(sleutel: String): Boolean = gemeld.size < MAX_GEMELD && gemeld.add(sleutel)
+    /** Begrensd: een bron die steeds een andere waarde stuurt vult het geheugen niet; na de grens volgt één melding en daarna niets meer. */
+    private fun eerstGemeld(sleutel: String): Boolean {
+        if (gemeld.size >= MAX_GEMELD) {
+            if (grensGemeld.compareAndSet(false, true)) logger.warn { "API-version-afwijkingen: meer dan $MAX_GEMELD verschillende meldingen, verdere afwijkingen worden niet meer gelogd" }
+            return false
+        }
+        return gemeld.add(sleutel)
+    }
 
     companion object {
         private val logger = KotlinLogging.logger {}
@@ -53,5 +59,8 @@ class ApiVersieControle(
         private const val ONLEESBAAR = "onleesbaar"
         private const val MAX_GEMELD = 500
         private val gemeld: MutableSet<String> = ConcurrentHashMap.newKeySet()
+        private val grensGemeld =
+            java.util.concurrent.atomic
+                .AtomicBoolean(false)
     }
 }

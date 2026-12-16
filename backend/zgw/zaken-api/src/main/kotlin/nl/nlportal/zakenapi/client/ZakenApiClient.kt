@@ -124,7 +124,7 @@ class ZakenApiClient(
     private suspend fun koppeling(): KoppelingClient {
         val configuratie = configuratie()
         val koppeling = register.current(MODULE, configuratie.koppelingen.zaken)
-        return ZgwVersieMatrix.apiVersieControle(configuratie.zgwVersie, ZgwComponent.ZRC)?.let { koppeling.metApiVersie(it) } ?: koppeling
+        return koppeling.metApiVersie(ZgwVersieMatrix.apiVersieControle(configuratie.zgwVersie, ZgwComponent.ZRC))
     }
 
     fun zaken(): Zaken = ZakenImpl(this)

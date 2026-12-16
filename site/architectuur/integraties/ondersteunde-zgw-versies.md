@@ -17,9 +17,10 @@ verschil wint de code.
 Wat dit betekent:
 
 - Een versie is `major.minor`; een patchversie van een component telt niet mee. `1.5.0` in het tenantbestand is `1.5`.
-- Alleen de combinatie in de tabel is bedoeld en gebouwd. De componentversies komen uit de standaardspecificaties die in
-  het [RX-onderzoek](../../development/research/rx-zaken-api-en-baseline.md) zijn gelezen. Ze zijn niet per versie
-  getoetst tegen een draaiend zaaksysteem.
+- Alleen de combinatie in de tabel is bedoeld en gebouwd. De onderbouwing is beperkt: in het
+  [RX-onderzoek](../../development/research/rx-zaken-api-en-baseline.md) is de ZRC 1.5.0-specificatie gelezen, de ZTC 1.3.0-specificatie
+  maar deels en van DRC 1.5 alleen de release notes. Dat ZGW `1.5` bij ZTC 1.3 en DRC 1.5 hoort, is een aanname die nog
+  gecontroleerd moet worden. De combinatie is niet getoetst tegen een draaiend zaaksysteem.
 - Welke versie een concreet systeem (ook RX-Mission) werkelijk aanbiedt, is **niet geverifieerd**. De werkelijke
   `API-version`-waarde van een bron meet je bij de acceptatie, niet hier.
 
@@ -32,11 +33,15 @@ Wat dit betekent:
 | Het antwoord van de bron heeft een `API-version` buiten de matrix | Het antwoord wordt gewoon gelezen en er komt één waarschuwing in de log, per koppeling en versie. De log bevat de koppelingsnaam, het component en de versienummers. Geen body, geen identiteit en geen headerwaarde die geen versienummer is (die heet `onleesbaar`). |
 | Een antwoord zonder `API-version` | Geen melding: een ontbrekende header is geen afwijking. |
 
+Een bron die een nieuwere componentversie aanbiedt (het onderzoek meldt dat OneGround ZRC 1.7 en ZTC 1.4 actief heeft) geeft dus
+een waarschuwing, ook als alles werkt. Of dat voor RX-Mission geldt, is niet geverifieerd.
+
 De controle van de header is een signaal, geen validatie: een bron kan een andere patchversie of een tussenversie
 aanbieden zonder dat het contract breekt. De bescherming tegen echte verschillen is de tolerante lezer (onbekende velden
 worden genegeerd, een ontbrekend verplicht veld geeft `ANTWOORD_ONBRUIKBAAR` en dus een ontbrekende bron).
 
-De header wordt nu getoetst voor ZRC en ZTC (de koppelingen van de zaakbron). Voor DRC (documenten) volgt dat niet: de
+De waarschuwing staat één keer per koppeling en versie in de log; na 500 verschillende meldingen volgt één melding dat verdere
+afwijkingen niet meer worden gelogd. De header wordt nu getoetst voor ZRC en ZTC (de koppelingen van de zaakbron). Voor DRC (documenten) volgt dat niet: de
 Documenten API wordt per koppelingsnaam aangeroepen, niet per bron. De waarde van `zgwVersie` wordt voor DRC wel in de
 matrix en bij het opstarten gecontroleerd.
 
