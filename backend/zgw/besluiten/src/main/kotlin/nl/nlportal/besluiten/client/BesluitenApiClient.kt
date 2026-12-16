@@ -21,7 +21,7 @@ import nl.nlportal.besluiten.domain.BesluitDocument
 import nl.nlportal.core.koppeling.KoppelingClient
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.koppeling.get
-import nl.nlportal.core.koppeling.getPagesTotGrens
+import nl.nlportal.core.koppeling.getAllPages
 import java.util.UUID
 
 /**
@@ -42,8 +42,8 @@ class BesluitenApiClient(
         identificatie?.let { query["identificatie"] = listOf(it) }
         verantwoordelijkeOrganisatie?.let { query["verantwoordelijkeOrganisatie"] = listOf(it) }
         zaak?.let { query["zaak"] = listOf(it) }
-        // Alle pagina's tot de grens; een afkap wordt door KoppelingClient gelogd (koppeling, aantallen).
-        return koppeling().getPagesTotGrens<Besluit>("$PAD/besluiten", query, CRS_HEADERS).items
+        // Alle pagina's of een fout (soort PAGINA_LIMIET): een stil kortere lijst zou een besluit voor de inwoner verbergen (P-17).
+        return koppeling().getAllPages<Besluit>("$PAD/besluiten", query, CRS_HEADERS)
     }
 
     suspend fun getBesluitAuditTrails(besluitId: UUID): List<BesluitAuditTrail> = haal("besluiten/$besluitId/audittrail")

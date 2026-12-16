@@ -367,8 +367,23 @@ class KoppelingClientTest {
 
         val e = fout { register().current("zaken").getAllPages("/zaken", typeReferentie<ResultPage<Zaak>>(), maxPaginas = 3) }
 
-        assertThat(e.soort).isEqualTo(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR)
+        assertThat(e.soort).isEqualTo(KoppelingFoutsoort.PAGINA_LIMIET)
+        assertThat(e.status).isEqualTo(502)
         assertThat(bron.requestCount).isEqualTo(3)
+    }
+
+    @Test
+    fun `een paginalimiet telt niet als storing en opent de circuit breaker niet`() {
+        val register = register(snelOpen)
+        repeat(4) {
+            repeat(2) { bron.enqueue(json("""{"count":9,"next":"${bron.url("/zaken")}","results":[]}""")) }
+            fout { register.current("zaken").getAllPages("/zaken", typeReferentie<ResultPage<Zaak>>(), maxPaginas = 2) }
+        }
+        bron.enqueue(json("""{"id":"breaker-dicht"}"""))
+
+        val zaak = alsTenant(bosrand) { register.current("zaken").get<Zaak>("/x") }
+
+        assertThat(zaak.id).isEqualTo("breaker-dicht")
     }
 
     @Test
@@ -378,8 +393,7 @@ class KoppelingClientTest {
 
         val lijst = alsTenant(bosrand) { register().current("zaken").getPagesTotGrens("/zaken", typeReferentie<ResultPage<Zaak>>(), maxPaginas = 2) }
 
-        assertThat(lijst.items.map { it.id }).containsExactly("1", "2", "3", "4")
-        assertThat(lijst.afgekapt).isTrue()
+        assertThat(lijst).isEqualTo(BegrensdeLijst.Afgekapt(listOf(Zaak("1"), Zaak("2"), Zaak("3"), Zaak("4")), limiet = 2))
         assertThat(bron.requestCount).isEqualTo(2)
     }
 
@@ -390,8 +404,119 @@ class KoppelingClientTest {
 
         val lijst = alsTenant(bosrand) { register().current("zaken").getPagesTotGrens("/zaken", typeReferentie<ResultPage<Zaak>>(), maxPaginas = 2) }
 
-        assertThat(lijst.items.map { it.id }).containsExactly("1", "2", "3")
-        assertThat(lijst.afgekapt).isFalse()
+        assertThat(lijst).isEqualTo(BegrensdeLijst.Volledig(listOf(Zaak("1"), Zaak("2"), Zaak("3"))))
+    }
+
+    @Test
+    fun `de pager geeft een paginanummer door aan de callback, zodat zoeken via POST pagineert`() {
+        bron.enqueue(json("""{"count":3,"next":"volgt","results":[{"id":"1"},{"id":"2"}]}"""))
+        bron.enqueue(json("""{"count":3,"next":null,"results":[{"id":"3"}]}"""))
+        val nummers = mutableListOf<Int>()
+
+        val lijst =
+            alsTenant(bosrand) {
+                val client = register().current("zaken")
+                client.pagesTotGrens<Zaak> { nummer, volgende ->
+                    nummers += nummer
+                    assertThat(volgende).isEqualTo(if (nummer == 1) null else "volgt")
+                    client.post<Map<String, String>, ResultPage<Zaak>>("/zaken/_zoek", mapOf("a" to "b"), query = mapOf("page" to listOf("$nummer")))
+                }
+            }
+
+        assertThat(lijst).isEqualTo(BegrensdeLijst.Volledig(listOf(Zaak("1"), Zaak("2"), Zaak("3"))))
+        assertThat(nummers).containsExactly(1, 2)
+        assertThat(bron.takeRequest().path).isEqualTo("/zaken/_zoek?page=1")
+        assertThat(bron.takeRequest().path).isEqualTo("/zaken/_zoek?page=2")
+    }
+
+    @Test
+    fun `de pager volgt een next-URL via de client en weigert er een buiten de basis-URL`() {
+        bron.enqueue(json("""{"count":2,"next":"${buitenstaander.url("/zaken?page=2")}","results":[{"id":"1"}]}"""))
+
+        val e =
+            fout {
+                val client = register().current("zaken")
+                client.pagesTotGrens<Zaak> { _, volgende -> client.getPage<Zaak>(volgende ?: "/zaken") }
+            }
+
+        assertThat(e.soort).isEqualTo(KoppelingFoutsoort.HOST_BINDING)
+        assertThat(buitenstaander.requestCount).isZero()
+    }
+
+    @Test
+    fun `de pager kapt per aanroep af op maxPaginas en de helper maakt er een fout van`() {
+        repeat(2) { bron.enqueue(json("""{"count":9,"next":"meer","results":[{"id":"$it"}]}""")) }
+
+        val e =
+            fout {
+                val client = register().current("zaken")
+                val lijst = client.pagesTotGrens<Zaak>(maxPaginas = 2) { _, _ -> client.getPage<Zaak>("/zaken") }
+                assertThat(lijst).isEqualTo(BegrensdeLijst.Afgekapt(listOf(Zaak("0"), Zaak("1")), limiet = 2))
+                client.volledigOfFout(lijst)
+            }
+
+        assertThat(e.soort).isEqualTo(KoppelingFoutsoort.PAGINA_LIMIET)
+        assertThat(e.status).isEqualTo(502)
+    }
+
+    @Test
+    fun `de helper geeft de items van een volledige lijst`() {
+        val items = alsTenant(bosrand) { register().current("zaken").volledigOfFout(BegrensdeLijst.Volledig(listOf(Zaak("1")))) }
+
+        assertThat(items).containsExactly(Zaak("1"))
+    }
+
+    @Test
+    fun `een 404 op de eerste pagina geeft null`() {
+        bron.enqueue(problem("""{"title":"Niet gevonden","status":404}""", 404))
+
+        val lijst =
+            alsTenant(bosrand) {
+                val client = register().current("zaken")
+                client.pagesTotGrensOfNull<Zaak> { _, volgende -> client.getPage<Zaak>(volgende ?: "/zaken") }
+            }
+
+        assertThat(lijst).isNull()
+    }
+
+    @Test
+    fun `een null van de callback op de eerste pagina geeft null`() {
+        val lijst = alsTenant(bosrand) { register().current("zaken").pagesTotGrensOfNull<Zaak> { _, _ -> null } }
+
+        assertThat(lijst).isNull()
+    }
+
+    @Test
+    fun `een 404 op een latere pagina blijft een KoppelingException`() {
+        bron.enqueue(json("""{"count":2,"next":"${bron.url("/zaken?page=2")}","results":[{"id":"1"}]}"""))
+        bron.enqueue(problem("""{"title":"Niet gevonden","status":404}""", 404))
+
+        val e =
+            fout {
+                val client = register().current("zaken")
+                client.pagesTotGrensOfNull<Zaak> { _, volgende -> client.getPage<Zaak>(volgende ?: "/zaken") }
+            }
+
+        assertThat(e.status).isEqualTo(404)
+    }
+
+    @Test
+    fun `een null van de callback op een latere pagina is een onbruikbaar antwoord`() {
+        val e =
+            fout {
+                register().current("zaken").pagesTotGrensOfNull<Zaak> { nummer, _ ->
+                    if (nummer == 1) {
+                        object : Pagina<Zaak> {
+                            override val items = listOf(Zaak("1"))
+                            override val next: String? = "meer"
+                        }
+                    } else {
+                        null
+                    }
+                }
+            }
+
+        assertThat(e.soort).isEqualTo(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR)
     }
 
     @Test

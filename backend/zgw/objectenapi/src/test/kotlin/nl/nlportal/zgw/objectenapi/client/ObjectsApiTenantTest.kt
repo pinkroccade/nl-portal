@@ -29,8 +29,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
-import org.springframework.http.HttpStatus
-import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 
 /** Seam 1: de gegevens van een inwoner (BSN) gaan alleen naar de Objecten-koppeling van de eigen tenant. */
@@ -106,13 +104,12 @@ class ObjectsApiTenantTest {
     }
 
     @Test
-    fun `een 404 van de bron is voor de inwoner een niet-gevonden`() {
+    fun `een 404 van de bron is geen object en geen fout`() {
         bosrand.enqueue(MockResponse().setResponseCode(404))
 
-        val fout = runCatching { TestTenants.metTenant(TestTenants.BOSRAND) { client.getObjectById<Map<String, Any>>(UUID.randomUUID().toString()) } }.exceptionOrNull()
+        val gevonden = TestTenants.metTenant(TestTenants.BOSRAND) { client.getObjectById<Map<String, Any>>(UUID.randomUUID().toString()) }
 
-        assertThat(fout).isInstanceOf(ResponseStatusException::class.java)
-        assertThat((fout as ResponseStatusException).statusCode).isEqualTo(HttpStatus.NOT_FOUND)
+        assertThat(gevonden).isNull()
     }
 
     @Test
@@ -121,9 +118,9 @@ class ObjectsApiTenantTest {
             MockResponse().setResponseCode(404).addHeader("Content-Type", "application/problem+json").setBody("""{"title":"Niet gevonden","status":404}"""),
         )
 
-        val fout = runCatching { TestTenants.metTenant(TestTenants.BOSRAND) { client.getObjectById<Map<String, Any>>(UUID.randomUUID().toString()) } }.exceptionOrNull()
+        val gevonden = TestTenants.metTenant(TestTenants.BOSRAND) { client.getObjectById<Map<String, Any>>(UUID.randomUUID().toString()) }
 
-        assertThat(fout).isInstanceOf(ResponseStatusException::class.java)
+        assertThat(gevonden).isNull()
     }
 
     @ParameterizedTest

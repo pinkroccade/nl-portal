@@ -61,8 +61,31 @@ export const csrfToken = (
     : undefined;
 };
 
-/** De HTTP-statussen die een verlopen sessie betekenen: 401, en de 403 van de origin-/CSRF-controle van de BFF. */
+/**
+ * De HTTP-statussen die de sessiestatus laten controleren: 401, en de 403 van de origin-/CSRF-controle van de BFF (zonder body).
+ * De sessie is pas verlopen als die controle een anonieme status geeft. Een 403 `GEEN_TOEGANG` is dat niet: zie [isGeenToegangAntwoord].
+ */
 export const SESSIE_VERLOPEN_STATUSSEN: readonly number[] = [401, 403];
+
+/**
+ * Of dit een 403 is waarmee de eigen backend een object weigert (problem+json met `code: GEEN_TOEGANG`, ADR 0031): de inwoner is
+ * ingelogd maar mag dit niet zien. Leest een kloon, zodat de aanroeper de body nog kan lezen.
+ */
+export const isGeenToegangAntwoord = async (
+  response: Response,
+): Promise<boolean> => {
+  if (response.status !== 403) return false;
+  try {
+    const body: unknown = await response.clone().json();
+    return (
+      typeof body === "object" &&
+      body !== null &&
+      (body as { code?: unknown }).code === "GEEN_TOEGANG"
+    );
+  } catch {
+    return false;
+  }
+};
 
 /** Of de URL (relatief of absoluut) bij dezelfde origin als `locatie` hoort; een onleesbare URL telt als andere origin. */
 export const isZelfdeOrigin = (

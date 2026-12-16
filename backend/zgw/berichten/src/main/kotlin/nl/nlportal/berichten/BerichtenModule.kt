@@ -29,5 +29,6 @@ val BERICHTEN_MODULE =
         "berichten",
         requires = listOf(DOCUMENTENAPIS_MODULE),
         koppelingen = setOf(ObjectsApiClient.MODULE),
+        bronnen = setOf(ObjectsApiClient.MODULE),
         moduleConfiguratie = BerichtenTenantConfiguratie.NAAM,
     )

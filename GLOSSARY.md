@@ -77,6 +77,9 @@ staat; voeg een nieuwe term toe zodra een module ernaar vernoemd wordt (zie de
   vertegenwoordiging als synoniem, volmacht.
 - **Machtigingsbereik** — de per tenant geconfigureerde koppeling tussen een door het inlogmiddel opgegeven machtiging en de zaak-, product- en taaktypes die een gemachtigde namens een bedrijf mag zien. NL Portal kent de machtiging zelf niet. Een bedrijf zonder machtigingsbereik ziet niets. _Vermijd_: machtigingsdienst.
 - **Bereik** — wat een ingelogde gebruiker mag zien volgens het machtigingsbereik van de tenant: onbeperkt (een burger die voor zichzelf handelt, of een bedrijf met het bereik dat alles toestaat) of beperkt tot de genoemde zaak-, product- en taaktypes.
+- **Geen toegang** — de ene, uniforme weigering die een inwoner krijgt voor een gegeven dat niet bestaat, niet van hem is of niet binnen
+  zijn bereik valt; ze verraadt nooit welke van de drie het is. Een bron die zelf weigert is geen geen-toegang maar een niet-beschikbare
+  bron (zie ADR 0030).
 - **Ketenmachtiging** — een machtiging van een bedrijf aan een intermediair, die op zijn beurt een
   medewerker aanwijst die namens het bedrijf handelt.
 - **Intermediair** — een tussenpartij die bij ketenmachtiging namens een bedrijf optreedt, zoals een

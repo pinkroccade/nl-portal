@@ -277,6 +277,19 @@ class DirectPaymentTenantTest {
     }
 
     @Test
+    fun `een 401 of 403 van de betaalprovider is een koppelingsfout TOEGANG_GEWEIGERD en geen ResponseStatusException`() {
+        listOf(401, 403).forEach { code ->
+            bosrandBron.enqueue(MockResponse().setResponseCode(code).setBody("api-geheim"))
+            val service = service(PaymentTestTenants.tenant(bosrand, url(bosrandBron)))
+
+            val fout = assertThrows<KoppelingException> { TestTenants.metTenant(bosrand) { service.doDirectPayment(verzoek) } }
+
+            assertThat(fout.soort).isEqualTo(KoppelingFoutsoort.TOEGANG_GEWEIGERD)
+            assertThat(fout.message).doesNotContain("api-geheim")
+        }
+    }
+
+    @Test
     fun `de melding van een onbekend profiel bevat de identifier niet`() {
         val service = service(PaymentTestTenants.tenant(bosrand, url(bosrandBron)))
         val vrijeInvoer = "bestaat-niet\r\nFOUT 999993653"

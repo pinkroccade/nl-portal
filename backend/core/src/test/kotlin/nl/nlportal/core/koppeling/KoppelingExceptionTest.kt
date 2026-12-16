@@ -17,7 +17,6 @@ package nl.nlportal.core.koppeling
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
-import org.springframework.http.HttpStatus
 
 class KoppelingExceptionTest {
     private fun fout(
@@ -26,28 +25,10 @@ class KoppelingExceptionTest {
     ) = KoppelingException.gesynthetiseerd("zaken", soort, status)
 
     @Test
-    fun `een 404 van de bron wordt een ResponseStatusException zonder de reden van de bron`() {
-        val rse = fout(KoppelingFoutsoort.BRON_NIET_CONFORM, 404).naarResponseStatus()
-
-        assertThat(rse!!.statusCode).isEqualTo(HttpStatus.NOT_FOUND)
-        assertThat(rse.reason).isNull()
-    }
-
-    @Test
-    fun `een 401 van de bron wordt een ResponseStatusException`() {
-        assertThat(fout(KoppelingFoutsoort.BRON_NIET_CONFORM, 401).naarResponseStatus()!!.statusCode).isEqualTo(HttpStatus.UNAUTHORIZED)
-    }
-
-    @Test
-    fun `een andere bronstatus blijft een KoppelingException`() {
-        assertThat(fout(KoppelingFoutsoort.BRON_NIET_CONFORM, 500).naarResponseStatus()).isNull()
-        assertThat(fout(KoppelingFoutsoort.BRON_NIET_CONFORM, 403).naarResponseStatus()).isNull()
-    }
-
-    @Test
-    fun `een storing onderweg met status 404 is geen antwoord van de bron en wordt niet omgezet`() {
-        assertThat(fout(KoppelingFoutsoort.NETWERK, 404).naarResponseStatus()).isNull()
-        assertThat(BRON_ANTWOORDT).containsExactlyInAnyOrder(KoppelingFoutsoort.BRON_PROBLEEM, KoppelingFoutsoort.BRON_NIET_CONFORM)
+    fun `een weigering van de bron is een eigen soort die als bronantwoord telt maar geen storing is`() {
+        assertThat(BRON_ANTWOORDT).containsExactlyInAnyOrder(KoppelingFoutsoort.BRON_PROBLEEM, KoppelingFoutsoort.BRON_NIET_CONFORM, KoppelingFoutsoort.TOEGANG_GEWEIGERD)
+        assertThat(fout(KoppelingFoutsoort.TOEGANG_GEWEIGERD, 401).isStoring).isFalse()
+        assertThat(fout(KoppelingFoutsoort.TOEGANG_GEWEIGERD, 403).isStoring).isFalse()
     }
 
     @Test
@@ -63,5 +44,12 @@ class KoppelingExceptionTest {
         assertThat(fout(KoppelingFoutsoort.NETWERK, 502).isStoring).isTrue()
         assertThat(fout(KoppelingFoutsoort.TIMEOUT, 504).isStoring).isTrue()
         assertThat(fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, 502).isStoring).isTrue()
+    }
+
+    @Test
+    fun `een paginalimiet is een 502 maar geen storing van de bron`() {
+        val limiet = fout(KoppelingFoutsoort.PAGINA_LIMIET, 502)
+
+        assertThat(limiet.isStoring).isFalse()
     }
 }

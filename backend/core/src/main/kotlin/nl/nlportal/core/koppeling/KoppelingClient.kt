@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactor.awaitSingleOrNull
+import nl.nlportal.core.modulestatus.ModuleStatusRegistry
+import nl.nlportal.core.modulestatus.Oorzaak
 import nl.nlportal.core.tenancy.CorrelatieMdc
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantContext
@@ -29,6 +31,7 @@ import org.springframework.core.io.buffer.DataBuffer
 import org.springframework.core.io.buffer.DataBufferUtils
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
+import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
 import org.springframework.http.MediaType
 import org.springframework.web.reactive.function.UnsupportedMediaTypeException
@@ -41,6 +44,7 @@ import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.net.URI
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * De diepe client voor één koppeling van één tenant: generiek ophalen en muteren met de authenticatie van die
@@ -51,6 +55,12 @@ import java.util.concurrent.TimeoutException
  * Een body is JSON (`Content-Type: application/json`), tenzij de aanroeper per aanroep zelf een content-type meegeeft (bijvoorbeeld
  * `application/merge-patch+json`); bytes en streaming bouwt T14 als eigen pad.
  * Verkrijg een client via [KoppelingRegister.current].
+ *
+ * Elke aanroep legt de uitkomst vast als passieve modulestatus (ADR 0030, besluit 4), onder de sleutel (OIN, [module], [naam]): [module] is de
+ * eerste parameter van [KoppelingRegister.current], de API is de naam van de koppeling in het tenantbestand. Een 4xx van de bron is
+ * bereikbaar; een 401 of 403 is `TOEGANG_GEWEIGERD`; netwerk, timeout, 5xx, een onbruikbaar antwoord, de limiet en een open circuit breaker
+ * zijn `UNREACHABLE`. Een host-binding (gewogen vóór de aanroep) en de paginalimiet (na de aanroepen, in [volledigOfFout]) zijn geen
+ * storing van de bron en leggen niets vast.
  */
 class KoppelingClient internal constructor(
     val naam: String,
@@ -59,7 +69,12 @@ class KoppelingClient internal constructor(
     private val webClient: WebClient,
     private val bewaker: KoppelingBewaker,
     private val eigenHeader: String? = null,
+    private val status: ModuleStatusRegistry = ModuleStatusRegistry(),
+    private val module: String = naam,
 ) {
+    /** Dezelfde client (zelfde verbinding, limiet en circuit breaker) die zijn status onder [module] vastlegt; het register zet dit per aanroep van `current`. */
+    internal fun voorModule(module: String) = KoppelingClient(naam, oin, basis, webClient, bewaker, eigenHeader, status, module)
+
     internal fun bindMetrics(
         registry: io.micrometer.core.instrument.MeterRegistry,
         oin: Oin,
@@ -79,11 +94,7 @@ class KoppelingClient internal constructor(
         query: Map<String, List<String>> = emptyMap(),
         headers: Map<String, String> = emptyMap(),
         maxPaginas: Int = MAX_PAGINAS,
-    ): List<T> {
-        val lijst = lees(pad, type, query, headers, maxPaginas)
-        if (lijst.afgekapt) throw paginaLimietBereikt()
-        return lijst.items
-    }
+    ): List<T> = volledigOfFout(getPagesTotGrens(pad, type, query, headers, maxPaginas))
 
     /**
      * Alle pagina's tot [maxPaginas]. Heeft de bron er meer, dan stopt dit zonder fout: [BegrensdeLijst.afgekapt] is dan `true` en de
@@ -96,31 +107,76 @@ class KoppelingClient internal constructor(
         query: Map<String, List<String>> = emptyMap(),
         headers: Map<String, String> = emptyMap(),
         maxPaginas: Int = MAX_PAGINAS,
-    ): BegrensdeLijst<T> = lees(pad, type, query, headers, maxPaginas)
+    ): BegrensdeLijst<T> =
+        pagesTotGrens(maxPaginas) { nummer, volgende ->
+            get(volgende ?: pad, type, if (nummer == 1) query else emptyMap(), headers)
+        }
+
+    /**
+     * De pager: roept [haal] aan per pagina (`nummer` telt vanaf 1; `volgende` is de `next` van de vorige pagina en bij de eerste pagina
+     * `null`) tot [Pagina.next] `null` is of [maxPaginas] pagina's zijn gelezen. Zo werkt zowel een `next`-URL (GET) als een paginanummer
+     * (zoeken via POST). Haalt de callback een `next`-URL op, dan gaat dat via een aanroep van deze client en is de host-binding daar
+     * al afgedwongen. Heeft de bron meer, dan is het resultaat [BegrensdeLijst.Afgekapt]: negeer dat nooit stilzwijgend, maar gebruik
+     * [volledigOfFout] of toon het de gebruiker.
+     */
+    suspend fun <T : Any> pagesTotGrens(
+        maxPaginas: Int = MAX_PAGINAS,
+        haal: suspend (nummer: Int, volgende: String?) -> Pagina<T>,
+    ): BegrensdeLijst<T> = lees(maxPaginas) { nummer, volgende -> haal(nummer, volgende) } ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
+
+    /**
+     * Als [pagesTotGrens], maar een 404 van de bron op de eerste pagina of een `null` van [haal] op de eerste pagina geeft `null` (de bron
+     * kent de lijst niet). Een 404 of `null` op een latere pagina blijft een [KoppelingException]: dan is de lijst halverwege verdwenen.
+     */
+    suspend fun <T : Any> pagesTotGrensOfNull(
+        maxPaginas: Int = MAX_PAGINAS,
+        haal: suspend (nummer: Int, volgende: String?) -> Pagina<T>?,
+    ): BegrensdeLijst<T>? = lees(maxPaginas, haal)
+
+    /**
+     * De items van een [BegrensdeLijst.Volledig]; een [BegrensdeLijst.Afgekapt] wordt een fout van het faalbeleid (soort
+     * [KoppelingFoutsoort.PAGINA_LIMIET]), nooit een stil kortere lijst. Een aanroeper vangt die fout niet zelf.
+     */
+    fun <T> volledigOfFout(lijst: BegrensdeLijst<T>): List<T> =
+        when (lijst) {
+            is BegrensdeLijst.Volledig -> lijst.items
+            is BegrensdeLijst.Afgekapt -> throw paginaLimietBereikt()
+        }
 
     private suspend fun <T : Any> lees(
-        pad: String,
-        type: ParameterizedTypeReference<ResultPage<T>>,
-        query: Map<String, List<String>>,
-        headers: Map<String, String>,
         maxPaginas: Int,
-    ): BegrensdeLijst<T> {
+        haal: suspend (Int, String?) -> Pagina<T>?,
+    ): BegrensdeLijst<T>? {
         val resultaat = mutableListOf<T>()
-        var volgende: String? = pad
-        var pagina = 0
-        var totaal = 0
-        while (volgende != null) {
-            if (pagina >= maxPaginas) {
-                logger.warn { "Koppeling '$naam': lijst afgekapt na $maxPaginas pagina's (${resultaat.size} van $totaal items)" }
-                return BegrensdeLijst(resultaat, afgekapt = true)
+        var volgende: String? = null
+        var nummer = 0
+        while (nummer == 0 || volgende != null) {
+            if (nummer >= maxPaginas) {
+                logger.warn { "Koppeling '$naam': lijst afgekapt na $maxPaginas pagina's (${resultaat.size} items gelezen)" }
+                return BegrensdeLijst.Afgekapt(resultaat, limiet = maxPaginas)
             }
-            pagina++
-            val antwoord = get(volgende, type, if (pagina == 1) query else emptyMap(), headers)
-            totaal = antwoord.count
-            resultaat += antwoord.results
-            volgende = antwoord.next
+            nummer++
+            val pagina = haalPagina(nummer, volgende, haal) ?: return null
+            resultaat += pagina.items
+            volgende = pagina.next
         }
-        return BegrensdeLijst(resultaat, afgekapt = false)
+        return BegrensdeLijst.Volledig(resultaat)
+    }
+
+    /** Een pagina; alleen op de eerste pagina is een 404 of `null` "de lijst bestaat niet" (`null`), daarna een fout. */
+    private suspend fun <T : Any> haalPagina(
+        nummer: Int,
+        volgende: String?,
+        haal: suspend (Int, String?) -> Pagina<T>?,
+    ): Pagina<T>? {
+        val pagina =
+            try {
+                haal(nummer, volgende)
+            } catch (e: KoppelingException) {
+                if (nummer == 1 && e.soort in BRON_ANTWOORDT && e.status == HttpStatus.NOT_FOUND.value()) return null
+                throw e
+            }
+        return pagina ?: if (nummer == 1) null else throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
     }
 
     suspend fun <B : Any, T : Any> post(
@@ -178,27 +234,34 @@ class KoppelingClient internal constructor(
         headers: Map<String, String> = emptyMap(),
     ): Flow<DataBuffer> {
         val doel = voorbereiden(pad, query, headers)
+        val koptekstOntvangen = AtomicBoolean(false)
         val stroom =
-            bewaker.beschermdStroom { fase ->
-                val respons = Sinks.empty<Void>()
-                webClient
-                    .get()
-                    .uri(doel)
-                    .headers { koppen -> headers.forEach { (naam, waarde) -> koppen.set(naam, waarde) } }
-                    // Altijd een eigen Accept: een standaard van de koppeling (application/json) past niet bij een download.
-                    .accept(accept ?: MediaType.ALL)
-                    .exchangeToFlux { antwoord ->
-                        if (antwoord.statusCode().is2xxSuccessful) {
-                            fase.koptekstOntvangen()
-                            respons.tryEmitEmpty()
-                            antwoord.bodyToFlux(DataBuffer::class.java)
-                        } else {
-                            foutAntwoord<DataBuffer>(antwoord).flux()
-                        }
-                    }.timeout(eersteResponsTimeout(respons.asMono())) { Mono.delay(bewaker.timeout) }
-                    .doOnDiscard(DataBuffer::class.java) { DataBufferUtils.release(it) }
-                    .onErrorMap { zetOm(it) }
-            }
+            bewaker
+                .beschermdStroom { fase ->
+                    val respons = Sinks.empty<Void>()
+                    webClient
+                        .get()
+                        .uri(doel)
+                        .headers { koppen -> headers.forEach { (naam, waarde) -> koppen.set(naam, waarde) } }
+                        // Altijd een eigen Accept: een standaard van de koppeling (application/json) past niet bij een download.
+                        .accept(accept ?: MediaType.ALL)
+                        .exchangeToFlux { antwoord ->
+                            if (antwoord.statusCode().is2xxSuccessful) {
+                                fase.koptekstOntvangen()
+                                koptekstOntvangen.set(true)
+                                legStatusVast(null)
+                                respons.tryEmitEmpty()
+                                antwoord.bodyToFlux(DataBuffer::class.java)
+                            } else {
+                                foutAntwoord<DataBuffer>(antwoord).flux()
+                            }
+                        }.timeout(eersteResponsTimeout(respons.asMono())) { Mono.delay(bewaker.timeout) }
+                        .doOnDiscard(DataBuffer::class.java) { DataBufferUtils.release(it) }
+                        .onErrorMap { zetOm(it) }
+                }.doOnError { fout ->
+                    // Na de eerste respons zegt een fout (een stilte, een trage afnemer) niets over de bron; de breaker beoordeelt dat ook niet.
+                    if (fout is KoppelingException && !koptekstOntvangen.get()) legStatusVast(fout)
+                }
         return stroom.asFlow().buffer(STROOM_BUFFER)
     }
 
@@ -230,7 +293,7 @@ class KoppelingClient internal constructor(
     ): T {
         val doel = voorbereiden(pad, query, headers)
         val aanroep = verzenden(methode, doel, headers, body) { it.bodyToMono(type) }
-        return bewaker.beschermd(aanroep).awaitSingleOrNull() ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
+        return metStatus { bewaker.beschermd(aanroep).awaitSingleOrNull() ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null) }
     }
 
     /** Als [uitvoeren], voor een aanroep zonder antwoordbody (verwijderen): de body van het antwoord wordt weggegooid. */
@@ -241,8 +304,46 @@ class KoppelingClient internal constructor(
     ) {
         val doel = voorbereiden(pad, emptyMap(), headers)
         val aanroep = verzenden(methode, doel, headers, null) { it.releaseBody().thenReturn(Unit) }
-        bewaker.beschermd(aanroep).awaitSingleOrNull() ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
+        metStatus { bewaker.beschermd(aanroep).awaitSingleOrNull() ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null) }
     }
+
+    /** Voert [blok] (de echte aanroep van de bron) uit en legt de uitkomst vast als modulestatus; de fout gaat ongewijzigd door. */
+    private inline fun <T> metStatus(blok: () -> T): T =
+        try {
+            blok().also { legStatusVast(null) }
+        } catch (e: KoppelingException) {
+            legStatusVast(e)
+            throw e
+        }
+
+    /**
+     * De definitie van "bereikbaar" voor de passieve status. `null` is een geslaagde aanroep. Alleen aanroepen van de bron komen hier
+     * langs: een host-binding en de paginalimiet worden buiten die aanroepen gegooid en tellen dus niet als storing.
+     */
+    private fun legStatusVast(fout: KoppelingException?) {
+        when {
+            fout == null || bronBereikbaar(fout) -> {
+                status.recordSuccess(oin, module, naam)
+            }
+
+            toegangGeweigerd(fout) -> {
+                // De fijne oorzaak blijft in de log, met het correlatieId; de inwoner krijgt alleen KOPPELING_FOUT (ADR 0030, besluit 6).
+                CorrelatieMdc.metCorrelatieId(fout.correlatieId) {
+                    logger.warn { "Koppeling '$naam': toegang geweigerd door de bron (${fout.status}, referentie ${fout.correlatieId})" }
+                }
+                status.recordFailure(oin, module, naam, Oorzaak.TOEGANG_GEWEIGERD)
+            }
+
+            else -> {
+                status.recordFailure(oin, module, naam, Oorzaak.UNREACHABLE)
+            }
+        }
+    }
+
+    /** Een 4xx van de bron (behalve 401 en 403) betekent dat de bron antwoordt. */
+    private fun bronBereikbaar(fout: KoppelingException) = fout.soort in BRON_ANTWOORDT && fout.status in 400..499 && !toegangGeweigerd(fout)
+
+    private fun toegangGeweigerd(fout: KoppelingException) = fout.soort == KoppelingFoutsoort.TOEGANG_GEWEIGERD
 
     /** Bouwt de aanroep (nog niet gestart); de gedeelde kern van [uitvoeren] en [uitvoerenZonderAntwoord]. */
     private fun <T : Any> verzenden(
@@ -309,7 +410,14 @@ class KoppelingClient internal constructor(
     ): KoppelingException {
         val probleem = if (contentType != null && PROBLEM_JSON.isCompatibleWith(contentType)) parseProbleem(body) else null
         val fout =
-            if (probleem != null) {
+            if (status.value() == HttpStatus.UNAUTHORIZED.value() || status.value() == HttpStatus.FORBIDDEN.value()) {
+                // Onze eigen credentials bij de bron zijn geweigerd: een eigen soort, zodat dit nooit voor een sessiefout of een gewone 4xx kan doorgaan.
+                if (probleem != null) {
+                    KoppelingException(naam, KoppelingFoutsoort.TOEGANG_GEWEIGERD, probleem.copy(status = status.value()))
+                } else {
+                    KoppelingException.gesynthetiseerd(naam, KoppelingFoutsoort.TOEGANG_GEWEIGERD, status.value())
+                }
+            } else if (probleem != null) {
                 KoppelingException(naam, KoppelingFoutsoort.BRON_PROBLEEM, probleem)
             } else {
                 // Een 4xx blijft zichtbaar voor de module (bijvoorbeeld 404); alles anders is voor ons een slechte bron.
@@ -367,8 +475,8 @@ class KoppelingClient internal constructor(
         return fout
     }
 
-    /** De fout voor een bron die meer dan [MAX_PAGINAS] pagina's blijft geven; ook voor een aanroeper die zelf over pagina's loopt. */
-    fun paginaLimietBereikt(): KoppelingException = fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
+    /** De fout voor een bron die meer pagina's blijft geven dan de limiet. Geen storing van de bron: zie [KoppelingFoutsoort.PAGINA_LIMIET]. */
+    private fun paginaLimietBereikt(): KoppelingException = fout(KoppelingFoutsoort.PAGINA_LIMIET, null)
 
     private fun fout(
         soort: KoppelingFoutsoort,

@@ -152,7 +152,9 @@ the tooling would then put the PinkRoccade header on that file. Enforcement:
 
 - Any change: `mise run copyright:check` (part of `mise run lint`, own CI job) compares with the target branch:
   a new source file needs the PinkRoccade header, and in a changed, moved or copied file the existing header
-  stays as it was (Ritense including its year; for PinkRoccade only the year may move).
+  stays as it was (Ritense including its year; for PinkRoccade only the year may move). A rename or copy
+  that git detects only counts as a move when the content without the header comment is at least 70% the same
+  lines; otherwise it is a new file and gets the PinkRoccade header.
 
 - Backend: `mise run backend:lint` (`./gradlew spotlessCheck`; CI-blocking, part
   of `check` / `build`). Apply locally with `./gradlew spotlessApply` from

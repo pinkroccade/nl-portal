@@ -31,7 +31,7 @@ export interface ModuleQueryResultaat<
 > {
   data: TData | undefined;
   loading: boolean;
-  /** De fout als een van de vier uitkomsten (ADR 0028); er kan tegelijk deeldata zijn. */
+  /** De fout als een van de uitkomsten (ADR 0028); er kan tegelijk deeldata zijn. */
   fout?: PortaalFout;
   /** De module staat aan maar is verstoord; `<ModuleGate>` toont daarvoor de melding "tijdelijk niet beschikbaar". */
   degraded: boolean;
@@ -41,7 +41,7 @@ export interface ModuleQueryResultaat<
 
 /**
  * De ene ingang voor data van een backendmodule (ADR 0028, besluit 1): een Apollo-query met `errorPolicy: "all"`, zodat deeldata
- * met een fout zichtbaar blijft, en elke fout vertaald naar een van de vier uitkomsten. Staat de module uit, dan gaat er geen
+ * met een fout zichtbaar blijft, en elke fout vertaald naar een van de uitkomsten. Staat de module uit, dan gaat er geen
  * verzoek de deur uit en is de uitkomst "module niet beschikbaar". Toon de uitkomst met `<ModuleList>` of `<FoutMelding>`.
  */
 export const useModuleQuery = <

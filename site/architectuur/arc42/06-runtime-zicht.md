@@ -70,7 +70,7 @@ De taakmodule is de enige die documenten uploadt, en dus de enige waarvoor ClamA
 tenant met `modules.taak` het omgevingstype `productie` of `acceptatie` en staat de flag `permission.taak.enabled` voor die
 tenant aan, dan weigert de runtime te starten zonder virusscan-configuratie. Het uploadendpoint faalt dicht: zonder scanner, of met een onbereikbare scanner, volgt een 503 met
 de code `VIRUSSCAN_NIET_BESCHIKBAAR` en gaat er niets naar de Documenten API. Lokaal en in test (`ontwikkeling`, `test`)
-blijft uploaden zonder scanner mogelijk. Andere modules hangen niet van ClamAV af.
+blijft uploaden zonder scanner mogelijk. Andere modules hangen niet van ClamAV af. Vindt de scan een virus, dan volgt een 400 met de code `VIRUS_GEVONDEN` zonder de virusnaam.
 
 Een virusscan-afwijzing moet een expliciete, voor de klant begrijpelijke fout opleveren (zie
 hoofdstuk 8, "generieke foutpagina") in plaats van een generieke 500 — dit is een concreet

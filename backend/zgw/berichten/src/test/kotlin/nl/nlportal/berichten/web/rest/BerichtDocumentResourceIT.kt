@@ -60,13 +60,13 @@ class BerichtDocumentResourceIT(
 
     @Test
     @WithBurgerUser("000000000")
-    fun `should return 401 when user is not bericht recipient`() {
+    fun `should return 403 when user is not bericht recipient`() {
         webTestClient
             .get()
             .uri("/api/berichten/$OPENED_BERICHT_ID/document/$KNOWN_DOC_ID/content")
             .exchange()
             .expectStatus()
-            .isUnauthorized
+            .isForbidden
     }
 
     @Test
@@ -82,13 +82,13 @@ class BerichtDocumentResourceIT(
 
     @Test
     @WithBurgerUser("999990755")
-    fun `should return 401 when document is not a bijlage`() {
+    fun `should return 403 when document is not a bijlage`() {
         webTestClient
             .get()
             .uri("/api/berichten/$OPENED_BERICHT_ID/document/$UNRELATED_DOC_ID/content")
             .exchange()
             .expectStatus()
-            .isUnauthorized
+            .isForbidden
     }
 
     @Test

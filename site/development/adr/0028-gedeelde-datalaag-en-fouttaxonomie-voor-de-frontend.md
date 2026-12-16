@@ -71,7 +71,7 @@ elke fout dezelfde zin, ook als het onderdeel nooit bij zijn gemeente hoorde.
    |---|---|---|
    | **Module niet beschikbaar** | `MODULE_NOT_AVAILABLE`, `ENDPOINT_NIET_GEREGISTREERD`, REST 503 en 404 van de modulegate | "Dit onderdeel hoort niet bij uw gemeente." Grotendeels onbereikbaar zodra #666 het menu filtert; blijft het vangnet. Ververst direct de modulelijst (besluit 6 van #663). |
    | **Koppelingsfout** | `KOPPELING_FOUT`, `MODULE_NIET_GECONFIGUREERD`, `TENANT_ONTBREEKT` | "Het bronsysteem is tijdelijk niet bereikbaar", met het referentienummer zichtbaar en kopieerbaar. Het is de `correlatieId` uit `extensions`, ongewijzigd. |
-   | **Sessie verlopen** | HTTP 401, `UNAUTHENTICATED`, 403 van de CSRF-/origincontrole van de BFF | Bestaand gedrag (`markeerVerlopen`), verhuist van de `fetch` naar de `errorLink`. |
+   | **Sessie verlopen** | HTTP 401, `UNAUTHENTICATED`, een HTTP-403 van de CSRF-/origincontrole van de BFF (alleen na controle van de sessiestatus) | Bestaand gedrag (`markeerVerlopen`), verhuist van de `fetch` naar de `errorLink`. |
    | **Onverwacht** | `ONBEKENDE_FOUT`, een netwerkfout, elke onbekende code | De huidige generieke tekst, met het referentienummer als er een `correlatieId` is. |
 
    `MODULE_NIET_GECONFIGUREERD` en `TENANT_ONTBREEKT` zijn interne configuratiefouten (de handler houdt de details bewust
@@ -119,15 +119,15 @@ elke fout dezelfde zin, ook als het onderdeel nooit bij zijn gemeente hoorde.
   `errorPolicy: "all"` met gedeeltelijke data; te toetsen bij de bouw.
 - Of REST-fouten een gedeeld JSON-patroon met `code` hebben (arc42 §8.3 noemt dit ook als niet geverifieerd); de mapping voor
   REST-statussen gaat hier uit van de HTTP-status, niet van een body.
-- Welk gedrag `GEEN_TOEGANG` (GraphQL en REST 403) moet krijgen; zie de open vraag in het ticket.
+- ~~Welk gedrag `GEEN_TOEGANG` (GraphQL en REST 403) moet krijgen~~: beslist in #1172, zie Uitwerking bij de bouw.
 
 ## Uitwerking bij de bouw (#712)
 
 - **Mapping:** `FOUTCODE_UITKOMST` en `vertaalFout` in `frontend/packages/api/src/contexts/fout-taxonomie.ts`. De test leest
   `foutcodes.snapshot` en faalt bij een code zonder mapping. REST-codes die alleen bij uploaden voorkomen
-  (`BESTAND_TE_GROOT`, `MIME_TYPE_NIET_TOEGESTAAN`) vallen onder "onverwacht" en `VIRUSSCAN_NIET_BESCHIKBAAR` onder
+  (`BESTAND_TE_GROOT`, `MIME_TYPE_NIET_TOEGESTAAN`, `VIRUS_GEVONDEN`) vallen onder "onverwacht" en `VIRUSSCAN_NIET_BESCHIKBAAR` onder
   "koppelingsfout". De upload (`FormIoUploader`) houdt zijn eigen foutmelding per bestand.
-- **`GEEN_TOEGANG`** valt voorlopig onder "onverwacht"; de open vraag hieronder blijft staan.
+- **`GEEN_TOEGANG`** is sinds #1172 een eigen uitkomst `geen-toegang` (vijfde naast de vier uit besluit 3, tekst "U heeft geen toegang tot deze gegevens of dit document"). Een REST-403 van de eigen backend (`GeenToegangException`, problem+json met `code: GEEN_TOEGANG`, ADR 0031) is geen verlopen sessie: `vertaalRestStatus(403)` geeft `geen-toegang` en `useSessieFetch` meldt de sessie dan niet. Alleen 401 is een verlopen sessie voor REST. Een 403 zonder die body (de origin-/CSRF-controle van de BFF) laat `useSessieFetch` de sessiestatus controleren; de sessie is pas verlopen als die anoniem is. Een HTTP-403 op GraphQL komt alleen van de BFF en blijft `sessie-verlopen`; een GraphQL-fout `GEEN_TOEGANG` komt met status 200 en is nu ook `geen-toegang`. Een bron-401 of -403 is 502 `KOPPELING_FOUT` (ADR 0030, besluit 5).
 - **Foutlink:** de bestaande `maakModuleFoutLink` (uit #666) vertaalt nu elke fout en meldt een verlopen sessie
   (`onSessieVerlopen`, voorheen in de `fetch` van `ApiProvider`) en een koppelingsfout (`onKoppelingsfout`, ververst de
   modulestatus direct).

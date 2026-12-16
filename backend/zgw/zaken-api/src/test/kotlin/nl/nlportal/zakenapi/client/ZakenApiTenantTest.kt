@@ -106,8 +106,8 @@ class ZakenApiTenantTest {
         vararg tenants: TenantDefinition,
         status: ModuleStatusRegistry = ModuleStatusRegistry(),
     ): ZakenApiClient {
-        val register = TestTenants.register(*tenants)
-        return ZakenApiClient(register, TestTenants.directory(*tenants), CatalogiApiClient(register), status)
+        val register = TestTenants.register(*tenants, status = status)
+        return ZakenApiClient(register, TestTenants.directory(*tenants), CatalogiApiClient(register))
     }
 
     /** Elke tenant heeft een eigen Catalogi API; de URL is alleen een filterwaarde, de tests roepen hem niet aan. */
@@ -348,7 +348,7 @@ class ZakenApiTenantTest {
                     }
                 }
 
-            assertThat(fout.soort).isEqualTo(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR)
+            assertThat(fout.soort).isEqualTo(KoppelingFoutsoort.PAGINA_LIMIET)
             assertThat(fout.correlatieId).isNotBlank()
             assertThat(bosrandBron.requestCount).isEqualTo(100)
         }
@@ -515,6 +515,57 @@ class ZakenApiTenantTest {
                 assertThrows<GeenToegangException> { service.getZaakDocumentContent(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
             }
             verify(documenten, never()).getDocumentVoorDownload(any<String>())
+        }
+
+    /** Een bron die de rolcontrole toestaat en op elk ander pad met [code] antwoordt. */
+    private fun rolDanStatus(code: Int) =
+        object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) =
+                if (request.requestUrl!!.encodedPath.endsWith("/rollen")) {
+                    pagina("""{"uuid":"a1b2c3d4-0000-4000-8000-000000000001","zaak":"x"}""", count = 1)
+                } else {
+                    MockResponse().setResponseCode(code)
+                }
+        }
+
+    @Test
+    fun `een zaak die de bron niet kent (404) is dezelfde weigering als geen toegang`() =
+        runTest {
+            val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))
+            val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { Bereik.Onbeperkt })
+            bosrandBron.dispatcher = rolDanStatus(404)
+
+            TestTenants.alsTenant(BOSRAND) {
+                assertThrows<GeenToegangException> { service.getZaak(UUID.randomUUID(), JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+            }
+        }
+
+    @Test
+    fun `een document dat de bron niet kent (404) wordt niet geleverd, net als zonder toegang`() =
+        runTest {
+            val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))
+            val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { Bereik.Onbeperkt })
+            bosrandBron.dispatcher = rolDanStatus(404)
+
+            val inhoud = TestTenants.alsTenant(BOSRAND) { service.getZaakDocumentContent(ZAAKDOCUMENT_ID, JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()) }
+
+            assertThat(inhoud).isEqualTo(null to null)
+        }
+
+    @Test
+    fun `een 401 of 403 van de bron bij een zaak of document is een KoppelingException TOEGANG_GEWEIGERD en geen weigering of sessiefout`() =
+        runTest {
+            val client = client(tenant(BOSRAND, bosrandBron, "bosrand"))
+            val service = ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { Bereik.Onbeperkt })
+            val burger = JwtBuilder().vertegenwoordigdeBsn(bsn).buildAuthentication()
+
+            listOf(401, 403).forEach { code ->
+                bosrandBron.dispatcher = rolDanStatus(code)
+                TestTenants.alsTenant(BOSRAND) {
+                    assertThat(assertThrows<KoppelingException> { service.getZaak(UUID.randomUUID(), burger) }.soort).isEqualTo(KoppelingFoutsoort.TOEGANG_GEWEIGERD)
+                    assertThat(assertThrows<KoppelingException> { service.getZaakDocumentContent(ZAAKDOCUMENT_ID, burger) }.soort).isEqualTo(KoppelingFoutsoort.TOEGANG_GEWEIGERD)
+                }
+            }
         }
 
     @Test

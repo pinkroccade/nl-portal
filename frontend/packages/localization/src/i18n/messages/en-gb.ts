@@ -57,6 +57,8 @@ export const EN_GB_MESSAGES: Messages = {
       "The source system is temporarily unavailable. Please try again later.",
     "fout.sessie-verlopen":
       "Your session has expired. Please log in again to continue.",
+    "fout.geen-toegang":
+      "You do not have access to this information or document.",
     "fout.onverwacht": "Something went wrong, please try again later.",
     "fout.referentie":
       "Please mention this reference number when contacting the municipality:",

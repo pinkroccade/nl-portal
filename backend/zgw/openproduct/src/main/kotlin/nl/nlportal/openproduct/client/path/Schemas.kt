@@ -19,7 +19,7 @@ import nl.nlportal.core.koppeling.get
 import nl.nlportal.openproduct.client.OpenProductTypeClient
 import nl.nlportal.openproduct.client.domain.OpenProductSchema
 import nl.nlportal.openproduct.client.domain.OpenProductSchemasFilters
-import nl.nlportal.openproduct.client.domain.ResultPage
+import nl.nlportal.core.koppeling.ResultPage
 import java.util.UUID
 
 class Schemas(

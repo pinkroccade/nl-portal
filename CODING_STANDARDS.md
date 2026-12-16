@@ -118,4 +118,4 @@ principe dat geen controle kan zien; noem in de review het principe-ID als een w
 - (P-16) Een module bouwt geen eigen paginalus, paginalimiet, `ResultPage`, modulestatus of vertaling van een bronfout na; hij
   gebruikt die van `core.koppeling`. Een client heeft geen basisklasse voor `koppeling()`: de eenregelige aanroep is herhaalde
   syntaxis, geen herhaalde kennis. Een nieuw gedrag dat alle koppelingen delen, komt in core, niet in de eerste module die het nodig heeft.
-  Een 401 of 403 van een bron wordt nooit een 401 naar de inwoner; alleen de eigen sessie levert dat (ADR 0029).
+  Een 401 of 403 van een bron wordt nooit een 401 naar de inwoner; alleen de eigen sessie levert dat (ADR 0030).

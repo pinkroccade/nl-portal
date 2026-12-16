@@ -18,13 +18,19 @@ package nl.nlportal.zakenapi.client
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.portal.authentication.test.JwtBuilder
+import nl.nlportal.core.koppeling.KoppelingClient
+import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.koppeling.KoppelingFoutsoort
 import nl.nlportal.core.modulestatus.ModuleState
+import nl.nlportal.core.modulestatus.Oorzaak
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.zakenapi.client.request.ObjectType
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -32,7 +38,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.springframework.web.server.ResponseStatusException
 import java.util.UUID
 import kotlin.test.assertFailsWith
 
@@ -59,8 +64,8 @@ class ZakenApiClientTest {
                 koppelingen = mapOf("zakenapi" to TestTenants.zgwKoppeling(host, "gzac", "zaken-secret")),
                 modules = mapOf("zakenapi" to configuratie),
             )
-        val register = TestTenants.register(tenant)
-        return ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register), moduleStatus)
+        val register = TestTenants.register(tenant, status = moduleStatus)
+        return ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register))
     }
 
     /** Draait [blok] als tenant Bosrand, zoals de tenantresolutie dat voor een request doet. */
@@ -100,15 +105,41 @@ class ZakenApiClientTest {
         }
 
     @Test
-    fun `zoeken - een 404 wordt een ResponseStatusException`() {
+    fun `zoeken - een 404 blijft een KoppelingException en nooit een ResponseStatusException`() {
         mockServer.enqueue(MockResponse().setResponseCode(404))
 
         return tenantTest {
-            assertFailsWith<ResponseStatusException> {
-                zakenApiClient.zoeken().search().retrieve()
-            }
+            val fout = assertFailsWith<KoppelingException> { zakenApiClient.zoeken().search().retrieve() }
+
+            assertEquals(404, fout.status)
         }
     }
+
+    @Test
+    fun `een 401 of 403 van de bron is een KoppelingException van soort TOEGANG_GEWEIGERD en nooit een ResponseStatusException`() =
+        tenantTest {
+            listOf(401, 403).forEach { code ->
+                mockServer.enqueue(MockResponse().setResponseCode(code))
+
+                val fout = assertFailsWith<KoppelingException> { zakenApiClient.zoeken().search().retrieve() }
+
+                assertEquals(KoppelingFoutsoort.TOEGANG_GEWEIGERD, fout.soort)
+                assertEquals(code, fout.status)
+            }
+        }
+
+    @Test
+    fun `een 401 van de bron zet de modulestatus op toegang geweigerd en de oorzaak staat niet in het bericht`() =
+        tenantTest {
+            mockServer.enqueue(
+                MockResponse().setResponseCode(401).setHeader("Content-Type", "application/problem+json").setBody("""{"title":"Token van client gzac ongeldig","status":401}"""),
+            )
+
+            val fout = assertFailsWith<KoppelingException> { zakenApiClient.zoeken().search().retrieve() }
+
+            assertEquals(Oorzaak.TOEGANG_GEWEIGERD, moduleStatus.snapshot().single().reden)
+            assertFalse(fout.message!!.contains("gzac"))
+        }
 
     @Test
     fun `zoeken - verzoek is een POST naar _zoek met de juiste headers`() {
@@ -258,6 +289,61 @@ class ZakenApiClientTest {
             assertEquals(response[1].uuid, UUID.fromString("2941048a-7290-4a78-8c4e-14feaec137dc"))
             assertEquals("1", mockServer.takeRequest().requestUrl?.queryParameter("page"))
             assertEquals("2", mockServer.takeRequest().requestUrl?.queryParameter("page"))
+        }
+    }
+
+    @Test
+    fun `zoeken - retrieveAll begint bij de gevraagde pagina`() {
+        pagedRetrieve(listOf(listOf(zaak()), listOf(zaak()))).forEach { mockServer.enqueue(it) }
+
+        return tenantTest {
+            zakenApiClient
+                .zoeken()
+                .search()
+                .page(3)
+                .retrieveAll()
+
+            assertEquals("3", mockServer.takeRequest().requestUrl?.queryParameter("page"))
+            assertEquals("4", mockServer.takeRequest().requestUrl?.queryParameter("page"))
+        }
+    }
+
+    @Test
+    fun `zoeken - retrieveAll met succes zet de modulestatus op UP`() {
+        pagedRetrieve(listOf(listOf(zaak()), listOf(zaak()))).forEach { mockServer.enqueue(it) }
+
+        return tenantTest {
+            zakenApiClient.zoeken().search().retrieveAll()
+
+            assertEquals(ModuleState.UP, moduleStatus.snapshot().single().status)
+        }
+    }
+
+    @Test
+    fun `zoeken - retrieveAll met een 503 op een latere pagina zet de modulestatus op DEGRADED en geeft geen deellijst`() {
+        pagedRetrieve(listOf(listOf(zaak()), listOf(zaak())))[0].let { mockServer.enqueue(it) }
+        mockServer.enqueue(MockResponse().setResponseCode(503))
+
+        return tenantTest {
+            assertFailsWith<KoppelingException> { zakenApiClient.zoeken().search().retrieveAll() }
+
+            assertEquals(ModuleState.DEGRADED, moduleStatus.snapshot().single().status)
+        }
+    }
+
+    @Test
+    fun `zoeken - retrieveAll voorbij het maximum aantal pagina's is een PAGINA_LIMIET en geen storing`() {
+        mockServer.dispatcher =
+            object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest) = pagedRetrieve(listOf(listOf(zaak()), listOf(zaak())))[0]
+            }
+
+        return tenantTest {
+            val fout = assertFailsWith<KoppelingException> { zakenApiClient.zoeken().search().retrieveAll() }
+
+            assertEquals(KoppelingFoutsoort.PAGINA_LIMIET, fout.soort)
+            assertEquals(KoppelingClient.MAX_PAGINAS, mockServer.requestCount)
+            assertEquals(ModuleState.UP, moduleStatus.snapshot().single().status)
         }
     }
 

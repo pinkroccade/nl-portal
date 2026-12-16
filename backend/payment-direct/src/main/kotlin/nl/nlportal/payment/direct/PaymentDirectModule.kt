@@ -24,4 +24,4 @@ import nl.nlportal.payment.direct.configuratie.DirectPaymentTenantConfiguratie
  * ([DirectPaymentTenantConfiguratie.valideer]), dus de flag eist zelf geen koppeling. De postsale-webhook valt onder dezelfde gate: voor een
  * tenant waarvoor de module uit staat antwoordt hij 503 (ADR 0021, 0026).
  */
-val PAYMENT_DIRECT_MODULE = ModuleFlag(DirectPaymentTenantConfiguratie.NAAM, moduleConfiguratie = DirectPaymentTenantConfiguratie.NAAM)
+val PAYMENT_DIRECT_MODULE = ModuleFlag(DirectPaymentTenantConfiguratie.NAAM, moduleConfiguratie = DirectPaymentTenantConfiguratie.NAAM, bronnen = setOf(DirectPaymentTenantConfiguratie.NAAM))

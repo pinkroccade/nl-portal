@@ -20,7 +20,7 @@ import { PortaalFout, vertaalRestStatus } from "@nl-portal/nl-portal-api";
 const useDownload = (href: string, filename?: string) => {
   const sessieFetch = useSessieFetch();
   const [loading, setLoading] = useState(false);
-  // Een mislukte download als een van de vier uitkomsten (ADR 0028); de aanroeper toont hem met <FoutMelding>.
+  // Een mislukte download als een van de uitkomsten (ADR 0028); de aanroeper toont hem met <FoutMelding>.
   const [fout, setFout] = useState<PortaalFout>();
 
   const onClick = async (event: React.MouseEvent<HTMLElement>) => {
