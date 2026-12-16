@@ -76,6 +76,8 @@ class ZakenApiTenantTest {
 
     private fun url(server: MockWebServer) = server.url("/").toString().trimEnd('/')
 
+    private fun substatus(tijdstip: String) = """{"uuid":"${java.util.UUID.randomUUID()}","zaak":"http://z/zaak","omschrijving":"stap","tijdstip":"$tijdstip","doelgroep":"betrokkenen"}"""
+
     private fun leeg() = pagina("")
 
     private fun pagina(
@@ -437,6 +439,19 @@ class ZakenApiTenantTest {
 
             TestTenants.alsTenant(WIJDE_VELD) { assertThrows<nl.nlportal.core.util.ModuleNotConfiguredException> { service.getZaakSubStatussen("http://z/zaak", "http://z/status") } }
             assertThrows<nl.nlportal.core.tenancy.TenantContextMissingException> { service.getZaakSubStatussen("http://z/zaak", "http://z/status") }
+        }
+
+    @Test
+    fun `substatussen lezen ook de tweede pagina`() =
+        runTest {
+            val service = ZakenApiService(client(tenant(BOSRAND, bosrandBron, "bosrand")), mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { Bereik.Onbeperkt })
+            bosrandBron.enqueue(pagina(substatus("2026-01-01T10:00:00Z"), next = "${url(bosrandBron)}/zaken/api/v1/substatussen?page=2"))
+            bosrandBron.enqueue(pagina(substatus("2026-01-02T10:00:00Z")))
+
+            val resultaat = TestTenants.alsTenant(BOSRAND) { service.getZaakSubStatussen("http://z/zaak", "http://z/status") }
+
+            assertThat(resultaat).hasSize(2)
+            assertThat(bosrandBron.requestCount).isEqualTo(2)
         }
 
     @Test

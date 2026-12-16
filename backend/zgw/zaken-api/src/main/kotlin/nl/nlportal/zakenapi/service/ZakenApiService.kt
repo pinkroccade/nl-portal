@@ -18,7 +18,6 @@ package nl.nlportal.zakenapi.service
 import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.flow.Flow
-import nl.nlportal.core.koppeling.bewustEerstePagina
 import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
@@ -122,15 +121,14 @@ class ZakenApiService(
         zaakUrl: String,
         statusUrl: String,
     ): List<ZaakSubStatus> =
-        // Een fout van de bron is geen 'geen substatussen': de fout (KoppelingException, tenant, configuratie) gaat naar de aanroeper.
+        // Alle pagina's (boven de paginagrens volgt een KoppelingException, soort PAGINA_LIMIET) en een fout van de bron is geen 'geen substatussen':
+        // de fout (KoppelingException, tenant, configuratie) gaat naar de aanroeper.
         zakenApiClient
             .zaakSubStatussen()
             .search()
-            .page(1)
             .forZaak(zaakUrl)
             .forStatus(statusUrl)
-            .retrieve()
-            .bewustEerstePagina()
+            .retrieveAll()
             .filterNot { it.doelgroep == ZaakSubStatusDoelgroep.INTERN }
             .sortedBy { it.tijdstip }
 
