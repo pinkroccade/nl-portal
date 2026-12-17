@@ -36,6 +36,7 @@ class BesluitenApiClient(
         identificatie: String?,
         verantwoordelijkeOrganisatie: String?,
         zaak: String?,
+        koppeling: String? = null,
     ): List<Besluit> {
         val query = mutableMapOf<String, List<String>>()
         besluitType?.let { query["besluittype"] = listOf(it) }
@@ -43,10 +44,13 @@ class BesluitenApiClient(
         verantwoordelijkeOrganisatie?.let { query["verantwoordelijkeOrganisatie"] = listOf(it) }
         zaak?.let { query["zaak"] = listOf(it) }
         // Alle pagina's of een fout (soort PAGINA_LIMIET): een stil kortere lijst zou een besluit voor de inwoner verbergen (P-17).
-        return koppeling().getAllPages<Besluit>("$PAD/besluiten", query, CRS_HEADERS)
+        return client(koppeling).getAllPages<Besluit>("$PAD/besluiten", query, CRS_HEADERS).map { it.copy(koppeling = koppeling) }
     }
 
-    suspend fun getBesluitAuditTrails(besluitId: UUID): List<BesluitAuditTrail> = haal("besluiten/$besluitId/audittrail")
+    suspend fun getBesluitAuditTrails(
+        besluitId: UUID,
+        koppeling: String? = null,
+    ): List<BesluitAuditTrail> = haal("besluiten/$besluitId/audittrail", koppeling = koppeling)
 
     suspend fun getBesluitAuditTrail(
         besluitId: UUID,
@@ -56,20 +60,22 @@ class BesluitenApiClient(
     suspend fun getBesluitDocumenten(
         besluit: String,
         informatieobject: String?,
+        koppeling: String? = null,
     ): List<BesluitDocument> {
         val query = mutableMapOf("besluit" to listOf(besluit))
         informatieobject?.let { query["informatieobject"] = listOf(it) }
-        return haal("besluitinformatieobjecten", query)
+        return haal("besluitinformatieobjecten", query, koppeling)
     }
 
     // Enige plek met de CRS-headers: de Besluiten API vraagt ze voor de coördinaten van geometrie.
     private suspend inline fun <reified T : Any> haal(
         pad: String,
         query: Map<String, List<String>> = emptyMap(),
-    ): T = koppeling().get<T>("$PAD/$pad", query, CRS_HEADERS)
+        koppeling: String? = null,
+    ): T = client(koppeling).get<T>("$PAD/$pad", query, CRS_HEADERS)
 
     // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
-    private suspend fun koppeling(): KoppelingClient = register.current(MODULE)
+    private suspend fun client(naam: String?): KoppelingClient = register.current(MODULE, naam)
 
     companion object {
         /** Modulenaam = sleutel in `nl-portal.config` en naam van de koppeling in het tenantbestand. */

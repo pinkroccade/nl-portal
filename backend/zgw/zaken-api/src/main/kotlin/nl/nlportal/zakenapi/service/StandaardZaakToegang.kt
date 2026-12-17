@@ -18,6 +18,7 @@ package nl.nlportal.zakenapi.service
 import java.util.UUID
 import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.ResultPage
+import nl.nlportal.core.koppeling.bewustEerstePagina
 import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.core.koppeling.nietGevondenAlsNull
 import nl.nlportal.core.util.ZgwUrls.extractId
@@ -83,6 +84,8 @@ class StandaardZaakToegang(
         zaakId: UUID,
         authentication: PortalAuthentication,
     ): Zaak {
+        if (!zakenApiClient.isHoofdbron()) return leesbronZaak(zaakId, authentication)
+
         // Eerst de rol, dan pas de zaak: de rolcontrole verraadt niets over de zaak.
         val heeftRol =
             zakenApiClient
@@ -99,6 +102,28 @@ class StandaardZaakToegang(
 
         // Een zaak die de bron niet kent (404) is dezelfde weigering als geen toegang: bestaan of niet bestaan wordt niet verraden.
         val zaak = nietGevondenAlsNull { zakenApiClient.zaken().get(zaakId).retrieve() } ?: throw GeenToegangException()
+        return zaak.also { controleerZaaktype(it, authentication) }
+    }
+
+    /**
+     * Het detail en de download van een leesbron: rol en zaak in één zoekvraag (`POST /zaken/_zoek`) met de identificatie in de body, nooit
+     * als queryparameter in een URL naar de bron (ZB-Z5). Het filter is hetzelfde als dat van de lijst: de bron past `uuid__in` en de rol
+     * toe, en de zaak moet in het antwoord staan. Een bron die `uuid__in` negeert, geeft hooguit een weigering, nooit een andere zaak.
+     */
+    private suspend fun leesbronZaak(
+        zaakId: UUID,
+        authentication: PortalAuthentication,
+    ): Zaak {
+        val zaak =
+            zakenApiClient
+                .zoeken()
+                .search()
+                .withAuthentication(authentication)
+                .withRolOmschrijvingGeneriek()
+                .ofUuids(listOf(zaakId))
+                .retrieve()
+                .bewustEerstePagina()
+                .firstOrNull { it.uuid == zaakId } ?: throw GeenToegangException()
         return zaak.also { controleerZaaktype(it, authentication) }
     }
 

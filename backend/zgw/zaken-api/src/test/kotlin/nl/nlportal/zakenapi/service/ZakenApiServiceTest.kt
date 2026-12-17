@@ -63,6 +63,9 @@ class ZakenApiServiceTest {
     fun setUp() {
         MockitoAnnotations.openMocks(this)
 
+        // Deze tests gaan over de hoofdbron: het detail loopt via de rollenaanvraag, niet via de zoekvraag van een leesbron.
+        kotlinx.coroutines.runBlocking { whenever(zakenApiClient.isHoofdbron()).thenReturn(true) }
+
         zakenApiService =
             ZgwZaakBron(
                 zakenApiClient,

@@ -40,15 +40,30 @@ class ZaakDocumentResource(
 ) : RestFaalbeleid() {
     override val foutContext = "een zaakdocument"
 
+    /** De route zonder bron is de hoofdbron. */
     @GetMapping(value = ["/zakenapi/zaakdocument/{zaakDocumentId}/content"])
     suspend fun getContentStreaming(
         @PathVariable zaakDocumentId: String,
         authentication: PortalAuthentication,
+    ): ResponseEntity<Flow<DataBuffer>> = inhoud(null, zaakDocumentId, authentication)
+
+    /** De route met bronsleutel: dezelfde toegangsbeslissing als het detail, bij die bron (ZB-Z2, ZB-Z7). */
+    @GetMapping(value = ["/zakenapi/zaakdocument/{bron}/{zaakDocumentId}/content"])
+    suspend fun getContentStreamingVanBron(
+        @PathVariable bron: String,
+        @PathVariable zaakDocumentId: String,
+        authentication: PortalAuthentication,
+    ): ResponseEntity<Flow<DataBuffer>> = inhoud(bron, zaakDocumentId, authentication)
+
+    private suspend fun inhoud(
+        bron: String?,
+        zaakDocumentId: String,
+        authentication: PortalAuthentication,
     ): ResponseEntity<Flow<DataBuffer>> {
+        // Een onbekende sleutel weigert zonder aanroep met dezelfde GeenToegangException als een document zonder toegang.
         val (document, content) =
-            // De route zonder bron is de hoofdbron; de route met bronsleutel volgt in #1100.
             zaakBronnen
-                .hoofdbron()
+                .bron(bron)
                 .documentInhoud(
                     zaakDocumentId = zaakDocumentId,
                     authentication = authentication,
