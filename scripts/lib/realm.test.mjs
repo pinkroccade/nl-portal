@@ -44,6 +44,9 @@ const realm = (tenant, extra) => genereerRealm(basis(tenant, extra));
 
 const client = (r, id) => r.clients.find((c) => c.clientId === id);
 const noteMappers = (c) => c.protocolMappers.filter((m) => m.protocolMapper === "oidc-usersessionmodel-note-mapper");
+/** De ingebouwde mapper (ADR 0034): de notitie heet als de claim; `claims` is een JSON-lijst van {key, value}. */
+const INGEBOUWD = "oidc-user-session-note-idp-mapper";
+const gezetteNotities = (m) => (m.identityProviderMapper === INGEBOUWD ? JSON.parse(m.config.claims).map((c) => c.key) : [m.config.note ?? m.config.attribute].filter(Boolean));
 const idpMappers = (r, alias) => r.identityProviderMappers.filter((m) => m.identityProviderAlias === alias);
 const ALLE = {
   ...Object.fromEntries(DEMO_TENANTS.map((t) => [`demo-tenant ${t.oin}`, t])),
@@ -97,12 +100,12 @@ for (const [naam, tenant] of Object.entries(ALLE)) {
     assert.ok(!c.defaultClientScopes.includes("acr"));
     assert.ok(!(c.optionalClientScopes ?? []).includes("acr"));
     const notities = noteMappers(c).map((m) => m.config["user.session.note"]).sort();
-    assert.deepEqual(notities, ["acr", "acting_subject_id", "identity_provider", "legal_subject_id"]);
+    assert.deepEqual(notities, ["acr", "acting_subject_id", "identity_provider", "legal_subject_id", "nin.identifier"]);
     for (const m of noteMappers(c)) {
       assert.equal(m.protocolMapper, "oidc-usersessionmodel-note-mapper");
       assert.equal(m.config["access.token.claim"], "false");
       // Elke BSN-claim (acting_subject_id, legal_subject_id) staat alleen in userinfo: het ID-token gaat als id_token_hint de browser in.
-      const bsn = ["acting_subject_id", "legal_subject_id"].includes(m.config["user.session.note"]);
+      const bsn = ["acting_subject_id", "legal_subject_id", "nin.identifier"].includes(m.config["user.session.note"]);
       assert.equal(m.config["id.token.claim"], String(!bsn), m.name);
       assert.equal(m.config["userinfo.token.claim"], String(bsn), m.name);
     }
@@ -112,9 +115,11 @@ for (const [naam, tenant] of Object.entries(ALLE)) {
     const r = realm(tenant);
     const gelezen = noteMappers(client(r, "nl-portal-backend")).map((m) => m.config["user.session.note"]).filter((n) => n !== "identity_provider");
     for (const idp of r.identityProviders) {
-      const gezet = idpMappers(r, idp.alias).map((m) => m.config.note ?? m.config.attribute).filter(Boolean);
-      // Yivi via Ver.iD zet bewust geen notitie legal_subject_id (zie de test daarvoor): een lege claim telt voor de BFF als aanwezig.
-      const uitzondering = tenant === DEV_VERID && idp.alias === "yivi" ? ["legal_subject_id"] : [];
+      const gezet = idpMappers(r, idp.alias).flatMap(gezetteNotities);
+      // Een wallet levert geen legal_subject_id (de ingebouwde mapper heeft geen sentinel meer nodig: een afwezige claim zet geen notitie) en
+      // Ver.iD levert het BSN als nin.identifier; de client leest dat via een eigen mapper (zie de test daarvoor).
+      const verid = tenant === DEV_VERID && idp.alias === "yivi";
+      const uitzondering = idp.alias === "yivi" ? ["legal_subject_id", verid ? "acting_subject_id" : "nin.identifier"] : ["nin.identifier"];
       for (const notitie of gelezen.filter((n) => !uitzondering.includes(n))) assert.ok(gezet.includes(notitie), `${idp.alias}: geen mapper voor ${notitie}`);
       assert.equal(idp.linkOnly, false);
       assert.equal(idp.storeToken, false);
@@ -451,9 +456,14 @@ for (const [naam, tenant] of Object.entries(ALLE)) {
   });
 }
 
-test("de wallet-mapper voor legal_subject_id leest een sentinel-claim die een wallet nooit levert", () => {
-  const legal = idpMappers(realm(PRD_WALLET), "yivi").find((m) => m.config.note === "legal_subject_id");
-  assert.equal(legal.config["claim.name"], "nlportal-nooit-legal_subject_id");
+test("de wallet-koppeling gebruikt de ingebouwde mapper: acr en acting_subject_id, waarde .+ als reguliere expressie, en geen mapper voor legal_subject_id", () => {
+  const mappers = idpMappers(realm(PRD_WALLET), "yivi");
+  const m = mappers.find((x) => x.identityProviderMapper === INGEBOUWD);
+  assert.equal(m.config.syncMode, "FORCE");
+  assert.equal(m.config["are.claim.values.regex"], "true");
+  assert.deepEqual(JSON.parse(m.config.claims), [{ key: "acr", value: ".+" }, { key: "acting_subject_id", value: ".+" }]);
+  assert.equal(mappers.some((x) => x.identityProviderMapper.startsWith("nlportal-")), false);
+  assert.equal(mappers.flatMap(gezetteNotities).includes("legal_subject_id"), false);
 });
 
 test("het OIN is precies twintig cijfers (het gaat in redirect-URI's en de back-channel-URL)", () => {
@@ -481,9 +491,12 @@ test("Yivi via Ver.iD (OIDC, alleen ontwikkeling): vaste Ver.iD-adressen, PKCE S
 
 test("Yivi via Ver.iD: het BSN komt uit nin.identifier in de sessienotitie acting_subject_id en het niveau staat vast op laag (vertegenwoordiging: zie de test hieronder)", () => {
   const mappers = idpMappers(realm(DEV_VERID), "yivi");
-  const acting = mappers.find((m) => m.config.note === "acting_subject_id");
-  assert.equal(acting.identityProviderMapper, "nlportal-oidc-claim-note-mapper");
-  assert.equal(acting.config["claim.name"], "nin.identifier");
+  const acting = mappers.find((m) => m.identityProviderMapper === INGEBOUWD);
+  assert.equal(acting.config["are.claim.values.regex"], "true");
+  assert.deepEqual(JSON.parse(acting.config.claims), [{ key: "nin.identifier", value: ".+" }]);
+  // De ingebouwde mapper noemt de notitie naar de claim; de client leest nin.identifier en zet hem als claim acting_subject_id.
+  const lees = noteMappers(client(realm(DEV_VERID), "nl-portal-backend")).find((m) => m.config["user.session.note"] === "nin.identifier");
+  assert.equal(lees.config["claim.name"], "acting_subject_id");
   const acr = mappers.find((m) => m.identityProviderMapper === "hardcoded-user-session-attribute-idp-mapper");
   assert.equal(acr.config.attribute, "acr");
   assert.equal(acr.config["attribute.value"], "http://eidas.europa.eu/LoA/low");
@@ -503,8 +516,8 @@ test("zonder broker verid gebruikt yivi het generieke fragment met de koppelings
 
 test("Yivi via Ver.iD zet geen sessienotitie legal_subject_id: een lege notitie geeft een lege claim en de BFF weigert die als vertegenwoordiging", () => {
   const mappers = idpMappers(realm(DEV_VERID), "yivi");
-  assert.equal(mappers.some((m) => m.config.note === "legal_subject_id" || m.config["claim.name"]?.includes("legal_subject_id")), false);
-  assert.ok(mappers.some((m) => m.config.note === "acting_subject_id"), "het BSN-pad blijft staan");
+  assert.equal(mappers.some((m) => gezetteNotities(m).includes("legal_subject_id") || m.config["claim.name"]?.includes("legal_subject_id")), false);
+  assert.ok(mappers.some((m) => gezetteNotities(m).includes("nin.identifier")), "het BSN-pad blijft staan");
 });
 
 // --- T24 (#523): back-channel logout en SSO-tijden ---

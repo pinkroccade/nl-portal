@@ -29,9 +29,7 @@
     }
   ],
   "identityProviderMappers": [
-    { "name": "acr", "identityProviderAlias": "yivi", "identityProviderMapper": "nlportal-oidc-claim-note-mapper", "config": { "syncMode": "FORCE", "claim.name": "acr", "note": "acr" } },
-    { "name": "acting", "identityProviderAlias": "yivi", "identityProviderMapper": "nlportal-oidc-claim-note-mapper", "config": { "syncMode": "FORCE", "claim.name": "acting_subject_id", "note": "acting_subject_id" } },
-    { "name": "legal", "identityProviderAlias": "yivi", "identityProviderMapper": "nlportal-oidc-claim-note-mapper", "config": { "syncMode": "FORCE", "claim.name": "nlportal-nooit-legal_subject_id", "note": "legal_subject_id" } },
+    { "name": "sessienotities", "identityProviderAlias": "yivi", "identityProviderMapper": "oidc-user-session-note-idp-mapper", "config": { "syncMode": "FORCE", "are.claim.values.regex": "true", "claims": "[{\"key\":\"acr\",\"value\":\".+\"},{\"key\":\"acting_subject_id\",\"value\":\".+\"}]" } },
     { "name": "gebruikersnaam", "identityProviderAlias": "yivi", "identityProviderMapper": "oidc-username-idp-mapper", "config": { "syncMode": "IMPORT", "template": "${ALIAS}.${UUID}", "target": "LOCAL" } }
   ]
 }
