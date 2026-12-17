@@ -26,6 +26,10 @@ export const ZAAK_LIJST_ITEM_FIELDS = gql`
       omschrijving
     }
     startdatum
+    bron {
+      sleutel
+      label
+    }
     status {
       statustype {
         isEindstatus
@@ -57,6 +61,12 @@ export const QUERY_GET_ZAKEN = gql`
       }
       totalElements
       totalPages
+      # De bronnen die niet antwoordden: de lijst is dan onvolledig en de inwoner krijgt een melding.
+      ontbrekendeBronnen {
+        bronlabel
+        correlatieId
+        reden
+      }
     }
   }
 

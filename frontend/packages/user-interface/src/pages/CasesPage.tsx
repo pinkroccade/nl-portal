@@ -25,6 +25,7 @@ import { RouterOutletContext } from "../interfaces/router-outlet-context";
 import { caseHeight, listViewHeight } from "../constants/skeleton";
 import PageGrid from "../components/PageGrid";
 import SearchForm from "../components/SearchForm";
+import { ZAKEN_ONVOLLEDIG } from "../utils/zaken-onvolledig";
 import useZakenLijst, { type ZakenLijstDeel } from "../hooks/useZakenLijst";
 
 const CasesPage = () => {
@@ -67,6 +68,9 @@ const CasesPage = () => {
                 <ModuleList
                   loading={isPending || lopend.loading}
                   fout={lopend.fout}
+                  onvolledig={lopend.onvolledig}
+                  onOpnieuw={lopend.refetch}
+                  onvolledigBerichten={ZAKEN_ONVOLLEDIG}
                   items={lopend.content}
                   renderItem={(cs) => (
                     <Case
@@ -101,6 +105,9 @@ const CasesPage = () => {
                 <ModuleList
                   loading={isPending || afgerond.loading}
                   fout={afgerond.fout}
+                  onvolledig={afgerond.onvolledig}
+                  onOpnieuw={afgerond.refetch}
+                  onvolledigBerichten={ZAKEN_ONVOLLEDIG}
                   items={afgerond.content}
                   renderItem={(cs) => (
                     <Case

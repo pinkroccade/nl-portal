@@ -99,6 +99,36 @@ describe("useZakenLijst", () => {
     ]);
   });
 
+  it("geeft de ontbrekende bronnen van de lijst als onvolledig terug, ook bij een lege lijst", async () => {
+    const { result } = renderZakenLijst([
+      getZaken({
+        pageSize: 10,
+        isOpen: true,
+        content: [],
+        ontbrekendeBronnen: [
+          {
+            bronlabel: "vergunningsysteem",
+            correlatieId: "corr-1",
+            reden: "TE_TRAAG",
+          },
+        ],
+      }),
+      getZaken({ pageSize: 10, isOpen: false }),
+    ]);
+
+    await waitFor(() => {
+      expect(result.current.lopend.content).toEqual([]);
+    });
+    expect(result.current.lopend.onvolledig?.ontbrekendeBronnen).toEqual([
+      expect.objectContaining({
+        bronlabel: "vergunningsysteem",
+        correlatieId: "corr-1",
+        reden: "TE_TRAAG",
+      }),
+    ]);
+    expect(result.current.afgerond.onvolledig).toBeUndefined();
+  });
+
   it("haalt bij een tabwissel naar afgeronde zaken die lijst opnieuw op met de zoekterm en de paginaindex", async () => {
     const { result, verzoeken } = renderZakenLijst([
       getZaken({ pageSize: 10, isOpen: true }),

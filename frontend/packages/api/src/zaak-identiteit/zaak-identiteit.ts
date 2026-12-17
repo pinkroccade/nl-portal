@@ -17,12 +17,16 @@
 /**
  * Identiteit van een zaak. Zonder `bron` geldt de hoofdbron. `bron` is de
  * bronsleutel, of het GraphQL-veld `Zaak.bron` (`{ sleutel, label }`); de
- * route en de cachesleutel volgen in #1102.
+ * route (`/zaken/<sleutel>/<uuid>`) en het documentpad volgen de bron (#1102).
  */
 export interface ZaakReferentie {
   uuid: string;
   bron?: string | { sleutel: string } | null;
 }
+
+/** Een routeparameter (`:bron`) blijft staan; een echte sleutel wordt gecodeerd voor in het pad. */
+const alsPadDeel = (sleutel: string): string =>
+  sleutel.startsWith(":") ? sleutel : encodeURIComponent(sleutel);
 
 const bronSleutel = (ref: ZaakReferentie): string | undefined =>
   ref.bron == null
@@ -31,9 +35,16 @@ const bronSleutel = (ref: ZaakReferentie): string | undefined =>
       ? ref.bron
       : ref.bron.sleutel;
 
-/** Pad van de zaakdetailpagina; `uuid` mag een routeparameter zijn (`:id`). */
-export const zaakPad = (ref: ZaakReferentie): string =>
-  `/zaken/zaak/${ref.uuid}`;
+/**
+ * Pad van de zaakdetailpagina; `uuid` mag een routeparameter zijn (`:id`). Met bron `/zaken/<sleutel>/<uuid>`; zonder bron blijft
+ * `/zaken/zaak/<uuid>` de route van de hoofdbron (een bron met de sleutel `zaak` zou met die route botsen; kies dus geen bronsleutel `zaak`).
+ */
+export const zaakPad = (ref: ZaakReferentie): string => {
+  const sleutel = bronSleutel(ref);
+  return sleutel === undefined
+    ? `/zaken/zaak/${ref.uuid}`
+    : `/zaken/${alsPadDeel(sleutel)}/${ref.uuid}`;
+};
 
 /** Apollo-cachesleutel (`keyFields`-functie) van een `Zaak`. */
 export const zaakCacheSleutel = (ref: ZaakReferentie): string =>
@@ -47,8 +58,13 @@ export const zaakCacheSleutel = (ref: ZaakReferentie): string =>
 export const zaakLijstSleutel = (ref: ZaakReferentie): string =>
   bronSleutel(ref) === undefined ? ref.uuid : `${bronSleutel(ref)}:${ref.uuid}`;
 
-/** Pad (zonder basis-URI) van de inhoud van een zaakdocument. */
+/** Pad (zonder basis-URI) van de inhoud van een zaakdocument; zonder bron de oude route van de hoofdbron. */
 export const zaakDocumentPad = (
-  _ref: ZaakReferentie,
+  ref: ZaakReferentie,
   documentId: string,
-): string => `/zakenapi/zaakdocument/${documentId}/content`;
+): string => {
+  const sleutel = bronSleutel(ref);
+  return sleutel === undefined
+    ? `/zakenapi/zaakdocument/${documentId}/content`
+    : `/zakenapi/zaakdocument/${alsPadDeel(sleutel)}/${documentId}/content`;
+};

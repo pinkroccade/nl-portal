@@ -61,7 +61,7 @@ import usePaymentRegistration, {
 
 const CaseDetailsPage = () => {
   const intl = useIntl();
-  const { id } = useParams();
+  const { id, bron } = useParams();
   const { currentLocale } = useContext(LocaleContext);
   const { features } = useContext(AppContext);
   const openklant = useModule("openklant");
@@ -74,7 +74,8 @@ const CaseDetailsPage = () => {
     loading: caseLoading,
     fout: caseFout,
   } = useModuleQuery("zaken", GetZaakDocument, {
-    variables: { id: id ?? "" },
+    // Zonder bron in de route is het de hoofdbron; de variabele blijft dan weg.
+    variables: { id: id ?? "", ...(bron ? { bron } : {}) },
     skip: !id,
   });
   const {
@@ -167,6 +168,12 @@ const CaseDetailsPage = () => {
         ),
       },
     ];
+
+    if (caseData?.getZaak.bron?.label)
+      array.push({
+        title: intl.formatMessage({ id: "caseDetails.bron" }),
+        detail: caseData?.getZaak.bron?.label,
+      });
 
     if (caseData?.getZaak.omschrijving)
       array.push({
@@ -285,7 +292,7 @@ const CaseDetailsPage = () => {
         error={Boolean(caseFout)}
         documents={caseData?.getZaak.documenten}
         getDownloadLink={(doc) =>
-          `${restUri}${zaakDocumentPad({ uuid: id ?? "" }, String(doc.identificatie))}`
+          `${restUri}${zaakDocumentPad({ uuid: id ?? "", bron }, String(doc.identificatie))}`
         }
       />
       {features?.toggles.casesContactMomentsEnabled && (

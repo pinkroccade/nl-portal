@@ -17,6 +17,7 @@ import { describe, it, expect, beforeAll, vi, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import {
   MockCaseDetailsPage,
+  MockCaseDetailsPageUitAndereBron,
   MockCaseDetailsPageWithFailingContactMoments,
   MockCaseDetailsPageWithoutContactMoments,
   MockCaseDetailsPageWithoutDocuments,
@@ -61,6 +62,22 @@ describe("CaseDetailsPage", () => {
     expect(screen.getByText("Kamillestraat 22")).toBeVisible();
     expect(screen.getByText("Dit is een sms")).toBeVisible();
     expect(screen.queryByText("Eerdere contactmomenten")).toBeVisible();
+  });
+
+  it("toont de bron van de zaak als veld, met het inwonerlabel", async () => {
+    render(MockCaseDetailsPage());
+
+    await skeletonVerdwenen();
+
+    expect(screen.getByText("Afkomstig uit")).toBeVisible();
+    expect(screen.getByText("zaaksysteem")).toBeVisible();
+  });
+
+  it("vraagt een zaak uit een andere bron op met de bron uit de route en toont haar label", async () => {
+    render(MockCaseDetailsPageUitAndereBron());
+
+    expect(await screen.findByText("vergunningsysteem")).toBeVisible();
+    expect(screen.getByText("ZAAK-2023-0000007947")).toBeVisible();
   });
 
   it("should render without any documents present and show message that no documents are present", async () => {

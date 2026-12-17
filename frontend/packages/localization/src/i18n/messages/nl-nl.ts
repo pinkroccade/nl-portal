@@ -154,6 +154,7 @@ export const NL_NL_MESSAGES: Messages = {
     "caseDetails.resultAlert.afgebroken": "De aanvraag is gestopt",
     "caseDetails.resultAlert.ingetrokken": "De aanvraag is teruggenomen",
     "caseDetails.caseNumber": "Zaaknummer",
+    "caseDetails.bron": "Afkomstig uit",
     "caseDetails.description": "Omschrijving",
     "caseDetails.resultaat": "Resultaat",
     "caseDetails.resultaatToelichting": "Toelichting resultaat",
