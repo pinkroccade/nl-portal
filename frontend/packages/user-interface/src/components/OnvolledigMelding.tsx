@@ -96,6 +96,11 @@ const OnvolledigMelding = ({
           }}
         />
       </Paragraph>
+      {labels.length > 0 && onvolledig.afgekapt && (
+        <Paragraph>
+          <FormattedMessage id={berichten.tekstAfgekapt} />
+        </Paragraph>
+      )}
       {referenties.map((referentie) => (
         <Paragraph key={referentie}>
           <FormattedMessage

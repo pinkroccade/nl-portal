@@ -116,9 +116,18 @@ class ZgwZaakBron(
                 weggefilterd += pagina.count - gefilterd.count
                 gefilterd.copy(results = gefilterd.gebruikerPagineert().map { it.metBron() })
             }
-        // Een bron die `ordering` negeert levert alleen een bruikbare selectie als ze alles heeft geleverd: dan sorteert de lijst zelf.
-        val meerBijDeBron = (totaal ?: 0) > gelezen
-        return ZaakSelectie(((totaal ?: 0) - weggefilterd).coerceAtLeast(0), zaken, volgordeNegeerd = !nogAflopend && meerBijDeBron)
+        // Uitgeput: de bron gaf minder dan gevraagd (geen `next` meer) of zijn count is niet groter dan gelezen. Dan is alles gelezen, sorteert de
+        // lijst zelf en is het totaal exact, ook zonder count. Alleen een bron die mogelijk meer heeft kan de volgorde of het totaal onjuist maken.
+        val telling = totaal ?: 0
+        val uitgeput = gelezen < aantal || telling == gelezen
+        if (uitgeput) return ZaakSelectie(zaken.size, zaken)
+        return ZaakSelectie(
+            totaal = (telling - weggefilterd).coerceAtLeast(zaken.size),
+            zaken = zaken,
+            volgordeNegeerd = !nogAflopend,
+            // Niet uitgeput en een count die kleiner is dan gelezen (weggelaten, 0 of onsamenhangend): niet te bewijzen dat dit alles is of hoeveel er zijn.
+            onbewezen = telling < gelezen,
+        )
     }
 
     override suspend fun alleZaken(

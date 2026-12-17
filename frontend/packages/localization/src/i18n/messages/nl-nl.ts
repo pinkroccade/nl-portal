@@ -83,6 +83,8 @@ export const NL_NL_MESSAGES: Messages = {
       "Wat u hieronder ziet klopt, maar het is mogelijk niet compleet. We konden de zaken uit het {bron} nu niet ophalen. Probeer het later opnieuw.",
     "zaken.onvolledig.text.meer":
       "Wat u hieronder ziet klopt, maar het is mogelijk niet compleet. We konden de zaken uit {bronnen} nu niet ophalen. Probeer het later opnieuw.",
+    "zaken.onvolledig.text.afgekapt":
+      "Wat u hieronder ziet klopt, maar het is niet de volledige lijst: er zijn mogelijk meer zaken dan we hier kunnen tonen. Neem contact op met de gemeente als u een zaak mist.",
     "zaken.opnieuw": "Opnieuw proberen",
     "zaken.fout.referentienummer": "Referentienummer: {referentienummer}",
     "menu.authorized-login-label": "Ingelogd namens",
@@ -134,6 +136,7 @@ export const NL_NL_MESSAGES: Messages = {
     "tasksList.title": "Mijn taken",
     "casesList.title": "Mijn zaken",
     "casesList.viewAll": "Bekijk alle zaken ({total})",
+    "casesList.viewAllZonderAantal": "Bekijk alle zaken",
     "casesList.empty": "Er zijn geen zaken.",
     "casesList.noClosedCases": "Er zijn geen zaken.",
     "casesList.fetchError":

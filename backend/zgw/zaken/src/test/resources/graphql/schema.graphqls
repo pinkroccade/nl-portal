@@ -83,6 +83,10 @@ type ZaakPage {
     # Bronnen die niet antwoordden. Leeg = de lijst is volledig. Niet leeg = de lijst is mogelijk onvolledig en een lege content
     # betekent dan niet "geen zaken".
     ontbrekendeBronnen: [OntbrekendeBron!]!
+
+    # De bronnen hebben (mogelijk) meer zaken dan hier te tonen zijn: het totaal komt boven de limiet van de gemeente, of een bron geeft niet te
+    # bewijzen dat dit alles is. Wat getoond wordt klopt, maar het is niet de volledige lijst; totalElements is dan begrensd op die limiet.
+    afgekapt: Boolean!
 }
 
 # Een zaakbron die bij deze aanvraag niet antwoordde; nooit de systeemnaam of een foutdetail van de bron.

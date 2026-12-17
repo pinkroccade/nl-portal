@@ -871,14 +871,15 @@ class OpenProductService(
 
         // 3. alle zaken met filters; de zaakbron doorsnijdt de zaaktypen van het product met het machtigingsbereik van die bron.
         // Producten verwijzen naar zaken van de hoofdbron: de bron is hier expliciet gekozen, niet afgeleid.
-        // Alle zaken of een fout: een pagina van een vaste grootte zou zaken stil achterhouden (P-17). pageSize is alleen nog een beperking van de uitvoer.
+        // Alle zaken of een fout: een pagina van een vaste grootte zou zaken stil achterhouden (P-17). pageSize is alleen nog een beperking van de uitvoer:
+        // een voorbeeld van de nieuwste zaken, geen lijst. De aanroeper weet dat (de themapagina toont "Bekijk alle zaken" zodra het voorbeeld vol is).
         return zaakBronnen
             .hoofdbron()
             .alleZaken(
                 authentication = authentication,
                 isOpen = isOpen,
                 zaakTypeUUIDs = zaakTypes.toList(),
-            ).let { alle -> pageSize?.let { alle.take(it) } ?: alle }
+            ).voorbeeldNieuwsteEerst(pageSize)
     }
 
     /**
@@ -1205,3 +1206,10 @@ class OpenProductService(
         private const val VOLLEDIGE_LIJST_PAGINAGROOTTE = 999
     }
 }
+
+/**
+ * De eerste [pageSize] zaken op startdatum aflopend, of alle zaken (ook dan nieuwste eerst) zonder [pageSize]. Zonder deze volgorde zou het
+ * afkappen een willekeurig deel van de lijst tonen in plaats van de nieuwste zaken.
+ */
+internal fun List<Zaak>.voorbeeldNieuwsteEerst(pageSize: Int?): List<Zaak> =
+    sortedByDescending { it.startdatum }.let { gesorteerd -> pageSize?.let { gesorteerd.take(it) } ?: gesorteerd }

@@ -187,6 +187,17 @@ describe("ModuleList: onvolledig", () => {
     );
   });
 
+  it("toont bij een ontbrekende bron én een afgekapte lijst allebei de teksten in één melding", () => {
+    render(lijst({ onvolledig: { ...eenBron, afgekapt: true } }));
+
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    const melding = screen.getByRole("status");
+    expect(melding).toHaveTextContent(
+      "We konden de zaken uit het Vergunningsysteem",
+    );
+    expect(melding).toHaveTextContent("niet de volledige lijst");
+  });
+
   it("gebruikt zonder eigen berichten de algemene teksten, ook in het Engels", () => {
     render(
       lijst({ onvolledigBerichten: undefined, onvolledig: eenBron }, "en"),

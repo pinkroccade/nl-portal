@@ -110,6 +110,12 @@ const ThemeOverviewPage = ({
             <Case key={zaakLijstSleutel(cs)} cs={cs} listView={false} />
           )}
           title={intl.formatMessage({ id: "casesList.title" })}
+          // Het voorbeeld toont de nieuwste zaken; is het vol, dan kunnen er meer zijn en verwijst de kop naar de volledige lijst (P-17).
+          subTitle={
+            zaken.length >= fetchCasesLength
+              ? intl.formatMessage({ id: "casesList.viewAllZonderAantal" })
+              : undefined
+          }
           href={paths.cases}
           emptyMessage={intl.formatMessage({ id: "casesList.empty" })}
           layout="raster"

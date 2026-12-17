@@ -115,6 +115,13 @@ const OverviewPage = ({
     totaal && totaal > voorvertoning
       ? intl.formatMessage({ id }, { total: totaal })
       : undefined;
+  // Het totaal is bij een onvolledige lijst een bovengrens of onbekend: dan staat er geen getal (P-17).
+  const zakenTotaal = casesData?.getZaken.totalElements ?? 0;
+  const zakenMeerLink = casesOnvolledig
+    ? zakenTotaal > fetchCasesLength
+      ? intl.formatMessage({ id: "casesList.viewAllZonderAantal" })
+      : undefined
+    : meerLink("casesList.viewAll", zakenTotaal, fetchCasesLength);
   const emailadres = contact?.getUserDigitaleAdressen?.find(
     (a) => a.type === "EMAIL",
   );
@@ -231,11 +238,7 @@ const OverviewPage = ({
                 <Case key={zaakLijstSleutel(cs)} cs={cs} listView={false} />
               )}
               title={intl.formatMessage({ id: "overviewpage.casesTitle" })}
-              subTitle={meerLink(
-                "casesList.viewAll",
-                casesData?.getZaken.totalElements,
-                fetchCasesLength,
-              )}
+              subTitle={zakenMeerLink}
               href={paths.cases}
               emptyMessage={intl.formatMessage({ id: "casesList.empty" })}
               layout="raster"

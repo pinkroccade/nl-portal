@@ -129,6 +129,22 @@ describe("useZakenLijst", () => {
     expect(result.current.afgerond.onvolledig).toBeUndefined();
   });
 
+  it("geeft een afgekapte lijst zonder ontbrekende bron als onvolledig terug", async () => {
+    const { result } = renderZakenLijst([
+      getZaken({ pageSize: 10, isOpen: true, afgekapt: true }),
+      getZaken({ pageSize: 10, isOpen: false }),
+    ]);
+
+    await waitFor(() => {
+      expect(result.current.lopend.content).not.toBeUndefined();
+    });
+    expect(result.current.lopend.onvolledig).toEqual({
+      ontbrekendeBronnen: [],
+      afgekapt: true,
+    });
+    expect(result.current.afgerond.onvolledig).toBeUndefined();
+  });
+
   it("haalt bij een tabwissel naar afgeronde zaken die lijst opnieuw op met de zoekterm en de paginaindex", async () => {
     const { result, verzoeken } = renderZakenLijst([
       getZaken({ pageSize: 10, isOpen: true }),

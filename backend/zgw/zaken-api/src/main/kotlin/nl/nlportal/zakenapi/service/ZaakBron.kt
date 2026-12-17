@@ -123,16 +123,21 @@ interface ZaakBron {
 }
 
 /**
- * De eerste zaken van één bron en het aantal zaken dat de bron voor deze vraag kent (na het bereik); [totaal] telt dus ook wat niet in
- * [zaken] staat en is een bovengrens: het bereikfilter haalt alleen weg wat op gelezen pagina's staat.
+ * De eerste zaken van één bron en het aantal zaken dat de bron voor deze vraag kent (na het bereik). Is de bron uitgeput (hij gaf
+ * minder dan gevraagd, of zijn `count` is niet groter dan wat gelezen is), dan is [totaal] exact en zijn [zaken] alles. Anders telt
+ * [totaal] ook wat niet in [zaken] staat en is het een bovengrens: het bereikfilter haalt alleen weg wat op gelezen pagina's staat.
  *
- * @property volgordeNegeerd de bron gaf pagina's die niet aflopend op startdatum staan terwijl dat gevraagd was (de bron negeert
- * `ordering`) én heeft meer zaken dan gelezen zijn: [zaken] zijn dan niet de nieuwste en de selectie is niet te gebruiken (P-17).
+ * @property volgordeNegeerd de bron is niet uitgeput én gaf pagina's die niet aflopend op startdatum staan terwijl dat gevraagd was
+ * (de bron negeert `ordering`): [zaken] zijn dan niet de nieuwste en de selectie is niet te gebruiken (P-17). Een uitgeputte bron
+ * sorteert de lijst zelf en telt dus nooit als negerend, ook niet zonder `count`.
+ * @property onbewezen de bron is niet uitgeput en geeft geen bruikbare `count` (minder dan gelezen, bijvoorbeeld weggelaten): of er meer
+ * zijn dan [zaken] en hoeveel, is onbekend en de lijst meldt dat ze mogelijk onvolledig is.
  */
 data class ZaakSelectie(
     val totaal: Int,
     val zaken: List<Zaak>,
     val volgordeNegeerd: Boolean = false,
+    val onbewezen: Boolean = false,
 )
 
 /** De filters van een zakenlijst; de bereikfilters (machtiging, uitsluiting, rol) komen nooit van de aanroeper maar uit [ZaakToegang]. */

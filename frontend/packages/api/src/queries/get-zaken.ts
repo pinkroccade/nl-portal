@@ -67,6 +67,8 @@ export const QUERY_GET_ZAKEN = gql`
         correlatieId
         reden
       }
+      # De bronnen hebben mogelijk meer zaken dan hier te tonen zijn: de inwoner krijgt een melding.
+      afgekapt
     }
   }
 

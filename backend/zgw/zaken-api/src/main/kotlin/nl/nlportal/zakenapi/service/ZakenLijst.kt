@@ -39,11 +39,14 @@ import java.util.UUID
  * Elke bron krijgt dezelfde vraag, parallel, met een eigen deadline en de eigen breaker en bulkhead van haar koppelingen (ZB-D1, ZB-D4),
  * en levert de eerste `page × pageSize` zaken op startdatum aflopend ([ZaakBron.zakenTot]). Die selecties worden samengevoegd op
  * startdatum aflopend met een vaste tiebreak en daarvan volgt de gevraagde pagina. `totalElements` is de som van wat de bronnen die
- * antwoordden kennen en dus een bovengrens: het bereikfilter haalt alleen weg wat op de gelezen pagina's staat.
+ * antwoordden kennen, begrensd op `maxAantal`, en dus een bovengrens: het bereikfilter haalt alleen weg wat op de gelezen pagina's staat.
  *
- * Een bron die `ordering` negeert en meer zaken heeft dan gelezen zijn, kan de nieuwste zaken niet betrouwbaar eerst leveren; die bron
- * telt als ontbrekende bron (reden TE_GROOT) in plaats van een stil afgekapte lijst, ook als alle bronnen dat doen (dan een lege pagina).
- * De limieten `maxPaginagrootte` en `maxAantal` komen uit de tenantconfiguratie ([ZakenConfiguratie]).
+ * Een bron die minder gaf dan gevraagd of waarvan `count` niet groter is dan gelezen, is uitgeput: volledig, ongeacht de volgorde. Een
+ * bron die mogelijk meer heeft en `ordering` negeert, kan de nieuwste zaken niet betrouwbaar eerst leveren; die bron telt als ontbrekende
+ * bron (reden TE_GROOT) in plaats van een stil afgekapte lijst, ook als alle bronnen dat doen (dan een lege pagina). Heeft een bron
+ * mogelijk meer en is zijn volgorde aflopend maar zijn `count` onbruikbaar, of komt het totaal boven `maxAantal`, dan staat
+ * [ZaakPage.afgekapt] aan. De limieten `maxPaginagrootte` en `maxAantal` komen uit de tenantconfiguratie ([ZakenConfiguratie]); een
+ * pagina voorbij `maxAantal` is geen fout maar [ZaakPage.afgekapt].
  *
  * Een bron die faalt (elke [KoppelingException], een deadline) is data, geen fout: ze staat in [ZaakPage.ontbrekendeBronnen] en de rest
  * blijft zichtbaar; een lege lijst met een ontbrekende bron is dus nooit "geen zaken" (ZB-F1). Falen alle bronnen, dan volgt de
@@ -63,10 +66,15 @@ class ZakenLijst(
         val tenant = bronnen.configuratie()
         val maxPaginagrootte = tenant.maxPaginagrootte ?: ZakenTenantConfiguratie.STANDAARD_MAX_PAGINAGROOTTE
         val maxAantal = tenant.maxAantal ?: ZakenTenantConfiguratie.STANDAARD_MAX_AANTAL
-        if (pagina < 1 || grootte < 1 || grootte > maxPaginagrootte || pagina.toLong() * grootte > maxAantal) {
+        if (pagina < 1 || grootte < 1 || grootte > maxPaginagrootte) {
             throw ZakenException(ZakenFout.PAGINERING_ONGELDIG)
         }
-        val aantal = pagina * grootte
+        // Voorbij de limiet is een melding, geen fout: de inwoner hoort dat er meer zaken zijn dan we hier kunnen tonen (P-17). Een pagina
+        // die helemaal voorbij de limiet begint, vraagt geen enkele bron (ZB-D2); een pagina die eroverheen loopt toont de rest tot de limiet.
+        if ((pagina - 1).toLong() * grootte >= maxAantal) {
+            return ZaakPage(number = pagina, size = grootte, content = emptyList(), totalElements = maxAantal, afgekapt = true)
+        }
+        val aantal = minOf(pagina.toLong() * grootte, maxAantal.toLong()).toInt()
 
         val uitkomsten =
             coroutineScope {
@@ -82,11 +90,14 @@ class ZakenLijst(
         }
 
         val samengevoegd = geslaagd.flatMap { it.selectie.zaken }.sortedWith(VOLGORDE)
+        val totaal = geslaagd.sumOf { it.selectie.totaal.toLong() }
         return ZaakPage(
             number = pagina,
             size = grootte,
             content = samengevoegd.drop((pagina - 1) * grootte).take(grootte),
-            totalElements = geslaagd.sumOf { it.selectie.totaal },
+            // Nooit meer dan de inwoner kan doorbladeren; de rest staat in `afgekapt`.
+            totalElements = minOf(totaal, maxAantal.toLong()).toInt(),
+            afgekapt = totaal > maxAantal || geslaagd.any { it.selectie.onbewezen },
             // In de volgorde van de bronnen (hoofdbron eerst), zodat de melding niet van de timing afhangt.
             ontbrekendeBronnen = uitkomsten.mapNotNull { it.ontbrekend },
         )
