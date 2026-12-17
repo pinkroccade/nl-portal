@@ -1,6 +1,7 @@
 type Query {
-    # Gets a zaak by id
-    getZaak(id: UUID!): Zaak!
+    # Gets a zaak by id. `bron` is the key of the zaakbron (see Zaak.bron.sleutel); without it the main source applies.
+    # An unknown key, an unknown zaak and a zaak the user may not see give the same GEEN_TOEGANG error.
+    getZaak(id: UUID!, bron: String): Zaak!
 
     #
     #         Gets all zaken for the user
@@ -23,6 +24,8 @@ type Query {
 
 type Zaak {
     einddatum: Date
+    # De bron van de zaak: sleutel voor de route en het label voor de inwoner (nooit de systeemnaam)
+    bron: ZaakBronVerwijzing!
     identificatie: String!
     omschrijving: String!
     startdatum: Date!
@@ -36,6 +39,15 @@ type Zaak {
     statussen: [StatusType!]!
     zaakdetails: ZaakDetails!
     zaaktype: ZaakType!
+}
+
+# De bron van een zaak voor de inwoner
+type ZaakBronVerwijzing {
+    # Technische sleutel, voor de route /zaken/<sleutel>/<uuid>
+    sleutel: String!
+
+    # De naam van de bron voor de inwoner, in de taal van de aanvraag
+    label: String!
 }
 
 type ZaakDetails {

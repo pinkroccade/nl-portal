@@ -28,6 +28,7 @@ import nl.nlportal.catalogiapi.domain.ZaakType
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.zakenapi.domain.Zaak
+import nl.nlportal.zakenapi.domain.ZaakBronVerwijzing
 import nl.nlportal.zakenapi.domain.ZaakDetails
 import nl.nlportal.zakenapi.domain.ZaakPage
 import nl.nlportal.zakenapi.domain.ZaakResultaat
@@ -80,13 +81,24 @@ open class ZaakQuery(
     @QueryMapping
     open suspend fun getZaak(
         @Argument id: UUID,
+        @Argument bron: String? = null,
         authentication: PortalAuthentication,
     ): Zaak =
-        // Een verwijzing zonder bron is de hoofdbron; de route met bronsleutel volgt in #1100.
-        zaakBronnen.hoofdbron().zaak(
+        // Zonder bron geldt de hoofdbron; een onbekende sleutel weigert zonder aanroep, met dezelfde weigering als geen toegang (ZB-Z2, ZB-F4).
+        zaakBronnen.bron(bron).zaak(
             uuid = id,
             authentication = authentication,
         )
+
+    /** De bron van de zaak voor de inwoner: de technische sleutel (voor de route) en het label in de taal van de aanvraag, nooit de systeemnaam. */
+    @SchemaMapping(typeName = "Zaak", field = "bron")
+    suspend fun bron(
+        zaak: Zaak,
+        locale: Locale,
+    ): ZaakBronVerwijzing {
+        val bron = zaakBronnen.vanBron(zaak.bron)
+        return ZaakBronVerwijzing(bron.sleutel, bron.configuratie().labelVoor(locale))
+    }
 
     @SchemaMapping(typeName = "Zaak", field = "status")
     suspend fun status(
@@ -123,13 +135,15 @@ open class ZaakQuery(
     suspend fun besluiten(
         zaak: Zaak,
     ): List<Besluit> =
-        // De Besluiten-koppeling is er voor nu alleen voor de hoofdbron; een leesbron heeft geen besluiten (besluiten per bron volgt in #1100).
-        if (zaakBronnen.vanBron(zaak.bron).isHoofdbron()) {
-            besluitenService.getBesluiten(
-                zaak = zaak.url,
-            )
-        } else {
-            emptyList()
+        // Besluiten zijn optioneel per bron: een bron met een Besluiten-koppeling leest daaruit; de hoofdbron zonder eigen koppeling gebruikt de
+        // standaardkoppeling van de module; een leesbron zonder koppeling heeft geen besluiten, en dat is geen fout.
+        zaakBronnen.vanBron(zaak.bron).let { bron ->
+            val koppeling = bron.configuratie().koppelingen.besluiten
+            when {
+                koppeling != null -> besluitenService.getBesluiten(zaak = zaak.url, koppeling = koppeling)
+                bron.isHoofdbron() -> besluitenService.getBesluiten(zaak = zaak.url)
+                else -> emptyList()
+            }
         }
 
     @SchemaMapping(typeName = "Zaak", field = "resultaat")

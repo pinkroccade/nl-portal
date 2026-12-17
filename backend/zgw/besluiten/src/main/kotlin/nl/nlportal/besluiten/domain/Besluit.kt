@@ -15,6 +15,7 @@
  */
 package nl.nlportal.besluiten.domain
 
+import com.fasterxml.jackson.annotation.JsonIgnore
 import java.time.LocalDate
 
 data class Besluit(
@@ -33,4 +34,9 @@ data class Besluit(
     val publicatiedatum: LocalDate?,
     val verzenddatum: LocalDate?,
     val uiterlijkeReactiedatum: LocalDate?,
+    /**
+     * De koppeling (naam onder `koppelingen`) waaruit dit besluit is gelezen, gezet door de aanroeper na het lezen; `null` is de standaardkoppeling
+     * van de module. Vervolgvelden (documenten, audittrail) vragen bij dezelfde koppeling; een antwoord van de bron kan dit veld nooit zetten.
+     */
+    @field:JsonIgnore val koppeling: String? = null,
 )

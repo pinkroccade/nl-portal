@@ -75,6 +75,11 @@ class SearchZoekenImpl(
         return this
     }
 
+    override fun ofUuids(zaakIds: List<UUID>): SearchZaken {
+        criteria.put("uuid__in", zaakIds.map { it.toString() })
+        return this
+    }
+
     override fun ofIdentificatie(identificatie: String): SearchZaken {
         criteria.add("identificatie", identificatie)
         return this

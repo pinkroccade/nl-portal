@@ -2016,6 +2016,7 @@ export type QueryGetUserKlantContactenArgs = {
 
 
 export type QueryGetZaakArgs = {
+  bron?: InputMaybe<Scalars['String']['input']>;
   id: Scalars['UUID']['input'];
 };
 
@@ -2160,6 +2161,7 @@ export type Vestiging = {
 export type Zaak = {
   __typename?: 'Zaak';
   besluiten: Array<Besluit>;
+  bron: ZaakBronVerwijzing;
   documenten: Array<Document>;
   einddatum?: Maybe<Scalars['Date']['output']>;
   identificatie: Scalars['String']['output'];
@@ -2173,6 +2175,12 @@ export type Zaak = {
   uuid: Scalars['UUID']['output'];
   zaakdetails: ZaakDetails;
   zaaktype: ZaakType;
+};
+
+export type ZaakBronVerwijzing = {
+  __typename?: 'ZaakBronVerwijzing';
+  label: Scalars['String']['output'];
+  sleutel: Scalars['String']['output'];
 };
 
 export type ZaakDetails = {

@@ -31,7 +31,10 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.web.server.ResponseStatusException
 import nl.nlportal.portal.authentication.test.JwtBuilder
+import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class ZaakDocumentResourceTest {
@@ -41,7 +44,7 @@ class ZaakDocumentResourceTest {
     private val resource = ZaakDocumentResource(zaakBronnen)
 
     init {
-        runBlocking { whenever(zaakBronnen.hoofdbron()).thenReturn(hoofdbron) }
+        runBlocking { whenever(zaakBronnen.bron(null as String?)).thenReturn(hoofdbron) }
     }
 
     @Test
@@ -85,6 +88,29 @@ class ZaakDocumentResourceTest {
         assertThrows<GeenToegangException> {
             runBlocking { resource.getContentStreaming("id", echteAuthentication) }
         }
+    }
+
+    @Test
+    fun `de route met bronsleutel vraagt het document bij die bron`() {
+        val leesbron: ZaakBron = mock()
+        runBlocking {
+            whenever(zaakBronnen.bron("lees")).thenReturn(leesbron)
+            whenever(leesbron.documentInhoud("id", authentication)).thenReturn(null to null)
+        }
+
+        assertThrows<GeenToegangException> { runBlocking { resource.getContentStreamingVanBron("lees", "id", authentication) } }
+
+        runBlocking {
+            verify(leesbron).documentInhoud("id", authentication)
+            verify(hoofdbron, never()).documentInhoud(any(), any())
+        }
+    }
+
+    @Test
+    fun `een onbekende bronsleutel weigert met dezelfde GeenToegangException als een document zonder toegang`() {
+        runBlocking { whenever(zaakBronnen.bron("bestaat-niet")).thenThrow(GeenToegangException()) }
+
+        assertThrows<GeenToegangException> { runBlocking { resource.getContentStreamingVanBron("bestaat-niet", "id", authentication) } }
     }
 
     @Test

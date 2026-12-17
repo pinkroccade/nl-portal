@@ -79,6 +79,17 @@ internal class ZaakQueryIT(
 
     @Test
     @WithBurgerUser("123")
+    fun `een onbekende bronsleutel geeft GEEN_TOEGANG zonder dat de zaak wordt opgehaald`() {
+        httpGraphQlTester
+            .document("""query { getZaak(id: "5d479908-fbb7-49c2-98c9-9afecf8de79a", bron: "bestaat-niet") { uuid } }""")
+            .execute()
+            .errors()
+            .expect { it.extensions["code"] == "GEEN_TOEGANG" }
+            .verify()
+    }
+
+    @Test
+    @WithBurgerUser("123")
     fun `besluiten of a zaak is not available when the besluiten flag is off`() {
         ZakenFlagFile.vlaggen.zet(BESLUITEN_MODULE, aan = false, gate = moduleGate)
 
@@ -654,6 +665,7 @@ internal class ZaakQueryIT(
             query {
                 getZaak(id: "5d479908-fbb7-49c2-98c9-9afecf8de79a") {
                     uuid,
+                    bron { sleutel label },
                     identificatie,
                     omschrijving,
                     zaaktype {
@@ -738,6 +750,8 @@ internal class ZaakQueryIT(
                 .get()
 
         assertEquals("5d479908-fbb7-49c2-98c9-9afecf8de79a", responseBody.get("uuid")?.stringValue())
+        assertEquals("zaken", responseBody.requiredAt("/bron/sleutel")?.stringValue())
+        assertEquals("Zaken", responseBody.requiredAt("/bron/label")?.stringValue())
         assertEquals("ZAAK-2021-0000000003", responseBody.get("identificatie")?.stringValue())
         assertEquals("Voorbeeld afgesloten zaak 1", responseBody.get("omschrijving")?.stringValue())
         assertEquals("2021-09-16", responseBody.get("startdatum")?.stringValue())

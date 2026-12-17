@@ -341,4 +341,68 @@ class ZaakBronnenTest {
             assertThat(zaaktype.omschrijving).isEqualTo("herstel")
             assertThat(catalogi.requestCount).isEqualTo(2)
         }
+
+    private fun zoekAntwoord(vararg zaken: String) = pagina(*zaken)
+
+    @Test
+    fun `het detail van een leesbron zoekt met de identificatie in de body en nooit in een URL, en raakt de hoofdbron niet`() =
+        runTest {
+            lees.enqueue(zoekAntwoord(zaakJson(typeB)))
+            val bronnen = bronnen(Bereik.Onbeperkt)
+
+            val zaak = TestTenants.alsTenant(BOSRAND) { bronnen.bron("lees").zaak(zaakId, bedrijf()) }
+
+            assertThat(zaak.bron).isEqualTo("lees")
+            val aanvraag = lees.takeRequest()
+            assertThat(aanvraag.method).isEqualTo("POST")
+            assertThat(aanvraag.path).endsWith("/zaken/_zoek")
+            assertThat(aanvraag.body.readUtf8()).contains("12345678").contains(zaakId.toString())
+            assertThat(aanvraag.path).doesNotContain("12345678")
+            assertThat(lees.requestCount).isEqualTo(1)
+            assertThat(hoofd.requestCount + catalogi.requestCount).isZero()
+        }
+
+    @Test
+    fun `een uuid van bron A met de sleutel van bron B bevraagt alleen bron B en weigert`() =
+        runTest {
+            lees.enqueue(zoekAntwoord())
+            val bronnen = bronnen(Bereik.Onbeperkt)
+
+            TestTenants.alsTenant(BOSRAND) { assertThrows<GeenToegangException> { bronnen.bron("lees").zaak(zaakId, bedrijf()) } }
+
+            assertThat(lees.requestCount).isEqualTo(1)
+            assertThat(hoofd.requestCount).isZero()
+        }
+
+    @Test
+    fun `een leesbron die een andere zaak teruggeeft dan gevraagd geeft geen toegang`() =
+        runTest {
+            val andere = UUID.fromString("a1b2c3d4-0000-4000-8000-0000000000ff")
+            lees.enqueue(zoekAntwoord(zaakJson(typeB).replace(zaakId.toString(), andere.toString())))
+            val bronnen = bronnen(Bereik.Onbeperkt)
+
+            TestTenants.alsTenant(BOSRAND) { assertThrows<GeenToegangException> { bronnen.bron("lees").zaak(zaakId, bedrijf()) } }
+        }
+
+    @Test
+    fun `onbekende sleutel, onbekende zaak, zaaktype buiten het bereik en andere bronorganisatie geven dezelfde weigering (ZB-F4)`() =
+        runTest {
+            val weigeringen = mutableListOf<GeenToegangException>()
+            // onbekende sleutel
+            val bronnen = bronnen(Bereik.Onbeperkt, leesBronorganisatie = "123456782")
+            TestTenants.alsTenant(BOSRAND) { weigeringen += assertThrows<GeenToegangException> { bronnen.bron("bestaat-niet").zaak(zaakId, bedrijf()) } }
+            // onbekende zaak (of geen passende rol): de bron geeft niets terug
+            lees.enqueue(zoekAntwoord())
+            TestTenants.alsTenant(BOSRAND) { weigeringen += assertThrows<GeenToegangException> { bronnen.bron("lees").zaak(zaakId, bedrijf()) } }
+            // andere bronorganisatie
+            lees.enqueue(zoekAntwoord(zaakJson(typeB, "999999999")))
+            TestTenants.alsTenant(BOSRAND) { weigeringen += assertThrows<GeenToegangException> { bronnen.bron("lees").zaak(zaakId, bedrijf()) } }
+            // zaaktype buiten het bereik van de leesbron
+            lees.enqueue(zoekAntwoord(zaakJson(typeB, "123456782")))
+            val beperkt = bronnen(Bereik.Beperkt(zaaktypen = setOf(typeA)), leesBronorganisatie = "123456782")
+            TestTenants.alsTenant(BOSRAND) { weigeringen += assertThrows<GeenToegangException> { beperkt.bron("lees").zaak(zaakId, bedrijf()) } }
+
+            assertThat(weigeringen).hasSize(4)
+            assertThat(weigeringen.map { it.message }.toSet()).hasSize(1)
+        }
 }

@@ -36,6 +36,9 @@ interface SearchZaken :
 
     fun notInZaakTypes(zaakTypeIds: List<UUID>): SearchZaken
 
+    /** Beperkt de zoekvraag tot deze zaken (`uuid__in`); de bron mag het negeren, dus een aanroeper zoekt de zaak zelf in het antwoord. */
+    fun ofUuids(zaakIds: List<UUID>): SearchZaken
+
     /** Vraagt de bron om de zaken op startdatum aflopend; de bron mag het negeren, dus een aanroeper sorteert zelf nogmaals. */
     fun sorteerOpStartdatumAflopend(): SearchZaken
 
