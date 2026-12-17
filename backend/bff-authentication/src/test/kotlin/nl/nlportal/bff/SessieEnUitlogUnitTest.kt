@@ -55,6 +55,7 @@ data class ZaakBronVoorTest(
     val zgwVersie: String? = null,
     val koppelingen: Map<String, String> = emptyMap(),
     val nnpKvkQueryIdentificatoren: Boolean = false,
+    val deadline: Duration? = null,
 )
 
 data class TaakConfiguratieVoorTest(
