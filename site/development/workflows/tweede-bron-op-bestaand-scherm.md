@@ -64,7 +64,7 @@ noteer waar de bron afwijkt. De eisen die per bron meetellen:
 | ZB-M1, ZB-M2, ZB-M4 | Een leesbron valt nooit terug op de zaaktypen van de hoofdbron; een bereik zonder regel voor de bron toont niets en geeft geen aanroep. |
 | ZB-M3, ZB-M5 | Het bereik snijdt het antwoord; `uitgeslotenZaaktypen` geldt alleen voor deze bron. |
 | ZB-O1 t/m ZB-O3 | Host-binding: elke URL in een antwoord wijst naar de host van de koppeling. Eigen koppelingen met eigen credentials per bron. |
-| ZB-Z4 | Gebouwd ([#1261](https://github.com/pinkroccade/nl-portal/issues/1261)): nafilter op rollen per zaak, per bron uit te zetten met `rolNafilter` (standaard aan). |
+| ZB-Z4 | Besloten ([#1261](https://github.com/pinkroccade/nl-portal/issues/1261)): de bron is autorisator; er is geen nafilter. Aan te tonen bij de acceptatie dat de bron het rolfilter toepast. |
 | ZB-Z5, ZB-Z7 | Detail en download zoeken met de identificatie in de body; de documentenroute doet dezelfde toets als het detail. |
 | ZB-Z6 | Zaken van een andere `bronorganisatie` vallen weg als `bronorganisatie` is gezet. |
 | ZB-D1, ZB-D2 | Deadline per bron (standaard 10 s, hoogstens 30 s); `pageSize` ≤ 50 en `page × pageSize` ≤ 500, per tenant in te stellen met `maxPaginagrootte` en `maxAantal`. Een bron die `ordering` negeert terwijl ze meer zaken heeft, is een ontbrekende bron (`TE_GROOT`). |
@@ -158,7 +158,7 @@ Wat niet te meten is, blijft als onvolledigheid zichtbaar voor de inwoner (nooit
 
 | Bewijs | Waarom | Stand voor RX |
 |---|---|---|
-| **Rolfilter**: de bron geeft alleen zaken waarin de ingelogde inwoner een rol heeft, óf er is een nafilter op rollen (ZB-Z4) | Het enige tegenwicht tegen een bron die een filter negeert; zonder dit kan een inwoner een zaak van een ander zien | Gebouwd, [#1261](https://github.com/pinkroccade/nl-portal/issues/1261) (`rolNafilter`, standaard aan) |
+| **Rolfilter**: de bron geeft alleen zaken waarin de ingelogde inwoner een rol heeft, óf er is een nafilter op rollen (ZB-Z4) | Het enige tegenwicht tegen een bron die een filter negeert; zonder dit kan een inwoner een zaak van een ander zien | Besloten, [#1261](https://github.com/pinkroccade/nl-portal/issues/1261): geen nafilter; aantonen bij de acceptatie |
 | **Ordering en paginering**: `ordering=-startdatum` wordt gevolgd, `next` behoudt de parameters, de paginagrootte is bekend | Zonder dit kan een zaak zonder melding van de lijst ontbreken | Niet geverifieerd, [#1262](https://github.com/pinkroccade/nl-portal/issues/1262) |
 | **`uuid__in` op `_zoek`** | Het detail van een leesbron zoekt zo; negeert de bron het filter, dan weigert het detail (fail closed) | Niet geverifieerd |
 | **`API-version` en matrix** | De matrix is een aanname tot een echte header is gezien | Niet geverifieerd |

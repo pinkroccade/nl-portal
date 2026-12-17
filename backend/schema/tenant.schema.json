@@ -546,9 +546,6 @@
                   "bronorganisatie" : {
                     "type" : "string",
                     "minLength" : 1
-                  },
-                  "rolNafilter" : {
-                    "type" : "boolean"
                   }
                 },
                 "required" : [ "label", "koppelingen", "zgwVersie" ],
