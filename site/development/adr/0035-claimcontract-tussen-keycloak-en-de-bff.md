@@ -2,8 +2,8 @@
 
 ## Status
 
-Voorgesteld (epic [#1280](https://github.com/pinkroccade/nl-portal/issues/1280), uit de grilling van 2026-12-17). De architect zet deze ADR op
-*Geaccepteerd* na beoordeling. Vult [ADR 0034](./0034-upstream-keycloak-zonder-eigen-image.md) aan (upstream Keycloak zonder eigen image) en
+Geaccepteerd op 2026-12-18 (epic [#1280](https://github.com/pinkroccade/nl-portal/issues/1280), uit de grilling van 2026-12-17;
+gebouwd in [#1294](https://github.com/pinkroccade/nl-portal/issues/1294), met #550). Vult [ADR 0034](./0034-upstream-keycloak-zonder-eigen-image.md) aan (upstream Keycloak zonder eigen image) en
 verfijnt [ADR 0022](./0022-backend-for-frontend-als-authenticatiepatroon.md) en
 [ADR 0024](./0024-eigen-inlogpagina-en-afdwinging-van-inlogmiddelen.md). Onderbouwing:
 [`keycloak-id-token-claimcontract-en-uitloggen.md`](../research/keycloak-id-token-claimcontract-en-uitloggen.md) en
@@ -28,18 +28,23 @@ een Keycloak-uitbreiding (refresh-token of admin-API).
    | Claim | Waar | Betekenis |
    |---|---|---|
    | `inlogmiddel` | ID-token | `digid`, `yivi`, `gebruikersnaam`, later `eherkenning`, `digid-machtigen` |
-   | `acr` | ID-token | bereikt betrouwbaarheidsniveau, op een genormaliseerde schaal |
+   | `acr` | ID-token | bereikt betrouwbaarheidsniveau, al genormaliseerd door Keycloak naar `basis`, `midden`, `substantieel` of `hoog` (hoofdlettergevoelig) |
    | `nin` | userinfo | nummer van de burger; kan een `<sectorcode>:<nummer>` zijn |
    | `nin_type` | userinfo | soort nummer: `BSN` (zoals Signicat het levert), later andere soorten |
    | `kvk`, `legal_subject` | userinfo | gereserveerd; de BFF blijft ze weigeren tot eHerkenning en DigiD Machtigen gebouwd zijn |
 
    Elke koppeling schrijft hiervoor dezelfde sessienotities (ingebouwde mappers uit ADR 0034), die een client-mapper per claim in het ID-token of in
    de userinfo zet.
-3. **Verplichte claims per inlogmiddel.** De BFF kent een tabel: welke claims een middel moet leveren (bijvoorbeeld DigiD en Yivi: `nin` met
-   `nin_type=BSN` en `acr`). Ontbreekt er een, dan weigert de login.
+3. **Verplichte claims per inlogmiddel.** De BFF kent een tabel (`Inlogbeslisser.VERPLICHT`): welke claims een middel moet leveren. Nu levert elk ondersteund
+   middel (DigiD, Yivi, gebruikersnaam) `nin`, `nin_type` (`BSN`) en `acr`. Ontbreekt er een, dan weigert de login, met een vaste reden
+   (`nin_type`, `bsn_ongeldig`, `niveau_ontbreekt`); nooit met de waarde. eHerkenning en DigiD Machtigen staan niet in de tabel en
+   worden vóór de tabel geweigerd.
 4. **Eén generieke normalisatiefunctie in de BFF.** Is `nin` van de vorm `<sectorcode>:<nummer>`, dan haalt de functie de sectorcode eraf en
-   controleert dat die bij `nin_type` past (`s00000000` hoort bij `BSN`; een andere code wordt geweigerd). Daarna volgt de elfproef. De
-   BFF kent het formaat uit de Logius-standaard, niet het begrip "DigiD". Dit is de invulling van de kwalificatietoets uit ADR 0034 en #550.
+   controleert dat die bij `nin_type` past (`s00000000` hoort bij `BSN`; een andere code wordt geweigerd). Daarna volgt de elfproef. Een schoon
+   `nin` (zonder sectorcode, zoals een OIDC-bron het levert) blijft zoals het is. Een onbekend of ontbrekend `nin_type`, een
+   sectorcode die niet bij het type past, een lege of dubbele sectorcode en een foutieve elfproef weigeren. De BFF kent het formaat uit de
+   Logius-standaard, niet het begrip "DigiD". De `acr` is geen BFF-vertaling meer: Keycloak levert hem al in de vier niveaunamen
+   (de `NIVEAUS`-tabel met SAML-URN's en eIDAS-URI's is uit de BFF); een andere waarde is onbekend. Dit is de invulling van de kwalificatietoets uit ADR 0034 en #550.
 5. **DigiD via directe SAML valt buiten deze repo.** Een eigen jar daarvoor regelt zijn eigen `AuthnContextClassRef` en `NameQualifier`
    en moet hetzelfde contract leveren. De `NameQualifier`-toets van #550 verdwijnt uit de BFF.
 
@@ -47,8 +52,9 @@ een Keycloak-uitbreiding (refresh-token of admin-API).
 
 Voor de architect om te beoordelen; deze ADR beslist niet in plaats van 0034.
 
-- **Claimnaam.** ADR 0034 noemt de claim `acting_subject_id`; dit contract noemt hem `nin` (met `nin_type`), omdat Signicat `nin` levert. Eén van beide
-  namen moet winnen.
+- **Claimnaam.** ADR 0034 noemde de claim `acting_subject_id`; dit contract noemt hem `nin` (met `nin_type`), omdat Signicat `nin` levert.
+  Besloten: `nin` wint. De BFF leest `acting_subject_id` niet meer; in het ID-token geldt hij, net als `nin`, als `BSN_IN_ID_TOKEN`
+  (vangnet tegen realm-drift). De realm-template en de simulator volgen in #1283/#1295.
 - **Verouderde sessienotitie.** ADR 0034 beëindigt de Keycloak-sessie vóór elke nieuwe login. Het onderzoek vond dat `prompt=login`, dat de BFF al
   meestuurt, de broker bij elke login laat lopen. De oorzaak van het oorspronkelijke probleem (#527) is daar niet vastgesteld. Of de extra logout
   nodig is, moet de proef tegen de echte Signicat uitwijzen.

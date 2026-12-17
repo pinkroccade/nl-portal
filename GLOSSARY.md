@@ -30,6 +30,10 @@ staat; voeg een nieuwe term toe zodra een module ernaar vernoemd wordt (zie de
 - **Betrouwbaarheidsniveau** — de mate van zekerheid over de identiteit van de gebruiker die een
   inlogmiddel biedt (bijvoorbeeld DigiD Substantieel of Hoog). Een tenant legt een minimum vast.
   _Vermijd_: LoA (alleen als afkorting naast de term).
+- **Nin en nin_type** — het nummer van de ingelogde burger zoals Keycloak het aan NL Portal doorgeeft (`nin`), samen met het soort
+  nummer (`nin_type`, nu alleen `BSN`). Een `nin` kan een sectorcode voor het nummer dragen (`s00000000:` hoort bij een BSN);
+  NL Portal leest het nummer pas als burgerservicenummer als de sectorcode bij het soort past en de elfproef klopt. Hoort bij het
+  claimcontract tussen Keycloak en NL Portal. _Vermijd_: acting subject, BSN-claim.
 - **Portaalsessie** — de sessie die de backend na een geslaagde login voor één gebruiker bij één tenant bijhoudt; de
   browser heeft alleen een verwijzend cookie, de identiteit blijft bij de backend. Eindigt door uitloggen,
   inactiviteit, een absoluut maximum of doordat de identity provider de sessie van de gebruiker beëindigt

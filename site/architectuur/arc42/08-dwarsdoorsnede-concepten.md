@@ -16,12 +16,22 @@ de frontend vraagt `GET /api/public/sessie` om te weten of en als wie de gebruik
 callback toetst de `Inlogbeslisser` issuer, client, inlogmiddel, niveau, BSN (negen cijfers, elfproef) en vertegenwoordiging; een
 weigering is een securityevent met OIN en actor, nooit met BSN. De sessie staat in Redis (vluchtig, ADR 0017: ACL als allowlist van commando's met het wachtwoord als hash, geen
 persistentie, `noeviction`, TTL op elke sleutel, een limiet op login-starts per tenant en IP en per tenant, en een geheugengauge `nlportal.redis.geheugen.verhouding` voor een alarm op 70% en 85% van `maxmemory`; de alarmregel zelf is platforminrichting, #551) en bevat de afgeleide identiteit (met het BSN van de vertegenwoordigde: een restrisico, zie ADR 0022) en het ID-token voor RP-initiated logout.
-De herleiding van het BSN naar een BSN (en niet naar een pseudoniem of sectoraal nummer) gebeurt in de broker: de mapper voor
-`ActingSubjectID` en `LegalSubjectID` eist een `NameID` met de `NameQualifier` `urn:nl-eid-gdi:1.0:id:legacy-BSN` en laat anders de
-login falen, met een beveiligingsevent in de Keycloak-log met OIN, realm, koppeling en uitgever, zonder BSN (ADR 0022). De backend ziet de kwalificatie niet en houdt zijn
-eigen controle op sectorprefix, formaat en elfproef.
-Bij een DigiD-broker via OIDC (Signicat) doet `nlportal-oidc-claim-note-mapper` dat met een eigen fail-closed toets op de claim `nin_type` (moet `BSN` zijn, volgens de
-Signicat-documentatie); restrisico: de `acr`-waarden en de claimlevering (ID-token of userinfo) van Signicat zijn niet uit een primaire bron vastgesteld en niet tegen een echte tenant getest (ADR 0022, #550).
+**Claimcontract.** De BFF kent geen DigiD, eHerkenning of Yivi, alleen het claimcontract van [ADR 0035](../../development/adr/0035-claimcontract-tussen-keycloak-en-de-bff.md):
+`inlogmiddel` en `acr` in het ID-token, `nin` en `nin_type` in de userinfo. Keycloak zet de gegevens van elke koppeling om naar dat contract.
+Per inlogmiddel verplicht de BFF dezelfde claims (`Inlogbeslisser.VERPLICHT`):
+
+| Inlogmiddel | Verplicht | Geweigerd |
+|---|---|---|
+| DigiD, Yivi, gebruikersnaam | `nin`, `nin_type` (`BSN`) en `acr` | `kvk`, `legal_subject` en `legal_subject_id` (gereserveerd tot eHerkenning en DigiD Machtigen bestaan) |
+| DigiD Machtigen, eHerkenning | n.v.t. | het middel zelf (niet gebouwd) |
+
+`acr` is al genormaliseerd door Keycloak naar `basis`, `midden`, `substantieel` of `hoog`; de BFF heeft geen SAML-URN- of eIDAS-tabel meer en weigert elke andere waarde.
+Eén generieke functie normaliseert `nin` (`NinNormalisatie`): `nin_type` moet bekend zijn (nu `BSN`); een `nin` van de vorm `<sectorcode>:<nummer>` wordt gestript
+als de sectorcode bij het type past (`s00000000` bij `BSN`, een andere weigert); een schoon `nin` uit een OIDC-bron blijft zoals het is; daarna de elfproef. Een
+weigering is een vaste reden (`nin_type`, `bsn_ongeldig`, `niveau_*`), nooit de waarde. `BSN_IN_ID_TOKEN` blijft als vangnet: een BSN-claim (`nin`,
+`legal_subject`, `legal_subject_id`) in het ID-token weigert de login, ook bij realm-drift.
+Restrisico: de waarden die een echte Signicat-tenant levert (`acr`, `nin` in ID-token of userinfo) zijn niet tegen die tenant getest (ADR 0035, #1285).
+Het BSN blijft in Keycloak staan (`federated_identity`, sessie), zie ADR 0035.
 Het BSN komt bij de callback uit de userinfo van Keycloak en staat niet in het ID-token; het ID-token bevat alleen `sub` (Keycloak-gebruikers-ID),
 `acr`, `inlogmiddel`, `auth_time`, `sid` en de standaardclaims, geen `preferred_username`, `name` of `email`.
 De tenant is een gecontroleerd sessieattribuut (`nlp.tenant`), geen onderdeel van de sleutel; een sessie die op de host van een
@@ -90,7 +100,7 @@ niveau-tabel hierboven. Bron: ASVS 5.0 6.1.3 (`N-ASVS-5.0`).
 
 | Route | Stand | Via | Niveau en afdwinging |
 |---|---|---|---|
-| DigiD | gebouwd | SAML-koppeling in het realm (mappers van het eigen Keycloak-image), of OIDC-broker (Signicat, nog geen realm-fragment) | `acr` naar niveau, minimum per tenant (standaard Substantieel); BSN uit de userinfo met sectorprefix, elfproef en NameQualifier-toets in de broker |
+| DigiD | gebouwd | SAML-koppeling in het realm (mappers van het eigen Keycloak-image), of OIDC-broker (Signicat, nog geen realm-fragment) | genormaliseerde `acr`, minimum per tenant (standaard Substantieel); `nin` en `nin_type` uit de userinfo, sectorcode-toets en elfproef in de BFF |
 | Wallet (Yivi via Ver.iD) | alleen demo | OIDC-koppeling; het realm weigert hem buiten `omgevingstype: ontwikkeling` | Vast niveau Basis, want Ver.iD levert geen niveau ([#529](https://github.com/pinkroccade/nl-portal/issues/529)) |
 | Gebruikersnaam en wachtwoord | alleen niet-productie | Standaardformulier van Keycloak | Basis; niet toegestaan in een productie-tenant |
 | DigiD Machtigen | niet gebouwd | n.v.t. | De backend weigert een login ermee |
