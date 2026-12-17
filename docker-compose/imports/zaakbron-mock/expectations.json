@@ -6,7 +6,7 @@
       "body": {
         "type": "JSON",
         "json": {
-          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": "999994049"
+          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": ["999994049"]
         },
         "matchType": "ONLY_MATCHING_FIELDS"
       }
@@ -64,7 +64,7 @@
       "body": {
         "type": "JSON",
         "json": {
-          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": "999993847"
+          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": ["999993847"]
         },
         "matchType": "ONLY_MATCHING_FIELDS"
       }
@@ -110,7 +110,7 @@
       "body": {
         "type": "JSON",
         "json": {
-          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": "999994074"
+          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": ["999994074"]
         },
         "matchType": "ONLY_MATCHING_FIELDS"
       }
@@ -143,7 +143,7 @@
       "body": {
         "type": "JSON",
         "json": {
-          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": "999994050"
+          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": ["999994050"]
         },
         "matchType": "ONLY_MATCHING_FIELDS"
       }
@@ -176,7 +176,7 @@
       "body": {
         "type": "JSON",
         "json": {
-          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": "999994062"
+          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": ["999994062"]
         },
         "matchType": "ONLY_MATCHING_FIELDS"
       }

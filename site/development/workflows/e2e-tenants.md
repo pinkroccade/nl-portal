@@ -20,6 +20,7 @@ wachtwoord. Dat herhaalt de suite niet. Ze voegt toe:
 | Uitgeschakelde module onbereikbaar | `tenants` | De taak-query op Het Wijde Veld geeft `MODULE_NOT_AVAILABLE`, op De Bosrand komt dezelfde query door de gate. |
 | Uitloggen | `tenants` | De portaalsessie is weg én de Keycloak-sessie van die login is beëindigd, per tenant. |
 | Onbekende host | `tenants` | Elk backendpad geeft een kale 404 zonder cookies en zonder OIN, naam of domein van een tenant; een meegestuurde `X-Forwarded-Host` of `Forwarded` verandert dat niet. |
+| Zaken uit meer dan één bron ([#1103](https://github.com/pinkroccade/nl-portal/issues/1103), epic [#1086](https://github.com/pinkroccade/nl-portal/issues/1086)) | `tenants` | Merel ziet de zaak uit Open Zaak (hoofdbron) en de kapvergunning uit de zaakbron-mock (`vergunningen`) in één lijst, zonder melding; het detail heeft de bronsleutel in het adres en toont "Afkomstig uit"; bij Fenna geeft de tweede bron een 503 en toont de pagina de melding "onvolledig" met de bronnaam en nooit "Er zijn geen zaken.". Niet gedekt: de trage bron (de deadline per bron volgt in #1099) en alle bronnen falend (dat zou de gedeelde stack voor de andere scenario's verstoren). |
 
 De cross-tenant-scenario's draaien in één browser (Chromium): het is server-gedrag. Alleen de login draait in drie
 browsers, omdat de cookie-regels van de browser daar meetellen.
@@ -51,7 +52,7 @@ mise run e2e:browsers      # eenmalig: Chromium, Firefox en WebKit
 mise run e2e:test          # stack starten via smoke:stack, smoke-controles, dan de suite; stack weer weg
 ```
 
-De stackstart is die van de smoke-poort: `e2e:test` roept `smoke:stack` aan met `SMOKE_NA="mise run e2e:run"`, zodat de suite
+De stack bevat naast de BRP-mock en de Diftar-mock ook Open Zaak (met de demo-fixtures) en de zaakbron-mock, voor het scenario met meer dan één zaakbron; de smoke-taak wacht dan ook op het laden van de Open Zaak-fixtures, dus een start duurt langer. De stackstart is die van de smoke-poort: `e2e:test` roept `smoke:stack` aan met `SMOKE_NA="mise run e2e:run"`, zodat de suite
 draait terwijl de stack nog staat. Er is geen tweede stackstart. Tegen een stack die al draait (bijvoorbeeld
 `SMOKE_KEEP=1 mise run smoke:stack`):
 
