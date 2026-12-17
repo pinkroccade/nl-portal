@@ -159,7 +159,7 @@ class InloggenTest : BffTestBasis() {
 
     @Test
     fun `gebruikersnaam en wachtwoord is een gewoon inlogmiddel met niveau Basis`() {
-        val spec = TokenSpec(inlogmiddel = "gebruikersnaam", acr = "Basis", actingSubjectId = "999993847")
+        val spec = TokenSpec(inlogmiddel = "gebruikersnaam", acr = "basis", nin = "999993847")
         val inlog = log(bosrand, spec, startQuery = "inlogmiddel=gebruikersnaam")
 
         slaagt(inlog)

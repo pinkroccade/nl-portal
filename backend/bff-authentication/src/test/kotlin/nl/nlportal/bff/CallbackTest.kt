@@ -72,7 +72,16 @@ class CallbackTest : BffTestBasis() {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = [TokenSpec.DIGID_SUBSTANTIEEL, TokenSpec.DIGID_HOOG])
+    @ValueSource(strings = ["999993653", "s00000000:999993653"])
+    fun `een schoon nin uit een OIDC-bron en een nin met de sectorcode van het type geven hetzelfde BSN`(nin: String) {
+        val inlog = log(bosrand, TokenSpec(nin = nin))
+
+        slaagt(inlog)
+        assertThat(String(get(inlog.browser, "/api/test/wie").responseBody!!)).contains("999993653")
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = [TokenSpec.ACR_SUBSTANTIEEL, TokenSpec.ACR_HOOG])
     fun `een niveau op of boven het minimum van de tenant wordt toegelaten`(acr: String) {
         slaagt(log(wijdeveld, TokenSpec(acr = acr)))
     }
@@ -97,7 +106,7 @@ class CallbackTest : BffTestBasis() {
 
     @Test
     fun `een geslaagde login geeft een login_geslaagd-event met OIN en actor en zonder BSN in de log`() {
-        val inlog = log(wijdeveld, TokenSpec(subject = "actor-7", acr = TokenSpec.DIGID_SUBSTANTIEEL))
+        val inlog = log(wijdeveld, TokenSpec(subject = "actor-7", acr = TokenSpec.ACR_SUBSTANTIEEL))
         slaagt(inlog)
 
         val event = BffTestOmgeving.gebeurtenissen.single { it.type == GebeurtenisType.LOGIN_GESLAAGD }
@@ -112,7 +121,7 @@ class CallbackTest : BffTestBasis() {
 
     @Test
     fun `de securityevents bevatten OIN en actor maar nooit het BSN`() {
-        log(wijdeveld, TokenSpec(subject = "actor-1", acr = TokenSpec.DIGID_BASIS))
+        log(wijdeveld, TokenSpec(subject = "actor-1", acr = TokenSpec.ACR_BASIS))
 
         val event = BffTestOmgeving.gebeurtenissen.single()
         assertThat(event.actor).isEqualTo(Actor(wijdeveld.issuer, "actor-1"))
@@ -221,27 +230,34 @@ class CallbackTest : BffTestBasis() {
         @JvmStatic
         fun weigeringen(): Stream<Arguments> =
             Stream.of(
-                Arguments.of("te laag niveau Basis", "wijdeveld", TokenSpec(acr = TokenSpec.DIGID_BASIS), Reden.NIVEAU_TE_LAAG),
-                Arguments.of("te laag niveau Midden", "wijdeveld", TokenSpec(acr = TokenSpec.DIGID_MIDDEN), Reden.NIVEAU_TE_LAAG),
+                Arguments.of("te laag niveau Basis", "wijdeveld", TokenSpec(acr = TokenSpec.ACR_BASIS), Reden.NIVEAU_TE_LAAG),
+                Arguments.of("te laag niveau Midden", "wijdeveld", TokenSpec(acr = TokenSpec.ACR_MIDDEN), Reden.NIVEAU_TE_LAAG),
                 Arguments.of("onbekende acr", "wijdeveld", TokenSpec(acr = "urn:onbekend"), Reden.NIVEAU_ONBEKEND),
                 Arguments.of("acr is geen tekst", "wijdeveld", TokenSpec(acr = 3), Reden.NIVEAU_ONBEKEND),
                 Arguments.of("lege acr geldt als afwezig", "wijdeveld", TokenSpec(acr = ""), Reden.NIVEAU_ONTBREEKT),
                 Arguments.of("zonder acr (assertion zonder AuthnContextClassRef)", "wijdeveld", TokenSpec(acr = null), Reden.NIVEAU_ONTBREEKT),
-                Arguments.of("uitgeschakeld inlogmiddel in het token, ook als de start een ander middel noemde", "wijdeveld", TokenSpec(inlogmiddel = "gebruikersnaam", acr = "Basis"), Reden.INLOGMIDDEL_UIT),
+                Arguments.of("uitgeschakeld inlogmiddel in het token, ook als de start een ander middel noemde", "wijdeveld", TokenSpec(inlogmiddel = "gebruikersnaam", acr = "basis"), Reden.INLOGMIDDEL_UIT),
                 Arguments.of("yivi staat niet aan voor de tenant", "bosrand", TokenSpec(inlogmiddel = "yivi"), Reden.INLOGMIDDEL_UIT),
                 Arguments.of("eherkenning staat niet aan voor de tenant", "bosrand", TokenSpec(inlogmiddel = "eherkenning"), Reden.INLOGMIDDEL_UIT),
                 Arguments.of("onbekend inlogmiddel", "bosrand", TokenSpec(inlogmiddel = "onzin"), Reden.INLOGMIDDEL_ONBEKEND),
                 Arguments.of("geen inlogmiddel-claim", "bosrand", TokenSpec(inlogmiddel = null), Reden.INLOGMIDDEL_ONBEKEND),
                 Arguments.of("LegalSubjectID (vertegenwoordiging)", "bosrand", TokenSpec(legalSubjectId = "s00000000:999993847"), Reden.VERTEGENWOORDIGING),
                 Arguments.of("LegalSubjectID in het ID-token (realm-drift: het ID-token gaat als id_token_hint de browser in)", "bosrand", TokenSpec(extra = mapOf("legal_subject_id" to "s00000000:999993847")), Reden.BSN_IN_ID_TOKEN),
-                Arguments.of("BSN in het ID-token (realm-drift: het ID-token gaat als id_token_hint de browser in)", "bosrand", TokenSpec(extra = mapOf("acting_subject_id" to BSN_GOED)), Reden.BSN_IN_ID_TOKEN),
+                Arguments.of("BSN in het ID-token (realm-drift: het ID-token gaat als id_token_hint de browser in)", "bosrand", TokenSpec(extra = mapOf("nin" to BSN_GOED)), Reden.BSN_IN_ID_TOKEN),
                 Arguments.of("KvK-identiteit", "bosrand", TokenSpec(extra = mapOf("kvk" to "14127293")), Reden.KVK_IDENTITEIT),
-                Arguments.of("BSN met een foute elfproef", "bosrand", TokenSpec(actingSubjectId = "s00000000:123456789"), Reden.BSN_ONGELDIG),
-                Arguments.of("BSN zonder sectorprefix bij DigiD", "bosrand", TokenSpec(actingSubjectId = "999993653"), Reden.BSN_ONGELDIG),
-                Arguments.of("een andere sectorprefix (pseudoniem)", "bosrand", TokenSpec(actingSubjectId = "s00000001:999993653"), Reden.BSN_ONGELDIG),
-                Arguments.of("BSN te kort", "bosrand", TokenSpec(actingSubjectId = "s00000000:99999365"), Reden.BSN_ONGELDIG),
-                Arguments.of("BSN met letters", "bosrand", TokenSpec(actingSubjectId = "s00000000:99999365a"), Reden.BSN_ONGELDIG),
-                Arguments.of("geen BSN-claim", "bosrand", TokenSpec(actingSubjectId = null), Reden.BSN_ONGELDIG),
+                Arguments.of("BSN met een foute elfproef", "bosrand", TokenSpec(nin = "s00000000:123456789"), Reden.BSN_ONGELDIG),
+                Arguments.of("een andere sectorprefix (pseudoniem)", "bosrand", TokenSpec(nin = "s00000001:999993653"), Reden.BSN_ONGELDIG),
+                Arguments.of("een sectorprefix zonder nummer", "bosrand", TokenSpec(nin = "s00000000:"), Reden.BSN_ONGELDIG),
+                Arguments.of("een dubbele sectorprefix", "bosrand", TokenSpec(nin = "s00000000:s00000000:999993653"), Reden.BSN_ONGELDIG),
+                Arguments.of("nin ontbreekt en nin_type ontbreekt", "bosrand", TokenSpec(nin = null, ninType = null), Reden.NIN_TYPE),
+                Arguments.of("nin_type ontbreekt bij een schoon nin", "bosrand", TokenSpec(nin = "999993653", ninType = null), Reden.NIN_TYPE),
+                Arguments.of("onbekend nin_type bij een schoon nin", "bosrand", TokenSpec(nin = "999993653", ninType = "PSEUDONIEM"), Reden.NIN_TYPE),
+                Arguments.of("acr in de oude SAML-URN-vorm is geen genormaliseerd niveau", "wijdeveld", TokenSpec(acr = "urn:oasis:names:tc:SAML:2.0:ac:classes:Smartcard"), Reden.NIVEAU_ONBEKEND),
+                Arguments.of("acr met andere hoofdletters", "wijdeveld", TokenSpec(acr = "Substantieel"), Reden.NIVEAU_ONBEKEND),
+                Arguments.of("legal_subject in de userinfo (gereserveerd claimnaam)", "bosrand", TokenSpec(legalSubject = "s00000000:999993847"), Reden.VERTEGENWOORDIGING),
+                Arguments.of("BSN te kort", "bosrand", TokenSpec(nin = "s00000000:99999365"), Reden.BSN_ONGELDIG),
+                Arguments.of("BSN met letters", "bosrand", TokenSpec(nin = "s00000000:99999365a"), Reden.BSN_ONGELDIG),
+                Arguments.of("geen BSN-claim", "bosrand", TokenSpec(nin = null), Reden.BSN_ONGELDIG),
                 Arguments.of("nin_type ontbreekt (het BSN is niet gekwalificeerd)", "bosrand", TokenSpec(ninType = null), Reden.NIN_TYPE),
                 Arguments.of("nin_type wijkt af (SSN in plaats van BSN)", "bosrand", TokenSpec(ninType = "SSN"), Reden.NIN_TYPE),
                 Arguments.of("nin_type met andere hoofdletters", "bosrand", TokenSpec(ninType = "bsn"), Reden.NIN_TYPE),
