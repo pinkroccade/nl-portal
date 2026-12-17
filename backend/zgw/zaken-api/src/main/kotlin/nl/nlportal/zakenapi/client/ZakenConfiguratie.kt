@@ -55,7 +55,7 @@ data class ZakenConfiguratie(
  * @property label de naam voor de inwoner per taal (`nl`, `en`); `nl` is verplicht en de terugval. Nooit de systeemnaam.
  * @property koppelingen de namen van de koppelingen onder `koppelingen` die bij deze bron horen.
  * @property zgwVersie de ZGW-standaardversie van de bron, bijvoorbeeld `1.5`; moet in de [ZgwVersieMatrix] staan, anders weigert het opstarten.
- * @property deadline hoe lang een aanroep naar deze bron mag duren; weglaten geeft de standaard van de koppeling. Gedrag volgt in #1099.
+ * @property deadline hoe lang het ophalen van de zakenlijst bij deze bron mag duren; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_DEADLINE]. Daarna is de bron een ontbrekende bron (ZB-D1).
  * @property cacheTtl hoe lang catalogusgegevens van deze bron bewaard blijven; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_CACHE_TTL].
  * @property uitgeslotenZaaktypen UUID's van zaaktypen die nooit uit déze bron komen (ZB-M5); voor een andere bron betekent dezelfde UUID niets.
  * @property nnpKvkQueryIdentificatoren zoek een bedrijf als niet-natuurlijk persoon (`kvkNummer`) in plaats van op `annIdentificatie`.
@@ -171,6 +171,9 @@ class ZakenTenantConfiguratie : TenantModuleConfiguratie<ZakenConfiguratie> {
 
         /** Een bron mag niet langer wachten dan de globale deadline van de koppeling (30 seconden). */
         val MAX_DEADLINE: Duration = Duration.ofSeconds(30)
+
+        /** De deadline van een bron voor de zakenlijst zonder `deadline` bij de bron: korter dan het maximum, zodat één trage bron het overzicht niet tot de grens ophoudt. */
+        val STANDAARD_DEADLINE: Duration = Duration.ofSeconds(10)
 
         /** Een catalogus verandert zelden, maar een uur is de grens voor wat een wijziging in het zaaktype mag nalopen (ZB-C3). */
         val MAX_CACHE_TTL: Duration = Duration.ofHours(1)

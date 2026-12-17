@@ -17,6 +17,7 @@ package nl.nlportal.zaken.graphql
 
 import nl.nlportal.core.modulegate.ModuleEndpoint
 import nl.nlportal.core.modulegate.ModuleVeld
+import java.util.Locale
 import java.util.UUID
 import nl.nlportal.besluiten.domain.Besluit
 import nl.nlportal.besluiten.service.BesluitenService
@@ -34,6 +35,7 @@ import nl.nlportal.zakenapi.domain.ZaakStatus
 import nl.nlportal.zakenapi.domain.ZaakSubStatus
 import nl.nlportal.zakenapi.service.ZaakBronnen
 import nl.nlportal.zakenapi.service.ZaakVraag
+import nl.nlportal.zakenapi.service.ZakenLijst
 import org.springframework.graphql.data.method.annotation.Argument
 import org.springframework.graphql.data.method.annotation.QueryMapping
 import org.springframework.graphql.data.method.annotation.SchemaMapping
@@ -45,9 +47,12 @@ open class ZaakQuery(
     val zaakBronnen: ZaakBronnen,
     val besluitenService: BesluitenService,
 ) {
+    private val zakenLijst = ZakenLijst(zaakBronnen)
+
     @QueryMapping
     open suspend fun getZaken(
         authentication: PortalAuthentication,
+        locale: Locale,
         @Argument page: Int? = 1,
         @Argument pageSize: Int? = null,
         @Argument zaakTypeUrl: String? = null,
@@ -56,9 +61,10 @@ open class ZaakQuery(
         @Argument omschrijving: String? = null,
         @Argument identificatieContains: String? = null,
     ): ZaakPage =
-        // Het zakenscherm leest voor nu de hoofdbron; het samenvoegen van alle bronnen volgt in #1099.
-        zaakBronnen.hoofdbron().zaken(
+        // Alle bronnen van de tenant in één lijst; een bron die faalt staat in ontbrekendeBronnen (ZB-F1).
+        zakenLijst.zaken(
             authentication = authentication,
+            taal = locale,
             vraag =
                 ZaakVraag(
                     page = page ?: 1,

@@ -113,6 +113,16 @@ class ZakenApiClient(
     suspend fun <T : Any> zoekAllePaginas(haal: suspend (nummer: Int) -> ResultPage<T>): List<T> = uitvoeren { it.volledigOfFout(it.pagesTotGrens { nummer, _ -> haal(nummer) }) }
 
     /**
+     * Pagina's van een zoekvraag (POST) tot [aantal] items zijn gelezen of de bron geen volgende pagina meer heeft: [haal] krijgt het
+     * paginanummer (vanaf 1). Past het niet binnen de paginagrens van core, dan volgt een [KoppelingException] van soort PAGINA_LIMIET,
+     * nooit een stil kortere lijst.
+     */
+    suspend fun <T : Any> zoekTotAantal(
+        aantal: Int,
+        haal: suspend (nummer: Int) -> ResultPage<T>,
+    ): List<T> = uitvoeren { it.pagesTotAantal(aantal, haal) }
+
+    /**
      * Voert [aanroep] uit op de koppeling van de huidige tenant. De modulestatus legt core vast (KoppelingClient en KoppelingRegister).
      * Elke bronfout is een [KoppelingException]. Een aanroeper die een 404 als "niet gevonden" wil, gebruikt `nietGevondenAlsNull`; een 401 of 403
      * van de bron (soort TOEGANG_GEWEIGERD) is voor de inwoner KOPPELING_FOUT en nooit een sessiefout (ADR 0030, besluit 5 en 6).

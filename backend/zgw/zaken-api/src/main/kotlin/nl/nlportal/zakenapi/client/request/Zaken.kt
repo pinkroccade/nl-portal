@@ -36,6 +36,9 @@ interface SearchZaken :
 
     fun notInZaakTypes(zaakTypeIds: List<UUID>): SearchZaken
 
+    /** Vraagt de bron om de zaken op startdatum aflopend; de bron mag het negeren, dus een aanroeper sorteert zelf nogmaals. */
+    fun sorteerOpStartdatumAflopend(): SearchZaken
+
     fun isOpen(open: Boolean): SearchZaken
 
     fun ofIdentificatie(identificatie: String): SearchZaken

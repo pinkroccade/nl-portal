@@ -61,6 +61,20 @@ interface ZaakBron {
     ): ZaakPage
 
     /**
+     * De eerste [aantal] zaken van de gebruiker uit deze bron, op startdatum aflopend, met het totaal dat de bron kent: de bouwsteen van de
+     * samengestelde lijst (`page × pageSize` per bron). De bron krijgt geen `pageSize` mee (de ZGW-standaard kent alleen `page`); de
+     * volgende pagina's volgen uit het paginanummer tot er genoeg zijn. De sortering wordt aan de bron gevraagd en hier nogmaals bepaald:
+     * een bron die `ordering` negeert, geeft dan een onjuiste volgorde alleen als hij meer zaken heeft dan [aantal]. Een bron die meer
+     * pagina's nodig heeft dan de paginagrens toelaat geeft een `KoppelingException` (soort PAGINA_LIMIET), geen kortere selectie (P-17).
+     * Zonder toegestaan zaaktype een lege selectie zonder aanroep naar de bron (ZB-M4).
+     */
+    suspend fun zakenTot(
+        authentication: PortalAuthentication,
+        vraag: ZaakVraag,
+        aantal: Int,
+    ): ZaakSelectie
+
+    /**
      * Alle zaken die [zaken] met deze filters pagina voor pagina zou geven, voor een aanroeper die een volledige lijst nodig heeft.
      * Heeft de bron er meer dan de paginagrens toelaat, dan volgt een `KoppelingException` (soort PAGINA_LIMIET), geen kortere lijst (P-17).
      */
@@ -107,6 +121,12 @@ interface ZaakBron {
 
     suspend fun resultaattype(resultaattypeUrl: String): ResultaatType
 }
+
+/** De eerste zaken van één bron en het aantal zaken dat de bron voor deze vraag kent (na het bereik); [totaal] telt dus ook wat niet in [zaken] staat. */
+data class ZaakSelectie(
+    val totaal: Int,
+    val zaken: List<Zaak>,
+)
 
 /** De filters van een zakenlijst; de bereikfilters (machtiging, uitsluiting, rol) komen nooit van de aanroeper maar uit [ZaakToegang]. */
 data class ZaakVraag(

@@ -25,7 +25,7 @@ de bouw, en zijn niet bijgewerkt.
 | ZB-M1 | gebouwd | `BereikTest` ("een leesbron valt nooit terug op de zaaktypen van de hoofdbron"); `ZaakBronnenTest` ("een leesbron krijgt alleen de zaaktypen van zaaktypenPerBron") |
 | ZB-M2 | gebouwd | `ZakenApiAutoConfigurationTest` (bereik voor een onbekende bron weigert het opstarten); `MachtigingsbereikTenantConfiguratieTest` (ongeldige UUID) |
 | ZB-M3 | gebouwd in de seam | `ZaakToegangTest` ("het bereik en de gevraagde zaaktypen worden doorsneden"); `ZaakBronnenTest` ("een zaak van een ander zaaktype valt weg"). Het bestaande gebrek op `main` is daarmee niet apart opgelost; zie restrisico 7 |
-| ZB-M4 | deels: geen aanroep bij een leeg bereik; `ontbrekendeBronnen` volgt in #1099 | `ZaakBronnenTest` ("een leesbron zonder zaaktypen in het bereik geeft een lege pagina zonder aanroep"); `ZakenApiTenantTest` ("een bedrijf met een leeg bereik ... de bron wordt niet bevraagd") |
+| ZB-M4 | gebouwd (#1099): geen aanroep bij een leeg bereik en zo'n bron is geen ontbrekende bron | `ZaakBronnenTest` ("een leesbron zonder zaaktypen in het bereik geeft een lege pagina zonder aanroep"); `ZakenApiTenantTest` ("een bedrijf met een leeg bereik ... de bron wordt niet bevraagd"); `ZakenLijstTest` ("een bron zonder zaaktypen in het bereik wordt niet aangeroepen en is geen ontbrekende bron") |
 | ZB-M5 | gebouwd en bewaakt | uitsluiting per bron in `ZaakToegang` en `ZakenConfiguratie`; `ZaakBronnenTest` toetst met twee bronnen dat de uitsluiting alleen de eigen bron raakt |
 | ZB-O1 | gebouwd voor de status-URL | `ZaakBronnenTest` ("een URL uit een antwoord naar een andere host wordt niet gevolgd", HOST_BINDING zonder aanroep). Een zaaktype-URL op een andere host heeft geen eigen test |
 | ZB-O2 | in de code (een koppeling per ZGW-component); de test dat het token van de ene koppeling niet naar een andere host gaat, ontbreekt | `ZakenApiTenantTest` ("elke tenant gebruikt de credentials van zijn eigen koppeling") dekt de tenant, niet de component |
@@ -34,16 +34,22 @@ de bouw, en zijn niet bijgewerkt.
 | ZB-Z2 | seamdeel gebouwd; de route met bronsleutel is #1100 | `ZaakBronnenTest` ("een onbekende sleutel weigert zonder enige aanroep"; "een sleutel van een andere tenant geldt niet") |
 | ZB-Z3 | seamdeel gebouwd; de vervolgresolvers in `ZaakQuery` nemen de bron van de ouder-zaak; de detailroute met bronsleutel is #1100 | `ZaakBronnenTest` ("de bron van een zaak komt van de seam en kan niet door het antwoord worden vervalst"; "een URL ... naar een andere host ... HOST_BINDING") |
 | ZB-Z6 | gebouwd | `ZaakBronnenTest` ("een zaak van een andere bronorganisatie of zonder valt weg") |
-| ZB-D1 | configuratie gebouwd (deadline hoogstens 30 seconden); het gedrag volgt in #1099 | validatie in `ZakenTenantConfiguratie` |
+| ZB-D1 | gebouwd (#1099): deadline hoogstens 30 seconden, standaard 10 seconden; na de deadline wordt de aanroep geannuleerd en is de bron een ontbrekende bron met `TE_TRAAG`. De standaard van 10 seconden is een eerste waarde: de k6-meting tegen RX ontbreekt nog | validatie in `ZakenTenantConfiguratie`; `ZakenLijstTest` ("een leesbron die na de deadline antwoordt is een trage bron en de lijst wacht niet") |
+| ZB-D2 | gebouwd (#1099): `pageSize` ≤ 50 en `page × pageSize` ≤ 500, vóór elke aanroep; daarboven `ZAKEN_PAGINERING_ONGELDIG` | `ZakenLijstTest` (grenzen, geen aanvraag bij welke bron ook); `ZaakQueryIT` |
+| ZB-F1 | gebouwd (#1099): een mislukte bron staat in `ZaakPage.ontbrekendeBronnen`; alle bronnen falen is de `KoppelingException` van het bestaande `KOPPELING_FOUT`-pad | `ZakenLijstTest` (500, 401, beide falen, lege lijst met ontbrekende bron, enkele bron) |
+| ZB-F2 | gebouwd (#1099): label, `correlatieId` en een `reden` uit een gesloten opsomming (`NIET_BEREIKBAAR`, `TE_TRAAG`, `GEWEIGERD`, `TE_GROOT`); de log noemt bronsleutel, soort en `correlatieId` | `ZakenLijstTest` ("een 404 met een BSN in het detail komt nergens ...", logcapture) |
+| ZB-F5 | gebouwd (#1099): `ZAKEN_PAGINERING_ONGELDIG` staat in `foutcodes.snapshot` en in `fout-taxonomie.ts` | `FoutcodesTest` |
+| ZB-O5 | gebouwd (#1099): elke aanroep per bron logt bronsleutel, uitkomst en `correlatieId` | `ZakenLijstTest` (logcapture) |
+| ZB-C5 | gebouwd (#1099): de samengestelde lijst wordt niet server-side bewaard | code: `ZakenLijst` heeft geen toestand |
 | ZB-D4 | gebouwd: elke koppeling heeft eigen bulkhead en breaker | `ZaakBronnenTest` ("een falende leesbron laat de hoofdbron ongemoeid"); een test met een open breaker ontbreekt |
-| ZB-Z4 | niet gebouwd; het rol-nafilter op de leesbron volgt in #1099 | - |
+| ZB-Z4 | niet gebouwd. Het rol-nafilter op de lijst vraagt per zaak een rollenaanroep: `expand` bestaat niet op `POST /zaken/_zoek`. Dat is een bewuste afweging die bij #1099 is blijven liggen en een eigen besluit nodig heeft (bij de acceptatie bij RX is te meten of de bron het rolfilter toepast) | - |
 | ZB-D3 | gebouwd voor catalogusobjecten (#1113): zaaktype, statustype, statustypenlijst en resultaattype kosten per bron één aanroep per verschillende URL, onafhankelijk van het aantal zaken. De status en het resultaat zelf zijn per zaak een eigen resource zonder bulkfilter in ZGW 1.5 (`expand` bestaat alleen op `GET /zaken`, niet op `_zoek`) en blijven een aanroep per zaak, begrensd door `pageSize` (ZB-D2, #1099) en de bulkhead van de koppeling | `ZaakBronnenTest` ("twintig zaken van twee zaaktypen kosten per bron een vast aantal catalogusaanvragen") |
 | ZB-C1 t/m ZB-C4 | gebouwd (#1113): `CatalogusCache` (Caffeine, in-process, vluchtig volgens ADR 0017); sleutel (OIN, bronsleutel, soort, volledige URL), alleen de vier catalogussoorten, maximaal 5.000 entries, TTL uit `cacheTtl` (standaard 10 minuten, hoogstens een uur), geen foutcaching en geen lege lijst | `CatalogusCacheTest` (tenantisolatie, bronisolatie, TTL, begrenzing, fout niet onthouden), `ZaakBronnenTest` |
 | ZB-Z5 | voor de lijst niet apart nagelopen; het detail en de download (#1100) zijn niet gebouwd | - |
 | ZB-F3 | niet nagelopen; de voorbeeldconfiguratie-controle hoort bij #1101 | - |
 
-Niet gebouwd in #1097: ZB-Z7, ZB-D2, ZB-F1, ZB-F2, ZB-F4, ZB-F5, ZB-C5, ZB-O4 en ZB-O5 (volgen uit #1098 t/m #1102).
-Het volgen van `next`-links bij paginering is ook niet gebouwd; zoekvragen halen pagina's op via het paginanummer.
+Niet gebouwd in #1097: ZB-Z7, ZB-F4 en ZB-O4 (volgen uit #1100 en #1102); ZB-D2, ZB-F1, ZB-F2, ZB-F5, ZB-C5 en ZB-O5 volgden in #1099.
+Zoekvragen halen pagina's op via het paginanummer en stoppen zodra er genoeg zaken zijn of de bron geen `next` meer geeft (#1099); de bron krijgt geen `pageSize` mee. Of RX `ordering` op `_zoek` toepast is niet geverifieerd: de samenvoeging sorteert zelf nogmaals, maar een bron die `ordering` negeert en meer zaken heeft dan `page × pageSize` kan een zaak aan de ene pagina onthouden.
 
 ## Integratie / wijziging
 

@@ -450,6 +450,41 @@ class KoppelingClientTest {
     }
 
     @Test
+    fun `pagesTotAantal stopt zodra er genoeg items zijn, ook als de bron nog een volgende pagina heeft`() {
+        bron.enqueue(json("""{"count":9,"next":"volgt","results":[{"id":"1"},{"id":"2"}]}"""))
+        bron.enqueue(json("""{"count":9,"next":"volgt","results":[{"id":"3"},{"id":"4"}]}"""))
+
+        val items =
+            alsTenant(bosrand) {
+                val client = register().current("zaken")
+                client.pagesTotAantal<Zaak>(3) { nummer -> client.post<Map<String, String>, ResultPage<Zaak>>("/zaken/_zoek", mapOf("a" to "b"), query = mapOf("page" to listOf("$nummer"))) }
+            }
+
+        assertThat(items).containsExactly(Zaak("1"), Zaak("2"), Zaak("3"), Zaak("4"))
+        assertThat(bron.requestCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `pagesTotAantal geeft alles als de bron minder heeft en een fout als de paginagrens eerder komt`() {
+        bron.enqueue(json("""{"count":1,"next":null,"results":[{"id":"1"}]}"""))
+        val alles = alsTenant(bosrand) { register().current("zaken").pagesTotAantal<Zaak>(50) { _ -> register().current("zaken").getPage<Zaak>("/zaken") } }
+        assertThat(alles).containsExactly(Zaak("1"))
+
+        // Elke pagina één item en altijd een volgende: nooit genoeg, dus de grens van de pager wordt een PAGINA_LIMIET-fout.
+        bron.dispatcher =
+            object : okhttp3.mockwebserver.Dispatcher() {
+                override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest) = json("""{"count":1000000,"next":"meer","results":[{"id":"x"}]}""")
+            }
+        val e =
+            fout {
+                val client = register().current("zaken")
+                client.pagesTotAantal<Zaak>(1000) { _ -> client.getPage<Zaak>("/zaken") }
+            }
+
+        assertThat(e.soort).isEqualTo(KoppelingFoutsoort.PAGINA_LIMIET)
+    }
+
+    @Test
     fun `de pager volgt een next-URL via de client en weigert er een buiten de basis-URL`() {
         bron.enqueue(json("""{"count":2,"next":"${buitenstaander.url("/zaken?page=2")}","results":[{"id":"1"}]}"""))
 

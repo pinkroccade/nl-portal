@@ -129,6 +129,27 @@ class KoppelingClient internal constructor(
     ): BegrensdeLijst<T> = lees(maxPaginas) { nummer, volgende -> haal(nummer, volgende) } ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
 
     /**
+     * De eerste [aantal] items van een gepagineerde zoekvraag (of alle als de bron er minder heeft): leest pagina's via [haal] (`nummer`
+     * vanaf 1) tot er genoeg items zijn of de bron geen volgende pagina meer geeft. Past dat niet binnen de paginagrens, dan volgt een
+     * [KoppelingException] van soort [KoppelingFoutsoort.PAGINA_LIMIET], nooit een stil kortere lijst. Het resultaat kan meer dan [aantal]
+     * items bevatten (een hele laatste pagina); de aanroeper kapt zelf af.
+     */
+    suspend fun <T : Any> pagesTotAantal(
+        aantal: Int,
+        haal: suspend (nummer: Int) -> ResultPage<T>,
+    ): List<T> {
+        var gelezen = 0
+        return volledigOfFout(
+            pagesTotGrens { nummer, _ ->
+                val pagina = haal(nummer)
+                gelezen += pagina.items.size
+                // Genoeg gelezen: de pager stopt zodra `next` ontbreekt.
+                if (gelezen >= aantal) pagina.copy(next = null) else pagina
+            },
+        )
+    }
+
+    /**
      * Als [pagesTotGrens], maar een 404 van de bron op de eerste pagina of een `null` van [haal] op de eerste pagina geeft `null` (de bron
      * kent de lijst niet). Een 404 of `null` op een latere pagina blijft een [KoppelingException]: dan is de lijst halverwege verdwenen.
      */

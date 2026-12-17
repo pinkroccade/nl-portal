@@ -80,14 +80,32 @@ class ZgwZaakBron(
         request.page(vraag.page)
 
         vraag.pageSize?.let { request.pageSize(it) }
-        vraag.zaakTypeUrl?.let { request.ofZaakType(it) }
-        vraag.isOpen?.let { request.isOpen(it) }
-        vraag.identificatie?.let { request.ofIdentificatie(it) }
-        vraag.identificatieContains?.let { request.ofIdenfitifactieContains(it) }
-        vraag.omschrijving?.let { request.ofOmschrijving(it) }
+        request.metFilters(vraag)
 
         val gefilterd = toegang.filter(request.retrieve(), authentication)
         return ZaakPage.fromResultPage(vraag.page, vraag.pageSize ?: STANDAARD_PAGINAGROOTTE, gefilterd.copy(results = gefilterd.gebruikerPagineert().map { it.metBron() }))
+    }
+
+    override suspend fun zakenTot(
+        authentication: PortalAuthentication,
+        vraag: ZaakVraag,
+        aantal: Int,
+    ): ZaakSelectie {
+        val request = toegang.lijst(authentication, vraag.zaakTypeUUIDs) ?: return ZaakSelectie(0, emptyList())
+        request.sorteerOpStartdatumAflopend()
+        request.metFilters(vraag)
+
+        var totaal: Int? = null
+        var weggefilterd = 0
+        val zaken =
+            zakenApiClient.zoekTotAantal(aantal) { nummer ->
+                val pagina = request.page(nummer).retrieve()
+                val gefilterd = toegang.filter(pagina, authentication)
+                totaal = totaal ?: pagina.count
+                weggefilterd += pagina.count - gefilterd.count
+                gefilterd.copy(results = gefilterd.gebruikerPagineert().map { it.metBron() })
+            }
+        return ZaakSelectie(((totaal ?: 0) - weggefilterd).coerceAtLeast(0), zaken)
     }
 
     override suspend fun alleZaken(
@@ -217,6 +235,14 @@ class ZgwZaakBron(
         objectenApiService.getObjectByUrl<ZaakDetailsObject>(
             url = objectUrl,
         )
+
+    private fun SearchZaken.metFilters(vraag: ZaakVraag) {
+        vraag.zaakTypeUrl?.let { ofZaakType(it) }
+        vraag.isOpen?.let { isOpen(it) }
+        vraag.identificatie?.let { ofIdentificatie(it) }
+        vraag.identificatieContains?.let { ofIdenfitifactieContains(it) }
+        vraag.omschrijving?.let { ofOmschrijving(it) }
+    }
 
     private fun Zaak.metBron(): Zaak = copy(bron = sleutel)
 

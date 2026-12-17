@@ -184,6 +184,34 @@ internal class ZaakQueryIT(
 
     @Test
     @WithBurgerUser("123")
+    fun `een volledige lijst heeft geen ontbrekende bronnen`() {
+        httpGraphQlTester
+            .document("""query { getZaken(page: 1) { totalElements ontbrekendeBronnen { bronlabel correlatieId reden } } }""")
+            .execute()
+            .errors()
+            .verify()
+            .path("getZaken.ontbrekendeBronnen")
+            .entityList(JsonNode::class.java)
+            .hasSize(0)
+    }
+
+    @Test
+    @WithBurgerUser("123")
+    fun `een te grote pageSize geeft de bekende fout ZAKEN_PAGINERING_ONGELDIG zonder aanvraag bij de bron`() {
+        val aanvragenVoor = server!!.requestCount
+
+        httpGraphQlTester
+            .document("""query { getZaken(page: 1, pageSize: 1000) { totalElements } }""")
+            .execute()
+            .errors()
+            .expect { it.extensions["code"] == "ZAKEN_PAGINERING_ONGELDIG" && it.message == "Deze pagina of paginagrootte is niet toegestaan." }
+            .verify()
+
+        assertEquals(aanvragenVoor, server!!.requestCount)
+    }
+
+    @Test
+    @WithBurgerUser("123")
     fun getZakenOnlyOpen() {
         val query =
             """

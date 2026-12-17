@@ -32,15 +32,18 @@ object ZakenTestConfiguratie {
         uitgeslotenZaaktypen: List<String> = emptyList(),
         nnpKvkQueryIdentificatoren: Boolean = false,
         bronorganisatie: String? = null,
+        label: String = "Zaken",
+        deadline: java.time.Duration? = null,
     ): Pair<String, ZaakBronConfiguratie> =
         sleutel to
             ZaakBronConfiguratie(
-                label = mapOf("nl" to "Zaken"),
+                label = mapOf("nl" to label, "en" to "$label (en)"),
                 koppelingen = ZaakBronKoppelingen(zaken = zaken, catalogi = catalogi, documenten = documenten),
                 zgwVersie = "1.5",
                 uitgeslotenZaaktypen = uitgeslotenZaaktypen,
                 nnpKvkQueryIdentificatoren = nnpKvkQueryIdentificatoren,
                 bronorganisatie = bronorganisatie,
+                deadline = deadline,
             )
 
     /** `modules.zaken` met één bron (de hoofdbron), zoals een tenant voorheen met `modules.zakenapi` had. */
