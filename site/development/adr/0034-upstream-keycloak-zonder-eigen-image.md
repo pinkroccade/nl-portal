@@ -25,6 +25,9 @@ DigiD loopt via een broker (Signicat) over OIDC. Native DigiD over SAML vraagt e
 - De BFF beëindigt de Keycloak-sessie (OIDC `end_session` met `id_token_hint`) **vóór elke nieuwe login**. De ingebouwde mapper zet een
   notitie alleen als de claim aanwezig is; in een hergebruikte Keycloak-sessie blijft dan de waarde van de eerdere login staan.
   Bewezen met een simulator tegen 26.8.2: zonder logout houdt een tweede login zonder `acr` het eerdere niveau, met logout niet.
+  Uitwerking (#1281): server-naar-server `GET` op het interne `end_session`-adres met `id_token_hint` en `client_id`, in `SessieBeeindiger`. Zonder portaalsessie
+  (geen hint) of bij een 4xx van de IdP gaat de login door; bij een storing (5xx, time-out van 2 seconden verbinden en 3 seconden lezen, onbereikbaar) start de login niet (503, fail closed).
+  Restrisico: een Keycloak-sessie waarvan de portaalsessie al is verlopen heeft geen hint en blijft buiten bereik; de SSO-tijden van het realm zijn daarom niet langer dan de portaaltijden (ADR 0022).
 - De BFF toetst de kwalificatie van het BSN (`nin_type` = `BSN`, #550). De ingebouwde mapper doet dat niet.
 - Is er later functionaliteit die inrichting niet dekt, dan komt er een eigen provider-jar die de omgeving importeert. Nu is dat niet nodig.
 

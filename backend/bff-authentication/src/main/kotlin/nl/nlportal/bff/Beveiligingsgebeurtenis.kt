@@ -70,6 +70,7 @@ enum class Reden(
     INLOGMIDDEL_PARAMETER("inlogmiddel_parameter"),
     LIMIET("limiet"),
     LIMIET_TENANT("limiet_tenant"),
+    END_SESSION("end_session"),
     LOGOUT_TOKEN_HANDTEKENING("logout_token_handtekening"),
     LOGOUT_TOKEN_CLAIMS("logout_token_claims"),
     LOGOUT_TOKEN_REPLAY("logout_token_replay"),

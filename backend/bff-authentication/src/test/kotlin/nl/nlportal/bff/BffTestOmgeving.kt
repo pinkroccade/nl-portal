@@ -164,6 +164,19 @@ object BffTestOmgeving {
     val klok = MutableClock()
     val gebeurtenissen = CopyOnWriteArrayList<Beveiligingsgebeurtenis>()
 
+    /** Een storing van het `end_session`-eindpunt: een HTTP-status, [VERBINDING_WEG] voor een netwerkfout of null voor de echte testprovider. */
+    val endSessionStoring = AtomicReference<Int?>(null)
+    const val VERBINDING_WEG = -1
+
+    /** Stuurt de `end_session`-GET naar de testprovider, of nabootst de storing uit [endSessionStoring]. */
+    val endSessionVerstuur: (java.net.URI) -> Int = { uri ->
+        when (val storing = endSessionStoring.get()) {
+            null -> SessieBeeindiger.haalOp(uri)
+            VERBINDING_WEG -> throw java.io.IOException("verbinding weg")
+            else -> storing
+        }
+    }
+
     private val tokenCallbacks = listOf("bosrand", "wijdeveld").associateWith { GestuurdeTokens(it, klok) }
 
     val provider: MockOAuth2Server = MockOAuth2Server(OAuth2Config(tokenCallbacks = tokenCallbacks.values.toSet())).also { it.start() }
@@ -358,6 +371,16 @@ class BffTestConfiguratie {
                 "http://127.0.0.1:${BffTestOmgeving.userinfoPoort}/userinfo/$id",
             )
         }
+
+    @Bean
+    fun sessieBeeindiger(
+        registraties: TenantClientRegistraties,
+        versleuteling: SessieVersleuteling,
+    ) = SessieBeeindiger(
+        registraties,
+        versleuteling,
+        BffTestOmgeving.endSessionVerstuur,
+    )
 
     @Bean
     fun sessieRegister(clock: Clock): OidcSessieRegister = GeheugenOidcSessieRegister(clock)
