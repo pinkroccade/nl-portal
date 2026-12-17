@@ -47,7 +47,7 @@ Het BSN of KvK-nummer gaat naar elke bron van de tenant, ook als de inwoner daar
 
 **Route, versies en stand**
 
-- Een zaak van de hoofdbron heeft de route `/zaken/zaak/<uuid>`; een zaak uit een leesbron heeft `/zaken/<bronsleutel>/<uuid>`. De bronsleutel is technisch en functioneel (bijvoorbeeld `vergunningen`), nooit de systeemnaam van het zaaksysteem.
+- Een zaak van de hoofdbron heeft de route `/zaken/zaak/<uuid>`; een zaak uit een leesbron heeft `/zaken/<bronsleutel>/<uuid>`. De bronsleutel is technisch en functioneel (bijvoorbeeld `vergunningen`), nooit de systeemnaam van het zaaksysteem. De sleutel `zaak` is gereserveerd; het laden van het tenantbestand weigert hem.
 - Welke ZGW-versie een bron draait en welke versies de backend ondersteunt, staat op de pagina [ondersteunde ZGW-versies](./ondersteunde-zgw-versies.md).
 - De eisen aan de zaakbronnen en hun stand staan in het [threat model zaakbronnen](./zaakbronnen-threat-model.md#stand).
 

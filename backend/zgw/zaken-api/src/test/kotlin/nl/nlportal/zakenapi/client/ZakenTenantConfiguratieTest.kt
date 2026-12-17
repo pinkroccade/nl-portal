@@ -136,6 +136,22 @@ class ZakenTenantConfiguratieTest {
     }
 
     @Test
+    fun `een bronsleutel zaak botst met de route van de hoofdbron en weigert het laden, met een melding in domeintaal`() {
+        val resultaat = metBronnen(bron("zaak"))
+
+        assertThat(resultaat.violations.map { it.pad }).containsExactly("modules.zaken.bronnen")
+        assertThat(resultaat.violations.single().bericht).contains("gereserveerd").contains("zaak")
+    }
+
+    @Test
+    fun `een sleutel die met zaak begint of eindigt is geen gereserveerde sleutel`() {
+        val resultaat = metBronnen(bron("zaak-vergunning") + bron("zaken") + bron("zaak2"))
+
+        // Alleen de ontbrekende hoofdbron (meer dan een bron) valt op, geen sleutel.
+        assertThat(resultaat.violations.map { it.pad }).containsExactly("modules.zaken.hoofdbron")
+    }
+
+    @Test
     fun `een ongeldige ZGW-versie, deadline, cache-TTL, bronorganisatie of uitsluiting wordt geweigerd zonder de waarde te noemen (ZB-C3)`() {
         val resultaat =
             metBronnen(
