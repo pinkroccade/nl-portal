@@ -84,6 +84,8 @@ test("zaken: Merel Kooyman ziet zaken uit Open Zaak en uit de vergunningen in é
     await expect(lopendePanel(page).getByText(ZAAK_VERGUNNING)).toBeVisible();
     await expect(onvolledigMelding(page)).toHaveCount(0);
     await expect(page.getByText(TEKST.leeg)).toHaveCount(0);
+    // De lijst toont geen bron (besluit 6 van #1086): het bronlabel staat alleen in het detail.
+    await expect(lopendePanel(page).getByText(TEKST.bronLabel)).toHaveCount(0);
     neemWaar(
       info,
       `${ZAAK_HOOFDBRON} (hoofdbron) en ${ZAAK_VERGUNNING} (vergunningen) in één lijst, geen melding`,
@@ -140,6 +142,10 @@ test("zaken: Fenna Falen ziet 'onvolledig' omdat de tweede bron een 503 geeft, e
     await expect(melding).toContainText(TEKST.onvolledigTitel);
     await expect(melding).toContainText(TEKST.bronLabel);
     await expect(page.getByText(TEKST.leeg)).toHaveCount(0);
+    // De lijst is echt leeg (Fenna heeft geen zaken in Open Zaak): de melding is dan het enige wat de inwoner ziet.
+    await expect(lopendePanel(page).locator(".denhaag-case-card")).toHaveCount(
+      0,
+    );
     neemWaar(
       info,
       "melding onvolledig met bron Vergunningen, geen 'geen zaken'",
