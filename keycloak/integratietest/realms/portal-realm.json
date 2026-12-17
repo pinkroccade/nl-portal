@@ -245,26 +245,13 @@
       }
     },
     {
-      "name": "acr",
+      "name": "sessienotities",
       "identityProviderAlias": "wallet",
-      "identityProviderMapper": "nlportal-oidc-claim-note-mapper",
+      "identityProviderMapper": "oidc-user-session-note-idp-mapper",
       "config": {
         "syncMode": "FORCE",
-        "claim.name": "acr",
-        "note": "acr"
-      }
-    },
-    {
-      "name": "acting-wallet",
-      "identityProviderAlias": "wallet",
-      "identityProviderMapper": "nlportal-oidc-claim-note-mapper",
-      "config": {
-        "syncMode": "FORCE",
-        "claim.name": "acting_subject_id",
-        "qualifier.claim": "nin_type",
-        "qualifier.value": "BSN",
-        "oin": "00000099000000000001",
-        "note": "acting_subject_id"
+        "are.claim.values.regex": "true",
+        "claims": "[{\"key\":\"acr\",\"value\":\".+\"},{\"key\":\"acting_subject_id\",\"value\":\".+\"}]"
       }
     },
     {
