@@ -87,9 +87,11 @@ class InlogbeslisserTest {
     private fun userInfo(
         bsn: String? = "s00000000:999993653",
         legal: String? = null,
+        ninType: Any? = "BSN",
     ): Map<String, Any> =
         buildMap {
             bsn?.let { put("acting_subject_id", it) }
+            ninType?.let { put("nin_type", it) }
             legal?.let { put("legal_subject_id", it) }
         }
 
@@ -116,6 +118,20 @@ class InlogbeslisserTest {
         assertThat(reden(metBsnInIdToken, userInfo = userInfo(null))).isEqualTo(Reden.BSN_IN_ID_TOKEN)
         assertThat(reden(metBsnInIdToken, userInfo = userInfo())).isEqualTo(Reden.BSN_IN_ID_TOKEN)
         assertThat(reden(token(), userInfo = userInfo(null))).isEqualTo(Reden.BSN_ONGELDIG)
+    }
+
+    @Test
+    fun `een DigiD-BSN dat niet als BSN is gekwalificeerd weigert de login`() {
+        assertThat(reden(token(), userInfo = userInfo(ninType = null))).isEqualTo(Reden.NIN_TYPE)
+        assertThat(reden(token(), userInfo = userInfo(ninType = "SSN"))).isEqualTo(Reden.NIN_TYPE)
+        assertThat(reden(token(), userInfo = userInfo(ninType = "bsn"))).isEqualTo(Reden.NIN_TYPE)
+        assertThat(reden(token(), userInfo = userInfo(ninType = 7))).isEqualTo(Reden.NIN_TYPE)
+        assertThat(reden(token(), userInfo = userInfo(ninType = listOf("BSN")))).isEqualTo(Reden.NIN_TYPE)
+    }
+
+    @Test
+    fun `yivi en gebruikersnaam hebben geen nin_type nodig want dat is een claim van de DigiD-broker`() {
+        assertThat(reden(yiviToken(), userInfo = userInfo("999993653", ninType = null))).isNull()
     }
 
     @Test

@@ -58,6 +58,7 @@ enum class Reden(
     NIVEAU_TE_LAAG("niveau_te_laag"),
     BSN_ONGELDIG("bsn_ongeldig"),
     BSN_IN_ID_TOKEN("bsn_in_id_token"),
+    NIN_TYPE("nin_type"),
     AUTH_TIME("auth_time"),
     SUBJECT("subject"),
     PROTOCOL("protocol"),
