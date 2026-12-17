@@ -5,6 +5,8 @@ Zo bouw je een nieuwe module met een externe bron (een leverancier-API, een regi
 geen generator en geen abstractie voor; je kopieert de vorm van `afval` en past hem aan. Ticket
 [#937](https://github.com/pinkroccade/nl-portal/issues/937).
 
+Sluit je alleen een extra bron aan op een scherm dat al een bron heeft (zoals een volgende zaakbron), gebruik dan [een volgende zaakbron aansluiten](./tweede-bron-op-bestaand-scherm.md) in plaats van deze pagina.
+
 Lees eerst [spec-driven development](./spec-driven-development.md) (de werkwijze), [de epic-werkwijze](./epic-werkwijze.md) (hoe tickets
 via een integratiebranch naar `main` gaan) en [het module-flag-patroon](./module-gate-patroon.md). Deze pagina vult aan met wat bij een
 nieuwe koppeling erbij komt: de registratiechecklist, de opbouw per laag, de tests, het toggle-patroon en de verdeling over de tickets.

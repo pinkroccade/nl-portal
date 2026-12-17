@@ -120,4 +120,4 @@ een technical writer. Een ticket werkt alleen een ADR bij als het een besluit wi
 2. `code-review` op de hele integratiebranch; één fixer voor de bevindingen.
 3. Draft-PR naar `main` ready for review; worktrees opruimen met `mise run worktree:opruimen ../nl-portal-worktrees/<map>`.
 4. Retro: tokens per ticket en rol, rondes per ticket, wat in het regelbestand terechtkwam en een automatische check
-   had kunnen zijn.
+   had kunnen zijn. Een voorbeeld staat in de [retro van epic #1086](./retro-zaakbronnen-1086.md).
