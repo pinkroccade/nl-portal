@@ -15,16 +15,20 @@
  */
 package nl.nlportal.zakenapi.domain
 
+import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.core.koppeling.gebruikerPagineert
 import nl.nlportal.graphql.Page
-import nl.nlportal.core.koppeling.ResultPage
-import nl.nlportal.zakenapi.domain.Zaak
 
+/**
+ * Een pagina van de samengestelde zakenlijst. [ontbrekendeBronnen] is leeg als elke bron antwoordde; anders is de lijst mogelijk onvolledig
+ * en mag een lege [content] nooit als "geen zaken" worden gelezen (ZB-F1).
+ */
 class ZaakPage(
     number: Int,
     size: Int,
     content: List<Zaak>,
     totalElements: Int,
+    val ontbrekendeBronnen: List<OntbrekendeBron> = emptyList(),
 ) : Page<Zaak>(number, size, content, totalElements) {
     companion object {
         fun fromResultPage(

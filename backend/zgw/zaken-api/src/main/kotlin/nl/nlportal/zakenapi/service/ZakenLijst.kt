@@ -1,0 +1,155 @@
+/*
+ * Copyright 2026 PinkRoccade Local Government B.V.
+ *
+ * Licensed under EUPL, Version 1.2 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" basis,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package nl.nlportal.zakenapi.service
+
+import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import nl.nlportal.core.koppeling.BronUitkomst
+import nl.nlportal.core.koppeling.KoppelingException
+import nl.nlportal.core.koppeling.KoppelingFoutsoort
+import nl.nlportal.core.koppeling.bronUitkomst
+import nl.nlportal.portal.authentication.domain.PortalAuthentication
+import nl.nlportal.zakenapi.client.ZakenTenantConfiguratie
+import nl.nlportal.zakenapi.domain.OntbrekendeBron
+import nl.nlportal.zakenapi.domain.OntbrekendeBronReden
+import nl.nlportal.zakenapi.domain.Zaak
+import nl.nlportal.zakenapi.domain.ZaakPage
+import java.util.Locale
+
+/**
+ * De samengestelde zakenlijst van alle bronnen van de tenant (epic #1086, besluit 5 en 7).
+ *
+ * Elke bron krijgt dezelfde vraag, parallel, met een eigen deadline en de eigen breaker en bulkhead van haar koppelingen (ZB-D1, ZB-D4),
+ * en levert de eerste `page × pageSize` zaken op startdatum aflopend ([ZaakBron.zakenTot]). Die selecties worden samengevoegd op
+ * startdatum aflopend met een vaste tiebreak en daarvan volgt de gevraagde pagina. `totalElements` is de som van wat de bronnen die
+ * antwoordden kennen.
+ *
+ * Een bron die faalt (elke [KoppelingException], een deadline) is data, geen fout: ze staat in [ZaakPage.ontbrekendeBronnen] en de rest
+ * blijft zichtbaar; een lege lijst met een ontbrekende bron is dus nooit "geen zaken" (ZB-F1). Falen alle bronnen, dan volgt de
+ * [KoppelingException] van de eerste (de hoofdbron eerst) en dus het bestaande `KOPPELING_FOUT`-pad. Een fout in de eigen configuratie of
+ * tenant is geen bronfout en gaat altijd door. `page`, `pageSize` en hun product zijn begrensd vóór elke aanroep (ZB-D2).
+ */
+class ZakenLijst(
+    private val bronnen: ZaakBronnen,
+) {
+    suspend fun zaken(
+        authentication: PortalAuthentication,
+        vraag: ZaakVraag,
+        taal: Locale,
+    ): ZaakPage {
+        val pagina = vraag.page
+        val grootte = vraag.pageSize ?: STANDAARD_PAGINAGROOTTE
+        if (pagina < 1 || grootte < 1 || grootte > MAX_PAGINAGROOTTE || pagina.toLong() * grootte > MAX_AANTAL) {
+            throw ZakenException(ZakenFout.PAGINERING_ONGELDIG)
+        }
+        val aantal = pagina * grootte
+
+        val uitkomsten =
+            coroutineScope {
+                bronnen.alle().map { bron -> async { lees(bron, authentication, vraag, aantal, taal) } }.awaitAll()
+            }
+
+        val geslaagd = uitkomsten.filterIsInstance<Uitkomst.Gelukt>()
+        val mislukt = uitkomsten.filterIsInstance<Uitkomst.Mislukt>()
+        if (geslaagd.isEmpty()) {
+            // Alle bronnen faalden: het bestaande pad naar KOPPELING_FOUT met correlatieId, niet een lege pagina.
+            throw mislukt.first().fout
+        }
+
+        val samengevoegd = geslaagd.flatMap { it.selectie.zaken }.sortedWith(VOLGORDE)
+        return ZaakPage(
+            number = pagina,
+            size = grootte,
+            content = samengevoegd.drop((pagina - 1) * grootte).take(grootte),
+            totalElements = geslaagd.sumOf { it.selectie.totaal },
+            ontbrekendeBronnen = mislukt.map { it.ontbrekend },
+        )
+    }
+
+    private suspend fun lees(
+        bron: ZaakBron,
+        authentication: PortalAuthentication,
+        vraag: ZaakVraag,
+        aantal: Int,
+        taal: Locale,
+    ): Uitkomst {
+        val configuratie = bron.configuratie()
+        val deadline = configuratie.deadline ?: ZakenTenantConfiguratie.STANDAARD_DEADLINE
+        return when (val uitkomst = bronUitkomst(bron.sleutel, deadline) { bron.zakenTot(authentication, vraag, aantal) }) {
+            is BronUitkomst.Gelukt -> {
+                log.debug { "Zaakbron '${bron.sleutel}': gelukt (${uitkomst.waarde.zaken.size} zaken gelezen)" }
+                Uitkomst.Gelukt(uitkomst.waarde)
+            }
+
+            is BronUitkomst.Mislukt -> {
+                val fout = uitkomst.fout
+                // Alleen sleutel, soort en correlatieId: geen melding of probleem van de bron (ZB-F2, ZB-O5).
+                log.warn { "Zaakbron '${bron.sleutel}': mislukt (${fout.soort}), referentie ${fout.correlatieId}" }
+                Uitkomst.Mislukt(fout, OntbrekendeBron(configuratie.labelVoor(taal), fout.correlatieId, reden(fout.soort)))
+            }
+        }
+    }
+
+    private fun reden(soort: KoppelingFoutsoort): OntbrekendeBronReden =
+        when (soort) {
+            KoppelingFoutsoort.TIMEOUT -> OntbrekendeBronReden.TE_TRAAG
+
+            KoppelingFoutsoort.TOEGANG_GEWEIGERD, KoppelingFoutsoort.HOST_BINDING -> OntbrekendeBronReden.GEWEIGERD
+
+            KoppelingFoutsoort.PAGINA_LIMIET -> OntbrekendeBronReden.TE_GROOT
+
+            KoppelingFoutsoort.BRON_PROBLEEM,
+            KoppelingFoutsoort.BRON_NIET_CONFORM,
+            KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR,
+            KoppelingFoutsoort.NETWERK,
+            KoppelingFoutsoort.LIMIET,
+            KoppelingFoutsoort.CIRCUIT_OPEN,
+            -> OntbrekendeBronReden.NIET_BEREIKBAAR
+        }
+
+    private sealed interface Uitkomst {
+        class Gelukt(
+            val selectie: ZaakSelectie,
+        ) : Uitkomst
+
+        class Mislukt(
+            val fout: KoppelingException,
+            val ontbrekend: OntbrekendeBron,
+        ) : Uitkomst
+    }
+
+    companion object {
+        /** De paginagrootte zonder `pageSize` in de vraag. */
+        const val STANDAARD_PAGINAGROOTTE = 20
+
+        /** Het grootste aantal zaken per pagina (ZB-D2; waarde na de k6-baseline van #1096). */
+        const val MAX_PAGINAGROOTTE = 50
+
+        /** Het grootste aantal zaken dat elke bron voor één pagina moet leveren, `page × pageSize` (ZB-D2). */
+        const val MAX_AANTAL = 500
+
+        private val log = KotlinLogging.logger {}
+
+        /** Nieuwste eerst; bij gelijke startdatum een vaste volgorde, zodat een zaak niet tussen twee pagina's verspringt of dubbel staat. */
+        private val VOLGORDE: Comparator<Zaak> =
+            compareByDescending<Zaak> { it.startdatum }
+                .thenBy { it.identificatie }
+                .thenBy { it.bron }
+                .thenBy { it.uuid }
+    }
+}

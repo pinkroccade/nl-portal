@@ -50,6 +50,11 @@ class SearchZoekenImpl(
         return this
     }
 
+    override fun sorteerOpStartdatumAflopend(): SearchZaken {
+        criteria.put("ordering", listOf("-startdatum"))
+        return this
+    }
+
     override fun isOpen(open: Boolean): SearchZaken {
         criteria.add("einddatum__isnull", open)
         return this

@@ -886,6 +886,20 @@ export enum OnderwerpObjectIndentificatorType {
   Zaak = 'ZAAK'
 }
 
+export type OntbrekendeBron = {
+  __typename?: 'OntbrekendeBron';
+  bronlabel: Scalars['String']['output'];
+  correlatieId: Scalars['String']['output'];
+  reden: OntbrekendeBronReden;
+};
+
+export enum OntbrekendeBronReden {
+  Geweigerd = 'GEWEIGERD',
+  NietBereikbaar = 'NIET_BEREIKBAAR',
+  TeGroot = 'TE_GROOT',
+  TeTraag = 'TE_TRAAG'
+}
+
 export type OpenKlant2Adres = {
   __typename?: 'OpenKlant2Adres';
   adresregel1?: Maybe<Scalars['String']['output']>;
@@ -2172,6 +2186,7 @@ export type ZaakPage = {
   content: Array<Zaak>;
   number: Scalars['Int']['output'];
   numberOfElements: Scalars['Int']['output'];
+  ontbrekendeBronnen: Array<OntbrekendeBron>;
   size: Scalars['Int']['output'];
   totalElements: Scalars['Int']['output'];
   totalPages: Scalars['Int']['output'];

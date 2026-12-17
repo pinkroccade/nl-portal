@@ -17,6 +17,9 @@ package nl.nlportal.core.koppeling
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
+import java.time.Duration
 
 private val log = KotlinLogging.logger {}
 
@@ -64,3 +67,38 @@ suspend fun <I, O> lijstZonderMislukteBronnen(
     }
     return LijstUitkomst(gelukt, overgeslagen)
 }
+
+/** De uitkomst van [bronUitkomst]: de waarde van de bron, of de fout waarmee de bron faalde. */
+sealed interface BronUitkomst<out T> {
+    class Gelukt<out T>(
+        val waarde: T,
+    ) : BronUitkomst<T>
+
+    /** De bron faalde met [fout]; de [fout] is voor de log en voor het doorgeven van de fout, nooit voor de gebruiker (zie [KoppelingException]). */
+    class Mislukt(
+        val fout: KoppelingException,
+    ) : BronUitkomst<Nothing>
+}
+
+/**
+ * De tweede benoemde uitzondering op het faalbeleid, voor een scherm dat meerdere bronnen naast elkaar toont (de samengestelde
+ * zakenlijst, #1099): een bron die faalt is data in plaats van een fout, zodat de andere bronnen zichtbaar blijven. De aanroeper
+ * toont de ontbrekende bron aan de gebruiker en geeft de [KoppelingException] door als alle bronnen falen; een stille lege lijst
+ * zou volledigheid suggereren (P-17).
+ *
+ * Elke [KoppelingException] is een [BronUitkomst.Mislukt]. Duurt [aanroep] langer dan [deadline], dan wordt hij geannuleerd (zijn plek
+ * in de bulkhead komt vrij) en is de uitkomst een gesynthetiseerde fout van soort [KoppelingFoutsoort.TIMEOUT]. [CancellationException]
+ * van buiten (de aanvraag is afgebroken) en elke andere fout (configuratie, tenant) gaan door.
+ */
+suspend fun <T> bronUitkomst(
+    koppeling: String,
+    deadline: Duration,
+    aanroep: suspend () -> T,
+): BronUitkomst<T> =
+    try {
+        BronUitkomst.Gelukt(withTimeout(deadline.toMillis()) { aanroep() })
+    } catch (e: KoppelingException) {
+        BronUitkomst.Mislukt(e)
+    } catch (e: TimeoutCancellationException) {
+        BronUitkomst.Mislukt(KoppelingException.gesynthetiseerd(koppeling, KoppelingFoutsoort.TIMEOUT, cause = e))
+    }
