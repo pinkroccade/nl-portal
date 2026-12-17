@@ -135,7 +135,10 @@ data class ZaakSelectie(
     val volgordeNegeerd: Boolean = false,
 )
 
-/** De filters van een zakenlijst; de bereikfilters (machtiging, uitsluiting, rol) komen nooit van de aanroeper maar uit [ZaakToegang]. */
+/**
+ * De filters van een zakenlijst; de bereikfilters (machtiging en uitgesloten zaaktypen) komen nooit van de aanroeper maar uit [ZaakToegang].
+ * De rol stuurt [ZaakToegang] alleen mee in de zoekvraag aan de bron; het antwoord wordt er niet op getoetst (de bron is autorisator, ZB-Z4).
+ */
 data class ZaakVraag(
     val page: Int = 1,
     val pageSize: Int? = null,
