@@ -132,6 +132,32 @@
             "access.token.claim": "false",
             "userinfo.token.claim": "true"
           }
+        },
+        {
+          "name": "acting-subject-id-signicat",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "config": {
+            "user.session.note": "nin",
+            "claim.name": "acting_subject_id",
+            "jsonType.label": "String",
+            "id.token.claim": "false",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "nin-type",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "config": {
+            "user.session.note": "nin_type",
+            "claim.name": "nin_type",
+            "jsonType.label": "String",
+            "id.token.claim": "false",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "true"
+          }
         }
       ]
     },
@@ -167,21 +193,24 @@
   "identityProviders": [
     {
       "alias": "digid",
-      "providerId": "saml",
+      "providerId": "oidc",
       "enabled": true,
       "firstBrokerLoginFlowAlias": "auto-broker-login",
       "config": {
-        "singleSignOnServiceUrl": "http://localhost:18080/realms/idp-sim/protocol/saml",
-        "entityId": "http://localhost:18080/realms/portal",
-        "nameIDPolicyFormat": "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent",
-        "postBindingAuthnRequest": "true",
-        "postBindingResponse": "true",
-        "wantAssertionsSigned": "true",
+        "authorizationUrl": "http://localhost:18080/realms/idp-sim/protocol/openid-connect/auth",
+        "tokenUrl": "http://localhost:18080/realms/idp-sim/protocol/openid-connect/token",
+        "jwksUrl": "http://localhost:18080/realms/idp-sim/protocol/openid-connect/certs",
+        "issuer": "http://localhost:18080/realms/idp-sim",
+        "clientId": "portal-digid-broker",
+        "clientSecret": "digid-sim-secret",
+        "clientAuthMethod": "client_secret_post",
+        "useJwksUrl": "true",
         "validateSignature": "true",
-        "signingCertificate": "SETUP-VERVANGT-DIT",
-        "syncMode": "FORCE",
-        "authnContextClassRefs": "[\"urn:oasis:names:tc:SAML:2.0:ac:classes:MobileTwoFactorContract\"]",
-        "authnContextComparisonType": "minimum"
+        "pkceEnabled": "true",
+        "pkceMethod": "S256",
+        "disableUserInfo": "true",
+        "defaultScope": "openid nin",
+        "syncMode": "FORCE"
       }
     },
     {
@@ -236,12 +265,13 @@
   },
   "identityProviderMappers": [
     {
-      "name": "acr",
+      "name": "sessienotities",
       "identityProviderAlias": "digid",
-      "identityProviderMapper": "nlportal-saml-authncontext-note-mapper",
+      "identityProviderMapper": "oidc-user-session-note-idp-mapper",
       "config": {
         "syncMode": "FORCE",
-        "note": "acr"
+        "are.claim.values.regex": "true",
+        "claims": "[{\"key\":\"acr\",\"value\":\".+\"},{\"key\":\"nin\",\"value\":\".+\"},{\"key\":\"nin_type\",\"value\":\".+\"}]"
       }
     },
     {
@@ -255,31 +285,9 @@
       }
     },
     {
-      "name": "acting",
-      "identityProviderAlias": "digid",
-      "identityProviderMapper": "nlportal-saml-attribute-note-mapper",
-      "config": {
-        "syncMode": "FORCE",
-        "nameid.qualifier.toets": "uit",
-        "attribute.name": "urn:nl-eid-gdi:1.0:ActingSubjectID",
-        "note": "acting_subject_id"
-      }
-    },
-    {
-      "name": "legal",
-      "identityProviderAlias": "digid",
-      "identityProviderMapper": "nlportal-saml-attribute-note-mapper",
-      "config": {
-        "syncMode": "FORCE",
-        "nameid.qualifier.toets": "uit",
-        "attribute.name": "urn:nl-eid-gdi:1.0:LegalSubjectID",
-        "note": "legal_subject_id"
-      }
-    },
-    {
       "name": "gebruikersnaam",
       "identityProviderAlias": "digid",
-      "identityProviderMapper": "saml-username-idp-mapper",
+      "identityProviderMapper": "oidc-username-idp-mapper",
       "config": {
         "syncMode": "IMPORT",
         "template": "${ALIAS}.${UUID}",
