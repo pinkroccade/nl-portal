@@ -47,6 +47,7 @@ De BFF zit in het pakket `nl.nlportal.bff` (Spring WebFlux, Spring Security `oau
 |---|---|
 | `TenantClientRegistraties` | Per tenant de OIDC-client `nl-portal-backend` (`private_key_jwt`, PS256) met de private sleutel uit de sleutelmap; weigert het opstarten bij een ontbrekende of onbruikbare sleutel |
 | `InlogStartResolver`, `PreAutorisatieRepository` | Start van de login (PKCE, `state`, `nonce`, `prompt=login`); de lopende login staat eenmalig in Redis, verwezen door het flowcookie |
+| `SessieBeeindiger` | Beëindigt vóór elke login de Keycloak-sessie van de eerdere login (OIDC `end_session` met `id_token_hint`, server-naar-server; ADR 0034) |
 | `Inlogbeslisser` | Toets na de callback: issuer, inlogmiddel, niveau (`acr`), BSN, vertegenwoordiging; een weigering is een securityevent |
 | `Sessie`, `SessieSerializer`, `BffRedisConfiguration` | Portaalsessie in Redis (Spring Session) met allowlist-serializer; geen access- of refreshtoken |
 | `SessieBewakingFilter`, `OriginRegelFilter`, `TenantOriginFilter` | Tenantcontrole van de sessie, Origin-regel en CSRF (8.1) |

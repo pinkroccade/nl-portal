@@ -51,6 +51,9 @@ sealed interface Inlogbeslissing {
  *  - het BSN uit de claim `acting_subject_id` van de userinfo (nooit uit het ID-token: dat gaat als `id_token_hint` de browser in): bij DigiD de `NameID` met de sectorprefix `s00000000:` (precies gestript; een andere
  *    prefix is een ander soort nummer, bijvoorbeeld een pseudoniem), bij yivi en gebruikersnaam het nummer zelf, zonder prefix;
  *    negen cijfers met geldige elfproef;
+ *  - bij DigiD moet het BSN als `BSN` zijn gekwalificeerd: de claim `nin_type` van de userinfo (die de DigiD-broker, Signicat, meegeeft) is
+ *    precies de tekst `BSN`; ontbrekend, afwijkend of niet-tekstuele waarde weigert (#550, #1282). De upstream Keycloak-mapper toetst dit niet;
+ *    de waarde komt nooit in een event of logregel, alleen de vaste reden;
  *  - een verse login: `auth_time` is niet ouder dan het begin van de login (`prompt=login`), zodat Keycloak niet stil
  *    een bestaande sessie teruggeeft.
  */
@@ -93,6 +96,8 @@ class Inlogbeslisser {
         val niveau = (acr as? String)?.let { NIVEAUS.getValue(middel)[it] } ?: return weiger(Reden.NIVEAU_ONBEKEND)
         if (niveau < tenant.minimumNiveau) return weiger(Reden.NIVEAU_TE_LAAG)
 
+        if (middel == Inlogmiddel.DIGID && (userInfo[CLAIM_NIN_TYPE] as? String) != NIN_TYPE_BSN) return weiger(Reden.NIN_TYPE)
+
         val bsn = bsn(middel, userInfo[CLAIM_ACTING_SUBJECT]) ?: return weiger(Reden.BSN_ONGELDIG)
 
         val authTime = idToken.authenticatedAt
@@ -131,6 +136,10 @@ class Inlogbeslisser {
         const val CLAIM_ACTING_SUBJECT = "acting_subject_id"
         const val CLAIM_VERTEGENWOORDIGDE = "legal_subject_id"
         const val CLAIM_KVK = "kvk"
+        const val CLAIM_NIN_TYPE = "nin_type"
+
+        /** De enige kwalificatie waarmee een nummer als BSN geldt (de broker levert bijvoorbeeld `SSN` voor een buitenlands nummer). */
+        const val NIN_TYPE_BSN = "BSN"
 
         /** Claims met een BSN: ze horen alleen in de userinfo, nooit in het ID-token (dat gaat als `id_token_hint` de browser in). */
         private val BSN_CLAIMS = listOf(CLAIM_ACTING_SUBJECT, CLAIM_VERTEGENWOORDIGDE)
