@@ -153,7 +153,7 @@ Het scenario volgt uit de testpersoon, zodat je niet hoeft te herstarten:
 | Petra Pronk (`petra`) | 999994049 | Normaal: een open (bouw) en een afgeronde zaak (evenement, met resultaat) |
 | Merel Kooyman (`merel`) | 999993847 | Normaal: één open kapvergunning, naast haar zaken in Open Zaak (samengestelde lijst) |
 | Fenna Falen (`fenna`) | 999994050 | Fout: het zoeken geeft een 503 (`problem+json`) |
-| Tim Trager (`tim`) | 999994062 | Traag: het zoeken antwoordt na 20 seconden. De bron `vergunningen` heeft een deadline van 5 seconden, maar die wordt pas afgedwongen na #1099; tot dan wacht de aanroep de volle 20 seconden |
+| Tim Trager (`tim`) | 999994062 | Traag: het zoeken antwoordt na 20 seconden. De bron `vergunningen` heeft een deadline van 5 seconden (`deadline: PT5S`): na 5 seconden telt de bron als ontbrekend (reden `TE_TRAAG`) en wacht de lijst niet de volle 20 seconden. Dat gedrag staat in de backend-test `ZakenLijstTest`; de e2e-suite toetst dit scenario niet |
 | Leon Leeg (`leon`) | 999994074 | Leeg: de bron antwoordt zonder zaken |
 
 Een eigen scenario zet je tijdelijk bij een draaiende mock via de MockServer-API

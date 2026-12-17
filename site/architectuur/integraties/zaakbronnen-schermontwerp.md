@@ -2,9 +2,20 @@
 
 Schermontwerp en teksten voor het zakenscherm met meerdere zaakbronnen, voor ticket
 [#1094](https://github.com/pinkroccade/nl-portal/issues/1094), onderdeel van epic
-[#1086](https://github.com/pinkroccade/nl-portal/issues/1086). De eigenaar heeft de mockup goedgekeurd. De frontendtickets
-(#1116, #1102) bouwen hiernaar; de termen zaakbron, hoofdbron, bronlabel en ontbrekende bron volgen het
-[glossarium](../../development/glossarium.md).
+[#1086](https://github.com/pinkroccade/nl-portal/issues/1086). De eigenaar heeft de mockup goedgekeurd. De frontend
+(#1116, #1102, gemerged in #1264) is naar dit ontwerp gebouwd; de termen zaakbron, hoofdbron, bronlabel en ontbrekende
+bron volgen het [glossarium](../../development/glossarium.md).
+
+**Stand op 2026-12-17.** De toestanden staan in de code: de lijst met de melding (`ZAKEN_ONVOLLEDIG`, in
+`frontend/packages/user-interface/src/utils/zaken-onvolledig.ts`), de detailpagina met het veld Bron, en de knop
+"Opnieuw proberen" (`ModuleList`, `onOpnieuw`). Twee afwijkingen van de tabel hieronder, die de opdrachtgever moet
+beslissen (niet door #1104 aangepast):
+
+- De detailpagina gebruikt de bestaande sleutel `caseDetails.bron`, met de tekst "Afkomstig uit" (nl-nl), niet
+  `zaken.detail.bron` met "Bron".
+- De sleutels `zaken.kolom.*`, `zaken.detail.*`, `zaken.fout.title`, `zaken.fout.text`, `zaken.fout.contact` en
+  `zaken.empty` uit de tabel zijn in de frontend niet gevonden. De melding "alle bronnen weg" gebruikt het bestaande
+  foutpad; of de link naar de gemeente en de tekst "Neem contact op met de gemeente" erin staan, is niet nagelopen.
 
 De mockup is een wegwerpprototype dat niet in `main` komt: het staat als artifact
 (<https://claude.ai/artifact/7jFAEVQ5gBPfPTXgXNcuAG>, alleen voor de organisatie) en als bron op de branch

@@ -2,6 +2,8 @@
 
 Geraadpleegd op: 2026-12-16. Onderzoek voor #1096 (onderdeel van epic #1086, leesbronnen voor het zakenscherm), gebruikt door #1097 (patroonticket, `ZaakBron`-seam) en #1113 (batchen, catalogi-cache).
 
+> **Stand op 2026-12-17.** Dit is een momentopname van het onderzoek. Sindsdien zijn de versiematrix (#1098), de deadline per bron en de ontbrekende bronnen (#1099) en de zaakbron-mock (#1101) gebouwd. De punten in sectie 2 en 4 die hier "niet geverifieerd" heten, zijn nog steeds niet bij RX gemeten. Het overzicht per onderwerp, met de stand van de code, staat op [ondersteunde ZGW-versies](../../architectuur/integraties/ondersteunde-zgw-versies.md#wat-is-geverifieerd-en-wat-niet).
+
 ## Samenvatting
 
 - **De spike tegen RX preprod is niet uitgevoerd.** Er is geen toegang tot de testtenant en geen testpersoon met zaken. Alles in sectie 2 komt uit publieke documentatie van de VNG-standaard en van OneGround (de leverancier achter RX-Mission). Wat niet publiek te vinden was staat als **niet geverifieerd** en moet bij RX zelf gemeten worden (sectie 4).

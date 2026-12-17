@@ -39,13 +39,14 @@ capabilities:
     naam: Zaken inzien
     beschrijving: Burger/ondernemer ziet zijn lopende en afgeronde zaken met status, documenten en besluiten.
     status: actief
-    bewijs: getZaken/getZaak en zaakdocument-download gebruikt in CaseDetailsPage; recente commits.
+    bewijs: getZaken/getZaak (met optionele bronsleutel) en de zaakdocument-download (zonder en met bronsleutel) gebruikt in de zakenlijst en CaseDetailsPage; recente commits.
     modules: [backend/zgw/zaken, backend/zgw/zaken-api, backend/zgw/catalogi-api]
     signalen: {in_assembly: true, tests: true, laatste_commit: 2026-11-04, commits_12m: 17, deprecated_markers: false}
     ingangen:
       - {type: graphql-query, naam: getZaken, frontend_gebruikt: true}
       - {type: graphql-query, naam: getZaak, frontend_gebruikt: true}
       - {type: rest, naam: "GET /api/zakenapi/zaakdocument/{zaakDocumentId}/content", frontend_gebruikt: true}
+      - {type: rest, naam: "GET /api/zakenapi/zaakdocument/{bron}/{zaakDocumentId}/content", frontend_gebruikt: true}
 
   - id: besluiten-inzien
     naam: Besluiten inzien

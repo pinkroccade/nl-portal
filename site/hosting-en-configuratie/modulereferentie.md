@@ -37,6 +37,9 @@ Een module is alleen bruikbaar als zijn flag aan staat, de tenant zijn koppeling
   </tbody>
 </table>
 
+De moduleconfiguratie van `zaken` is `modules.zaken`: de zaakbronnen van een tenant (`bronnen`), de hoofdbron en de ZGW-versie per bron.
+De velden, het machtigingsbereik per bron en de opstartweigeringen staan bij [Zaken in het tenantbestand](./tenantbestand-flag-en-secret-store.md#zaken-zaken).
+
 ## Bijwerken
 
 Bron is `ModuleFlag` in de backend. Na een nieuwe module of een wijziging van vereisten, koppelingen of moduleconfiguratie draai je `mise run docs:modules-bijwerken` en commit je `site/public/modules.json`. De test `ModuleModelAppTest` faalt zolang het bestand afwijkt.

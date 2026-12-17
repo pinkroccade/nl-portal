@@ -30,6 +30,23 @@ waarom deze review is uitgevoerd):
   [8.1](./08-dwarsdoorsnede-concepten.md#81-authenticatie-en-autorisatie).
 - **Geen productie-topologiedocument in déze repository** (zie hoofdstuk 7.4) — bemoeilijkt het
   inschatten van operationele risico's (schaalbaarheid, failover) vanuit dit document alleen.
+- **Zaakbronnen (epic [#1086](https://github.com/pinkroccade/nl-portal/issues/1086)): open risico's.** De volledige lijst
+  met eisen en hun stand staat in het [threat model zaakbronnen](../integraties/zaakbronnen-threat-model.md#stand).
+  - **Rolfilter niet gecontroleerd (ZB-Z4, [#1261](https://github.com/pinkroccade/nl-portal/issues/1261)).** De seam
+    toetst het antwoord van een zaakbron niet op de rol van de inwoner. Een bron die het rolfilter negeert, toont zaken
+    waarbij de inwoner geen initiator is. Dat vraagt een eigen besluit.
+  - **Ordering en paginering bij RX ([#1262](https://github.com/pinkroccade/nl-portal/issues/1262)).** Niet geverifieerd.
+    Past de bron `ordering` of paginering niet toe, dan kan de samengestelde lijst zaken missen of dubbel tonen.
+  - **Acceptatie bij RX ([#1105](https://github.com/pinkroccade/nl-portal/issues/1105)).** Een aantal aannames over RX
+    (rol-omschrijving, filters op `_zoek`, `uuid__in`, zoeken op KvK, de IDP, en of een client-credential alleen zaken van
+    één gemeente geeft) is alleen met een testpersoon te meten. Tot die tijd gelden ze als niet geverifieerd.
+  - **BSN en KvK naar elke bron.** Het gaat naar elke zaakbron van de tenant, ook als de inwoner daar geen zaken heeft.
+    Dat is het doel "inzage in eigen zaken", mits elke bron van dezelfde gemeente is; dat is niet afgedwongen.
+  - **Cache en tokens.** Een gecompromitteerde zaakbron kan tot de TTL (hoogstens een uur) misleidende tekst in een
+    zaaktype tonen aan alle inwoners van de tenant. Bij gelijktijdig verlopen tokens is er geen single-flight, dus een
+    piek op de IDP.
+  - **BSN in de URL van de hoofdbron.** De rolcontrole van de hoofdbron stuurt het BSN als queryparameter naar `GET /rollen`.
+    Dat blijft open tot die controle ook de POST-vorm van de leesbronnen gebruikt.
 
 ## 11.3 Wat hier bewust niet in staat
 

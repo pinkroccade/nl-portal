@@ -27,6 +27,7 @@ De backend is Gradle-modules per verantwoordelijkheid (`backend/settings.gradle.
 - **ZGW-integraties** — één module per ZGW-bron: `zaken`, `zaken-api`, `besluiten`, `documenten-api`,
   `openklant`, `taak`, `berichten`, `verificatie`, `objectenapi`, `catalogi-api`, `openproduct`. Dit zijn de modules met de hoogste wijzigingsfrequentie (zie
   hoofdstuk 11) en het onderwerp van de sterkste bevindingen uit de architectuurreview.
+- **Zaakbronnen** (in `zaken-api` en `zaken`) — de `ZaakBron`-seam, sinds epic [#1086](https://github.com/pinkroccade/nl-portal/issues/1086). Een tenant heeft een of meer zaakbronnen (`modules.zaken.bronnen`), elk met eigen koppelingen. `ZaakBronnen` lost een bronsleutel op binnen de tenant uit de context; `ZaakToegang` beslist per bron of een zaak zichtbaar is (bereik, rol, uitgesloten zaaktypen, bronorganisatie); `ZakenLijst` voegt de zaken van alle bronnen samen; `ZgwZaakBron` is de ZGW-implementatie van één bron; `CatalogusCache` bewaart catalogusobjecten per tenant en bron. `ZaakQuery` en `ZaakDocumentResource` in `zaken` zijn het GraphQL- en REST-contract en gebruiken alleen de seam. Zie [8.10](./08-dwarsdoorsnede-concepten.md#zaakbronnen-samenvoegen-en-foutgedrag) en [Zaak](../integraties/zaak.md#zaakbronnen).
 - **Haal Centraal-integraties** — `haalcentraal-brp` (BRP), `kvk` (handelsregister).
 - **Afval** — `afval`: het afvalverbruik van het eigen woonadres van de burger. De `AfvalService` haalt het woonadres uit `haalcentraal-brp` (`getWoonadres`) en vraagt ledigingen en stortingen op bij Diftar via de `DiftarClient` en de koppeling `afval`. De module is bruikbaar met `permission.afval.enabled` en vereist de BRP-module. Zie [Afval (Diftar)](../integraties/afval.md); in het model: `afvalModule -> haalcentraalBrp` en `afvalModule -> diftar` (view `backendComponents`).
 - **Payment** — `payment-direct`, betaalprovider-integratie.
@@ -101,7 +102,7 @@ ingangen (GraphQL-operaties, REST-endpoints, event-listeners) het bereikbaar is.
 |---|---|---|---|
 | [Portaalconfiguratie en health](#capability-portaal-configuratie) | `actief` | `backend/core` | 2 |
 | [Inloggen en portaalsessie](#capability-inloggen-sessie) | `actief` | `backend/bff-authentication` | 2 |
-| [Zaken inzien](#capability-zaken-inzien) | `actief` | `backend/zgw/zaken`, `backend/zgw/zaken-api`, `backend/zgw/catalogi-api` | 3 |
+| [Zaken inzien](#capability-zaken-inzien) | `actief` | `backend/zgw/zaken`, `backend/zgw/zaken-api`, `backend/zgw/catalogi-api` | 4 |
 | [Besluiten inzien](#capability-besluiten-inzien) | `twijfel` | `backend/zgw/besluiten` | 0 |
 | [Berichten ontvangen](#capability-berichten-ontvangen) | `actief` | `backend/zgw/berichten`, `backend/zgw/documenten-api`, `backend/zgw/objectenapi` | 4 |
 | [Taken afhandelen](#capability-taken-afhandelen) | `actief` | `backend/zgw/taak`, `backend/zgw/documenten-api`, `backend/zgw/objectenapi`, `backend/form` | 5 |
@@ -151,7 +152,7 @@ De backend is de OIDC-client (BFF); de browser krijgt alleen een sessiecookie. H
 Burger/ondernemer ziet zijn lopende en afgeronde zaken met status, documenten en besluiten.
 
 - **Status:** `actief`
-- **Bewijs:** getZaken/getZaak en zaakdocument-download gebruikt in CaseDetailsPage; recente commits.
+- **Bewijs:** getZaken/getZaak (met optionele bronsleutel) en de zaakdocument-download (zonder en met bronsleutel) gebruikt in de zakenlijst en CaseDetailsPage; recente commits.
 - **Modules:** `backend/zgw/zaken`, `backend/zgw/zaken-api`, `backend/zgw/catalogi-api`
 
 | Type | Ingang | Frontend gebruikt | Status | Voorwaarde |
@@ -159,6 +160,7 @@ Burger/ondernemer ziet zijn lopende en afgeronde zaken met status, documenten en
 | graphql-query | `getZaken` | ja | `actief` |  |
 | graphql-query | `getZaak` | ja | `actief` |  |
 | rest | `GET /api/zakenapi/zaakdocument/{zaakDocumentId}/content` | ja | `actief` |  |
+| rest | `GET /api/zakenapi/zaakdocument/{bron}/{zaakDocumentId}/content` | ja | `actief` |  |
 
 <a id="capability-besluiten-inzien"></a>
 ### Besluiten inzien (`besluiten-inzien`)

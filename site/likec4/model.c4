@@ -34,6 +34,14 @@ model {
     description 'Zaakregistratiecomponent: Zaken-, Catalogi-, Documenten- en Besluiten-API (ZGW).'
   }
 
+  system zaakbronLeesbron 'Tweede zaakbron (leesbron)' {
+    description 'Tweede ZGW-zaakbron van de tenant, alleen lezen: zaken, catalogi en documenten van een vergunningsysteem. Hij levert zaken naast die van de hoofdbron in het zakenscherm; de systeemnaam staat niet in het scherm (zie GLOSSARY.md, Bronlabel).'
+  }
+
+  system zaakbronIdp 'Identity provider van de tweede zaakbron' {
+    description 'Geeft de backend een access token voor de tweede zaakbron (OAuth2 client credentials). Niet geverifieerd: of dit dezelfde IDP is als die van de hoofdbron.'
+  }
+
   system openKlant 'OpenKlant 2' {
     description 'Klant- en contactmomentenregistratie (ZGW Klantinteracties-API).'
   }
@@ -75,6 +83,8 @@ model {
   keycloak -> nlPortal.backend 'Meldt een beëindigde sessie via back-channel logout' 'HTTPS, logout-token'
 
   nlPortal.backend -> openZaak 'Haalt zaken, documenten en besluiten op' 'ZGW zaken/catalogi/documenten/besluiten-API'
+  nlPortal.backend -> zaakbronLeesbron 'Haalt zaken, catalogi en documenten op' 'ZGW zaken/catalogi/documenten-API; zoekt met BSN of KvK in de body van POST /zaken/_zoek'
+  nlPortal.backend -> zaakbronIdp 'Vraagt een token op bij' 'OAuth2 client credentials, token-URL van de bron'
   nlPortal.backend -> openKlant 'Haalt klant- en contactmomenten op' 'ZGW klantinteracties-API'
   nlPortal.backend -> openObject 'Beheert taken als objecten' 'ZGW objecten-API'
   nlPortal.backend -> openProduct 'Haalt productinformatie op' 'REST'
