@@ -15,13 +15,21 @@
  */
 
 /**
- * Identiteit van een zaak. Zonder `bron` geldt de hoofdbron; `bron` wordt
- * aangesloten zodra het GraphQL-veld bestaat (#1099, #1102).
+ * Identiteit van een zaak. Zonder `bron` geldt de hoofdbron. `bron` is de
+ * bronsleutel, of het GraphQL-veld `Zaak.bron` (`{ sleutel, label }`); de
+ * route en de cachesleutel volgen in #1102.
  */
 export interface ZaakReferentie {
   uuid: string;
-  bron?: string;
+  bron?: string | { sleutel: string } | null;
 }
+
+const bronSleutel = (ref: ZaakReferentie): string | undefined =>
+  ref.bron == null
+    ? undefined
+    : typeof ref.bron === "string"
+      ? ref.bron
+      : ref.bron.sleutel;
 
 /** Pad van de zaakdetailpagina; `uuid` mag een routeparameter zijn (`:id`). */
 export const zaakPad = (ref: ZaakReferentie): string =>
@@ -30,14 +38,14 @@ export const zaakPad = (ref: ZaakReferentie): string =>
 /** Apollo-cachesleutel (`keyFields`-functie) van een `Zaak`. */
 export const zaakCacheSleutel = (ref: ZaakReferentie): string =>
   `Zaak:${JSON.stringify(
-    ref.bron === undefined
+    bronSleutel(ref) === undefined
       ? { uuid: ref.uuid }
-      : { bron: ref.bron, uuid: ref.uuid },
+      : { bron: bronSleutel(ref), uuid: ref.uuid },
   )}`;
 
 /** Sleutel voor een zaak in een lijst (React `key`). */
 export const zaakLijstSleutel = (ref: ZaakReferentie): string =>
-  ref.bron === undefined ? ref.uuid : `${ref.bron}:${ref.uuid}`;
+  bronSleutel(ref) === undefined ? ref.uuid : `${bronSleutel(ref)}:${ref.uuid}`;
 
 /** Pad (zonder basis-URI) van de inhoud van een zaakdocument. */
 export const zaakDocumentPad = (
