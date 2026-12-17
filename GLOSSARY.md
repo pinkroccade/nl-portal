@@ -59,7 +59,10 @@ staat; voeg een nieuwe term toe zodra een module ernaar vernoemd wordt (zie de
   zaakbronnen zijn voor het overige gelijkwaardig.
 - **Leesbron** — een zaakbron die niet de hoofdbron is. Haar zaken verschijnen in het zakenscherm; andere onderdelen
   van NL Portal (taken, klantcontacten, producten) gebruiken haar niet.
-- **Zaakreferentie** — de combinatie van een zaakbron en het zaaknummer binnen die bron; samen wijzen ze één zaak aan.
+- **Bronsleutel** — de korte, vaste naam waarmee een zaakbron binnen een tenant wordt aangeduid, bijvoorbeeld
+  "vergunning". Hij is functioneel en stabiel, niet de naam van het systeem erachter, en verschilt van het bronlabel dat
+  de inwoner leest. _Vermijd_: bron-id, systeemnaam.
+- **Zaakreferentie** — de combinatie van een zaakbron (aangeduid met haar bronsleutel) en het zaaknummer binnen die bron; samen wijzen ze één zaak aan.
   _Vermijd_: zaak-id (zonder bron).
 - **Bronlabel** — de naam die een inwoner te lezen krijgt voor een zaakbron, bijvoorbeeld "vergunningsysteem". De
   gemeente kiest hem; de naam van het systeem zelf (zoals RX-Mission) is intern en komt niet in het scherm.
