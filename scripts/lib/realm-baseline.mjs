@@ -149,7 +149,7 @@ export async function realmUitAdminApi({ basisUrl, realm, token, haal = fetch })
 
 const PROFIEL_BASIS = { oin: "00000099000000000009", naam: "Template-profiel", domeinen: ["mijn.profiel.example"], thema: { titel: "Profiel" } };
 const PROFIEL_IDP = {
-  digid: { singleSignOnServiceUrl: "https://digid.example/sso", idpEntityId: "https://digid.example/idp", signingCertificate: "MIIBcertificaat" },
+  digid: { authorizationUrl: "https://signicat.example/auth", tokenUrl: "https://signicat.example/token", jwksUrl: "https://signicat.example/jwks", issuer: "https://signicat.example", clientId: "nl-portal-digid" },
   yivi: { authorizationUrl: "https://wallet.example/auth", tokenUrl: "https://wallet.example/token", jwksUrl: "https://wallet.example/jwks", issuer: "https://wallet.example", clientId: "nl-portal" },
 };
 
