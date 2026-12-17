@@ -18,6 +18,8 @@ package nl.nlportal.core.koppeling
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import java.time.Duration
 
@@ -100,5 +102,7 @@ suspend fun <T> bronUitkomst(
     } catch (e: KoppelingException) {
         BronUitkomst.Mislukt(e)
     } catch (e: TimeoutCancellationException) {
+        // Een deadline van buiten (de aanvraag zelf is afgebroken) is geen trage bron: die annulering gaat door.
+        currentCoroutineContext().ensureActive()
         BronUitkomst.Mislukt(KoppelingException.gesynthetiseerd(koppeling, KoppelingFoutsoort.TIMEOUT, cause = e))
     }

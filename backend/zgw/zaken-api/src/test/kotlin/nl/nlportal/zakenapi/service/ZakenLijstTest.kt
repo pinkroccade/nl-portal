@@ -66,7 +66,15 @@ class ZakenLijstTest {
     fun start() {
         hoofd = MockWebServer().apply { start() }
         lees = MockWebServer().apply { start() }
-        catalogi = MockWebServer().apply { start() }
+        catalogi =
+            MockWebServer().apply {
+                start()
+                // Elk zaaktype is bekend; een test die de catalogus laat falen vervangt dit.
+                dispatcher =
+                    object : Dispatcher() {
+                        override fun dispatch(request: RecordedRequest) = MockResponse().setHeader("Content-Type", "application/json").setBody("""{"identificatie":"x","omschrijving":"o","isEindstatus":false}""")
+                    }
+            }
         logAppender.start()
         lijstLogger.level = Level.DEBUG
         lijstLogger.addAppender(logAppender)
@@ -261,6 +269,28 @@ class ZakenLijstTest {
 
             assertThat(pagina.content).hasSize(1)
             assertThat(pagina.ontbrekendeBronnen.single().reden).isEqualTo(OntbrekendeBronReden.GEWEIGERD)
+        }
+
+    @Test
+    fun `een leesbron waarvan de catalogus faalt is een ontbrekende bron en laat de hoofdbron zien`() =
+        runBlocking {
+            val typeB = UUID.fromString("22222222-2222-4222-8222-222222222222")
+            hoofd.enqueue(pagina(zaken = arrayOf(zaak(hoofd, 1, "2026-03-01"))))
+            lees.enqueue(pagina(zaken = arrayOf(zaak(lees, 2, "2026-03-02").replace("$typeA", "$typeB"))))
+            catalogi.dispatcher =
+                object : Dispatcher() {
+                    override fun dispatch(request: RecordedRequest) =
+                        if (request.path.orEmpty().contains("$typeB")) {
+                            MockResponse().setResponseCode(500)
+                        } else {
+                            MockResponse().setHeader("Content-Type", "application/json").setBody("""{"identificatie":"x","omschrijving":"o","isEindstatus":false}""")
+                        }
+                }
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { lijst().haal() }
+
+            assertThat(pagina.content.map { it.bron }).containsExactly("zaken")
+            assertThat(pagina.ontbrekendeBronnen.single().bronlabel).isEqualTo("Vergunningsysteem")
         }
 
     @Test

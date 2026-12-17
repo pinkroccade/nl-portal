@@ -30,6 +30,7 @@ import nl.nlportal.zakenapi.domain.OntbrekendeBronReden
 import nl.nlportal.zakenapi.domain.Zaak
 import nl.nlportal.zakenapi.domain.ZaakPage
 import java.util.Locale
+import java.util.UUID
 
 /**
  * De samengestelde zakenlijst van alle bronnen van de tenant (epic #1086, besluit 5 en 7).
@@ -90,9 +91,9 @@ class ZakenLijst(
     ): Uitkomst {
         val configuratie = bron.configuratie()
         val deadline = configuratie.deadline ?: ZakenTenantConfiguratie.STANDAARD_DEADLINE
-        return when (val uitkomst = bronUitkomst(bron.sleutel, deadline) { bron.zakenTot(authentication, vraag, aantal) }) {
+        return when (val uitkomst = bronUitkomst(bron.sleutel, deadline) { leesMetZaaktypen(bron, authentication, vraag, aantal) }) {
             is BronUitkomst.Gelukt -> {
-                log.debug { "Zaakbron '${bron.sleutel}': gelukt (${uitkomst.waarde.zaken.size} zaken gelezen)" }
+                log.info { "Zaakbron '${bron.sleutel}': gelukt (${uitkomst.waarde.zaken.size} zaken gelezen), referentie ${UUID.randomUUID()}" }
                 Uitkomst.Gelukt(uitkomst.waarde)
             }
 
@@ -104,6 +105,24 @@ class ZakenLijst(
             }
         }
     }
+
+    /**
+     * De selectie van de bron en de zaaktypen daarvan, binnen dezelfde deadline: `Zaak.zaaktype` is verplicht in het schema, dus een
+     * zaaktype dat pas in de veldresolver faalt zou de hele lijst (ook de andere bronnen) laten vervallen en zonder deadline wachten.
+     * Faalt de catalogus van een bron, dan is die bron hier een ontbrekende bron. De resolver leest daarna uit de cache.
+     */
+    private suspend fun leesMetZaaktypen(
+        bron: ZaakBron,
+        authentication: PortalAuthentication,
+        vraag: ZaakVraag,
+        aantal: Int,
+    ): ZaakSelectie =
+        bron.zakenTot(authentication, vraag, aantal).also { selectie ->
+            selectie.zaken
+                .map { it.zaaktype }
+                .distinct()
+                .forEach { bron.zaaktype(it) }
+        }
 
     private fun reden(soort: KoppelingFoutsoort): OntbrekendeBronReden =
         when (soort) {
