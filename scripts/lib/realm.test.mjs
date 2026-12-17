@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEV_BROKER_URL, TENANTS_MAP } from "../dev-setup.mjs";
 import { maakClientSleutel } from "./clientsleutel.mjs";
-import { BACKCHANNEL_LOGOUT_PAD, BSN_NAME_QUALIFIER, duurInSeconden, genereerRealm } from "./realm.mjs";
+import { BACKCHANNEL_LOGOUT_PAD, DIGID_NIVEAU, duurInSeconden, genereerRealm } from "./realm.mjs";
 import { leesTenantbestanden } from "./tenantbestand.mjs";
 
 const sleutel = maakClientSleutel();
@@ -29,7 +29,7 @@ const DEV_VERID = { ...DEV, inlogmiddelen: ["gebruikersnaam", "yivi"] };
 const IDP_VERID = { yivi: { broker: "verid" } };
 
 const IDP = {
-  digid: { singleSignOnServiceUrl: "https://digid.example/sso", idpEntityId: "https://digid.example/idp", signingCertificate: "MIIBcertificaat" },
+  digid: { authorizationUrl: "https://signicat.example/auth", tokenUrl: "https://signicat.example/token", jwksUrl: "https://signicat.example/jwks", issuer: "https://signicat.example", clientId: "nl-portal-digid" },
   yivi: { authorizationUrl: "https://wallet.example/auth", tokenUrl: "https://wallet.example/token", jwksUrl: "https://wallet.example/jwks", issuer: "https://wallet.example", clientId: "nl-portal" },
 };
 const basis = (tenant, extra = {}) => ({
@@ -100,12 +100,12 @@ for (const [naam, tenant] of Object.entries(ALLE)) {
     assert.ok(!c.defaultClientScopes.includes("acr"));
     assert.ok(!(c.optionalClientScopes ?? []).includes("acr"));
     const notities = noteMappers(c).map((m) => m.config["user.session.note"]).sort();
-    assert.deepEqual(notities, ["acr", "acting_subject_id", "identity_provider", "legal_subject_id", "nin.identifier"]);
+    assert.deepEqual(notities, ["acr", "acting_subject_id", "identity_provider", "legal_subject_id", "nin", "nin.identifier", "nin_type"]);
     for (const m of noteMappers(c)) {
       assert.equal(m.protocolMapper, "oidc-usersessionmodel-note-mapper");
       assert.equal(m.config["access.token.claim"], "false");
       // Elke BSN-claim (acting_subject_id, legal_subject_id) staat alleen in userinfo: het ID-token gaat als id_token_hint de browser in.
-      const bsn = ["acting_subject_id", "legal_subject_id", "nin.identifier"].includes(m.config["user.session.note"]);
+      const bsn = ["acting_subject_id", "legal_subject_id", "nin", "nin.identifier", "nin_type"].includes(m.config["user.session.note"]);
       assert.equal(m.config["id.token.claim"], String(!bsn), m.name);
       assert.equal(m.config["userinfo.token.claim"], String(bsn), m.name);
     }
@@ -113,14 +113,15 @@ for (const [naam, tenant] of Object.entries(ALLE)) {
 
   test(`${naam}: elke koppeling heeft een mapper voor elke notitie die een client-mapper leest, en er is geen identiteitskoppeling`, () => {
     const r = realm(tenant);
-    const gelezen = noteMappers(client(r, "nl-portal-backend")).map((m) => m.config["user.session.note"]).filter((n) => n !== "identity_provider");
+    // Per claim die de client uitgeeft: minstens één notitie die erin uitkomt moet door de koppeling gezet worden. Een wallet en DigiD leveren geen
+    // legal_subject_id (een afwezige claim zet bij de ingebouwde mapper geen notitie) en nin_type is alleen van DigiD (de BFF toetst het daar).
+    const perClaim = Map.groupBy(noteMappers(client(r, "nl-portal-backend")).filter((m) => m.config["user.session.note"] !== "identity_provider"), (m) => m.config["claim.name"]);
     for (const idp of r.identityProviders) {
       const gezet = idpMappers(r, idp.alias).flatMap(gezetteNotities);
-      // Een wallet levert geen legal_subject_id (de ingebouwde mapper heeft geen sentinel meer nodig: een afwezige claim zet geen notitie) en
-      // Ver.iD levert het BSN als nin.identifier; de client leest dat via een eigen mapper (zie de test daarvoor).
-      const verid = tenant === DEV_VERID && idp.alias === "yivi";
-      const uitzondering = idp.alias === "yivi" ? ["legal_subject_id", verid ? "acting_subject_id" : "nin.identifier"] : ["nin.identifier"];
-      for (const notitie of gelezen.filter((n) => !uitzondering.includes(n))) assert.ok(gezet.includes(notitie), `${idp.alias}: geen mapper voor ${notitie}`);
+      for (const [claim, mappers] of perClaim) {
+        if (claim === "legal_subject_id" || (claim === "nin_type" && idp.alias !== "digid")) continue;
+        assert.ok(mappers.some((m) => gezet.includes(m.config["user.session.note"])), `${idp.alias}: geen mapper voor de claim ${claim}`);
+      }
       assert.equal(idp.linkOnly, false);
       assert.equal(idp.storeToken, false);
       assert.equal(idp.trustEmail, false);
@@ -245,63 +246,50 @@ test("alleen de koppelingen van ingeschakelde inlogmiddelen staan in het realm",
   assert.deepEqual(realm(DEV).identityProviders, []);
 });
 
-test("DigiD (SAML): handtekening gecontroleerd, vastgepind certificaat, minimum niveau als authnContextClassRef", () => {
-  const r = realm(PRD);
-  const digid = r.identityProviders.find((i) => i.alias === "digid");
-  assert.equal(digid.providerId, "saml");
+test("DigiD (OIDC via Signicat): code-flow met PKCE S256, gevalideerde handtekening, scope nin, acr_values doorgegeven, geen geheim in het realm", () => {
+  const digid = realm(PRD).identityProviders.find((i) => i.alias === "digid");
+  assert.equal(digid.providerId, "oidc");
+  assert.equal(digid.config.authorizationUrl, "https://signicat.example/auth");
+  assert.equal(digid.config.issuer, "https://signicat.example");
+  assert.equal(digid.config.clientId, "nl-portal-digid");
+  assert.equal(digid.config.clientSecret, "$(env:KEYCLOAK_DIGID_CLIENT_SECRET)");
   assert.equal(digid.config.validateSignature, "true");
-  assert.equal(digid.config.wantAssertionsSigned, "true");
-  assert.equal(digid.config.signingCertificate, "MIIBcertificaat");
-  assert.notEqual(digid.config.useMetadataDescriptorUrl, "true");
-  assert.equal(digid.config.authnContextComparisonType, "minimum");
-  assert.deepEqual(JSON.parse(digid.config.authnContextClassRefs), ["urn:oasis:names:tc:SAML:2.0:ac:classes:Smartcard"]);
-  assert.equal(digid.config.entityId, "https://login.example/realms/nlportal");
-  assert.deepEqual(
-    idpMappers(r, "digid")
-      .filter((m) => m.config.note)
-      .map((m) => [m.identityProviderMapper, m.config.note, m.config["attribute.name"]])
-      .sort(),
-    [
-      ["nlportal-saml-attribute-note-mapper", "acting_subject_id", "urn:nl-eid-gdi:1.0:ActingSubjectID"],
-      ["nlportal-saml-attribute-note-mapper", "legal_subject_id", "urn:nl-eid-gdi:1.0:LegalSubjectID"],
-      ["nlportal-saml-authncontext-note-mapper", "acr", undefined],
-    ],
-  );
+  assert.equal(digid.config.useJwksUrl, "true");
+  assert.equal(digid.config.pkceEnabled, "true");
+  assert.equal(digid.config.pkceMethod, "S256");
+  assert.equal(digid.config.disableUserInfo, "true");
+  assert.equal(digid.config.defaultScope, "openid nin");
+  assert.equal(digid.config.forwardParameters, "acr_values");
+  assert.equal(digid.config.syncMode, "FORCE");
 });
 
-// #550: de BSN-mappers weigeren een NameID zonder de NameQualifier van een BSN; buiten ontwikkeling staat die eis altijd aan.
-const bsnMappers = (r) => idpMappers(r, "digid").filter((m) => m.identityProviderMapper === "nlportal-saml-attribute-note-mapper");
-for (const [naam, tenant] of Object.entries({ acceptatie: ACC, productie: PRD, "productie met wallet": PRD_WALLET })) {
-  test(`${naam}: beide BSN-mappers van DigiD eisen de NameQualifier van een BSN`, () => {
-    const mappers = bsnMappers(realm(tenant));
-    assert.equal(mappers.length, 2);
-    for (const m of mappers) {
-      assert.equal(m.config["nameid.qualifier"], BSN_NAME_QUALIFIER);
-      assert.equal(m.config.oin, tenant.oin, "het OIN van de gemeente staat in de mapper voor het beveiligingsevent");
-    }
-  });
-}
-
-test("alleen in ontwikkeling staat de BSN-toets uit: de DigiD-simulator stuurt gewone tekstattributen", () => {
-  const mappers = bsnMappers(realm({ ...DEV, inlogmiddelen: ["digid"] }));
-  assert.equal(mappers.length, 2);
-  for (const m of mappers) assert.equal(m.config["nameid.qualifier.toets"], "uit");
+test("DigiD: de ingebouwde mapper zet acr, nin en nin_type (waarde .+, reguliere expressie) in sessienotities; geen nlportal-mapper", () => {
+  for (const tenant of [ACC, PRD, PRD_WALLET]) {
+    const mappers = idpMappers(realm(tenant), "digid");
+    assert.equal(mappers.some((m) => m.identityProviderMapper.startsWith("nlportal-")), false);
+    const m = mappers.find((x) => x.identityProviderMapper === INGEBOUWD);
+    assert.equal(m.config.syncMode, "FORCE");
+    assert.equal(m.config["are.claim.values.regex"], "true");
+    assert.deepEqual(JSON.parse(m.config.claims), [{ key: "acr", value: ".+" }, { key: "nin", value: ".+" }, { key: "nin_type", value: ".+" }]);
+  }
 });
 
-// #550: fail-closed. Buiten ontwikkeling zet geen enkele mapper de toets uit.
-for (const [naam, tenant] of Object.entries({ acceptatie: ACC, productie: PRD, "productie met wallet": PRD_WALLET })) {
-  test(`${naam}: geen BSN-mapper zet de NameQualifier-toets uit`, () => {
-    for (const m of bsnMappers(realm(tenant))) assert.notEqual(m.config["nameid.qualifier.toets"], "uit");
-  });
-}
+test("DigiD: de client geeft nin als acting_subject_id en nin_type als claim, beide alleen in userinfo (nin_type toetst de BFF, #550)", () => {
+  const c = client(realm(PRD), "nl-portal-backend");
+  const claim = (notitie) => noteMappers(c).find((m) => m.config["user.session.note"] === notitie);
+  assert.equal(claim("nin").config["claim.name"], "acting_subject_id");
+  assert.equal(claim("nin_type").config["claim.name"], "nin_type");
+  for (const m of [claim("nin"), claim("nin_type")]) {
+    assert.equal(m.config["userinfo.token.claim"], "true");
+    assert.equal(m.config["id.token.claim"], "false");
+  }
+});
 
-test("het minimumniveau van de tenant bepaalt de authnContextClassRef; zonder niveau geldt substantieel", () => {
-  const ref = (tenant) => JSON.parse(realm(tenant).identityProviders[0].config.authnContextClassRefs)[0].split(":").pop();
-  assert.equal(ref({ ...ACC, minimumNiveau: "basis" }), "PasswordProtectedTransport");
-  assert.equal(ref({ ...ACC, minimumNiveau: "midden" }), "MobileTwoFactorContract");
-  assert.equal(ref({ ...PRD, minimumNiveau: "substantieel" }), "Smartcard");
-  assert.equal(ref({ ...PRD, minimumNiveau: "hoog" }), "SmartcardPKI");
-  assert.equal(ref({ ...PRD, minimumNiveau: undefined }), "Smartcard");
+test("het minimumniveau van de tenant wordt gevalideerd; de niveaus zijn de acr-waarden van de volgordetabel van de BFF", () => {
+  assert.deepEqual(Object.keys(DIGID_NIVEAU), ["basis", "midden", "substantieel", "hoog"]);
+  assert.throws(() => realm({ ...ACC, minimumNiveau: "onbekend" }), /minimumNiveau/);
+  assert.throws(() => realm({ ...PRD, minimumNiveau: "midden" }), /substantieel/);
+  assert.doesNotThrow(() => realm({ ...PRD, minimumNiveau: undefined }));
 });
 
 test("wallet (OIDC): code-flow met clientauthenticatie, PKCE S256, gevalideerde handtekening, geen geheim in het realm", () => {
@@ -317,16 +305,16 @@ test("wallet (OIDC): code-flow met clientauthenticatie, PKCE S256, gevalideerde 
 });
 
 test("buiten ontwikkeling weigert de generator elke koppelings-URL zonder TLS", () => {
-  const onveilig = { ...IDP, digid: { ...IDP.digid, singleSignOnServiceUrl: "http://digid.example/sso" } };
+  const onveilig = { ...IDP, digid: { ...IDP.digid, tokenUrl: "http://signicat.example/token" } };
   assert.throws(() => realm(PRD, { idp: onveilig }), /https/);
   assert.throws(() => realm(PRD_WALLET, { idp: { ...IDP, yivi: { ...IDP.yivi, tokenUrl: "http://wallet.example/token" } } }), /https/);
 });
 
 // --- Weigeringen ---
 
-test("de generator weigert een DigiD-koppeling zonder vastgepind certificaat", () => {
-  for (const cert of [undefined, "", "   "]) {
-    assert.throws(() => realm(PRD, { idp: { ...IDP, digid: { ...IDP.digid, signingCertificate: cert } } }), /signingCertificate/);
+test("de generator weigert een DigiD-koppeling zonder clientId", () => {
+  for (const clientId of [undefined, "", "   "]) {
+    assert.throws(() => realm(PRD, { idp: { ...IDP, digid: { ...IDP.digid, clientId } } }), /clientId/);
   }
 });
 
@@ -404,11 +392,7 @@ test("test (OTA): testinlogmiddel met de standaard browserflow maar zonder de va
 
 // --- Generator weigert (review M2, L2, L3; security L3, L5) ---
 
-test("de generator weigert een DigiD-koppeling met metadata-URL (faalt gesloten: alleen een vastgepind certificaat)", () => {
-  for (const extra of [{ useMetadataDescriptorUrl: "true" }, { useMetadataDescriptorUrl: "false" }, { metadataDescriptorUrl: "https://digid.example/metadata" }]) {
-    assert.throws(() => realm(PRD, { idp: { ...IDP, digid: { ...IDP.digid, ...extra } } }), /metadata/i);
-  }
-});
+
 
 test("de generator weigert sessietijden van nul, negatieve of een inactiviteit boven de absolute duur", () => {
   assert.throws(() => realm({ ...ACC, sessie: { inactiviteit: "PT0S" } }), /sessie/i);
