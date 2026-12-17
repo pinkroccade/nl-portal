@@ -99,7 +99,7 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usersessionmodel-note-mapper",
           "config": {
-            "user.session.note": "identity_provider",
+            "user.session.note": "inlogmiddel",
             "claim.name": "inlogmiddel",
             "jsonType.label": "String",
             "id.token.claim": "true",
@@ -108,38 +108,12 @@
           }
         },
         {
-          "name": "acting-subject-id",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usersessionmodel-note-mapper",
-          "config": {
-            "user.session.note": "acting_subject_id",
-            "claim.name": "acting_subject_id",
-            "jsonType.label": "String",
-            "id.token.claim": "false",
-            "access.token.claim": "false",
-            "userinfo.token.claim": "true"
-          }
-        },
-        {
-          "name": "legal-subject-id",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usersessionmodel-note-mapper",
-          "config": {
-            "user.session.note": "legal_subject_id",
-            "claim.name": "legal_subject_id",
-            "jsonType.label": "String",
-            "id.token.claim": "false",
-            "access.token.claim": "false",
-            "userinfo.token.claim": "true"
-          }
-        },
-        {
-          "name": "acting-subject-id-signicat",
+          "name": "nin",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usersessionmodel-note-mapper",
           "config": {
             "user.session.note": "nin",
-            "claim.name": "acting_subject_id",
+            "claim.name": "nin",
             "jsonType.label": "String",
             "id.token.claim": "false",
             "access.token.claim": "false",
@@ -153,6 +127,19 @@
           "config": {
             "user.session.note": "nin_type",
             "claim.name": "nin_type",
+            "jsonType.label": "String",
+            "id.token.claim": "false",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "acting-subject-id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "config": {
+            "user.session.note": "nin",
+            "claim.name": "acting_subject_id",
             "jsonType.label": "String",
             "id.token.claim": "false",
             "access.token.claim": "false",
@@ -271,7 +258,27 @@
       "config": {
         "syncMode": "FORCE",
         "are.claim.values.regex": "true",
-        "claims": "[{\"key\":\"acr\",\"value\":\".+\"},{\"key\":\"nin\",\"value\":\".+\"},{\"key\":\"nin_type\",\"value\":\".+\"}]"
+        "claims": "[{\"key\":\"acr\",\"value\":\".+\"},{\"key\":\"nin\",\"value\":\".+\"}]"
+      }
+    },
+    {
+      "name": "nin-type",
+      "identityProviderAlias": "digid",
+      "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "attribute": "nin_type",
+        "attribute.value": "BSN"
+      }
+    },
+    {
+      "name": "inlogmiddel",
+      "identityProviderAlias": "digid",
+      "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "attribute": "inlogmiddel",
+        "attribute.value": "digid"
       }
     },
     {
@@ -281,7 +288,27 @@
       "config": {
         "syncMode": "FORCE",
         "are.claim.values.regex": "true",
-        "claims": "[{\"key\":\"acr\",\"value\":\".+\"},{\"key\":\"acting_subject_id\",\"value\":\".+\"}]"
+        "claims": "[{\"key\":\"acr\",\"value\":\".+\"},{\"key\":\"nin\",\"value\":\".+\"}]"
+      }
+    },
+    {
+      "name": "nin-type",
+      "identityProviderAlias": "wallet",
+      "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "attribute": "nin_type",
+        "attribute.value": "BSN"
+      }
+    },
+    {
+      "name": "inlogmiddel",
+      "identityProviderAlias": "wallet",
+      "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "attribute": "inlogmiddel",
+        "attribute.value": "yivi"
       }
     },
     {

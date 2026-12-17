@@ -156,7 +156,7 @@
           "protocolMapper": "oidc-usermodel-attribute-mapper",
           "config": {
             "user.attribute": "acting_subject_id",
-            "claim.name": "acting_subject_id",
+            "claim.name": "nin",
             "jsonType.label": "String",
             "id.token.claim": "true",
             "access.token.claim": "false",
