@@ -739,12 +739,8 @@ internal class ZaakQueryIT(
             }
             """.trimIndent()
 
-        // De taal staat vast: zonder Accept-Language valt Spring terug op de standaardtaal van de JVM, en die verschilt per machine (CI: en).
         val responseBody =
             httpGraphQlTester
-                .mutate()
-                .header("Accept-Language", "nl")
-                .build()
                 .document(query)
                 .execute()
                 .errors()

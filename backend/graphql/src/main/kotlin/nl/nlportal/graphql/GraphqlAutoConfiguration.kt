@@ -21,10 +21,13 @@ import nl.nlportal.core.modulegate.ModuleEndpoints
 import nl.nlportal.core.modulegate.ModuleGate
 import nl.nlportal.graphql.customtype.graphqlLocalDateTimeType
 import nl.nlportal.graphql.customtype.graphqlZonedDateTimeType
+import org.springframework.beans.factory.config.BeanPostProcessor
 import org.springframework.boot.autoconfigure.AutoConfiguration
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.annotation.Bean
 import org.springframework.graphql.execution.RuntimeWiringConfigurer
+import org.springframework.web.server.i18n.AcceptHeaderLocaleContextResolver
+import java.util.Locale
 
 @AutoConfiguration
 class GraphqlAutoConfiguration {
@@ -54,7 +57,24 @@ class GraphqlAutoConfiguration {
         gate: ModuleGate,
     ) = ModuleGateInstrumentation(endpoints, gate)
 
+    /**
+     * Zonder `Accept-Language` valt de taalresolver van Spring Boot terug op de standaardtaal van de JVM (op een CI-runner `en`); dat
+     * moet `nl` zijn. Een expliciet ingestelde standaardtaal (`spring.web.locale`) en een vaste resolver blijven ongemoeid.
+     */
+    @Bean
+    fun standaardTaalNl(): BeanPostProcessor = StandaardTaalNl()
+
     @Bean
     @ConditionalOnMissingBean(GraphQLExceptionHandler::class)
     fun graphQLExceptionHandler() = GraphQLExceptionHandler()
+}
+
+internal class StandaardTaalNl : BeanPostProcessor {
+    override fun postProcessAfterInitialization(
+        bean: Any,
+        beanName: String,
+    ): Any {
+        if (bean is AcceptHeaderLocaleContextResolver && bean.defaultLocale == null) bean.defaultLocale = Locale.of("nl")
+        return bean
+    }
 }
