@@ -53,7 +53,7 @@ class CallbackTest : BffTestBasis() {
     /** Nergens in de log (de weigerregel en alle andere regels van de app) staat een BSN, een NameID met sectorprefix of een token. */
     private fun assertGeenBsnInLog() {
         val alles = logregels.joinToString(" | ")
-        assertThat(alles).doesNotContain("999993653", "999993847", "123456789", "99999365", "s00000000", "eyJ")
+        assertThat(alles).doesNotContain("999993653", "999993847", "123456789", "99999365", "s00000000", "eyJ", "SSN")
     }
 
     @ParameterizedTest(name = "{0}")
@@ -242,6 +242,10 @@ class CallbackTest : BffTestBasis() {
                 Arguments.of("BSN te kort", "bosrand", TokenSpec(actingSubjectId = "s00000000:99999365"), Reden.BSN_ONGELDIG),
                 Arguments.of("BSN met letters", "bosrand", TokenSpec(actingSubjectId = "s00000000:99999365a"), Reden.BSN_ONGELDIG),
                 Arguments.of("geen BSN-claim", "bosrand", TokenSpec(actingSubjectId = null), Reden.BSN_ONGELDIG),
+                Arguments.of("nin_type ontbreekt (het BSN is niet gekwalificeerd)", "bosrand", TokenSpec(ninType = null), Reden.NIN_TYPE),
+                Arguments.of("nin_type wijkt af (SSN in plaats van BSN)", "bosrand", TokenSpec(ninType = "SSN"), Reden.NIN_TYPE),
+                Arguments.of("nin_type met andere hoofdletters", "bosrand", TokenSpec(ninType = "bsn"), Reden.NIN_TYPE),
+                Arguments.of("nin_type is geen tekst", "bosrand", TokenSpec(ninType = 7), Reden.NIN_TYPE),
                 Arguments.of("auth_time ontbreekt", "bosrand", TokenSpec(metAuthTime = false), Reden.AUTH_TIME),
                 Arguments.of("auth_time van voor de login (stille hergebruik van een Keycloak-sessie)", "bosrand", TokenSpec(authTimeOffset = Duration.ofMinutes(-30)), Reden.AUTH_TIME),
             )

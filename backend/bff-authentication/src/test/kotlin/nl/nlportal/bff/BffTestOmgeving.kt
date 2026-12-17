@@ -97,6 +97,8 @@ data class TokenSpec(
     val inlogmiddel: String? = "digid",
     val acr: Any? = DIGID_SUBSTANTIEEL,
     val actingSubjectId: Any? = "s00000000:999993653",
+    /** Claim `nin_type` in de userinfo: de kwalificatie van het BSN die de DigiD-broker (Signicat) meegeeft. Een niet-tekstwaarde (getal, boolean) komt ongequote in de JSON. */
+    val ninType: Any? = "BSN",
     /** Claim `legal_subject_id` in de userinfo (de echte realm zet hem daar, niet in het ID-token). */
     val legalSubjectId: String? = null,
     val extra: Map<String, Any> = emptyMap(),
@@ -178,11 +180,15 @@ object BffTestOmgeving {
                         tokens.spec.actingSubjectId
                             ?.let { ",\"acting_subject_id\":\"$it\"" }
                             .orEmpty()
+                    val kwalificatie =
+                        tokens.spec.ninType
+                            ?.let { ",\"nin_type\":${if (it is String) "\"$it\"" else it.toString()}" }
+                            .orEmpty()
                     val vertegenwoordigde =
                         tokens.spec.legalSubjectId
                             ?.let { ",\"legal_subject_id\":\"$it\"" }
                             .orEmpty()
-                    val antwoord = "{\"sub\":\"${tokens.spec.subject}\"$bsn$vertegenwoordigde}".toByteArray()
+                    val antwoord = "{\"sub\":\"${tokens.spec.subject}\"$bsn$kwalificatie$vertegenwoordigde}".toByteArray()
                     uitwisseling.responseHeaders.add("Content-Type", "application/json")
                     uitwisseling.sendResponseHeaders(200, antwoord.size.toLong())
                     uitwisseling.responseBody.use { it.write(antwoord) }
