@@ -34,6 +34,7 @@ import {
   ZAKEN_ONVOLLEDIG,
   onvolledigUitZaken,
 } from "../utils/zaken-onvolledig";
+import { zakenMeerLink } from "../utils/zaken-meer-link";
 import PageGrid from "../components/PageGrid";
 import { Paragraph } from "@utrecht/component-library-react";
 import { ReactNode, useContext } from "react";
@@ -115,13 +116,6 @@ const OverviewPage = ({
     totaal && totaal > voorvertoning
       ? intl.formatMessage({ id }, { total: totaal })
       : undefined;
-  // Het totaal is bij een onvolledige lijst een bovengrens of onbekend: dan staat er geen getal (P-17).
-  const zakenTotaal = casesData?.getZaken.totalElements ?? 0;
-  const zakenMeerLink = casesOnvolledig
-    ? zakenTotaal > fetchCasesLength
-      ? intl.formatMessage({ id: "casesList.viewAllZonderAantal" })
-      : undefined
-    : meerLink("casesList.viewAll", zakenTotaal, fetchCasesLength);
   const emailadres = contact?.getUserDigitaleAdressen?.find(
     (a) => a.type === "EMAIL",
   );
@@ -238,7 +232,12 @@ const OverviewPage = ({
                 <Case key={zaakLijstSleutel(cs)} cs={cs} listView={false} />
               )}
               title={intl.formatMessage({ id: "overviewpage.casesTitle" })}
-              subTitle={zakenMeerLink}
+              subTitle={zakenMeerLink(
+                intl,
+                casesData?.getZaken.totalElements,
+                fetchCasesLength,
+                Boolean(casesOnvolledig),
+              )}
               href={paths.cases}
               emptyMessage={intl.formatMessage({ id: "casesList.empty" })}
               layout="raster"
