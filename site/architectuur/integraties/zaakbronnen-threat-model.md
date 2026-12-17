@@ -48,9 +48,9 @@ de bouw, en zijn niet bijgewerkt.
 | ZB-Z5 | gebouwd voor het detail en de download van een leesbron (#1100): rol en zaak in één `POST /zaken/_zoek` met `uuid__in`, identificatie in de body. De hoofdbron houdt de rollenaanvraag met het BSN als queryparameter (bestaand restrisico) | `ZaakBronnenTest` ("het detail van een leesbron zoekt met de identificatie in de body en nooit in een URL ...") |
 | ZB-Z7 | gebouwd (#1100): download per bron gebruikt dezelfde `ZaakToegang.zaak` als het detail, daarna witlijsten en host-binding van de documentenkoppeling van die bron | `ZaakDocumentResourceTest` (route met bronsleutel, onbekende sleutel); `ZaakToegangTest` (detail en download stellen dezelfde query) |
 | ZB-F4 | gebouwd (#1100): onbekende sleutel, onbekende zaak, geen passende rol, zaaktype buiten het bereik en andere bronorganisatie geven dezelfde `GeenToegangException` (`GEEN_TOEGANG`); geen `ResponseStatusException` in de seam | `ZaakBronnenTest` ("... geven dezelfde weigering (ZB-F4)"); `ZaakQueryIT` ("een onbekende bronsleutel geeft GEEN_TOEGANG") |
-| ZB-F3 | niet nagelopen; de voorbeeldconfiguratie-controle hoort bij #1101 | - |
+| ZB-F3 | deels gebouwd (#1100): het bronlabel voor de inwoner komt uit `label` per taal van de bronconfiguratie en is nooit de systeemnaam; de voorbeeldconfiguratie-controle hoort nog bij #1101 | `ZaakQueryTest` (bronlabel per taal en terugval `nl`), `ZaakQueryIT > getZaak()` |
 
-Niet gebouwd in #1097: ZB-Z7, ZB-F4 (gebouwd in #1100) en ZB-O4 (volgt uit #1102); ZB-D2, ZB-F1, ZB-F2, ZB-F5, ZB-C5 en ZB-O5 volgden in #1099.
+Niet gebouwd in #1097: ZB-Z7 en ZB-F4 (beide gebouwd in #1100) en ZB-O4 (volgt uit #1102); ZB-D2, ZB-F1, ZB-F2, ZB-F5, ZB-C5 en ZB-O5 volgden in #1099.
 Zoekvragen halen pagina's op via het paginanummer en stoppen zodra er genoeg zaken zijn of de bron geen `next` meer geeft (#1099); de bron krijgt geen `pageSize` mee. Of RX `ordering` op `_zoek` toepast is niet geverifieerd: de samenvoeging sorteert zelf nogmaals, maar een bron die `ordering` negeert en meer zaken heeft dan `page × pageSize` kan een zaak aan de ene pagina onthouden.
 
 ## Integratie / wijziging
