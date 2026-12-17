@@ -2191,6 +2191,7 @@ export type ZaakDetails = {
 
 export type ZaakPage = {
   __typename?: 'ZaakPage';
+  afgekapt: Scalars['Boolean']['output'];
   content: Array<Zaak>;
   number: Scalars['Int']['output'];
   numberOfElements: Scalars['Int']['output'];

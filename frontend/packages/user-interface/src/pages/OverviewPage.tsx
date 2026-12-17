@@ -34,6 +34,7 @@ import {
   ZAKEN_ONVOLLEDIG,
   onvolledigUitZaken,
 } from "../utils/zaken-onvolledig";
+import { zakenMeerLink } from "../utils/zaken-meer-link";
 import PageGrid from "../components/PageGrid";
 import { Paragraph } from "@utrecht/component-library-react";
 import { ReactNode, useContext } from "react";
@@ -231,10 +232,11 @@ const OverviewPage = ({
                 <Case key={zaakLijstSleutel(cs)} cs={cs} listView={false} />
               )}
               title={intl.formatMessage({ id: "overviewpage.casesTitle" })}
-              subTitle={meerLink(
-                "casesList.viewAll",
+              subTitle={zakenMeerLink(
+                intl,
                 casesData?.getZaken.totalElements,
                 fetchCasesLength,
+                Boolean(casesOnvolledig),
               )}
               href={paths.cases}
               emptyMessage={intl.formatMessage({ id: "casesList.empty" })}

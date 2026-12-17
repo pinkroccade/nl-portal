@@ -103,6 +103,30 @@ class OpenProductServiceTest {
         mockServer.shutdown()
     }
 
+    // --- voorbeeld van zaken (getThemaZaken met pageSize) ---
+
+    private fun zaak(
+        nummer: Int,
+        startdatum: String,
+    ) = Zaak(
+        uuid = UUID(0L, nummer.toLong()),
+        url = "https://zaken.example/zaken/$nummer",
+        identificatie = "Z$nummer",
+        omschrijving = "o",
+        zaaktype = "https://catalogi.example/zaaktypen/1",
+        startdatum = LocalDate.parse(startdatum),
+        einddatum = null,
+        status = null,
+    )
+
+    @Test
+    fun `een voorbeeld van zaken is de nieuwste eerst en niet de eerste die de bron gaf`() {
+        val alle = listOf(zaak(1, "2025-01-01"), zaak(2, "2026-03-01"), zaak(3, "2024-01-01"), zaak(4, "2026-02-01"))
+
+        assertEquals(listOf("Z2", "Z4"), alle.voorbeeldNieuwsteEerst(2).map { it.identificatie })
+        assertEquals(listOf("Z2", "Z4", "Z1", "Z3"), alle.voorbeeldNieuwsteEerst(null).map { it.identificatie })
+    }
+
     // --- get-by-id category (e.g. getProductType) ---
 
     @Test

@@ -34,6 +34,7 @@ import { use } from "react";
 import { stringToSlug } from "../utils/string-to-slug";
 import { ProductFetchList } from "../components/ProductFetchList";
 import { ProductSettings } from "../interfaces/product-types";
+import { zakenVoorbeeldLink } from "../utils/zaken-meer-link";
 
 interface Props {
   slug: string;
@@ -110,6 +111,8 @@ const ThemeOverviewPage = ({
             <Case key={zaakLijstSleutel(cs)} cs={cs} listView={false} />
           )}
           title={intl.formatMessage({ id: "casesList.title" })}
+          // Het voorbeeld toont de nieuwste zaken; is het vol, dan kunnen er meer zijn en verwijst de kop naar de volledige lijst (P-17).
+          subTitle={zakenVoorbeeldLink(intl, zaken.length, fetchCasesLength)}
           href={paths.cases}
           emptyMessage={intl.formatMessage({ id: "casesList.empty" })}
           layout="raster"

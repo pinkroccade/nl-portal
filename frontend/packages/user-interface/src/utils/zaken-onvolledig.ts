@@ -19,9 +19,13 @@ import {
   type OnvolledigBerichten,
 } from "../components/OnvolledigMelding";
 
-/** De bronnen die niet antwoordden: een zakenlijst is dan onvolledig en de pagina meldt dat (#1102). Selector voor `useModuleQuery`. */
+/**
+ * De bronnen die niet antwoordden of de lijst die afgekapt is (meer zaken dan we kunnen tonen): een zakenlijst is dan onvolledig en de
+ * pagina meldt dat (#1102, #1291). Selector voor `useModuleQuery`.
+ */
 export const onvolledigUitZaken = (data: GetZakenQuery) => ({
   ontbrekendeBronnen: data.getZaken.ontbrekendeBronnen,
+  afgekapt: data.getZaken.afgekapt,
 });
 
 /** De schermteksten van de melding "onvolledig" voor zaken (`zaken.onvolledig.*`). */
@@ -30,6 +34,7 @@ export const ZAKEN_ONVOLLEDIG: OnvolledigBerichten = {
   titel: "zaken.onvolledig.title",
   tekstEen: "zaken.onvolledig.text.een",
   tekstMeer: "zaken.onvolledig.text.meer",
+  tekstAfgekapt: "zaken.onvolledig.text.afgekapt",
   opnieuw: "zaken.opnieuw",
   referentienummer: "zaken.fout.referentienummer",
 };

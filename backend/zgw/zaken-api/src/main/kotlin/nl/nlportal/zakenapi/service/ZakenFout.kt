@@ -19,7 +19,7 @@ import nl.nlportal.core.fout.BekendeFout
 import nl.nlportal.core.fout.BekendeFoutException
 
 /**
- * De weigeringen van de zakenlijst met een vaste code en melding, zonder gegevens van de aanvraag of een bron (ZB-D2, ZB-F5).
+ * De weigeringen van de zakenlijst (een pagina buiten de limiet van de tenant is geen weigering maar `ZaakPage.afgekapt`) met een vaste code en melding, zonder gegevens van de aanvraag of een bron (ZB-D2, ZB-F5).
  */
 enum class ZakenFout(
     override val code: String,

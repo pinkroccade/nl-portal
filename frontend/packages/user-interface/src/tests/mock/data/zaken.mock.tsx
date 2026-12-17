@@ -411,6 +411,8 @@ interface Props {
   isOpen?: boolean;
   identificatie?: string;
   totalElements?: number;
+  /** De bronnen hebben mogelijk meer zaken dan te tonen zijn; standaard niet. */
+  afgekapt?: boolean;
 }
 
 export const getZaken = ({
@@ -421,6 +423,7 @@ export const getZaken = ({
   totalElements = 10,
   content: eigenContent,
   ontbrekendeBronnen = [],
+  afgekapt = false,
 }: Props) => {
   let variables = {};
   const content =
@@ -448,6 +451,7 @@ export const getZaken = ({
             __typename: "OntbrekendeBron",
             ...bron,
           })),
+          afgekapt,
         },
       },
     },

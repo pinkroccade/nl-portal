@@ -39,8 +39,8 @@ niet meer. Lees voor de huidige stand deze tabel en de genoemde tests.
 | ZB-Z3 | gebouwd (#1097, #1100): de vervolgresolvers in `ZaakQuery` nemen de bron van de ouder-zaak; het detail met bronsleutel gaat naar die bron | `ZaakBronnenTest` ("de bron van een zaak komt van de seam en kan niet door het antwoord worden vervalst"; "een URL ... naar een andere host ... HOST_BINDING") |
 | ZB-Z6 | gebouwd | `ZaakBronnenTest` ("een zaak van een andere bronorganisatie of zonder valt weg") |
 | ZB-D1 | gebouwd (#1099): deadline hoogstens 30 seconden, standaard 10 seconden; na de deadline wordt de aanroep geannuleerd en is de bron een ontbrekende bron met `TE_TRAAG`. De standaard van 10 seconden is een eerste waarde: de k6-meting tegen RX ontbreekt nog | validatie in `ZakenTenantConfiguratie`; `ZakenLijstTest` ("een leesbron die na de deadline antwoordt is een trage bron en de lijst wacht niet") |
-| ZB-D2 | gebouwd (#1099): `pageSize` ≤ 50 en `page × pageSize` ≤ 500, vóór elke aanroep; daarboven `ZAKEN_PAGINERING_ONGELDIG` | `ZakenLijstTest` (grenzen, geen aanvraag bij welke bron ook); `ZaakQueryIT` |
-| ZB-F1 | gebouwd (#1099): een mislukte bron staat in `ZaakPage.ontbrekendeBronnen`; alle bronnen falen is de `KoppelingException` van het bestaande `KOPPELING_FOUT`-pad | `ZakenLijstTest` (500, 401, beide falen, lege lijst met ontbrekende bron, enkele bron) |
+| ZB-D2 | gebouwd (#1099, #1291): `pageSize` ≤ 50 (anders `ZAKEN_PAGINERING_ONGELDIG`) en de gelezen selectie ≤ `maxAantal` (500), vóór elke aanroep; een pagina voorbij `maxAantal` is geen fout maar `afgekapt`, een pagina helemaal voorbij de grens vraagt geen bron | `ZakenLijstTest` (grenzen, geen aanvraag bij welke bron ook, hoofdbron zonder tweede bron voorbij `maxAantal`); `ZaakQueryIT` |
+| ZB-F1 | gebouwd (#1099, #1291): een mislukte bron staat in `ZaakPage.ontbrekendeBronnen`; een lijst die mogelijk meer heeft dan getoond kan worden (totaal boven `maxAantal`, of een volle selectie zonder bruikbare `count`) heeft `afgekapt`; alle bronnen falen is de `KoppelingException` van het bestaande `KOPPELING_FOUT`-pad | `ZakenLijstTest` (500, 401, beide falen, lege lijst met ontbrekende bron, enkele bron) |
 | ZB-F2 | gebouwd (#1099): label, `correlatieId` en een `reden` uit een gesloten opsomming (`NIET_BEREIKBAAR`, `TE_TRAAG`, `GEWEIGERD`, `TE_GROOT`); de log noemt bronsleutel, soort en `correlatieId` | `ZakenLijstTest` ("een 404 met een BSN in het detail komt nergens ...", logcapture) |
 | ZB-F5 | gebouwd (#1099): `ZAKEN_PAGINERING_ONGELDIG` staat in `foutcodes.snapshot` en in `fout-taxonomie.ts` | `FoutcodesTest` |
 | ZB-O5 | gebouwd (#1099): elke aanroep per bron logt bronsleutel, uitkomst en `correlatieId` | `ZakenLijstTest` (logcapture) |
@@ -216,7 +216,7 @@ browser (`GraphQLExceptionHandler.kt:56`), en daarmee de koppelingsnaam.
 - **ZB-F1** (#1099) Een bron die faalt (elke `KoppelingException`, deadline, open breaker, limiet, host-binding, een
   401/403/5xx van de bron, en, tot #1141, de `ResponseStatusException` die `ZakenApiClient.uitvoeren` van een 401 of 404 maakte)
   komt in `ontbrekendeBronnen` en nooit als lege lijst zonder melding. Alle bronnen falen: `KOPPELING_FOUT` met
-  `correlatieId`. `totalElements` telt alleen de bronnen die antwoordden. Tests: "leesbron 500: zaken van de hoofdbron en
+  `correlatieId`. `totalElements` telt alleen de bronnen die antwoordden en is een bovengrens, begrensd op `maxAantal` (#1291). Een bron die `ordering` negeert of waarvan niet te bewijzen is dat hij uitgeput is, wordt een ontbrekende bron (`TE_GROOT`) of zet `afgekapt`; alleen een uitgeputte bron (minder gegeven dan gevraagd, of `count` gelijk aan gelezen) is vrij van beide, ook zonder `count`. Tests: "leesbron 500: zaken van de hoofdbron en
   één ontbrekende bron"; "leesbron 401: idem, geen `ONBEKENDE_FOUT`"; "beide falen: `KOPPELING_FOUT`"; "lege lijst met
   ontbrekende bron: `content` leeg en `ontbrekendeBronnen` niet leeg".
 - **ZB-F2** (#1099) Een ontbrekende bron bevat alleen bronlabel, `correlatieId` en een `reden` uit een gesloten enum
@@ -238,8 +238,9 @@ browser (`GraphQLExceptionHandler.kt:56`), en daarmee de koppelingsnaam.
   vrij) en is de bron een ontbrekende bron met `TE_TRAAG`. Test: "leesbron antwoordt na deadline + 1 s: de lijst komt
   binnen deadline + marge met de hoofdbron en één ontbrekende bron".
 - **ZB-D2** (#1099) `pageSize` en `page × pageSize` zijn begrensd vóór elke aanroep (voorstel: `pageSize` ≤ 50 en
-  `page × pageSize` ≤ 500; de waarden volgen uit #1096). Daarboven een bekende fout met eigen code. Test: "`pageSize=1000`
-  geeft de code en geen aanvraag bij welke bron ook".
+  `page × pageSize` ≤ 500; de waarden volgen uit #1096). Een `pageSize` boven de grens geeft een bekende fout met eigen code; een pagina voorbij
+  `maxAantal` geeft sinds #1291 `afgekapt` in plaats van een fout (de inwoner hoort dat er meer is, P-17) en vraagt nooit meer dan `maxAantal`
+  zaken per bron. Test: "`pageSize=1000` geeft de code en geen aanvraag bij welke bron ook"; "een pagina helemaal voorbij `maxAantal` geeft zonder aanvraag een lege pagina met `afgekapt`".
 - **ZB-D3** (#1097) Status en zaaktype worden per bron gebatcht (besluit 9), niet per zaak opgehaald. Test: "een pagina
   van 20 zaken uit twee bronnen kost per bron een vast aantal aanvragen, onafhankelijk van 20" (telling in
   `MockWebServer`).
@@ -274,7 +275,7 @@ in-process cache bedient meerdere gemeenten.
 - **ZB-C4** (#1097) Geen foutcaching: een fout, een 404 of een onbruikbaar antwoord komt niet in de cache, ook niet als
   `null`. Test: "eerste aanvraag 500, tweede 200: de tweede aanvraag gaat naar de bron en het resultaat wordt getoond".
 - **ZB-C5** (#1099, #1102) Geen server-side cache van het overzicht of het detail (besluit 9). De sessiecache in de
-  browser (`fetchPolicy`) bewaart nooit een overzicht met een ontbrekende bron als volledig en wordt geleegd bij uitloggen
+  browser (Apollo `cache-first`; `useModuleQuery` zet geen `fetchPolicy`) bewaart een overzicht met een ontbrekende bron of `afgekapt` mét die velden en dus nooit als volledig; hij blijft staan tot "Opnieuw proberen" of herladen, ook als de bron weer antwoordt (te voorzichtig, nooit te stellig; zie `zaak.md`). De cache wordt geleegd bij uitloggen
   en bij het wisselen van vertegenwoordigde. Tests: "#1099: twee opeenvolgende `getZaken` geven twee aanvragen aan elke
   bron"; "#1102: na uitloggen staat er geen zakenlijst meer in de Apollo-cache".
 

@@ -401,11 +401,11 @@ class ZakenLijstTest {
         }
 
     @Test
-    fun `page maal pageSize boven de grens en een ongeldige pagina geven dezelfde fout zonder aanvraag`() =
+    fun `een ongeldige pagina of paginagrootte geeft dezelfde fout zonder aanvraag`() =
         runBlocking {
             TestTenants.alsTenant(BOSRAND) {
                 val l = lijst()
-                listOf(11 to 50, 1000 to 1000, 0 to 10, -1 to 10, 1 to 0, 1 to -5, Int.MAX_VALUE to 50).forEach { (pagina, grootte) ->
+                listOf(1000 to 1000, 0 to 10, -1 to 10, 1 to 0, 1 to -5).forEach { (pagina, grootte) ->
                     assertThrows<ZakenException> { l.haal(page = pagina, pageSize = grootte) }
                 }
                 // De grens zelf is toegestaan.
@@ -523,7 +523,6 @@ class ZakenLijstTest {
                 // Strenger ingesteld: 10 per pagina en 30 in totaal.
                 val streng = lijst(maxPaginagrootte = 10, maxAantal = 30)
                 assertThrows<ZakenException> { streng.haal(page = 1, pageSize = 11) }
-                assertThrows<ZakenException> { streng.haal(page = 4, pageSize = 10) }
                 hoofd.enqueue(pagina())
                 lees.enqueue(pagina())
                 assertThat(streng.haal(page = 3, pageSize = 10).content).isEmpty()
@@ -545,5 +544,92 @@ class ZakenLijstTest {
 
             assertThat(pagina.totalElements).isEqualTo(100)
             assertThat(pagina.content).hasSize(2)
+        }
+
+    @Test
+    fun `page maal pageSize boven maxAantal is geen fout maar een melding dat er meer zaken zijn dan we kunnen tonen`() =
+        runBlocking {
+            // Alleen een hoofdbron; de bron heeft 10 zaken, de tenant laat er 3 zien. Pagina 2 van 2 begint op zaak 3 en loopt over de grens.
+            hoofd.enqueue(pagina(totaal = 10, next = volgendeVan(hoofd), zaken = arrayOf(zaak(hoofd, 1, "2026-03-01"), zaak(hoofd, 2, "2026-02-01"), zaak(hoofd, 3, "2026-01-01"))))
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { lijst(tweedeBron = false, maxAantal = 3).haal(page = 2, pageSize = 2) }
+
+            assertThat(pagina.content.map { it.identificatie }).containsExactly("Z3")
+            assertThat(pagina.afgekapt).isTrue()
+            assertThat(pagina.totalElements).isEqualTo(3)
+            assertThat(pagina.ontbrekendeBronnen).isEmpty()
+        }
+
+    @Test
+    fun `een pagina volledig voorbij maxAantal geeft zonder aanvraag een lege pagina met de melding`() =
+        runBlocking {
+            val pagina = TestTenants.alsTenant(BOSRAND) { lijst(tweedeBron = false, maxAantal = 2).haal(page = 2, pageSize = 2) }
+
+            assertThat(pagina.content).isEmpty()
+            assertThat(pagina.afgekapt).isTrue()
+            assertThat(pagina.totalElements).isEqualTo(2)
+            assertThat(hoofd.requestCount + lees.requestCount + catalogi.requestCount).isZero()
+            // Een absurd paginanummer loopt niet over in een Int en vraagt ook geen bron.
+            assertThat(TestTenants.alsTenant(BOSRAND) { lijst(tweedeBron = false).haal(page = Int.MAX_VALUE, pageSize = 50) }.afgekapt).isTrue()
+            assertThat(hoofd.requestCount).isZero()
+        }
+
+    @Test
+    fun `een bron met meer zaken dan maxAantal geeft ook op de eerste pagina de melding en een totaal dat niet boven maxAantal komt`() =
+        runBlocking {
+            hoofd.enqueue(pagina(totaal = 700, next = volgendeVan(hoofd), zaken = arrayOf(zaak(hoofd, 1, "2026-03-01"), zaak(hoofd, 2, "2026-02-01"))))
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { lijst(tweedeBron = false, maxAantal = 500).haal(page = 1, pageSize = 2) }
+
+            assertThat(pagina.afgekapt).isTrue()
+            assertThat(pagina.totalElements).isEqualTo(500)
+        }
+
+    @Test
+    fun `een bron die alles binnen het budget gaf is volledig en geeft geen melding, ook zonder count en met een genegeerde volgorde`() =
+        runBlocking {
+            hoofd.enqueue(pagina(totaal = 0, zaken = arrayOf(zaak(hoofd, 1, "2026-01-01"), zaak(hoofd, 2, "2026-03-01"))))
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { lijst(tweedeBron = false).haal(page = 1, pageSize = 5) }
+
+            assertThat(pagina.content.map { it.identificatie }).containsExactly("Z2", "Z1")
+            assertThat(pagina.afgekapt).isFalse()
+            assertThat(pagina.ontbrekendeBronnen).isEmpty()
+            assertThat(pagina.totalElements).isEqualTo(2)
+        }
+
+    @Test
+    fun `een vol budget zonder bruikbare count en met een aflopende volgorde meldt dat de lijst mogelijk onvolledig is`() =
+        runBlocking {
+            hoofd.enqueue(pagina(totaal = 0, next = volgendeVan(hoofd), zaken = arrayOf(zaak(hoofd, 1, "2026-03-01"), zaak(hoofd, 2, "2026-02-01"))))
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { lijst(tweedeBron = false).haal(page = 1, pageSize = 2) }
+
+            assertThat(pagina.content).hasSize(2)
+            assertThat(pagina.afgekapt).isTrue()
+            assertThat(pagina.ontbrekendeBronnen).isEmpty()
+        }
+
+    @Test
+    fun `een vol budget zonder bruikbare count en met een niet-aflopende volgorde is een ontbrekende bron, ook als de bron next of count weglaat`() =
+        runBlocking {
+            hoofd.enqueue(pagina(totaal = 0, next = volgendeVan(hoofd), zaken = arrayOf(zaak(hoofd, 1, "2026-01-01"), zaak(hoofd, 2, "2026-02-01"))))
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { lijst(tweedeBron = false).haal(page = 1, pageSize = 2) }
+
+            assertThat(pagina.content).isEmpty()
+            assertThat(pagina.ontbrekendeBronnen.single().reden).isEqualTo(OntbrekendeBronReden.TE_GROOT)
+        }
+
+    @Test
+    fun `een vol budget waarvan count gelijk is aan het gelezen aantal is volledig`() =
+        runBlocking {
+            hoofd.enqueue(pagina(totaal = 2, zaken = arrayOf(zaak(hoofd, 1, "2026-01-01"), zaak(hoofd, 2, "2026-02-01"))))
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { lijst(tweedeBron = false).haal(page = 1, pageSize = 2) }
+
+            assertThat(pagina.content.map { it.identificatie }).containsExactly("Z2", "Z1")
+            assertThat(pagina.afgekapt).isFalse()
+            assertThat(pagina.ontbrekendeBronnen).isEmpty()
         }
 }
