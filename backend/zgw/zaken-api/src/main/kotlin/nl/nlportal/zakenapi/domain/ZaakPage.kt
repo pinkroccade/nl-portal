@@ -22,6 +22,9 @@ import nl.nlportal.graphql.Page
 /**
  * Een pagina van de samengestelde zakenlijst. [ontbrekendeBronnen] is leeg als elke bron antwoordde; anders is de lijst mogelijk onvolledig
  * en mag een lege [content] nooit als "geen zaken" worden gelezen (ZB-F1).
+ *
+ * [totalElements] is bij de samengestelde lijst een bovengrens: een bron telt wat het bereikfilter nog weghaalt op pagina's die niet gelezen
+ * zijn, dus het werkelijke aantal kan lager zijn, en het telt alleen bronnen die antwoordden. Het is exact zolang de bron(nen) volledig gelezen zijn.
  */
 class ZaakPage(
     number: Int,

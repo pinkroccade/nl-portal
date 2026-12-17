@@ -124,16 +124,19 @@ class ZakenLijstTest {
         bereik: Bereik = Bereik.Onbeperkt,
         tweedeBron: Boolean = true,
         leesDeadline: Duration? = null,
+        maxPaginagrootte: Int? = null,
+        maxAantal: Int? = null,
     ): ZakenLijst {
         val configuratie: ZakenConfiguratie =
             if (tweedeBron) {
-                ZakenTestConfiguratie.metBronnen(
-                    ZakenTestConfiguratie.bron(label = "Zaken"),
-                    ZakenTestConfiguratie.bron(sleutel = "lees", zaken = "zakenapi-lees", catalogi = "catalogiapi-lees", label = "Vergunningsysteem", deadline = leesDeadline),
-                    hoofdbron = ZakenTestConfiguratie.HOOFDBRON,
-                )
+                ZakenTestConfiguratie
+                    .metBronnen(
+                        ZakenTestConfiguratie.bron(label = "Zaken"),
+                        ZakenTestConfiguratie.bron(sleutel = "lees", zaken = "zakenapi-lees", catalogi = "catalogiapi-lees", label = "Vergunningsysteem", deadline = leesDeadline),
+                        hoofdbron = ZakenTestConfiguratie.HOOFDBRON,
+                    ).copy(maxPaginagrootte = maxPaginagrootte, maxAantal = maxAantal)
             } else {
-                ZakenTestConfiguratie.enkeleBron()
+                ZakenTestConfiguratie.enkeleBron().copy(maxPaginagrootte = maxPaginagrootte, maxAantal = maxAantal)
             }
         val tenant =
             TestTenants.tenant(
@@ -439,5 +442,108 @@ class ZakenLijstTest {
 
             assertThat(pagina.ontbrekendeBronnen.single().reden).isEqualTo(OntbrekendeBronReden.TE_GROOT)
             assertThat(pagina.content).hasSize(1)
+        }
+
+    private fun volgendeVan(server: MockWebServer) = "${basis(server)}/zaken/api/v1/zaken/_zoek?page=2"
+
+    @Test
+    fun `een bron die ordering negeert en meer zaken heeft dan gevraagd is een ontbrekende bron met reden TE_GROOT`() =
+        runBlocking {
+            hoofd.enqueue(pagina(zaken = arrayOf(zaak(hoofd, 1, "2026-03-01"))))
+            // Oplopend terwijl aflopend gevraagd is, en de bron heeft er 10: de eerste twee zijn niet de nieuwste twee.
+            lees.enqueue(pagina(totaal = 10, next = volgendeVan(lees), zaken = arrayOf(zaak(lees, 2, "2026-01-01"), zaak(lees, 3, "2026-02-01"))))
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { lijst().haal(page = 1, pageSize = 2) }
+
+            assertThat(pagina.content.map { it.bron }).containsExactly("zaken")
+            assertThat(pagina.totalElements).isEqualTo(1)
+            assertThat(pagina.ontbrekendeBronnen).singleElement().satisfies({
+                assertThat(it.bronlabel).isEqualTo("Vergunningsysteem")
+                assertThat(it.reden).isEqualTo(OntbrekendeBronReden.TE_GROOT)
+                assertThat(it.correlatieId).isNotBlank()
+            })
+        }
+
+    @Test
+    fun `een bron die ordering negeert maar alle zaken binnen de selectie heeft is geen ontbrekende bron en wordt hier gesorteerd`() =
+        runBlocking {
+            hoofd.enqueue(pagina())
+            lees.enqueue(pagina(zaken = arrayOf(zaak(lees, 2, "2026-01-01"), zaak(lees, 3, "2026-02-01"))))
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { lijst().haal(page = 1, pageSize = 5) }
+
+            assertThat(pagina.content.map { it.identificatie }).containsExactly("Z3", "Z2")
+            assertThat(pagina.ontbrekendeBronnen).isEmpty()
+        }
+
+    @Test
+    fun `een bron die ordering pas tussen twee pagina's van de bron schendt is ook een ontbrekende bron`() =
+        runBlocking {
+            hoofd.enqueue(pagina(zaken = arrayOf(zaak(hoofd, 1, "2026-03-01"))))
+            lees.enqueue(pagina(totaal = 10, next = volgendeVan(lees), zaken = arrayOf(zaak(lees, 2, "2026-02-01"))))
+            lees.enqueue(pagina(totaal = 10, next = volgendeVan(lees), zaken = arrayOf(zaak(lees, 3, "2026-05-01"))))
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { lijst().haal(page = 1, pageSize = 2) }
+
+            assertThat(pagina.ontbrekendeBronnen.single().reden).isEqualTo(OntbrekendeBronReden.TE_GROOT)
+            assertThat(pagina.content.map { it.bron }).containsExactly("zaken")
+        }
+
+    @Test
+    fun `als elke bron ordering negeert is het een lege pagina met ontbrekende bronnen en geen fout`() =
+        runBlocking {
+            hoofd.enqueue(pagina(totaal = 10, next = volgendeVan(hoofd), zaken = arrayOf(zaak(hoofd, 1, "2026-01-01"), zaak(hoofd, 2, "2026-02-01"))))
+            lees.enqueue(pagina(totaal = 10, next = volgendeVan(lees), zaken = arrayOf(zaak(lees, 3, "2026-01-01"), zaak(lees, 4, "2026-02-01"))))
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { lijst().haal(page = 1, pageSize = 2) }
+
+            assertThat(pagina.content).isEmpty()
+            assertThat(pagina.ontbrekendeBronnen).hasSize(2).allSatisfy({ assertThat(it.reden).isEqualTo(OntbrekendeBronReden.TE_GROOT) })
+        }
+
+    @Test
+    fun `de logregel van een bron die ordering negeert noemt alleen sleutel en referentie`() =
+        runBlocking {
+            hoofd.enqueue(pagina())
+            lees.enqueue(pagina(totaal = 10, next = volgendeVan(lees), zaken = arrayOf(zaak(lees, 2, "2026-01-01"), zaak(lees, 3, "2026-02-01"))))
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { lijst().haal(page = 1, pageSize = 2) }
+
+            val logregels = logAppender.list.joinToString("\n") { it.formattedMessage }
+            assertThat(logregels).contains("'lees'").contains("volgorde").contains(pagina.ontbrekendeBronnen.single().correlatieId)
+            assertThat(logregels).doesNotContain("/zaken/api").doesNotContain("12345678")
+        }
+
+    @Test
+    fun `de limieten volgen de tenantconfiguratie en vallen terug op 50 en 500`() =
+        runBlocking {
+            TestTenants.alsTenant(BOSRAND) {
+                // Zonder configuratie: 50 per pagina.
+                assertThrows<ZakenException> { lijst().haal(page = 1, pageSize = 51) }
+                // Strenger ingesteld: 10 per pagina en 30 in totaal.
+                val streng = lijst(maxPaginagrootte = 10, maxAantal = 30)
+                assertThrows<ZakenException> { streng.haal(page = 1, pageSize = 11) }
+                assertThrows<ZakenException> { streng.haal(page = 4, pageSize = 10) }
+                hoofd.enqueue(pagina())
+                lees.enqueue(pagina())
+                assertThat(streng.haal(page = 3, pageSize = 10).content).isEmpty()
+                // Ruimer ingesteld: 100 per pagina is nu toegestaan.
+                hoofd.enqueue(pagina())
+                lees.enqueue(pagina())
+                assertThat(lijst(maxPaginagrootte = 100, maxAantal = 100).haal(page = 1, pageSize = 100).content).isEmpty()
+            }
+        }
+
+    @Test
+    fun `totalElements is een bovengrens en wat het bereikfilter op ongelezen pagina's weghaalt telt nog mee`() =
+        runBlocking {
+            // De bron kent 100 zaken en de eerste pagina is genoeg voor de selectie: hoeveel van de rest in het bereik valt, is onbekend.
+            hoofd.enqueue(pagina(totaal = 100, next = volgendeVan(hoofd), zaken = arrayOf(zaak(hoofd, 1, "2026-03-01"), zaak(hoofd, 2, "2026-02-01"))))
+            lees.enqueue(pagina())
+
+            val pagina = TestTenants.alsTenant(BOSRAND) { lijst().haal(page = 1, pageSize = 2) }
+
+            assertThat(pagina.totalElements).isEqualTo(100)
+            assertThat(pagina.content).hasSize(2)
         }
 }

@@ -53,7 +53,7 @@ noteer waar de bron afwijkt. De eisen die per bron meetellen:
 | ZB-Z4 | Gebouwd ([#1261](https://github.com/pinkroccade/nl-portal/issues/1261)): nafilter op rollen per zaak, per bron uit te zetten met `rolNafilter` (standaard aan). |
 | ZB-Z5, ZB-Z7 | Detail en download zoeken met de identificatie in de body; de documentenroute doet dezelfde toets als het detail. |
 | ZB-Z6 | Zaken van een andere `bronorganisatie` vallen weg als `bronorganisatie` is gezet. |
-| ZB-D1, ZB-D2 | Deadline per bron (standaard 10 s, hoogstens 30 s); `pageSize` ≤ 50 en `page × pageSize` ≤ 500. |
+| ZB-D1, ZB-D2 | Deadline per bron (standaard 10 s, hoogstens 30 s); `pageSize` ≤ 50 en `page × pageSize` ≤ 500, per tenant in te stellen met `maxPaginagrootte` en `maxAantal`. Een bron die `ordering` negeert terwijl ze meer zaken heeft, is een ontbrekende bron (`TE_GROOT`). |
 | ZB-F1 t/m ZB-F4 | Een bronfout is een ontbrekende bron met een gesloten `reden`; een weigering is altijd `GEEN_TOEGANG`; geen systeemnaam bij de inwoner. |
 | ZB-C1 t/m ZB-C4 | De catalogi-cache is per tenant en per bron gescheiden en vluchtig (ADR 0017). |
 | ZB-O4 | Een niet-ondersteunde `zgwVersie` weigert het opstarten. |
@@ -150,7 +150,7 @@ Wat niet te meten is, blijft als onvolledigheid zichtbaar voor de inwoner (nooit
 | **`API-version` en matrix** | De matrix is een aanname tot een echte header is gezien | Niet geverifieerd |
 | **Scheiding per organisatie** | Geeft de client-credential alleen zaken van deze gemeente? (ZB-Z6) | Niet geverifieerd |
 | **Rol-omschrijving en KvK** | Welke `omschrijvingGeneriek` RX vastlegt, en of er bedrijfszaken zijn (`kvkNummer` of `annIdentificatie`) | Niet geverifieerd |
-| **Deadline en limieten** met k6 (`PERF_SEED_ZAKEN=25`) | 10 s, 50 en 500 zijn beginwaarden | Niet gemeten tegen een bron |
+| **Deadline en limieten** met k6 (`PERF_SEED_ZAKEN=25`) | 10 s, 50 en 500 zijn beginwaarden, nu instelbaar (deadline per bron, limieten per tenant) | Niet gemeten tegen een bron; een lokale k6-meting op de mock is niet gedaan (#1262) |
 | **Een falende en een trage bron** | Een bronfout is nooit "geen zaken" | Door de mock en de e2e bewezen; niet tegen een echte bron |
 | **Geen persoonsgegevens in log en melding** | ZB-F2, ZB-O5 | In code en test; bij de acceptatie in de logs nagaan |
 

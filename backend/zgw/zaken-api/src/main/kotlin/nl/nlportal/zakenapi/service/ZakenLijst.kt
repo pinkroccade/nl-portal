@@ -24,6 +24,7 @@ import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.KoppelingFoutsoort
 import nl.nlportal.core.koppeling.bronUitkomst
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
+import nl.nlportal.zakenapi.client.ZakenConfiguratie
 import nl.nlportal.zakenapi.client.ZakenTenantConfiguratie
 import nl.nlportal.zakenapi.domain.OntbrekendeBron
 import nl.nlportal.zakenapi.domain.OntbrekendeBronReden
@@ -38,7 +39,11 @@ import java.util.UUID
  * Elke bron krijgt dezelfde vraag, parallel, met een eigen deadline en de eigen breaker en bulkhead van haar koppelingen (ZB-D1, ZB-D4),
  * en levert de eerste `page × pageSize` zaken op startdatum aflopend ([ZaakBron.zakenTot]). Die selecties worden samengevoegd op
  * startdatum aflopend met een vaste tiebreak en daarvan volgt de gevraagde pagina. `totalElements` is de som van wat de bronnen die
- * antwoordden kennen.
+ * antwoordden kennen en dus een bovengrens: het bereikfilter haalt alleen weg wat op de gelezen pagina's staat.
+ *
+ * Een bron die `ordering` negeert en meer zaken heeft dan gelezen zijn, kan de nieuwste zaken niet betrouwbaar eerst leveren; die bron
+ * telt als ontbrekende bron (reden TE_GROOT) in plaats van een stil afgekapte lijst, ook als alle bronnen dat doen (dan een lege pagina).
+ * De limieten `maxPaginagrootte` en `maxAantal` komen uit de tenantconfiguratie ([ZakenConfiguratie]).
  *
  * Een bron die faalt (elke [KoppelingException], een deadline) is data, geen fout: ze staat in [ZaakPage.ontbrekendeBronnen] en de rest
  * blijft zichtbaar; een lege lijst met een ontbrekende bron is dus nooit "geen zaken" (ZB-F1). Falen alle bronnen, dan volgt de
@@ -55,7 +60,10 @@ class ZakenLijst(
     ): ZaakPage {
         val pagina = vraag.page
         val grootte = vraag.pageSize ?: STANDAARD_PAGINAGROOTTE
-        if (pagina < 1 || grootte < 1 || grootte > MAX_PAGINAGROOTTE || pagina.toLong() * grootte > MAX_AANTAL) {
+        val tenant = bronnen.configuratie()
+        val maxPaginagrootte = tenant.maxPaginagrootte ?: ZakenTenantConfiguratie.STANDAARD_MAX_PAGINAGROOTTE
+        val maxAantal = tenant.maxAantal ?: ZakenTenantConfiguratie.STANDAARD_MAX_AANTAL
+        if (pagina < 1 || grootte < 1 || grootte > maxPaginagrootte || pagina.toLong() * grootte > maxAantal) {
             throw ZakenException(ZakenFout.PAGINERING_ONGELDIG)
         }
         val aantal = pagina * grootte
@@ -67,7 +75,8 @@ class ZakenLijst(
 
         val geslaagd = uitkomsten.filterIsInstance<Uitkomst.Gelukt>()
         val mislukt = uitkomsten.filterIsInstance<Uitkomst.Mislukt>()
-        if (geslaagd.isEmpty()) {
+        val volgordeNegeerd = uitkomsten.filterIsInstance<Uitkomst.VolgordeNegeerd>()
+        if (geslaagd.isEmpty() && volgordeNegeerd.isEmpty()) {
             // Alle bronnen faalden: het bestaande pad naar KOPPELING_FOUT met correlatieId, niet een lege pagina.
             throw mislukt.first().fout
         }
@@ -78,7 +87,8 @@ class ZakenLijst(
             size = grootte,
             content = samengevoegd.drop((pagina - 1) * grootte).take(grootte),
             totalElements = geslaagd.sumOf { it.selectie.totaal },
-            ontbrekendeBronnen = mislukt.map { it.ontbrekend },
+            // In de volgorde van de bronnen (hoofdbron eerst), zodat de melding niet van de timing afhangt.
+            ontbrekendeBronnen = uitkomsten.mapNotNull { it.ontbrekend },
         )
     }
 
@@ -93,8 +103,7 @@ class ZakenLijst(
         val deadline = configuratie.deadline ?: ZakenTenantConfiguratie.STANDAARD_DEADLINE
         return when (val uitkomst = bronUitkomst(bron.sleutel, deadline) { leesMetZaaktypen(bron, authentication, vraag, aantal) }) {
             is BronUitkomst.Gelukt -> {
-                log.info { "Zaakbron '${bron.sleutel}': gelukt (${uitkomst.waarde.zaken.size} zaken gelezen), referentie ${UUID.randomUUID()}" }
-                Uitkomst.Gelukt(uitkomst.waarde)
+                gelukt(bron, uitkomst.waarde, configuratie.labelVoor(taal))
             }
 
             is BronUitkomst.Mislukt -> {
@@ -104,6 +113,21 @@ class ZakenLijst(
                 Uitkomst.Mislukt(fout, OntbrekendeBron(configuratie.labelVoor(taal), fout.correlatieId, reden(fout.soort)))
             }
         }
+    }
+
+    private fun gelukt(
+        bron: ZaakBron,
+        selectie: ZaakSelectie,
+        label: String,
+    ): Uitkomst {
+        if (selectie.volgordeNegeerd) {
+            // Geen koppelingsfout: de bron antwoordde gezond, maar kan de nieuwste zaken niet betrouwbaar eerst leveren. Alleen sleutel en referentie in de log.
+            val correlatieId = UUID.randomUUID().toString()
+            log.warn { "Zaakbron '${bron.sleutel}': volgorde genegeerd door de bron, bron overgeslagen, referentie $correlatieId" }
+            return Uitkomst.VolgordeNegeerd(OntbrekendeBron(label, correlatieId, OntbrekendeBronReden.TE_GROOT))
+        }
+        log.info { "Zaakbron '${bron.sleutel}': gelukt (${selectie.zaken.size} zaken gelezen), referentie ${UUID.randomUUID()}" }
+        return Uitkomst.Gelukt(selectie)
     }
 
     /**
@@ -142,25 +166,28 @@ class ZakenLijst(
         }
 
     private sealed interface Uitkomst {
+        val ontbrekend: OntbrekendeBron?
+
         class Gelukt(
             val selectie: ZaakSelectie,
+        ) : Uitkomst {
+            override val ontbrekend: OntbrekendeBron? = null
+        }
+
+        /** De bron antwoordde, maar negeert `ordering` en heeft meer zaken dan de selectie: ze telt als ontbrekende bron, zonder fout. */
+        class VolgordeNegeerd(
+            override val ontbrekend: OntbrekendeBron,
         ) : Uitkomst
 
         class Mislukt(
             val fout: KoppelingException,
-            val ontbrekend: OntbrekendeBron,
+            override val ontbrekend: OntbrekendeBron,
         ) : Uitkomst
     }
 
     companion object {
         /** De paginagrootte zonder `pageSize` in de vraag. */
         const val STANDAARD_PAGINAGROOTTE = 20
-
-        /** Het grootste aantal zaken per pagina (ZB-D2; waarde na de k6-baseline van #1096). */
-        const val MAX_PAGINAGROOTTE = 50
-
-        /** Het grootste aantal zaken dat elke bron voor één pagina moet leveren, `page × pageSize` (ZB-D2). */
-        const val MAX_AANTAL = 500
 
         private val log = KotlinLogging.logger {}
 
