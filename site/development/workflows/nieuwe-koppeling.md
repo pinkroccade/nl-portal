@@ -161,6 +161,7 @@ de rest zie je alleen bij de review, dus loop de lijst af. De volgorde volgt het
 
 ### Een bestaande module uitbreiden
 
+- [ ] Begin met stap 0 "Eerst de bestaande module": analyse en voorlopers vóór de nieuwe code, zie [een volgende zaakbron aansluiten](./tweede-bron-op-bestaand-scherm.md#0-eerst-de-bestaande-module).
 - [ ] Heeft de koppeling gegevens van een andere module nodig (afval: het woonadres uit `haalcentraal-brp`), breid dan de service van die module uit
   met een eigen typen en een eigen test, in plaats van de bron zelf te bevragen. Zo blijft één module eigenaar van één bron.
 

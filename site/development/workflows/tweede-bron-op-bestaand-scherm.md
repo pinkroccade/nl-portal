@@ -21,12 +21,26 @@ Wat bij het schrijven **niet** is geverifieerd: er is nog geen enkele leesbron t
 | De ondersteuningsmatrix voor `zgwVersie` en de controle van de `API-version`-header | Een matrixregel, alleen als de bron een versie buiten de matrix draait |
 | Foutcodes (`KOPPELING_FOUT`, `ZAKEN_PAGINERING_ONGELDIG`), de melding in `useModuleQuery` en `<ModuleList>` | Een bronlabel per taal (`nl`, `en`) in de configuratie |
 | Het bereik per bron (`zaaktypenPerBron`), de catalogi-cache, de e2e-opzet | Een mock met vastgelegde antwoorden, testpersonen, e2e-scenario's |
+| De analyse van de bestaande module (stap 0), met de zeven voorlopers van [#1086](https://github.com/pinkroccade/nl-portal/issues/1086) als voorbeeld | Per bron alleen de bevindingen die de nieuwe bron raakt |
 | Het threat model [zaakbronnen](../../architectuur/integraties/zaakbronnen-threat-model.md) met zijn eisen (ZB-…) | Een toets van elke eis tegen de nieuwe bron, en de verschillen vastgelegd |
 
 Kost een bron wijzigingen in de seam of in `core`, dan is het geen aansluiting meer maar een nieuw ontwerp: ga terug naar
 [spec-driven development](./spec-driven-development.md) en het threat model.
 
 ## Stappen
+
+### 0. Eerst de bestaande module
+
+Verbeter het fundament vóór je er iets op bouwt. Dat is een stap van de epic, niet van het eerste bronticket.
+
+1. Analyseer de module die je uitbreidt met de skill `improve-codebase-architecture`. Beperk de analyse tot wat de nieuwe functionaliteit raakt.
+2. Toets die code met `code-review` aan [CODING_STANDARDS.md](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md): zijn de standaarden goed toegepast, en kan de basis eenvoudiger en consistenter?
+3. Geef elke bevinding een uitkomst: een **voorloperticket** onder de epic, of bewust **geaccepteerd** met een reden.
+4. Zet de lijst met geaccepteerde bevindingen en hun reden in de epic-body.
+5. Start het patroonticket (stap 1 en verder) zodra alle voorlopers zijn gemerged in de integratiebranch ([epic-werkwijze §1](./epic-werkwijze.md#1-tickets-gedeelde-basis-patroonticket-risicoklasse)).
+
+Voorbeeld: epic [#1086](https://github.com/pinkroccade/nl-portal/issues/1086) kreeg zo zeven voorlopers (#1110 t/m #1116); de
+[retro](./retro-zaakbronnen-1086.md) noemt het resultaat ("Eerst de basis, dan de bron").
 
 ### 1. Besluit en domeintaal
 
