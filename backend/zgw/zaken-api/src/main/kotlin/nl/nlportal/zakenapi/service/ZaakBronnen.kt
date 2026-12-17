@@ -41,6 +41,8 @@ class ZaakBronnen(
     private val documentenApiClient: DocumentenApiClient,
     private val objectenApiService: ObjectenApiService,
     private val machtigingsbereik: Machtigingsbereik,
+    /** Eén cache voor alle bronnen en tenants; de sleutel scheidt ze (ZB-C1). */
+    private val cache: CatalogusCache = CatalogusCache(),
 ) {
     /** De bron voor een verwijzing zonder bron: `modules.zaken.hoofdbron`, anders de eerste bron. */
     suspend fun hoofdbron(): ZaakBron = bouw(directory.module<ZakenConfiguratie>().hoofdbronSleutel())
@@ -74,6 +76,6 @@ class ZaakBronnen(
 
     private fun bouw(sleutel: String): ZaakBron {
         val client = ZakenApiClient(register, directory, catalogi, sleutel)
-        return ZgwZaakBron(client, documentenApiService, documentenApiClient, objectenApiService, StandaardZaakToegang(client, machtigingsbereik))
+        return ZgwZaakBron(client, documentenApiService, documentenApiClient, objectenApiService, StandaardZaakToegang(client, machtigingsbereik), cache)
     }
 }
