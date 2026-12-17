@@ -203,7 +203,7 @@ modules:
     zaken:
         hoofdbron: zaken          # verplicht bij meer dan één bron
         bronnen:
-            zaken:                # de sleutel: kleine letters, cijfers en streepjes, begint met een letter, hoogstens 40 tekens
+            zaken:                # de sleutel: kleine letters, cijfers en streepjes, begint met een letter, hoogstens 40 tekens; `zaak` is gereserveerd
                 label:
                     nl: Zaken
                 zgwVersie: "1.5"
@@ -237,6 +237,10 @@ modules:
 | `bronorganisatie` | nee | Een RSIN van negen cijfers. Is het gezet, dan vallen zaken met een andere `bronorganisatie` weg. |
 | `deadline` | nee | Een ISO-duur, groter dan nul en hoogstens `PT30S`. Standaard `PT10S`. Antwoordt de bron later, dan is zij een ontbrekende bron (zie hieronder). |
 | `cacheTtl` | nee | Een ISO-duur, groter dan nul en hoogstens `PT1H`. Standaard `PT10M`. Hoe lang catalogusgegevens (zaaktype, statustype, resultaattype) in het geheugen blijven. De cache is vluchtig en per tenant en bron gescheiden. |
+
+**Gereserveerde sleutel.** De sleutel staat in de route `/zaken/<sleutel>/<uuid>`. De sleutel `zaak` is gereserveerd: `/zaken/zaak/<uuid>`
+is de route van de hoofdbron, dus een bron met die sleutel zou ermee botsen. Het laden van het tenantbestand weigert zo'n sleutel, net
+als een sleutel die niet aan het formaat voldoet. Kies een functionele naam, bijvoorbeeld `vergunningen`.
 
 Een onbekende eigenschap in een bron, ook een credential, weigert het laden. De koppelingsnamen zelf staan dus alleen onder
 `koppelingen`; de bron noemt ze alleen.

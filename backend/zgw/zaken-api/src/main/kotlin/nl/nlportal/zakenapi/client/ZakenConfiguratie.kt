@@ -122,6 +122,8 @@ class ZakenTenantConfiguratie : TenantModuleConfiguratie<ZakenConfiguratie> {
                 val pad = "bronnen.$sleutel"
                 if (!SLEUTEL.matches(sleutel)) {
                     add(ModuleOvertreding("bronnen", "een sleutel bestaat uit kleine letters, cijfers en streepjes, begint met een letter en heeft hoogstens $MAX_SLEUTEL tekens"))
+                } else if (sleutel in GERESERVEERDE_SLEUTELS) {
+                    add(ModuleOvertreding("bronnen", "een sleutel is gereserveerd (${GERESERVEERDE_SLEUTELS.joinToString()}) omdat hij botst met een route van het portaal; kies een functionele naam, bijvoorbeeld 'vergunningen'"))
                 }
                 addAll(valideerLabel(bron, pad))
                 bron.koppelingen.alsLijst().forEach { (veld, koppeling) ->
@@ -165,6 +167,9 @@ class ZakenTenantConfiguratie : TenantModuleConfiguratie<ZakenConfiguratie> {
         const val NAAM = "zaken"
         private const val MAX_SLEUTEL = 40
         private val SLEUTEL = Regex("^[a-z][a-z0-9-]{0,${MAX_SLEUTEL - 1}}$")
+
+        /** Routesegmenten onder `/zaken/`: `/zaken/zaak/<uuid>` is de hoofdbron, een bron met deze sleutel zou ermee botsen. */
+        val GERESERVEERDE_SLEUTELS = setOf("zaak")
         private val ZGW_VERSIE = Regex("^[0-9]+\\.[0-9]+(\\.[0-9]+)?$")
         private val RSIN = Regex("^[0-9]{9}$")
         private val TALEN = setOf("nl", "en")
