@@ -67,9 +67,12 @@ class ZaakBronnen(
     /** De bron die [referentie] noemt. */
     suspend fun bron(referentie: ZaakReferentie): ZaakBron = bron(referentie.bron)
 
+    /** De zakenconfiguratie van de huidige tenant, voor wat bij de samengestelde lijst hoort (de limieten) en niet bij één bron. */
+    suspend fun configuratie(): ZakenConfiguratie = directory.module<ZakenConfiguratie>()
+
     /** Alle bronnen van de tenant, de hoofdbron eerst. */
     suspend fun alle(): List<ZaakBron> {
-        val configuratie = directory.module<ZakenConfiguratie>()
+        val configuratie = configuratie()
         val hoofd = configuratie.hoofdbronSleutel()
         return (listOf(hoofd) + configuratie.bronnen.keys.filter { it != hoofd }).map(::bouw)
     }

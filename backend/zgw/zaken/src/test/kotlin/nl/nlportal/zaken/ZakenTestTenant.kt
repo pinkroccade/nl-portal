@@ -88,9 +88,10 @@ fun zakenApiTestTenant(url: String) =
 /** Een IT zonder tenantresolutie: [url] is pas bij runtime bekend, dus de tenant wordt hier in een bean gebouwd. */
 open class ZakenTestTenantConfiguratie(
     private val url: () -> String,
+    private val tenant: (String) -> nl.nlportal.core.tenancy.TenantDefinition = ::zakenApiTestTenant,
 ) {
     @Bean
-    open fun tenantDirectory(): TenantDirectory = TenantDirectory(listOf(zakenApiTestTenant(url())))
+    open fun tenantDirectory(): TenantDirectory = TenantDirectory(listOf(tenant(url())))
 
     @Bean
     open fun vasteTenantWebFilter() = VasteTenantWebFilter()

@@ -122,10 +122,17 @@ interface ZaakBron {
     suspend fun resultaattype(resultaattypeUrl: String): ResultaatType
 }
 
-/** De eerste zaken van één bron en het aantal zaken dat de bron voor deze vraag kent (na het bereik); [totaal] telt dus ook wat niet in [zaken] staat. */
+/**
+ * De eerste zaken van één bron en het aantal zaken dat de bron voor deze vraag kent (na het bereik); [totaal] telt dus ook wat niet in
+ * [zaken] staat en is een bovengrens: het bereikfilter haalt alleen weg wat op gelezen pagina's staat.
+ *
+ * @property volgordeNegeerd de bron gaf pagina's die niet aflopend op startdatum staan terwijl dat gevraagd was (de bron negeert
+ * `ordering`) én heeft meer zaken dan gelezen zijn: [zaken] zijn dan niet de nieuwste en de selectie is niet te gebruiken (P-17).
+ */
 data class ZaakSelectie(
     val totaal: Int,
     val zaken: List<Zaak>,
+    val volgordeNegeerd: Boolean = false,
 )
 
 /** De filters van een zakenlijst; de bereikfilters (machtiging, uitsluiting, rol) komen nooit van de aanroeper maar uit [ZaakToegang]. */

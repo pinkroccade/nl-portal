@@ -551,6 +551,12 @@
                 "required" : [ "label", "koppelingen", "zgwVersie" ],
                 "additionalProperties" : false
               }
+            },
+            "maxPaginagrootte" : {
+              "type" : "integer"
+            },
+            "maxAantal" : {
+              "type" : "integer"
             }
           },
           "required" : [ "bronnen" ],

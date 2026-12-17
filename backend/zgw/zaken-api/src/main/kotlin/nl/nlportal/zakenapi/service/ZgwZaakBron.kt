@@ -45,6 +45,7 @@ import nl.nlportal.zakenapi.domain.ZaakSubStatusDoelgroep
 import nl.nlportal.zgw.objectenapi.domain.ObjectsApiObject
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
 import org.springframework.core.io.buffer.DataBuffer
+import java.time.LocalDate
 import java.util.Locale
 import java.util.UUID
 
@@ -97,15 +98,27 @@ class ZgwZaakBron(
 
         var totaal: Int? = null
         var weggefilterd = 0
+        var gelezen = 0
+        var laatsteStartdatum: LocalDate? = null
+        var nogAflopend = true
         val zaken =
             zakenApiClient.zoekTotAantal(aantal) { nummer ->
                 val pagina = request.page(nummer).retrieve()
+                // De volgorde wordt aan de bron gecontroleerd op wat de bron gaf, vóór het bereikfilter.
+                val opgehaald = pagina.gebruikerPagineert()
+                opgehaald.forEach {
+                    if (laatsteStartdatum?.isBefore(it.startdatum) == true) nogAflopend = false
+                    laatsteStartdatum = it.startdatum
+                }
+                gelezen += opgehaald.size
                 val gefilterd = toegang.filter(pagina, authentication)
                 totaal = totaal ?: pagina.count
                 weggefilterd += pagina.count - gefilterd.count
                 gefilterd.copy(results = gefilterd.gebruikerPagineert().map { it.metBron() })
             }
-        return ZaakSelectie(((totaal ?: 0) - weggefilterd).coerceAtLeast(0), zaken)
+        // Een bron die `ordering` negeert levert alleen een bruikbare selectie als ze alles heeft geleverd: dan sorteert de lijst zelf.
+        val meerBijDeBron = (totaal ?: 0) > gelezen
+        return ZaakSelectie(((totaal ?: 0) - weggefilterd).coerceAtLeast(0), zaken, volgordeNegeerd = !nogAflopend && meerBijDeBron)
     }
 
     override suspend fun alleZaken(

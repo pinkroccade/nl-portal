@@ -249,6 +249,8 @@ Een onbekende eigenschap in een bron, ook een credential, weigert het laden. De 
 alleen een zaaknummer kent, en voor het veld `zaaktypen` in het machtigingsbereik. Bij één bron mag hij ontbreken. Bij meer bronnen is de
 keuze uitdrukkelijk: de volgorde in het bestand beslist niet. `bronnen` en `hoofdbron` komen nooit uit `base.yaml`.
 
+**Limieten van de lijst.** `maxPaginagrootte` (standaard 50, 1 tot en met 200) en `maxAantal` (standaard 500, 1 tot en met 2000) op `modules.zaken` begrenzen `pageSize` en `page × pageSize` van de samengestelde zakenlijst; elke bron leest voor één pagina hoogstens `maxAantal` zaken. De standaardwaarden zijn beginwaarden zonder meting tegen een echte bron. Een waarde buiten het bereik weigert het opstarten. Ze komen nooit uit `base.yaml`.
+
 **Machtigingsbereik per bron.** Een bereik in `modules.machtigingsbereik.bereiken[]` geeft per leesbron de toegestane zaaktype-UUID's in
 `zaaktypenPerBron` (een map van bronsleutel naar lijst). De hoofdbron gebruikt het veld `zaaktypen`; een leesbron staat alleen in
 `zaaktypenPerBron`. Dat is deny-by-default: een bron zonder regel levert niets.
@@ -274,7 +276,7 @@ het pad en de OIN, nooit de waarde van een veld of een geheim:
 - bij meer dan één bron een ontbrekende of onbekende `hoofdbron`;
 - geen bronnen, een ongeldige sleutel, een ontbrekend `label` voor `nl`, een taal anders dan `nl` of `en` in `label`;
 - een koppelingsnaam die niet bestaat onder `koppelingen`, of een lege koppelingsnaam;
-- een ongeldige `deadline`, `cacheTtl`, `uitgeslotenZaaktypen`-UUID of `bronorganisatie`;
+- een ongeldige `maxPaginagrootte` of `maxAantal`, `deadline`, `cacheTtl`, `uitgeslotenZaaktypen`-UUID of `bronorganisatie`;
 - een onbekende eigenschap in een bron.
 
 **Breuk: `modules.zakenapi` is vervallen.** Er is geen compatibiliteitslaag. Een tenant met `modules.zakenapi` start niet tot het blok is

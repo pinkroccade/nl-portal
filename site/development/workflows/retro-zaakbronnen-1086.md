@@ -76,14 +76,14 @@ punten blijven dus open tot er een testpersoon met zaken is.
 | Onderwerp | Stand |
 |---|---|
 | **RX-gedrag in het algemeen** (paginering, `expand`, `/rollen`) | Niet geverifieerd. De mock geeft altijd één pagina en negeert `ordering`, `pageSize` en `expand`. |
-| **`ordering=-startdatum` op `_zoek`** (#1262) | De portal stuurt het mee; alleen in ZRC 1.5.0 bevestigd. Negeert RX het en heeft de bron meer zaken dan `page × pageSize`, dan kan een zaak zonder melding ontbreken. |
+| **`ordering=-startdatum` op `_zoek`** (#1262) | De portal stuurt het mee; alleen in ZRC 1.5.0 bevestigd. Negeert RX het en heeft de bron meer zaken dan `page × pageSize`, dan meldt de portal die bron als ontbrekend (`TE_GROOT`) in plaats van stil af te kappen (#1262). Dat RX `ordering` toepast is nog steeds niet geverifieerd. |
 | **`uuid__in` op `_zoek`** | In de code gebruikt voor detail en controle; bij RX niet bevestigd. Fail closed: een genegeerd filter geeft een weigering, nooit een andere zaak. |
 | **Rol-nafilter** (ZB-Z4, #1261) | Niet gebouwd: `_zoek` kent geen `expand=rollen`. De lijst vertrouwt op het rolfilter van de bron. **Blokkeert het aanzetten van een leesbron in productie.** |
 | **`API-version`, matrix, ETag** | Matrix `1.5` met ZRC 1.5, ZTC 1.3 en DRC 1.5 is een aanname uit de publieke standaard; niet bij RX gemeten. |
 | **Deadline (10 s) en limieten (50 en 500)** | Beginwaarden; geen k6-meting tegen een bron. De k6-baseline van de bestaande zakenlijst is lokaal gemeten (p95 380 tot 750 ms, sterke spreiding). |
 | **Scheiding per organisatie, rol-omschrijving, KvK-zaken** | Niet geverifieerd (threat model, "Nog niet geverifieerd" 1, 4 en 5). |
 | **Doelbinding per bron** | Het BSN gaat naar elke bron van de tenant; niet geborgd dat een bron alleen zaken van deze gemeente geeft. |
-| **Een GraphQL-integratietest met een falende bron** | Niet aanwezig (#1262). |
+| **Een GraphQL-integratietest met een falende bron** | Aanwezig (`ZaakBronnenFalendIT`, MockWebServer; #1262). Bewijst onze code, niet RX. |
 
 ## Wat de epic opleverde voor de werkwijze
 

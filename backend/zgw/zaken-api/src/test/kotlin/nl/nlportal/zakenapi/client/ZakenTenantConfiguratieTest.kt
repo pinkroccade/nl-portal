@@ -152,6 +152,25 @@ class ZakenTenantConfiguratieTest {
     }
 
     @Test
+    fun `de limieten van de lijst worden gelezen en hebben standaardwaarden`() {
+        val standaard = metBronnen(minimaleBron)
+        val ingesteld = laad(koppelingen + "modules:\n  zaken:\n    maxPaginagrootte: 100\n    maxAantal: 1000\n    bronnen:\n" + minimaleBron)
+
+        assertThat(standaard.violations).isEmpty()
+        assertThat(ingesteld.violations).isEmpty()
+        val config = ingesteld.tenants.single().requireModule<ZakenConfiguratie>()
+        assertThat(config.maxPaginagrootte).isEqualTo(100)
+        assertThat(config.maxAantal).isEqualTo(1000)
+    }
+
+    @Test
+    fun `een limiet buiten het bereik wordt geweigerd`() {
+        val resultaat = laad(koppelingen + "modules:\n  zaken:\n    maxPaginagrootte: 201\n    maxAantal: 0\n    bronnen:\n" + minimaleBron)
+
+        assertThat(resultaat.violations.map { it.pad }).containsExactlyInAnyOrder("modules.zaken.maxPaginagrootte", "modules.zaken.maxAantal")
+    }
+
+    @Test
     fun `een ongeldige ZGW-versie, deadline, cache-TTL, bronorganisatie of uitsluiting wordt geweigerd zonder de waarde te noemen (ZB-C3)`() {
         val resultaat =
             metBronnen(

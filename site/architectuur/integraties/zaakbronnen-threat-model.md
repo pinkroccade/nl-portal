@@ -56,7 +56,7 @@ niet meer. Lees voor de huidige stand deze tabel en de genoemde tests.
 | ZB-O4 | gebouwd voor de versiematrix (#1098): een niet-ondersteunde `zgwVersie` weigert het opstarten. **Niet nagelopen:** de tolerante lezer (open punt 7) en de log van de `API-version`-header | `ZgwVersieMatrixTest` (ondersteunde versies, een onbekende versie, componentversies) |
 
 Niet in #1097 maar later: ZB-Z7 en ZB-F4 (#1100), ZB-O4 (versiematrix, #1098), ZB-D2, ZB-F1, ZB-F2, ZB-F5, ZB-C5 en ZB-O5 (#1099), ZB-D3 en ZB-C1 t/m ZB-C4 (#1113).
-Zoekvragen halen pagina's op via het paginanummer en stoppen zodra er genoeg zaken zijn of de bron geen `next` meer geeft (#1099); de bron krijgt geen `pageSize` mee (`ZgwZaakBron.zakenTot`). **Niet geverifieerd en open (#1262):** of RX `ordering` op `_zoek` toepast en of RX de paginering op `_zoek` goed uitvoert. De samenvoeging sorteert zelf nogmaals, maar een bron die `ordering` negeert en meer zaken heeft dan `page × pageSize` kan een zaak aan de ene pagina onthouden.
+Zoekvragen halen pagina's op via het paginanummer en stoppen zodra er genoeg zaken zijn of de bron geen `next` meer geeft (#1099); de bron krijgt geen `pageSize` mee (`ZgwZaakBron.zakenTot`). **Niet geverifieerd en open (#1262):** of RX `ordering` op `_zoek` toepast en of RX de paginering op `_zoek` goed uitvoert. De samenvoeging sorteert zelf nogmaals. Een bron die `ordering` negeert (te zien aan pagina's die niet aflopend zijn) en meer zaken heeft dan gelezen zijn, wordt een ontbrekende bron met reden `TE_GROOT` in plaats van een stil afgekapte lijst (#1262).
 
 ## Integratie / wijziging
 
@@ -343,8 +343,8 @@ in-process cache bedient meerdere gemeenten.
    nul zaken zonder fout. Alleen de acceptatie met een testpersoon (#1105) vangt dat.
 7. **Bestaand gebrek in het bereikfilter** (ZB-M3) blijft op `main` bestaan tot het daar apart is opgelost.
 8. **Ordering en paginering bij RX (#1262).** Niet geverifieerd. Negeert RX `ordering` of paginering op `_zoek`, dan kan de
-   samengestelde lijst zaken missen of dubbel tonen. De samenvoeging sorteert zelf nog eens, maar dat helpt niet bij een
-   bron die meer zaken heeft dan de pagina die ze teruggeeft.
+   samengestelde lijst zaken missen of dubbel tonen. Een bron die `ordering` negeert en meer zaken heeft dan gelezen zijn, wordt
+   nu herkend en gemeld als ontbrekende bron (`TE_GROOT`); een bron die paginering verkeerd uitvoert wordt daarmee niet herkend.
 9. **Acceptatie bij RX (#1105).** De punten onder [Nog niet geverifieerd](#nog-niet-geverifieerd) zijn niet met een
    echte bron of testpersoon gemeten. De k6-meting voor de deadline (ZB-D1) en de begrenzingen (ZB-D2) ontbreekt ook.
 

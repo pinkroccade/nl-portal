@@ -69,6 +69,8 @@ modules:
     zaken:
         # Bij meer dan één bron kiest `hoofdbron` de bron voor een verwijzing zonder bron. Weglaten mag alleen bij één bron.
         # hoofdbron: zaken
+        # maxPaginagrootte: 50   # optioneel: hoogste pageSize van de zakenlijst (standaard 50, hoogstens 200)
+        # maxAantal: 500         # optioneel: hoogste page × pageSize, zoveel zaken leest elke bron per pagina (standaard 500, hoogstens 2000)
         bronnen:
             zaken:                                  # de sleutel: kleine letters, cijfers en streepjes, begint met een letter
                 label:

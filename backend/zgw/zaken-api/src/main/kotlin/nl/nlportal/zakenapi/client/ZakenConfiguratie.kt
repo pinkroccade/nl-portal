@@ -32,15 +32,19 @@ import kotlin.reflect.KClass
  * De bronnen staan als map met de sleutel van de bron als naam (het tenantbestand kent geen lijsten van mappen). Een tenant met één bron
  * gedraagt zich als voorheen met `modules.zakenapi`.
  *
- * Beide waarden horen bij de gemeente en komen nooit uit `base.yaml` ([NietErfbaar]).
+ * Deze waarden horen bij de gemeente en komen nooit uit `base.yaml` ([NietErfbaar]).
  *
  * @property hoofdbron de sleutel van de bron die geldt voor een verwijzing zonder bron en voor `Machtigingsbereik.zaaktypen`; weglaten
  * mag alleen bij één bron, bij meer bronnen is de keuze uitdrukkelijk (de volgorde in een bestand beslist niet).
  * @property bronnen de bronnen van de tenant per sleutel, minstens één.
+ * @property maxPaginagrootte het grootste `pageSize` van de zakenlijst; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_MAX_PAGINAGROOTTE]. Hoogstens [ZakenTenantConfiguratie.HARDE_MAX_PAGINAGROOTTE].
+ * @property maxAantal het grootste `page × pageSize`: zoveel zaken leest elke bron voor één pagina; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_MAX_AANTAL]. Hoogstens [ZakenTenantConfiguratie.HARDE_MAX_AANTAL].
  */
 data class ZakenConfiguratie(
     @NietErfbaar val hoofdbron: String? = null,
     @NietErfbaar val bronnen: Map<String, ZaakBronConfiguratie>,
+    @NietErfbaar val maxPaginagrootte: Int? = null,
+    @NietErfbaar val maxAantal: Int? = null,
 ) {
     /** De sleutel van de hoofdbron: de gekozen, anders de eerste. De validatie bij het opstarten garandeert dat hij bestaat. */
     fun hoofdbronSleutel(): String = hoofdbron ?: bronnen.keys.first()
@@ -142,6 +146,8 @@ class ZakenTenantConfiguratie : TenantModuleConfiguratie<ZakenConfiguratie> {
                 bron.bronorganisatie?.let { if (!RSIN.matches(it)) add(ModuleOvertreding("$pad.bronorganisatie", "geen RSIN van negen cijfers")) }
             }
             configuratie.hoofdbron?.let { if (configuratie.bron(it) == null) add(ModuleOvertreding("hoofdbron", "is geen sleutel van een bron")) }
+            configuratie.maxPaginagrootte?.let { if (it < 1 || it > HARDE_MAX_PAGINAGROOTTE) add(ModuleOvertreding("maxPaginagrootte", "tussen 1 en $HARDE_MAX_PAGINAGROOTTE")) }
+            configuratie.maxAantal?.let { if (it < 1 || it > HARDE_MAX_AANTAL) add(ModuleOvertreding("maxAantal", "tussen 1 en $HARDE_MAX_AANTAL")) }
             if (configuratie.hoofdbron == null && configuratie.bronnen.size > 1) add(ModuleOvertreding("hoofdbron", "vereist bij meer dan een bron"))
         }
 
@@ -182,6 +188,18 @@ class ZakenTenantConfiguratie : TenantModuleConfiguratie<ZakenConfiguratie> {
 
         /** Een catalogus verandert zelden, maar een uur is de grens voor wat een wijziging in het zaaktype mag nalopen (ZB-C3). */
         val MAX_CACHE_TTL: Duration = Duration.ofHours(1)
+
+        /** Het grootste `pageSize` van de zakenlijst zonder `maxPaginagrootte` in de tenantconfiguratie (ZB-D2; beginwaarde zonder k6-meting tegen een echte bron). */
+        const val STANDAARD_MAX_PAGINAGROOTTE = 50
+
+        /** Het grootste `page × pageSize` zonder `maxAantal` in de tenantconfiguratie (ZB-D2; beginwaarde zonder k6-meting tegen een echte bron). */
+        const val STANDAARD_MAX_AANTAL = 500
+
+        /** De bovengrens van `maxPaginagrootte`: een tenant kan de bescherming van de bron en het geheugen niet wegconfigureren. */
+        const val HARDE_MAX_PAGINAGROOTTE = 200
+
+        /** De bovengrens van `maxAantal`; de pager van core begrenst daarnaast het aantal pagina's per bron. */
+        const val HARDE_MAX_AANTAL = 2000
 
         /** De bewaartermijn van catalogusgegevens zonder `cacheTtl` bij de bron. */
         val STANDAARD_CACHE_TTL: Duration = Duration.ofMinutes(10)
