@@ -39,15 +39,6 @@ export async function admin(path, init = {}, { tolerate404 = false } = {}) {
   return r;
 }
 
-/** Zet het ondertekeningscertificaat van de simulator in de DigiD-koppeling (de sleutel wordt per start gegenereerd). */
-export async function provisionDigidSigningCert() {
-  const keys = await (await admin("/idp-sim/keys")).json();
-  const cert = keys.keys.find((k) => k.type === "RSA" && k.status === "ACTIVE" && k.use === "SIG").certificate;
-  const idp = await (await admin("/portal/identity-provider/instances/digid")).json();
-  idp.config.signingCertificate = cert;
-  await admin("/portal/identity-provider/instances/digid", { method: "PUT", body: JSON.stringify(idp) });
-}
-
 export class Jar {
   cookies = new Map();
 
@@ -193,6 +184,7 @@ export async function loginForIdToken(opts) {
   return { ...result, tokens, idToken: decodeJwt(tokens.id_token), accessToken: decodeJwt(tokens.access_token), userinfo: await userinfo(tokens.access_token, opts.realm) };
 }
 
+/** De niveaus die de BFF voor DigiD kent (`Inlogbeslisser.NIVEAUS`); de simulator levert ze als acr. */
 const SAML_CLASSES = "urn:oasis:names:tc:SAML:2.0:ac:classes:";
 export const DIGID = {
   basis: `${SAML_CLASSES}PasswordProtectedTransport`,
@@ -201,21 +193,12 @@ export const DIGID = {
   hoog: `${SAML_CLASSES}SmartcardPKI`,
 };
 
-/** Wat de koppeling bij DigiD opvraagt (de RequestedAuthnContext), per tenant in de IdP-instelling. */
-export async function setDigidRequestedLevel(classRef, comparison = "minimum") {
-  const idp = await (await admin("/portal/identity-provider/instances/digid")).json();
-  idp.config.authnContextClassRefs = JSON.stringify([classRef]);
-  idp.config.authnContextComparisonType = comparison;
-  await admin("/portal/identity-provider/instances/digid", { method: "PUT", body: JSON.stringify(idp) });
-}
-
-/** De AuthnRequest die Keycloak naar de DigiD-simulator stuurde, uit het formulier van de eerste pagina. */
-export function samlAuthnRequest(result) {
-  for (const page of result.pages) {
-    const m = page.match(/name="SAMLRequest" value="([^"]*)"/);
-    if (m) return Buffer.from(m[1], "base64").toString("utf8");
-  }
-  return null;
+/** Het niveau dat de DigiD-simulator (idp-sim, client portal-digid-broker) als acr in het ID-token zet. */
+export async function setDigidSimAcr(acr) {
+  const client = (await (await admin("/idp-sim/clients?clientId=portal-digid-broker")).json())[0];
+  const mapper = client.protocolMappers.find((m) => m.name === "acr-digid");
+  mapper.config["claim.value"] = acr;
+  await admin(`/idp-sim/clients/${client.id}/protocol-mappers/models/${mapper.id}`, { method: "PUT", body: JSON.stringify(mapper) });
 }
 
 export async function setSimUserAttribute(username, attribute, values) {
@@ -225,13 +208,6 @@ export async function setSimUserAttribute(username, attribute, values) {
   if (values === null) delete attributes[attribute];
   else attributes[attribute] = values;
   await admin(`/idp-sim/users/${user.id}`, { method: "PUT", body: JSON.stringify({ ...user, attributes }) });
-}
-
-export async function clearDigidRequestedLevel() {
-  const idp = await (await admin("/portal/identity-provider/instances/digid")).json();
-  delete idp.config.authnContextClassRefs;
-  delete idp.config.authnContextComparisonType;
-  await admin("/portal/identity-provider/instances/digid", { method: "PUT", body: JSON.stringify(idp) });
 }
 
 export async function portalUsers() {

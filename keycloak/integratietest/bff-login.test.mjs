@@ -128,15 +128,15 @@ describe("echte login van de BFF tegen Keycloak", () => {
   });
 });
 
-// De DigiD-kaart lokaal (#492): kaart -> kc_idp_hint=digid -> koppeling digid -> DigiD-simulator (realm digid-sim) -> ondertekende SAML-assertion ->
-// sessie met BSN. De BFF toetst het niveau (acr) en het BSN (NameID-vorm `s00000000:<bsn>`, elfproef) zoals bij echte DigiD.
+// De DigiD-kaart lokaal (#492): kaart -> kc_idp_hint=digid -> koppeling digid (OIDC) -> DigiD-simulator (realm digid-sim, gesimuleerd Signicat) -> ID-token met acr, nin en nin_type ->
+// sessie met BSN. De BFF toetst het niveau (acr), de kwalificatie (nin_type) en het BSN (elfproef).
 describe("login met de DigiD-kaart via de lokale DigiD-simulator", () => {
-  it("de koppeling accepteert de ondertekende assertion van de simulator en stuurt met een code naar de callback van de BFF", async () => {
+  it("de koppeling accepteert het ondertekende ID-token van de simulator en stuurt met een code naar de callback van de BFF", async () => {
     for (const gebruiker of ["merel", "ongeldig"]) {
       const { authUrl, callback } = await loginViaSimulator(browser(), gebruiker);
       assert.equal(authUrl.searchParams.get("kc_idp_hint"), "digid", "de kaart zet de hint voor de koppeling");
       assert.equal(callback.origin + callback.pathname, `${PUBLIEK}/login/oauth2/code/${OIN}`);
-      assert.ok(callback.searchParams.get("code"), `${gebruiker}: Keycloak levert een code (de assertion is geldig getekend en gemapt)`);
+      assert.ok(callback.searchParams.get("code"), `${gebruiker}: Keycloak levert een code (het ID-token is geldig getekend en gemapt)`);
       assert.equal(callback.searchParams.get("iss"), `${KEYCLOAK}/realms/${REALM}`);
     }
   });
@@ -154,7 +154,7 @@ describe("login met de DigiD-kaart via de lokale DigiD-simulator", () => {
     assert.equal(body.ingelogd, true);
     assert.equal(body.inlogmiddel, "digid");
     assert.equal(body.vertegenwoordigde, "burger");
-    assert.ok(!status.tekst.includes(BSN) && !status.tekst.includes("s00000000"), "geen BSN in de sessiestatus");
+    assert.ok(!status.tekst.includes(BSN) && "geen BSN in de sessiestatus");
 
     // Uitloggen geeft het ID-token als hint: het draagt inlogmiddel en niveau van de simulator, nooit het BSN.
     const csrf = b.cookie(new URL(PUBLIEK).hostname, "__Host-XSRF-TOKEN");
@@ -163,7 +163,7 @@ describe("login met de DigiD-kaart via de lokale DigiD-simulator", () => {
     const claims = decodeJwt(new URL(uit.headers.location).searchParams.get("id_token_hint"));
     assert.equal(claims.inlogmiddel, "digid");
     assert.equal(claims.acr, "urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport", "minimumniveau basis van de demo-tenant");
-    assert.equal(claims.acting_subject_id, undefined);
+    for (const claim of ["acting_subject_id", "nin", "nin_type"]) assert.equal(claims[claim], undefined, `${claim} staat niet in het ID-token`);
     assert.ok(!JSON.stringify(claims).includes(BSN) && !JSON.stringify(claims).includes("s00000000"), "geen BSN of NameID in het ID-token");
   });
 

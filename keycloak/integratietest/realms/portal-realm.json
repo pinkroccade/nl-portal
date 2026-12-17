@@ -196,7 +196,7 @@
         "pkceEnabled": "true",
         "pkceMethod": "S256",
         "disableUserInfo": "true",
-        "defaultScope": "openid nin",
+        "defaultScope": "openid",
         "syncMode": "FORCE"
       }
     },

@@ -61,8 +61,6 @@
       ],
       "defaultClientScopes": [
         "web-origins",
-        "profile",
-        "email",
         "roles"
       ],
       "protocolMappers": [

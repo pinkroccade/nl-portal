@@ -191,6 +191,8 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
     backchannelLogoutUrl: `${ontwikkeling ? `http://${domeinen[0]}:${FRONTEND_INTERN_POORT}` : origins[0]}${BACKCHANNEL_LOGOUT_PAD}`,
     // Gebruikersattributen die een claim kunnen worden (test-mappers) schrijft alleen ontwikkeling; elders is het profiel alleen-lezen.
     unmanagedAttributePolicy: ontwikkeling ? "ADMIN_EDIT" : "ADMIN_VIEW",
+    // Signicat levert het BSN met de scope `nin`. Een simulator kent die scope niet (Keycloak weigert een onbekende scope): die geeft `scope: "openid"` mee.
+    digidScope: idp?.digid?.scope ?? "openid nin",
     idp,
     // Open Formulieren: alleen gevuld als de tenant het heeft; het fragment wordt dan ook toegevoegd. Net als bij de portaal-client loopt de back-channel-URL via het eerste domein.
     openFormulieren: {

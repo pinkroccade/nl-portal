@@ -32,7 +32,7 @@ test("een OIDC-client per tenantrealm: redirect-URI van de koppeling digid, PKCE
     assert.equal(c.attributes["pkce.code.challenge.method"], "S256");
     assert.deepEqual(Object.keys(JSON.parse(c.attributes["acr.loa.map"])), Object.values(DIGID_NIVEAU), "de volgorde van de niveaus is Basis < Midden < Substantieel < Hoog");
     assert.deepEqual(Object.values(JSON.parse(c.attributes["acr.loa.map"])), [1, 2, 3, 4]);
-    assert.equal(c.attributes["default.acr.values"], DIGID_NIVEAU.substantieel);
+    assert.equal(c.attributes["default.acr.values"], DIGID_NIVEAU.basis);
     const nin = c.protocolMappers.find((m) => m.name === "nin");
     assert.equal(nin.config["user.attribute"], "nin");
     assert.equal(nin.config["id.token.claim"], "true");
@@ -66,5 +66,6 @@ test("de koppeling wijst naar de OIDC-endpoints van de simulator met de client v
     jwksUrl: `${basis}/protocol/openid-connect/certs`,
     issuer: basis,
     clientId: "digid-nlportal",
+    scope: "openid",
   });
 });

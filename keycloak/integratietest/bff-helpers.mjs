@@ -91,35 +91,34 @@ export async function loginViaSimulator(b, gebruiker) {
   const start = await b.verzoek(`${PUBLIEK}/oauth2/authorization/${OIN}?inlogmiddel=digid&returnTo=/`);
   assert.equal(start.status, 302, `het inlogpad stuurt door naar Keycloak: ${start.tekst}`);
   const authUrl = new URL(start.headers.location);
-  // Keycloak verwijst door naar de koppeling: een pagina die de AuthnRequest per POST naar de simulator stuurt.
-  const naarSim = await b.volg(authUrl.toString());
-  assert.equal(naarSim.status, 200, `Keycloak verwijst naar de koppeling: ${naarSim.tekst.slice(0, 400)}`);
-  const verzoek = leesFormulier(naarSim.tekst);
-  assert.ok(verzoek?.velden.SAMLRequest, `geen SAML-formulier naar de simulator: ${naarSim.tekst.slice(0, 300)}`);
-  assert.equal(new URL(verzoek.actie, naarSim.url).pathname, `/realms/${SIM_REALM}/protocol/saml`);
-  const pagina = await b.volg(new URL(verzoek.actie, naarSim.url).toString(), {
-    method: "POST",
-    body: new URLSearchParams(verzoek.velden).toString(),
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-  });
+  // Keycloak verwijst door naar de koppeling (OIDC): die stuurt de browser naar het inlogformulier van de simulator.
+  const pagina = await b.volg(authUrl.toString());
+  assert.equal(pagina.status, 200, `Keycloak verwijst naar de simulator: ${pagina.tekst.slice(0, 400)}`);
+  assert.equal(new URL(pagina.url).pathname, `/realms/${SIM_REALM}/protocol/openid-connect/auth`, "de koppeling digid wijst naar de simulator");
   const formulier = leesFormulier(pagina.tekst);
   assert.ok(formulier?.velden.username !== undefined, `geen inlogformulier van de simulator: ${pagina.tekst.slice(0, 300)}`);
   formulier.velden.username = gebruiker;
   formulier.velden.password = gebruiker;
-  const na = await b.verzoek(new URL(formulier.actie, pagina.url).toString(), {
-    method: "POST",
-    body: new URLSearchParams(formulier.velden).toString(),
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-  });
-  // De simulator antwoordt met een pagina die de ondertekende SAMLResponse per POST naar de koppeling van de tenant stuurt.
-  const antwoord = leesFormulier(na.tekst);
-  assert.ok(antwoord?.velden.SAMLResponse, `geen SAMLResponse van de simulator: ${na.tekst.slice(0, 300)}`);
-  // Keycloak legt de brokerlogin vast (first broker login) en stuurt dan naar de callback van de BFF; die laatste stap volgt de test zelf.
-  const terug = await b.volg(
-    new URL(antwoord.actie, na.url).toString(),
-    { method: "POST", body: new URLSearchParams(antwoord.velden).toString(), headers: { "content-type": "application/x-www-form-urlencoded" } },
-    { stop: (u) => u.startsWith(`${PUBLIEK}/login/oauth2/code/`) },
-  );
-  assert.ok(terug.gestopt, `de koppeling eindigt niet bij de callback van de BFF: ${terug.status} ${terug.tekst?.slice(0, 300)}`);
+  // Na het inloggen stuurt de simulator de browser met een code terug naar de koppeling van het tenantrealm; Keycloak legt de brokerlogin vast
+  // (first broker login) en stuurt dan naar de callback van de BFF; die laatste stap volgt de test zelf.
+  let terug;
+  let stap = { formulier, basis: pagina.url };
+  const stappen = [];
+  for (let i = 0; i < 4; i++) {
+    terug = await b.volg(
+      new URL(stap.formulier.actie, stap.basis).toString(),
+      { method: "POST", body: new URLSearchParams(stap.formulier.velden).toString(), headers: { "content-type": "application/x-www-form-urlencoded" } },
+      { stop: (u) => u.startsWith(`${PUBLIEK}/login/oauth2/code/`) },
+    );
+    stappen.push(terug.status);
+    if (terug.gestopt) break;
+    // De simulator schaalt stapsgewijs op naar het gevraagde niveau: nog een wachtwoordformulier.
+    const volgende = leesFormulier(terug.tekst ?? "");
+    if (volgende?.velden.password === undefined) break;
+    if (volgende.velden.username !== undefined) volgende.velden.username = gebruiker;
+    volgende.velden.password = gebruiker;
+    stap = { formulier: volgende, basis: terug.url };
+  }
+  assert.ok(terug.gestopt, `de koppeling eindigt niet bij de callback van de BFF: ${terug.status} ${terug.tekst?.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(-700)}`);
   return { authUrl, callback: new URL(terug.gestopt) };
 }

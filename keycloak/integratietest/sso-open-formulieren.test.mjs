@@ -6,7 +6,7 @@
 import { after, afterEach, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import { KC, Jar, admin, decodeJwt, deletePortalUsers, exchange, login, provisionDigidSigningCert, waitForKeycloak } from "./stack.mjs";
+import { KC, Jar, admin, decodeJwt, deletePortalUsers, exchange, login, waitForKeycloak } from "./stack.mjs";
 
 const OF_REDIRECT = "http://localhost:18083/auth/oidc/callback";
 const OF_SECRET = "open-formulieren-secret";
@@ -17,7 +17,6 @@ const oorspronkelijk = new Map();
 
 before(async () => {
   await waitForKeycloak();
-  await provisionDigidSigningCert();
   server = http.createServer((req, res) => {
     let body = "";
     req.on("data", (d) => (body += d));

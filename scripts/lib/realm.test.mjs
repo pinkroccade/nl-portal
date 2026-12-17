@@ -258,6 +258,7 @@ test("DigiD (OIDC via Signicat): code-flow met PKCE S256, gevalideerde handteken
   assert.equal(digid.config.pkceMethod, "S256");
   assert.equal(digid.config.disableUserInfo, "true");
   assert.equal(digid.config.defaultScope, "openid nin");
+  assert.equal(realm(PRD, { idp: { ...IDP, digid: { ...IDP.digid, scope: "openid" } } }).identityProviders[0].config.defaultScope, "openid", "een simulator kent de scope nin niet");
   assert.equal(digid.config.forwardParameters, "acr_values");
   assert.equal(digid.config.syncMode, "FORCE");
 });

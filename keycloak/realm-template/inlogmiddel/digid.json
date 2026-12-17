@@ -23,7 +23,7 @@
         "pkceEnabled": "true",
         "pkceMethod": "S256",
         "disableUserInfo": "true",
-        "defaultScope": "openid nin",
+        "defaultScope": "{{digidScope}}",
         "forwardParameters": "acr_values",
         "syncMode": "FORCE"
       }
