@@ -34,6 +34,8 @@ object ZakenTestConfiguratie {
         bronorganisatie: String? = null,
         label: String = "Zaken",
         deadline: java.time.Duration? = null,
+        // De testdefault is uit zodat een test van een leesbron niet per zaak een rollenantwoord hoeft te klaren; productie heeft het standaard aan.
+        rolNafilter: Boolean = false,
     ): Pair<String, ZaakBronConfiguratie> =
         sleutel to
             ZaakBronConfiguratie(
@@ -44,6 +46,7 @@ object ZakenTestConfiguratie {
                 nnpKvkQueryIdentificatoren = nnpKvkQueryIdentificatoren,
                 bronorganisatie = bronorganisatie,
                 deadline = deadline,
+                rolNafilter = rolNafilter,
             )
 
     /** `modules.zaken` met één bron (de hoofdbron), zoals een tenant voorheen met `modules.zakenapi` had. */

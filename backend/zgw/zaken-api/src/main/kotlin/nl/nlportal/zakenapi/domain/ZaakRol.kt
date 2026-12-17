@@ -17,7 +17,17 @@ package nl.nlportal.zakenapi.domain
 
 import java.util.UUID
 
+/**
+ * Een rol van een zaak. De identificatievelden dienen alleen het rol-nafilter van een leesbron (ZB-Z4, [nl.nlportal.zakenapi.service.RolControle]);
+ * ze ontbreken in een antwoord dat ze niet noemt, en een rol zonder ze geeft dan nooit toegang.
+ *
+ * @property omschrijvingGeneriek de generieke rol-omschrijving, bijvoorbeeld `initiator`.
+ * @property betrokkeneIdentificatie de identificatie van de betrokkene zoals de bron haar teruggeeft; de sleutels verschillen per
+ * betrokkenetype en per bron (plat of onder een type-sleutel), de [nl.nlportal.zakenapi.service.RolControle] zoekt op beide plaatsen.
+ */
 data class ZaakRol(
     val uuid: UUID,
     val zaak: String,
+    val omschrijvingGeneriek: String? = null,
+    val betrokkeneIdentificatie: Map<String, Any?>? = null,
 )

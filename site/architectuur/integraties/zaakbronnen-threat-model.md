@@ -46,7 +46,7 @@ niet meer. Lees voor de huidige stand deze tabel en de genoemde tests.
 | ZB-O5 | gebouwd (#1099): elke aanroep per bron logt bronsleutel, uitkomst en `correlatieId` | `ZakenLijstTest` (logcapture) |
 | ZB-C5 | gebouwd (#1099): de samengestelde lijst wordt niet server-side bewaard | code: `ZakenLijst` heeft geen toestand |
 | ZB-D4 | gebouwd: elke koppeling heeft eigen bulkhead en breaker | `ZaakBronnenTest` ("een falende leesbron laat de hoofdbron ongemoeid"); een test met een open breaker ontbreekt |
-| ZB-Z4 | **Open (#1261).** De zoekvraag van de lijst en het detail van een leesbron stuurt `rol__omschrijvingGeneriek=initiator` mee in de body (`StandaardZaakToegang`, `ZoekenImpl.withRolOmschrijvingGeneriek`). De seam toetst het antwoord daarna niet op een rol: `ZaakToegang.filter` en `controleerZaaktype` kijken alleen naar zaaktype en bronorganisatie. Een bron die het rolfilter negeert, levert de zaak dus zonder controle. `expand=rollen` wordt niet gebruikt. Of RX het filter toepast, is niet geverifieerd (acceptatie #1105) | geen test voor een zaak zonder passende rol |
+| ZB-Z4 | gebouwd (#1261), uitschakelbaar per leesbron met `rolNafilter` (standaard aan). Een leesbron die het rolfilter negeert, lekt niets meer: lijst en detail halen per zaak de rollen op (`GET /rollen?zaak=<url>`, zonder identificatie in de URL, ZB-Z5) en vergelijken in de backend (`RolControle`): één rol met omschrijving `initiator` én de identificatie uit de sessie, anders valt de zaak weg of weigert het detail. Een falende of onleesbare rolaanvraag wordt nooit gevangen: de zaak wordt niet getoond en de bron telt als ontbrekende bron (`ontbrekendeBronnen`), bij het detail volgt een bronfout. Gelijktijdigheid 5 per pagina, de deadline van de bron begrenst het geheel. Kosten: één aanvraag per kandidaat-zaak. De hoofdbron blijft bij de bestaande rolquery | `RolControleTest`; `ZaakRolNafilterTest` ("een bron die het rolfilter negeert, dan toont de lijst alleen de zaak met een eigen initiatorrol", "een falende rolcheck toont niets", "geen KvK-nummer in een URL", "met rolNafilter uit ...") |
 | ZB-D3 | gebouwd voor catalogusobjecten (#1113): zaaktype, statustype, statustypenlijst en resultaattype kosten per bron één aanroep per verschillende URL, onafhankelijk van het aantal zaken. De status en het resultaat zelf zijn per zaak een eigen resource zonder bulkfilter in ZGW 1.5 (`expand` bestaat alleen op `GET /zaken`, niet op `_zoek`) en blijven een aanroep per zaak, begrensd door `pageSize` (ZB-D2, #1099) en de bulkhead van de koppeling | `ZaakBronnenTest` ("twintig zaken van twee zaaktypen kosten per bron een vast aantal catalogusaanvragen") |
 | ZB-C1 t/m ZB-C4 | gebouwd (#1113): `CatalogusCache` (Caffeine, in-process, vluchtig volgens ADR 0017); sleutel (OIN, bronsleutel, soort, volledige URL), alleen de vier catalogussoorten, maximaal 5.000 entries, TTL uit `cacheTtl` (standaard 10 minuten, hoogstens een uur), geen foutcaching en geen lege lijst | `CatalogusCacheTest` (tenantisolatie, bronisolatie, TTL, begrenzing, fout niet onthouden), `ZaakBronnenTest` |
 | ZB-Z5 | gebouwd voor het detail en de download van een leesbron (#1100): rol en zaak in één `POST /zaken/_zoek` met `uuid__in`, identificatie in de body. De hoofdbron houdt de rollenaanvraag met het BSN als queryparameter (bestaand restrisico) | `ZaakBronnenTest` ("het detail van een leesbron zoekt met de identificatie in de body en nooit in een URL ...") |
@@ -154,7 +154,7 @@ en vragen die op bij de **hoofdbron**, ongeacht de host (`ZgwUrls.extractId`; `Z
 |---|---|---|
 | **S**poofing | Een identiteit uit een argument of uit de zaakreferentie in plaats van uit de sessie. | ZB-Z1 |
 | **E**levation of privilege | IDOR: `/zaken/<sleutel>/<uuid>` met een zaak van een ander, een sleutel van een andere tenant, of een uuid van bron A met sleutel B. | ZB-Z2, ZB-Z3 |
-| **E**levation of privilege | De leesbron negeert het rolfilter of combineert BSN en rol-omschrijving op verschillende rollen: de inwoner ziet zaken waar hij geen initiator is, of alle zaken. Of RX dat doet, is onbekend. | ZB-Z4 |
+| **E**levation of privilege | De leesbron negeert het rolfilter of combineert BSN en rol-omschrijving op verschillende rollen: de inwoner ziet zaken waar hij geen initiator is, of alle zaken. Of RX dat doet, is onbekend; het rol-nafilter (#1261) vangt het af. | ZB-Z4 |
 | **I**nformation disclosure | BSN in een URL (toegangslog van bron, gateway, proxy). Bestaat nu al voor de hoofdbron in de detail- en downloadcontrole. | ZB-Z5 |
 | **I**nformation disclosure | Een vervolgresolver vraagt de UUID van een leesbron-object op bij de hoofdbron: bij een UUID-botsing toont het scherm gegevens van een andere zaak of een ander zaaktype. | ZB-Z3 |
 | **I**nformation disclosure | Doelbinding: de bron levert zaken van een andere organisatie, of een document buiten de witlijsten. | ZB-Z6, ZB-Z7 |
@@ -176,8 +176,9 @@ en vragen die op bij de **hoofdbron**, ongeacht de host (`ZgwUrls.extractId`; `Z
   zaaktype-URL van een leesbron-zaak die naar de host van de hoofdbron wijst, wordt geweigerd (`HOST_BINDING`)".
 - **ZB-Z4** (#1097 voor de leesbron; #1099) Verdediging in de diepte op de lijst en het detail: met `expand=rollen` (of
   een gelijkwaardige rolaanvraag via POST) toont de seam een zaak alleen als minstens één rol tegelijk de identificatie
-  uit de sessie én de geconfigureerde rol-omschrijving draagt. Welke rol-omschrijving een bron voor de inwoner gebruikt,
-  is configuratie per bron (standaard `initiator`), geen aanname. Tests: "een bron die een zaak zonder passende rol
+  uit de sessie én de rol-omschrijving `initiator` draagt. Gebouwd in #1261 met de rollen per zaak (geen `expand=rollen` op `_zoek`);
+  de omschrijving is vast `initiator` (zoals de rolquery van de hoofdbron), niet per bron configureerbaar: een bron die de inwoner onder een
+  andere omschrijving vastlegt, weigert dus (fail-closed). Uit te zetten per bron met `rolNafilter`. Tests: "een bron die een zaak zonder passende rol
   teruggeeft: de zaak komt niet in de lijst en het detail weigert"; "BSN en rol-omschrijving op twee verschillende rollen:
   geen toegang".
 - **ZB-Z5** (#1097 leesbron, #1100 detail en download) Geen BSN, KvK- of vestigingsnummer in een URL naar een leesbron:
@@ -331,9 +332,11 @@ in-process cache bedient meerdere gemeenten.
 1. **BSN in de URL bij de hoofdbron.** Stand na #1100: de leesbronnen vragen de identificatie in de body van
    `POST /zaken/_zoek` (ZB-Z5). De rolcontrole van de hoofdbron stuurt het BSN nog als queryparameter naar `GET /rollen`
    (`ZaakRollenImpl.kt`, `StandaardZaakToegang.zaak`). Dat blijft open voor de hoofdbron.
-2. **Bron als autorisator.** Welke zaken bij een BSN horen, bepaalt de bron. ZB-Z4 moet een genegeerd filter afvangen,
-   niet een bron die rollen verkeerd vastlegt. ZB-Z4 staat open (#1261): de seam toetst het antwoord nu niet op een rol,
-   dus een genegeerd rolfilter krijgt geen tegenwicht.
+2. **Bron als autorisator.** Welke zaken bij een BSN horen, bepaalt de bron. ZB-Z4 (#1261) vangt een genegeerd rol- of identiteitsfilter
+   af met een nafilter op de rollen per zaak; het vangt niet een bron die rollen verkeerd vastlegt. Het nafilter kost een aanvraag per
+   kandidaat-zaak en een falende rolaanvraag maakt de bron onvolledig; dat is de prijs van fail-closed. Het is uit te zetten per bron
+   (`rolNafilter: false`) zodra RX aantoonbaar het rol- en identiteitsfilter toepast (zie open punt 12). Een bron die op de rollen
+   zelf liegt (een rol voor de verkeerde persoon), blijft buiten bereik: de bron blijft autorisator.
 3. **Gemachtigde burger.** Een burger die via machtiging handelt, krijgt `Bereik.Onbeperkt` (`Machtigingsbereik.kt:41`)
    en ziet dus ook de zaken van de vertegenwoordigde in de leesbron. Bestaand gedrag, niet gewijzigd.
 4. **Cache poisoning.** Een gecompromitteerde leesbron kan tot de TTL misleidende tekst in een zaaktype tonen aan
@@ -396,3 +399,4 @@ in-process cache bedient meerdere gemeenten.
 11. **Of de GraphQL-laag een limiet op velden of aliassen heeft**; die is niet gevonden (ook open punt 6 in het
     [threat model afval](./afval-threat-model.md)). Zonder limiet vermenigvuldigt een request met aliassen ZB-D2.
 12. **Of RX `uuid__in` toepast op `POST /zaken/_zoek`** (ZB-Z5, #1100): het detail van een leesbron zoekt de zaak zo, met de identificatie in de body. Negeert de bron het filter en staat de zaak niet op de eerste pagina, dan weigert het detail (fail closed, nooit een andere zaak); te meten bij de acceptatie bij RX.
+    Aanvulling (#1261): het rol-nafilter vangt een bron af die het rol- of identiteitsfilter negeert maar `uuid__in` wel toepast. Aan te tonen bij RX om `rolNafilter` uit te zetten: `POST /zaken/_zoek` met het BSN en KvK van een testpersoon geeft nooit een zaak zonder initiatorrol voor die persoon (ook niet met een andere persoon op dezelfde zaak, en niet met rol-omschrijving `belanghebbende`), en de rol-identificatie staat in de velden die `RolControle` leest.
