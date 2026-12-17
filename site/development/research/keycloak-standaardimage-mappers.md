@@ -1,6 +1,6 @@
 # Keycloak-standaardimage zonder eigen provider: welke mappers dekken het claimcontract?
 
-Geraadpleegd op: 2026-12-17. Feitenonderzoek naar de vraag of het ongewijzigde Keycloak-image (26.8.2, geen eigen provider) het claimcontract `inlogmiddel`, `acr`, `nin`, `nin_type`, `kvk` en `legal_subject` kan leveren via userinfo, zonder het BSN als gebruikersattribuut te bewaren. Huidige situatie: [keycloak/README.md](../../../keycloak/README.md), `keycloak/realm-template/inlogmiddel/*.json` en `keycloak/provider`. Eerdere notitie: [keycloak-id-token-claimcontract-en-uitloggen.md](keycloak-id-token-claimcontract-en-uitloggen.md).
+Geraadpleegd op: 2026-12-17. Feitenonderzoek naar de vraag of het ongewijzigde Keycloak-image (26.8.2, geen eigen provider) het claimcontract `inlogmiddel`, `acr`, `nin`, `nin_type`, `kvk` en `legal_subject` kan leveren via userinfo, zonder het BSN als gebruikersattribuut te bewaren. Huidige situatie: `keycloak/README.md`, `keycloak/realm-template/inlogmiddel/*.json` en `keycloak/provider`. Eerdere notitie: [keycloak-id-token-claimcontract-en-uitloggen.md](keycloak-id-token-claimcontract-en-uitloggen.md).
 
 Lezen: **Feit** = met bron; **Interpretatie** = onze conclusie, niet door een bron gedekt; **Niet vastgesteld** = niet uit een primaire bron te halen. Onbekend is niet nul. Er is niets gedraaid: alles is gelezen in de broncode van tag 26.8.2 en in de documentatie. Er is niets in de code, de realm-template of de ADR gewijzigd.
 
@@ -53,7 +53,7 @@ De ids van de overige mappers zijn niet nagelopen. Bronnen: de klassen onder [`s
 
 ## 2. Het README-probleem: notitie bij een latere login niet opnieuw gezet
 
-Het citaat: [keycloak/README.md](../../../keycloak/README.md), regel 9 en 10. De README onderbouwt het niet. Hieronder de route in de broncode.
+Het citaat: `keycloak/README.md`, regel 9 en 10. De README onderbouwt het niet. Hieronder de route in de broncode.
 
 ### 2.1 Wanneer draait een IdP-mapper?
 
