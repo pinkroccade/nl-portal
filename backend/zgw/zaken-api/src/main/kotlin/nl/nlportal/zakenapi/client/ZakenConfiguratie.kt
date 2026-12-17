@@ -61,6 +61,9 @@ data class ZakenConfiguratie(
  * @property nnpKvkQueryIdentificatoren zoek een bedrijf als niet-natuurlijk persoon (`kvkNummer`) in plaats van op `annIdentificatie`.
  * @property bronorganisatie het RSIN dat de zaken van deze bron dragen; is het gezet, dan laat de bron elke zaak met een andere
  * `bronorganisatie` weg (ZB-Z6).
+ * @property rolNafilter alleen voor een leesbron (de hoofdbron negeert het): controleert elke zaak uit een antwoord van de bron zelf op een rol
+ * `initiator` met de identificatie uit de sessie, zodat een bron die het rolfilter negeert niets lekt (ZB-Z4). Standaard aan; uit zetten kan
+ * alleen als de bron het rolfilter aantoonbaar toepast (zie het threat model, open punt 12). Kost per zaak een aanvraag naar de Zaken API van de bron.
  */
 data class ZaakBronConfiguratie(
     val label: Map<String, String>,
@@ -71,6 +74,7 @@ data class ZaakBronConfiguratie(
     val uitgeslotenZaaktypen: List<String> = emptyList(),
     val nnpKvkQueryIdentificatoren: Boolean = false,
     val bronorganisatie: String? = null,
+    val rolNafilter: Boolean = true,
 ) {
     /** De uitgesloten zaaktypen als UUID; de validatie bij het opstarten garandeert dat het UUID's zijn. */
     fun uitgeslotenZaaktypeIds(): List<UUID> = uitgeslotenZaaktypen.map { UUID.fromString(it) }

@@ -39,7 +39,7 @@ Een tenant kan meer dan één ZGW-zaakbron hebben, onder `modules.zaken.bronnen`
 
 - Een bronfout maakt de bron een ontbrekende bron, met een `reden` uit een vaste lijst: `NIET_BEREIKBAAR`, `TE_TRAAG`, `GEWEIGERD` of `TE_GROOT`. Dat geldt voor een weigering van de bron (401 of 403), een fout of time-out van de koppeling, een open breaker, een onbruikbaar antwoord en een URL naar een andere host.
 - De melding en de log bevatten geen BSN, zaak-URL of foutdetail van de bron. De log noemt de bronsleutel, de soort van de fout en het correlatieId.
-- Een weigering van een zaak geeft altijd dezelfde weigering `GEEN_TOEGANG`: een onbekende bronsleutel, een onbekende zaak, geen passende rol, een zaaktype buiten het bereik, een uitgesloten zaaktype of een andere bronorganisatie. Het antwoord verraadt daarmee niet of de zaak bestaat.
+- Een weigering van een zaak geeft altijd dezelfde weigering `GEEN_TOEGANG`: een onbekende bronsleutel, een onbekende zaak, geen passende rol (bij een leesbron ook als de bron het rolfilter negeert: het rol-nafilter, `rolNafilter`), een zaaktype buiten het bereik, een uitgesloten zaaktype of een andere bronorganisatie. Het antwoord verraadt daarmee niet of de zaak bestaat.
 
 **Doelbinding**
 

@@ -16,6 +16,11 @@
 package nl.nlportal.zakenapi.service
 
 import java.util.UUID
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.koppeling.ResultPage
 import nl.nlportal.core.koppeling.bewustEerstePagina
@@ -25,6 +30,7 @@ import nl.nlportal.core.util.ZgwUrls.extractId
 import nl.nlportal.machtigingsbereik.Bereik
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
+import nl.nlportal.zakenapi.client.ZaakBronConfiguratie
 import nl.nlportal.zakenapi.client.ZakenApiClient
 import nl.nlportal.zakenapi.client.request.SearchZaken
 import nl.nlportal.zakenapi.domain.Zaak
@@ -73,12 +79,57 @@ class StandaardZaakToegang(
                     staatToe(bereik, it.zaaktype) &&
                     komtVanBronorganisatie(it, configuratie.bronorganisatie)
             }
-        val verwijderd = pagina.size - toegestaan.size
+        val metRol = if (rolNafilterActief(configuratie)) toegestaan.filter(rolenVan(toegestaan, authentication)) else toegestaan
+        val verwijderd = pagina.size - metRol.size
         if (verwijderd == 0) {
             return resultaat
         }
-        return resultaat.copy(count = (resultaat.count - verwijderd).coerceAtLeast(0), results = toegestaan)
+        return resultaat.copy(count = (resultaat.count - verwijderd).coerceAtLeast(0), results = metRol)
     }
+
+    /**
+     * Het rol-nafilter geldt alleen voor een leesbron (ZB-Z4) en staat standaard aan. De hoofdbron vraagt het rolfilter met de bestaande rolquery
+     * en wordt hier niet nogmaals bevraagd.
+     */
+    private suspend fun rolNafilterActief(configuratie: ZaakBronConfiguratie): Boolean = !zakenApiClient.isHoofdbron() && configuratie.rolNafilter
+
+    /**
+     * Vraagt de rollen van elke zaak in [zaken] op, een aanvraag per zaak (`GET /rollen?zaak=<url>`, zonder identificatie in de URL, ZB-Z5), met
+     * hooguit [GELIJKTIJDIG] tegelijk; de deadline van de bron (`ZakenLijst`) begrenst het geheel. Het resultaat zegt per zaak of de identiteit een
+     * passende rol heeft. Een fout of onleesbaar antwoord van de bron (`KoppelingException`) wordt nooit gevangen: de zaak wordt dan nooit getoond en de
+     * bron telt als ontbrekende bron, dus onvolledig voor de inwoner (fail-closed).
+     */
+    private suspend fun rolenVan(
+        zaken: List<Zaak>,
+        authentication: PortalAuthentication,
+    ): (Zaak) -> Boolean {
+        val nnp = zakenApiClient.useNnpKvkQueryIdentificators()
+        val gelijktijdig = Semaphore(GELIJKTIJDIG)
+        val toegestaan =
+            coroutineScope {
+                zaken
+                    .distinctBy { it.uuid }
+                    .map { zaak -> async { zaak.uuid to gelijktijdig.withPermit { heeftRol(zaak.uuid, authentication, nnp) } } }
+                    .awaitAll()
+                    .toMap()
+            }
+        return { zaak -> toegestaan[zaak.uuid] == true }
+    }
+
+    private suspend fun heeftRol(
+        zaakId: UUID,
+        authentication: PortalAuthentication,
+        nnp: Boolean,
+    ): Boolean =
+        RolControle.dekt(
+            zakenApiClient
+                .zaakRollen()
+                .search()
+                .forZaak(zaakId)
+                .retrieveAll(),
+            authentication,
+            nnp,
+        )
 
     override suspend fun zaak(
         zaakId: UUID,
@@ -108,7 +159,8 @@ class StandaardZaakToegang(
     /**
      * Het detail en de download van een leesbron: rol en zaak in één zoekvraag (`POST /zaken/_zoek`) met de identificatie in de body, nooit
      * als queryparameter in een URL naar de bron (ZB-Z5). Het filter is hetzelfde als dat van de lijst: de bron past `uuid__in` en de rol
-     * toe, en de zaak moet in het antwoord staan. Een bron die `uuid__in` negeert, geeft hooguit een weigering, nooit een andere zaak.
+     * toe, en de zaak moet in het antwoord staan. Een bron die `uuid__in` negeert, geeft hooguit een weigering, nooit een andere zaak. Past de
+     * bron het rolfilter niet toe, dan vangt het rol-nafilter dat af (ZB-Z4): de rollen van de zaak worden opgehaald en in de backend vergeleken.
      */
     private suspend fun leesbronZaak(
         zaakId: UUID,
@@ -124,7 +176,11 @@ class StandaardZaakToegang(
                 .retrieve()
                 .bewustEerstePagina()
                 .firstOrNull { it.uuid == zaakId } ?: throw GeenToegangException()
-        return zaak.also { controleerZaaktype(it, authentication) }
+        controleerZaaktype(zaak, authentication)
+        if (rolNafilterActief(zakenApiClient.configuratie()) && !heeftRol(zaakId, authentication, zakenApiClient.useNnpKvkQueryIdentificators())) {
+            throw GeenToegangException()
+        }
+        return zaak
     }
 
     private suspend fun controleerZaaktype(
@@ -173,4 +229,9 @@ class StandaardZaakToegang(
             gevraagd == null -> bereik
             else -> bereik.intersect(gevraagd.toSet())
         }
+
+    private companion object {
+        /** Het grootste aantal rolaanvragen tegelijk naar één bron voor één pagina: de bron wordt niet overspoeld. */
+        const val GELIJKTIJDIG = 5
+    }
 }

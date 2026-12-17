@@ -235,6 +235,7 @@ modules:
 | `uitgeslotenZaaktypen` | nee | Zaaktype-UUID's in kleine letters die nooit uit deze bron komen. Dezelfde UUID in een andere bron betekent niets. |
 | `nnpKvkQueryIdentificatoren` | nee | `false` (standaard): zoek een bedrijf op `annIdentificatie`. `true`: zoek als niet-natuurlijk persoon op `kvkNummer`. |
 | `bronorganisatie` | nee | Een RSIN van negen cijfers. Is het gezet, dan vallen zaken met een andere `bronorganisatie` weg. |
+| `rolNafilter` | nee | Standaard `true`. Alleen voor een leesbron: elke zaak uit de bron wordt nog eens gecontroleerd op een rol `initiator` voor de ingelogde inwoner of het bedrijf, ook als de bron het rolfilter negeert; kost één aanvraag per zaak. Op `false` zetten alleen als de bron het rol- en identiteitsfilter aantoonbaar toepast. De hoofdbron negeert de waarde. |
 | `deadline` | nee | Een ISO-duur, groter dan nul en hoogstens `PT30S`. Standaard `PT10S`. Antwoordt de bron later, dan is zij een ontbrekende bron (zie hieronder). |
 | `cacheTtl` | nee | Een ISO-duur, groter dan nul en hoogstens `PT1H`. Standaard `PT10M`. Hoe lang catalogusgegevens (zaaktype, statustype, resultaattype) in het geheugen blijven. De cache is vluchtig en per tenant en bron gescheiden. |
 
