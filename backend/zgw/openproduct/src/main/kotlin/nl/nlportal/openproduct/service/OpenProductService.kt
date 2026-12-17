@@ -1211,5 +1211,4 @@ class OpenProductService(
  * De eerste [pageSize] zaken op startdatum aflopend, of alle zaken (ook dan nieuwste eerst) zonder [pageSize]. Zonder deze volgorde zou het
  * afkappen een willekeurig deel van de lijst tonen in plaats van de nieuwste zaken.
  */
-internal fun List<Zaak>.voorbeeldNieuwsteEerst(pageSize: Int?): List<Zaak> =
-    sortedByDescending { it.startdatum }.let { gesorteerd -> pageSize?.let { gesorteerd.take(it) } ?: gesorteerd }
+internal fun List<Zaak>.voorbeeldNieuwsteEerst(pageSize: Int?): List<Zaak> = sortedByDescending { it.startdatum }.let { gesorteerd -> pageSize?.let { gesorteerd.take(it) } ?: gesorteerd }

@@ -523,7 +523,7 @@ class ZakenLijstTest {
                 // Strenger ingesteld: 10 per pagina en 30 in totaal.
                 val streng = lijst(maxPaginagrootte = 10, maxAantal = 30)
                 assertThrows<ZakenException> { streng.haal(page = 1, pageSize = 11) }
-                                hoofd.enqueue(pagina())
+                hoofd.enqueue(pagina())
                 lees.enqueue(pagina())
                 assertThat(streng.haal(page = 3, pageSize = 10).content).isEmpty()
                 // Ruimer ingesteld: 100 per pagina is nu toegestaan.
