@@ -30,7 +30,6 @@ import nl.nlportal.core.tenancy.Sessie
 import nl.nlportal.core.tenancy.TenantDefinition
 import nl.nlportal.core.tenancy.Thema
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.entry
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -78,7 +77,7 @@ class InlogbeslisserTest {
                 "exp" to nu.plusSeconds(60),
                 "auth_time" to nu,
                 "inlogmiddel" to "digid",
-                "acr" to TokenSpec.DIGID_SUBSTANTIEEL,
+                "acr" to "substantieel",
             )
         claims.wijzig()
         return OidcIdToken("t", nu, nu.plusSeconds(60), claims)
@@ -90,7 +89,7 @@ class InlogbeslisserTest {
         ninType: Any? = "BSN",
     ): Map<String, Any> =
         buildMap {
-            bsn?.let { put("acting_subject_id", it) }
+            bsn?.let { put("nin", it) }
             ninType?.let { put("nin_type", it) }
             legal?.let { put("legal_subject_id", it) }
         }
@@ -113,7 +112,7 @@ class InlogbeslisserTest {
 
     @Test
     fun `het BSN komt uit de userinfo en een BSN in het ID-token weigert de login`() {
-        val metBsnInIdToken = token { put("acting_subject_id", "s00000000:999993653") }
+        val metBsnInIdToken = token { put("nin", "s00000000:999993653") }
 
         assertThat(reden(metBsnInIdToken, userInfo = userInfo(null))).isEqualTo(Reden.BSN_IN_ID_TOKEN)
         assertThat(reden(metBsnInIdToken, userInfo = userInfo())).isEqualTo(Reden.BSN_IN_ID_TOKEN)
@@ -130,8 +129,68 @@ class InlogbeslisserTest {
     }
 
     @Test
-    fun `yivi en gebruikersnaam hebben geen nin_type nodig want dat is een claim van de DigiD-broker`() {
-        assertThat(reden(yiviToken(), userInfo = userInfo("999993653", ninType = null))).isNull()
+    fun `elk ondersteund inlogmiddel moet nin, nin_type en acr leveren`() {
+        Inlogbeslisser.VERPLICHT.forEach { (middel, claims) ->
+            assertThat(claims).containsExactlyInAnyOrder("nin", "nin_type", "acr")
+            assertThat(middel).isIn(Inlogmiddel.DIGID, Inlogmiddel.YIVI, Inlogmiddel.GEBRUIKERSNAAM)
+        }
+        assertThat(Inlogbeslisser.VERPLICHT.keys).containsExactlyInAnyOrder(Inlogmiddel.DIGID, Inlogmiddel.YIVI, Inlogmiddel.GEBRUIKERSNAAM)
+    }
+
+    @Test
+    fun `yivi en gebruikersnaam hebben nin_type net zo nodig als DigiD`() {
+        assertThat(reden(yiviToken(), userInfo = userInfo("999993653", ninType = null))).isEqualTo(Reden.NIN_TYPE)
+        assertThat(
+            reden(
+                token {
+                    put("inlogmiddel", "gebruikersnaam")
+                    put("acr", "basis")
+                },
+                userInfo = userInfo("999993653", ninType = null),
+            ),
+        ).isEqualTo(Reden.NIN_TYPE)
+        assertThat(
+            reden(
+                token {
+                    put("inlogmiddel", "gebruikersnaam")
+                    put("acr", "basis")
+                },
+                userInfo = userInfo("999993653"),
+            ),
+        ).isNull()
+    }
+
+    @Test
+    fun `een nin zonder sectorcode, of met de sectorcode van het type, geeft hetzelfde BSN`() {
+        listOf("999993653", "s00000000:999993653").forEach { nin ->
+            val beslissing = beslisser.beslis(tenant(), token(), userInfo(nin), nu) as Inlogbeslissing.Toegestaan
+            assertThat(beslissing.identiteit.vertegenwoordigde.identificatie).isEqualTo("999993653")
+        }
+    }
+
+    @Test
+    fun `een afwijkende sectorcode, een lege of dubbele prefix of een foutieve elfproef weigert`() {
+        listOf("s00000001:999993653", "S00000000:999993653", "s00000000:", ":999993653", "s00000000:s00000000:999993653", "s00000000:123456789", " 999993653")
+            .forEach { nin -> assertThat(reden(token(), userInfo = userInfo(nin))).describedAs(nin).isEqualTo(Reden.BSN_ONGELDIG) }
+    }
+
+    @Test
+    fun `een ontbrekend of onbekend nin_type weigert, ook bij een geldig nin`() {
+        listOf(null, "", "SSN", "bsn", "PSEUDONIEM", 7).forEach { type ->
+            assertThat(reden(token(), userInfo = userInfo("999993653", ninType = type))).describedAs("$type").isEqualTo(Reden.NIN_TYPE)
+        }
+    }
+
+    @Test
+    fun `een nin die geen tekst is weigert`() {
+        assertThat(reden(token(), userInfo = mapOf("nin" to 999993653, "nin_type" to "BSN"))).isEqualTo(Reden.BSN_ONGELDIG)
+    }
+
+    @Test
+    fun `legal_subject in de userinfo weigert net als legal_subject_id`() {
+        assertThat(reden(token(), userInfo = userInfo() + ("legal_subject" to "s00000000:999993847"))).isEqualTo(Reden.VERTEGENWOORDIGING)
+        assertThat(reden(token(), userInfo = userInfo() + ("legal_subject" to ""))).isNull()
+        assertThat(reden(token { put("legal_subject", "s00000000:999993847") })).isEqualTo(Reden.BSN_IN_ID_TOKEN)
     }
 
     @Test
@@ -149,16 +208,16 @@ class InlogbeslisserTest {
         assertThat(reden(token { put("inlogmiddel", "digid-machtigen") }, tenant(setOf(Inlogmiddel.DIGID_MACHTIGEN)))).isEqualTo(Reden.INLOGMIDDEL_NIET_ONDERSTEUND)
     }
 
-    /** Yivi komt via een broker (#677): het BSN zonder DigiD-sectorprefix en het niveau vast op laag (eIDAS), zie #529. */
+    /** Yivi komt via een broker (#677): het contract is hetzelfde als bij DigiD; het niveau staat vast op basis tot #529. */
     private fun yiviToken(wijzig: MutableMap<String, Any>.() -> Unit = {}) =
         token {
             put("inlogmiddel", "yivi")
-            put("acr", "http://eidas.europa.eu/LoA/low")
+            put("acr", "basis")
             wijzig()
         }
 
     @Test
-    fun `een Yivi-token geeft een burger met het BSN zonder sectorprefix en niveau Basis`() {
+    fun `een Yivi-token geeft een burger met het BSN en niveau Basis`() {
         val beslissing = beslisser.beslis(tenant(), yiviToken(), userInfo("999993653"), nu) as Inlogbeslissing.Toegestaan
 
         assertThat(beslissing.identiteit.vertegenwoordigde.identificatie).isEqualTo("999993653")
@@ -167,15 +226,15 @@ class InlogbeslisserTest {
     }
 
     @Test
-    fun `een Yivi-BSN met DigiD-sectorprefix, met een ongeldig nummer of zonder BSN wordt geweigerd`() {
-        assertThat(reden(yiviToken(), userInfo = userInfo("s00000000:999993653"))).isEqualTo(Reden.BSN_ONGELDIG)
+    fun `een Yivi-BSN met een ongeldig nummer of zonder BSN wordt geweigerd`() {
+        assertThat(reden(yiviToken(), userInfo = userInfo("s00000001:999993653"))).isEqualTo(Reden.BSN_ONGELDIG)
         assertThat(reden(yiviToken(), userInfo = userInfo("123456789"))).isEqualTo(Reden.BSN_ONGELDIG)
         assertThat(reden(yiviToken(), userInfo = userInfo(null))).isEqualTo(Reden.BSN_ONGELDIG)
     }
 
     @Test
     fun `een Yivi-token met een onbekende of ontbrekende acr wordt geweigerd`() {
-        assertThat(reden(yiviToken { put("acr", "iets-anders") }, userInfo = userInfo("999993653"))).isEqualTo(Reden.NIVEAU_ONBEKEND)
+        assertThat(reden(yiviToken { put("acr", "http://eidas.europa.eu/LoA/low") }, userInfo = userInfo("999993653"))).isEqualTo(Reden.NIVEAU_ONBEKEND)
         assertThat(reden(yiviToken { remove("acr") }, userInfo = userInfo("999993653"))).isEqualTo(Reden.NIVEAU_ONTBREEKT)
     }
 
@@ -186,46 +245,33 @@ class InlogbeslisserTest {
 
     @Test
     fun `Yivi met een BSN in het ID-token wordt geweigerd`() {
-        assertThat(reden(yiviToken { put("acting_subject_id", "999993653") }, userInfo = userInfo("999993653"))).isEqualTo(Reden.BSN_IN_ID_TOKEN)
+        assertThat(reden(yiviToken { put("nin", "999993653") }, userInfo = userInfo("999993653"))).isEqualTo(Reden.BSN_IN_ID_TOKEN)
     }
 
     @Test
-    fun `de volgordetabel van DigiD en de eIDAS-URI's`() {
-        val digid = Inlogbeslisser.NIVEAUS.getValue(Inlogmiddel.DIGID)
-        assertThat(digid.values).containsExactly(Betrouwbaarheidsniveau.BASIS, Betrouwbaarheidsniveau.MIDDEN, Betrouwbaarheidsniveau.SUBSTANTIEEL, Betrouwbaarheidsniveau.HOOG)
-        assertThat(Inlogbeslisser.NIVEAUS.getValue(Inlogmiddel.YIVI).keys).containsExactly("http://eidas.europa.eu/LoA/low", "http://eidas.europa.eu/LoA/substantial", "http://eidas.europa.eu/LoA/high")
-        assertThat(Inlogbeslisser.NIVEAUS.getValue(Inlogmiddel.GEBRUIKERSNAAM)).containsExactly(
-            org.assertj.core.api.Assertions
-                .entry("Basis", Betrouwbaarheidsniveau.BASIS),
-        )
-        assertThat(Inlogbeslisser.NIVEAUS.getValue(Inlogmiddel.EHERKENNING)).isEmpty()
+    fun `de acr is al genormaliseerd door Keycloak, dus alleen de vier niveaunamen gelden, elke andere waarde is onbekend`() {
+        Betrouwbaarheidsniveau.entries.forEach { niveau ->
+            val beslissing = beslisser.beslis(tenant(minimum = Betrouwbaarheidsniveau.BASIS), token { put("acr", niveau.waarde) }, userInfo(), nu) as Inlogbeslissing.Toegestaan
+            assertThat(beslissing.identiteit.gebruiker.niveau).isEqualTo(niveau)
+        }
+        listOf("Basis", "BASIS", " basis", "urn:oasis:names:tc:SAML:2.0:ac:classes:Smartcard", "http://eidas.europa.eu/LoA/high", "0", "laag").forEach { acr ->
+            assertThat(reden(token { put("acr", acr) })).describedAs(acr).isEqualTo(Reden.NIVEAU_ONBEKEND)
+        }
+        assertThat(reden(token { put("acr", 3) })).isEqualTo(Reden.NIVEAU_ONBEKEND)
+        assertThat(reden(token { put("acr", "") })).isEqualTo(Reden.NIVEAU_ONTBREEKT)
+        assertThat(reden(token { remove("acr") })).isEqualTo(Reden.NIVEAU_ONTBREEKT)
     }
 
-    @Test
-    fun `de DigiD-tabel koppelt elke URN aan precies een niveau, in de volgorde Basis, Midden, Substantieel, Hoog`() {
-        assertThat(Inlogbeslisser.NIVEAUS.getValue(Inlogmiddel.DIGID)).containsExactly(
-            entry("urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport", Betrouwbaarheidsniveau.BASIS),
-            entry("urn:oasis:names:tc:SAML:2.0:ac:classes:MobileTwoFactorContract", Betrouwbaarheidsniveau.MIDDEN),
-            entry("urn:oasis:names:tc:SAML:2.0:ac:classes:Smartcard", Betrouwbaarheidsniveau.SUBSTANTIEEL),
-            entry("urn:oasis:names:tc:SAML:2.0:ac:classes:SmartcardPKI", Betrouwbaarheidsniveau.HOOG),
-        )
-    }
-
-    /** Rang van de URN (1 = Basis ... 4 = Hoog) tegen het minimum van de tenant (1 ... 4): toegestaan als de rang het minimum haalt. */
+    /** Rang (1 = basis ... 4 = hoog) tegen het minimum van de tenant (1 ... 4): toegestaan als de rang het minimum haalt. */
     @ParameterizedTest(name = "{0} bij minimum {1}")
     @MethodSource("niveauMatrix")
-    fun `een DigiD-niveau wordt toegelaten als het minstens het minimum van de tenant is`(
+    fun `een niveau wordt toegelaten als het minstens het minimum van de tenant is`(
         rang: Int,
         minimum: Int,
     ) {
-        val urns =
-            Inlogbeslisser.NIVEAUS
-                .getValue(Inlogmiddel.DIGID)
-                .keys
-                .toList()
-        val niveaus = listOf(Betrouwbaarheidsniveau.BASIS, Betrouwbaarheidsniveau.MIDDEN, Betrouwbaarheidsniveau.SUBSTANTIEEL, Betrouwbaarheidsniveau.HOOG)
+        val niveaus = Betrouwbaarheidsniveau.entries
 
-        val uitslag = reden(token { put("acr", urns[rang - 1]) }, tenant(minimum = niveaus[minimum - 1]))
+        val uitslag = reden(token { put("acr", niveaus[rang - 1].waarde) }, tenant(minimum = niveaus[minimum - 1]))
 
         assertThat(uitslag).isEqualTo(if (rang >= minimum) null else Reden.NIVEAU_TE_LAAG)
     }
@@ -251,7 +297,7 @@ class InlogbeslisserTest {
         nummer: String,
         geldig: Boolean,
     ) {
-        assertThat(Inlogbeslisser.geldigBsn(nummer)).isEqualTo(geldig)
+        assertThat(NinNormalisatie.geldigBsn(nummer)).isEqualTo(geldig)
     }
 
     @Test

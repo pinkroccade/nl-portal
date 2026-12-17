@@ -26,10 +26,11 @@ De mappers zetten de gegevens van het inlogmiddel in het **ID-token** of, voor d
 
 | Claim | Betekenis |
 | --- | --- |
-| `acr` | het betrouwbaarheidsniveau van de login; de backend zet het om met de tabel in [arc42 8.1](../architectuur/arc42/08-dwarsdoorsnede-concepten.md) |
+| `acr` | het betrouwbaarheidsniveau van de login, al door Keycloak genormaliseerd naar `basis`, `midden`, `substantieel` of `hoog` (hoofdlettergevoelig); zie [arc42 8.1](../architectuur/arc42/08-dwarsdoorsnede-concepten.md) |
 | `inlogmiddel` | `digid`, `digid-machtigen`, `yivi`, `eherkenning` of (niet in productie) `gebruikersnaam` |
-| `acting_subject_id` | alleen in userinfo; het BSN van de ingelogde persoon; negen cijfers met geldige elfproef |
-| `legal_subject_id` | het identificerende nummer van de vertegenwoordigde; alleen in userinfo (nooit in het ID-token, dat is `id_token_hint`); geweigerd zolang machtigen voor de tenant uit staat |
+| `nin` | alleen in userinfo; het nummer van de ingelogde persoon, kaal of als `<sectorcode>:<nummer>` (`s00000000:` bij een BSN); de backend strip de sectorcode en toetst de elfproef |
+| `nin_type` | alleen in userinfo; het soort nummer, nu `BSN`; verplicht voor elk inlogmiddel |
+| `legal_subject`, `legal_subject_id` | het identificerende nummer van de vertegenwoordigde; alleen in userinfo (nooit in het ID-token, dat is `id_token_hint`); geweigerd zolang machtigen voor de tenant uit staat |
 
 Een onbekende of lege `acr` wordt door de backend geweigerd, ook als Keycloak de login toestond: Keycloak laat een lager niveau door,
 dus de backend toetst altijd zelf en vergelijkt het met het minimumniveau van de tenant.

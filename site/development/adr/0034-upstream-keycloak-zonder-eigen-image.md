@@ -20,7 +20,7 @@ DigiD loopt via een broker (Signicat) over OIDC. Native DigiD over SAML vraagt e
 - NL Portal gebruikt het upstream-image `quay.io/keycloak/keycloak` op een **vaste versie of digest**, nooit `latest`. Renovate bumpt de
   versie. Hardening is aan het ops-team; de repo dient test en ontwikkeling.
 - Het betrouwbaarheidsniveau (`acr`) en het BSN komen met de **ingebouwde** mapper `oidc-user-session-note-idp-mapper` in een
-  sessienotitie: `claims` = `acr` en `acting_subject_id` met waarde `.+`, `are.claim.values.regex` aan. De mapper werkt als filter op
+  sessienotitie: `claims` = `acr` en `nin` (claimcontract, [ADR 0035](./0035-claimcontract-tussen-keycloak-en-de-bff.md); eerder `acting_subject_id`) met waarde `.+`, `are.claim.values.regex` aan. De mapper werkt als filter op
   claimnaam en -waarde, niet als kopie.
 - De BFF beëindigt de Keycloak-sessie (OIDC `end_session` met `id_token_hint`) **vóór elke nieuwe login**. De ingebouwde mapper zet een
   notitie alleen als de claim aanwezig is; in een hergebruikte Keycloak-sessie blijft dan de waarde van de eerdere login staan.
