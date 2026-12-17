@@ -18,11 +18,35 @@ Wat dit betekent:
 
 - Een versie is `major.minor`; een patchversie van een component telt niet mee. `1.5.0` in het tenantbestand is `1.5`.
 - Alleen de combinatie in de tabel is bedoeld en gebouwd. De onderbouwing is beperkt: in het
-  [RX-onderzoek](../../development/research/rx-zaken-api-en-baseline.md) is de ZRC 1.5.0-specificatie gelezen, de ZTC 1.3.0-specificatie
-  maar deels en van DRC 1.5 alleen de release notes. Dat ZGW `1.5` bij ZTC 1.3 en DRC 1.5 hoort, is een aanname die nog
+  [RX-onderzoek](../../development/research/rx-zaken-api-en-baseline.md) is de ZRC 1.5.0-specificatie in blokken gelezen (niet alle delen gezien), de ZTC 1.3.0-specificatie
+  alleen het eerste blok en van DRC 1.5 alleen de release notes. Dat ZGW `1.5` bij ZTC 1.3 en DRC 1.5 hoort, is een aanname die nog
   gecontroleerd moet worden. De combinatie is niet getoetst tegen een draaiend zaaksysteem.
 - Welke versie een concreet systeem (ook RX-Mission) werkelijk aanbiedt, is **niet geverifieerd**. De werkelijke
   `API-version`-waarde van een bron meet je bij de acceptatie, niet hier.
+
+Wat de code en de documentatie van deze pagina wel en niet bewijzen, staat hieronder.
+
+## Wat is geverifieerd en wat niet
+
+Dit overzicht is gemaakt op 2026-12-17, tegen de code van de branch en de publieke documentatie uit het onderzoek van 2026-12-16. Er is
+**niet getest tegen RX** (preprod of productie): de spike tegen RX is niet uitgevoerd, er is geen toegang tot een testtenant. "In code" betekent
+dat de portal zo bouwt en test; het zegt niets over wat RX doet.
+
+| Onderwerp | Status | Toelichting |
+|---|---|---|
+| De matrix (`1.5` met ZRC 1.5, ZTC 1.3, DRC 1.5) | In code; in de publieke standaard gelezen (ZRC 1.5.0 in blokken, ZTC 1.3.0 alleen het eerste blok, DRC 1.5 via de release notes); **niet bij RX geverifieerd** | Het opstarten weigert versies buiten de matrix. Dat ZTC 1.3 en DRC 1.5 bij ZGW 1.5 horen is de aanname van hierboven. |
+| `ordering=-startdatum` in de body van `POST /zaken/_zoek` | De portal stuurt het mee (`ZoekenImpl`, sortering op startdatum aflopend). Het veld `ordering` staat in ZRC 1.5.0; de toegestane waarden van `_zoek` zijn niet uitgelezen. **Niet geverifieerd bij RX.** | Negeert een bron `ordering`, dan is de volgorde alleen onjuist als de bron meer zaken heeft dan de eerste `page × pageSize` (zie `ZaakBron.zakenTot`). |
+| `uuid__in` op `_zoek` (detail en controle van één zaak) | Gebruikt in de code (`ofUuids`). In ZRC 1.5.0 als filter gezien. **Niet bij RX geverifieerd.** | Negeert de bron het filter, dan geeft de portal een weigering en nooit een andere zaak (`leesbronZaak`). |
+| Rol-nafilter op de zakenlijst (#1261) | **Niet gebouwd.** De lijst vertrouwt op het BSN- en rolfilter van de bron in `_zoek`. Het rol-nafilter vraagt per zaak een rollenaanroep en is een bewuste open afweging (ZB-Z4 in het [threat model](./zaakbronnen-threat-model.md)). **Niet geverifieerd** of RX het rolfilter toepast. | Meetpunt bij de acceptatie. |
+| Ordering en paginering bij RX (#1262) | **Niet geverifieerd.** Onbekend is of RX `ordering` op `GET /zaken` en `_zoek` volgt, de paginagrootte, of RX `pageSize` accepteert en of `next` de parameters behoudt. | De portal stuurt geen `pageSize` naar de bron in de zakenlijst (de standaard kent die niet) en volgt `page` tot er genoeg zaken zijn; een bron die daarover meer pagina's nodig heeft dan de grens geeft `PAGINA_LIMIET`. |
+| `API-version` die RX terugstuurt | **Niet geverifieerd.** | De controle is een log-signaal, geen validatie. |
+| ETag op `/zaken` en `/zaken/{uuid}` bij RX | **Niet geverifieerd.** | Geen ETag-cache op basis hiervan. |
+| Releasedata ZRC 1.7.0 (volgens de standaard 2026-06-09) en ZTC 1.4.0 (volgens de standaard 2026-10-12) | Datums uit de standaard zoals het onderzoek ze las. **Niet bij RX geverifieerd.** | De aanbiedingsdatum van OneGround staat in hun changelog, niet bij RX. |
+| OneGround biedt ZRC 1.7.0 en ZTC 1.4.0 actief aan | Gelezen in de OneGround-documentatie (changelog en api-versions, 2026-12-11) en in het onderzoek. **Niet bij RX geverifieerd.** | Of RX-Mission op OneGround draait en welke versies het aanbiedt, is niet vastgesteld. |
+| Gedrag van RX in het algemeen (paginering, `expand`, de rolcontrole `/rollen`) | **Niet geverifieerd.** | De zaakbron-mock beschrijft een vorm uit de publieke standaard, geen antwoord van RX (zie de [README van `docker-compose/`](https://github.com/pinkroccade/nl-portal/blob/main/docker-compose/README.md#tweede-zaakbron-zaakbron-mock)). |
+
+De open vragen voor RX (preprod, door een mens) staan in sectie 4 van het [onderzoek naar RX-zaken-API en baseline](../../development/research/rx-zaken-api-en-baseline.md).
+Het eerste meetmoment is de acceptatie van een tenant met een echte zaakbron.
 
 ## Wat NL Portal bij een andere versie doet
 
@@ -30,7 +54,7 @@ Wat dit betekent:
 |---|---|
 | `zgwVersie` staat niet in de matrix | Het laden van het tenantbestand wordt geweigerd. De melding noemt het pad (`modules.zaken.bronnen.<sleutel>.zgwVersie`) en de ondersteunde versies, nooit meer dan dat. |
 | `zgwVersie` is geen versie (`geheim`) | Geweigerd met een melding zonder de waarde. |
-| Het antwoord van de bron heeft een `API-version` buiten de matrix | Het antwoord wordt gewoon gelezen en er komt één waarschuwing in de log, per koppeling en versie. De log bevat de koppelingsnaam, het component en de versienummers. Geen body, geen identiteit en geen headerwaarde die geen versienummer is (die heet `onleesbaar`). |
+| Het antwoord van de bron heeft een `API-version` buiten de matrix (alleen ZRC en ZTC; DRC niet) | Het antwoord wordt gewoon gelezen en er komt één waarschuwing in de log, per koppeling en versie. De log bevat de koppelingsnaam, het component en de versienummers. Geen body, geen identiteit en geen headerwaarde die geen versienummer is (die heet `onleesbaar`). |
 | Een antwoord zonder `API-version` | Geen melding: een ontbrekende header is geen afwijking. |
 
 Een bron die een nieuwere componentversie aanbiedt (het onderzoek meldt dat OneGround ZRC 1.7 en ZTC 1.4 actief heeft) geeft dus

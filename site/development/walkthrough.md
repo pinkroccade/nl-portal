@@ -29,8 +29,9 @@ zijn input voor een gesprek met de architect of product owner. Alle open punten 
 - **Inwoner of ondernemer** in de browser, ingelogd via DigiD (en later eHerkenning, Yivi) bij Keycloak als
   OIDC-broker.
 - **Bronsystemen**: de ZGW-API's (zaken, catalogi, documenten, besluiten, taken, berichten en OpenKlant),
-  Haal Centraal BRP, KVK/Handelsregister, OpenProduct en een betaalprovider. Welke implementatie een gemeente
-  gebruikt (bijvoorbeeld Open Zaak) is configuratie, geen code.
+  Haal Centraal BRP, KVK/Handelsregister, OpenProduct en een betaalprovider. Een tenant heeft een of meer
+  zaakbronnen (`modules.zaken.bronnen`); de zaken van alle bronnen staan in één lijst. Welke implementatie een
+  gemeente gebruikt (bijvoorbeeld Open Zaak) is configuratie, geen code.
 - **Redis** voor vluchtige state, zoals de inlogsessie. Er is bewust geen database
   ([ADR 0013](./adr/0013-stateless-backend-zonder-database.md), [ADR 0017](./adr/0017-vluchtige-state-toegestaan.md)).
 
@@ -62,8 +63,8 @@ Twee containers, één monorepo:
 - `architecture-test`: de regels die de structuur bewaken (zie "Principes").
 
 Een module heeft doorgaans twee kanten: een `*-api`-module met client, domein en service naar de bron, en een
-module met de GraphQL-ingang. Voorbeeld in de slice hieronder: `zaken-api` (praat met de bron) en `zaken`
-(biedt de GraphQL-query).
+module met de GraphQL-ingang. Voorbeeld in de slice hieronder: `zaken-api` (praat met de bronnen, via de
+`ZaakBron`-seam) en `zaken` (biedt de GraphQL-query).
 
 ## 4. Techniek
 
@@ -84,7 +85,8 @@ bron en een controle. Zie het [principeregister](../architectuur/principes.md) e
 [ADR 0023](./adr/0023-architectuurprincipes-en-toetsing.md). De vijf die je het eerst tegenkomt:
 
 - **Gegevens blijven bij de bron** (P-06) en **alleen de gegevens die nodig zijn** (P-05): geen eigen kopie
-  van zaakdata, geen persistente opslag.
+  van zaakdata, geen persistente opslag. De enige uitzondering is de vluchtige catalogus-cache, die alleen
+  catalogusobjecten bewaart (zie [arc42 8.10](../architectuur/arc42/08-dwarsdoorsnede-concepten.md#zaakbronnen-samenvoegen-en-foutgedrag)).
 - **Tokens en geheimen verlaten de server niet** (P-02): de browser heeft alleen cookies, nooit een token.
 - **De kern hangt niet af van een module** (P-08) en **onbereikbaar wie geen recht heeft** (P-07): lagen
   (kern, gedeelde infrastructuur, functionaliteit, applicatie) en per module aan of uit te zetten.
@@ -126,15 +128,23 @@ Volg één functie van scherm tot bron:
    een module kan per tenant uit staan (permissie-flag, fail-closed; zie het
    [module-gate-patroon](./workflows/module-gate-patroon.md) en
    [ADR 0026](./adr/0026-least-functionality-in-een-gedeelde-runtime.md), nog *Voorgesteld*).
-4. **Bronaanroep:** `ZaakQuery` vraagt de hoofdbron op via `ZaakBronnen` (`backend/zgw/zaken-api/.../service/ZaakBronnen.kt`).
-   Die bron is een `ZaakBron`; de ZGW-implementatie `ZgwZaakBron.zaken` (`.../service/ZgwZaakBron.kt`) bouwt het zoekverzoek
-   op en vraagt de ZGW Zaken API. Bereik, gevraagde zaaktypen en uitgesloten zaaktypen bepaalt `ZaakToegang` (`.../service/ZaakToegang.kt`).
-   De configuratie van de bronnen komt uit `modules.zaken` (`ZakenConfiguratie` in `.../client/ZakenConfiguratie.kt`).
-5. **Aanvullende velden:** velden als `status`, `documenten`, `zaaktype` en `besluiten` zijn
-   `@SchemaMapping`-methoden op `ZaakQuery` die pas draaien als de frontend ze opvraagt; ze halen hun data
-   bij Catalogi, Documenten en Besluiten.
-6. **Test:** `ZaakQueryIT` (integratie) en `ZakenModuleGateIT` (module aan/uit) in
-   `backend/zgw/zaken/src/test`.
+4. **Samenvoegen en bronaanroep:** `ZaakQuery.getZaken` geeft het verzoek door aan `ZakenLijst`
+   (`backend/zgw/zaken-api/.../service/ZakenLijst.kt`). Die vraagt elke bron van de tenant om zaken via `ZaakBronnen.alle()`
+   (`.../service/ZaakBronnen.kt`), de hoofdbron eerst. Elke bron is een `ZaakBron`; de ZGW-implementatie `ZgwZaakBron.zakenTot`
+   (`.../service/ZgwZaakBron.kt`) bouwt het zoekverzoek en vraagt de Zaken API van die bron, binnen de deadline van die bron.
+   Wat de inwoner van een bron mag zien, bepaalt `ZaakToegang` (`.../service/ZaakToegang.kt`): bereik, gevraagde zaaktypen,
+   uitgesloten zaaktypen en bronorganisatie, per bron. Een bron die faalt, komt in `ontbrekendeBronnen`; de rest van de lijst
+   blijft staan. De bronnen en hun instellingen komen uit `modules.zaken` (`ZakenConfiguratie` in `.../client/ZakenConfiguratie.kt`).
+5. **Aanvullende velden:** velden als `status`, `documenten`, `zaaktype`, `resultaat`, `statussen` en `besluiten` zijn
+   `@SchemaMapping`-methoden op `ZaakQuery` die pas draaien als de frontend ze opvraagt. Ze gaan naar de bron van de
+   ouder-zaak (`zaakBronnen.vanBron(zaak.bron)`). Het veld `bron` geeft de sleutel en het bronlabel in de taal van de
+   aanvraag, nooit de systeemnaam. Catalogusobjecten gaan via `CatalogusCache` (`.../service/CatalogusCache.kt`).
+6. **Detail en download:** `getZaak(id, bron)` en de route `/zakenapi/zaakdocument/<bron>/<id>/content` lossen de bron op
+   via `ZaakBronnen.bron`; zonder bron geldt de hoofdbron. Een onbekende bronsleutel en een zaak zonder toegang geven
+   dezelfde weigering (`GEEN_TOEGANG`), en de bron wordt dan niet aangeroepen.
+7. **Test:** `ZaakQueryIT` (integratie) en `ZakenModuleGateIT` (module aan/uit) in `backend/zgw/zaken/src/test`. De
+   samenvoeging en de toegang per bron testen `ZakenLijstTest`, `ZaakBronnenTest` en `ZaakToegangTest` in
+   `backend/zgw/zaken-api/src/test`.
 
 Een nieuwe functie die een ZGW-bron raakt, volgt vandaag dit patroon: kopieer de vorm van een vergelijkbare
 module ([arc42 8.2](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)). Alle modules gebruiken één gedeelde

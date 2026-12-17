@@ -290,8 +290,8 @@ via een rolling update wordt uitgerold, niet via hot reload; een andere OpenFeat
   `GraphQLExceptionHandler` toont een module- of tenantfout (`ModuleNotConfiguredException`, `TenantContextMissingException`, `KoppelingConfiguratieException`) met een generieke code en melding; de details staan alleen in de log.
 - **Catalogi API per tenant en zaaktype-uitsluiting.** De Catalogi API is een gewone koppeling per tenant (`koppelingen.catalogiapi`, geen `modules.catalogiapi`);
   `CatalogiApiClient` haalt per aanroep `register.current("catalogiapi")` op en bewaart niets. De uitgesloten zaaktypen (`modules.zaken.bronnen.<sleutel>.uitgeslotenZaaktypen`, per zaakbron) werken op drie plekken:
-  het bronfilter `zaaktype__not_in` met zaaktype-URL's uit de Catalogi-koppeling van de tenant, een nafilter op zaaktype-UUID in de lijst, en een controle in `getZaak` en in de
-  documentdownload (404, ook als de bron de zaak teruggeeft). Een zaaktype-URL zonder herkenbare UUID geldt als uitgesloten (gesloten falen). De koppeling-URL moet gelijk zijn aan de
+  het bronfilter `zaaktype__not_in` met zaaktype-URL's uit de Catalogi-koppeling van de tenant, een nafilter op zaaktype-UUID in de lijst, en een controle in `ZaakToegang`, die het detail en de
+  documentdownload delen (een weigering is `GeenToegangException`, dus `GEEN_TOEGANG`, ook als de bron de zaak teruggeeft). Een zaaktype-URL zonder herkenbare UUID geldt als uitgesloten (gesloten falen). De koppeling-URL moet gelijk zijn aan de
   canonieke zaaktype-URL's in de Zaken API; anders filtert de bron niets en corrigeert alleen het nafilter, waardoor het totaal en de paginering afwijken.
   Met meer zaakbronnen per tenant geldt dit per bron: de uitsluitingen en de catalogi-koppeling (`modules.zaken.bronnen.<sleutel>.koppelingen.catalogi`) horen bij die bron, en dezelfde UUID in een andere bron betekent niets.
 - **Drie lagen configuratie.** Het *tenantbestand* (Git: domeinen, URL's, thema, verwijzingen naar secrets;
@@ -305,3 +305,32 @@ via een rolling update wordt uitgerold, niet via hot reload; een andere OpenFeat
   met eigen HA en een herstelplan; een cel belooft geen hogere beschikbaarheid dan de broker.
 - **Logging.** De tenant (OIN) hoort in elke logregel (BIO 8.15.01, ASVS 16.2.1); de uitwerking van
   observability per tenant is nog niet besloten.
+
+## 8.10 Zaakbronnen: samenvoegen en foutgedrag {#zaakbronnen-samenvoegen-en-foutgedrag}
+
+Een tenant kan meer dan één ZGW-zaakbron hebben (zie [Zaak](../integraties/zaak.md#zaakbronnen)). De zakenlijst is één
+samengestelde lijst. Dit concept beschrijft de beslissingen; de eisen en hun stand staan in het
+[threat model zaakbronnen](../integraties/zaakbronnen-threat-model.md#stand).
+
+- **Eén ingang per bron.** Elke aanroep naar een bron loopt via `ZaakBronnen`. Die zoekt een bronsleutel alleen op in
+  `modules.zaken.bronnen` van de tenant uit de coroutine-context; een onbekende sleutel weigert zonder enige aanroep. Een
+  zaak draagt zijn bron mee, gezet door de seam. Een vervolgresolver (status, zaaktype, documenten, resultaat) gebruikt de
+  bron van de ouder-zaak, nooit een argument.
+- **Toegang per bron.** `ZaakToegang` beslist voor één bron of een zaak zichtbaar is: het bereik van die bron
+  (`zaaktypenPerBron` voor een leesbron), de gevraagde zaaktypen als doorsnede (nooit als vervanging), de uitgesloten
+  zaaktypen en de bronorganisatie. Lijst, detail en documentdownload delen die beslissing. Een weigering is één
+  `GeenToegangException`, dus `GEEN_TOEGANG`.
+- **Samenvoegen.** `ZakenLijst` vraagt elke bron parallel om de eerste `page × pageSize` zaken, elk binnen de deadline van
+  die bron. De uitkomsten worden samengevoegd op startdatum aflopend met een vaste tiebreak. Een bron die faalt, staat in
+  `ontbrekendeBronnen` en de rest van de lijst blijft staan. Alleen als alle bronnen falen, volgt de bestaande
+  `KOPPELING_FOUT` (zie 8.3). `pageSize` is begrensd op 50 en `page × pageSize` op 500, vóór elke aanroep.
+- **Hoofdbron.** `modules.zaken.hoofdbron` is verplicht bij meer dan één bron. De hoofdbron geldt voor een verwijzing zonder
+  bron en voor `zaaktypen` in `modules.machtigingsbereik`.
+- **Foutgedrag.** Een bronfout geeft een ontbrekende bron met een `reden` uit een gesloten lijst. De melding en de log
+  bevatten geen BSN, zaak-URL of foutdetail van de bron; de log noemt bronsleutel, soort en correlatieId. Een weigering van
+  een zaak verraadt niet of de zaak bestaat. `ZAKEN_PAGINERING_ONGELDIG` is een vaste code in `foutcodes.snapshot`.
+- **Cache per tenant en bron.** `CatalogusCache` (Caffeine, in-process) bewaart alleen de vier catalogussoorten. De sleutel is
+  de tenant (OIN), de bronsleutel, de soort en de volledige URL, zodat geen enkele tenant of bron het antwoord van een
+  ander ziet. De cache is vluchtig en begrensd: dat past bij [ADR 0017](../../development/adr/0017-vluchtige-state-toegestaan.md)
+  en, omdat de runtime gedeeld is tussen tenants, bij [ADR 0021](../../development/adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md).
+  Fouten worden niet bewaard. Er is geen server-side cache van het overzicht of het detail.

@@ -34,7 +34,7 @@ model {
     metadata {
       status 'actief'
       modules 'backend/zgw/zaken, backend/zgw/zaken-api, backend/zgw/catalogi-api'
-      ingangen '3'
+      ingangen '4'
     }
   }
   capability besluitenInzien 'Besluiten inzien' {

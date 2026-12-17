@@ -47,7 +47,7 @@ pagina per onderdeel nagelopen.
 
 | Onderdeel | Status | Waar in NL Portal | Toelichting |
 |---|---|---|---|
-| MijnZaken | A | `zaken`, `zaken-api`, `catalogi-api` | Track & trace van lopende zaken. Een tweede zaakbron (vergunningen uit RX-Mission) is B ([#615](https://github.com/pinkroccade/nl-portal/issues/615)). |
+| MijnZaken | A | `zaken`, `zaken-api`, `catalogi-api` | Track & trace van lopende zaken. Een tweede zaakbron (vergunningen uit RX-Mission) is gebouwd in epic [#1086](https://github.com/pinkroccade/nl-portal/issues/1086); de acceptatie bij RX (#1105) staat open. |
 | MijnGegevens | A | `haalcentraal-brp`, `kvk` | Inzage in gegevens. Contactvoorkeuren hangen af van Open Klant en zijn B ([#660](https://github.com/pinkroccade/nl-portal/issues/660)). |
 | Notificatieservice | A | `objectenapi` | Informatie-arm notificeren via de Objects API. |
 | MijnContactmomenten | B | `openklant` | De Open Klant-client is nog niet gebouwd ([#681](https://github.com/pinkroccade/nl-portal/issues/681)). |
