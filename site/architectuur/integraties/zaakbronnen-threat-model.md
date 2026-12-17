@@ -154,7 +154,7 @@ en vragen die op bij de **hoofdbron**, ongeacht de host (`ZgwUrls.extractId`; `Z
 |---|---|---|
 | **S**poofing | Een identiteit uit een argument of uit de zaakreferentie in plaats van uit de sessie. | ZB-Z1 |
 | **E**levation of privilege | IDOR: `/zaken/<sleutel>/<uuid>` met een zaak van een ander, een sleutel van een andere tenant, of een uuid van bron A met sleutel B. | ZB-Z2, ZB-Z3 |
-| **E**levation of privilege | De leesbron negeert het rolfilter of combineert BSN en rol-omschrijving op verschillende rollen: de inwoner ziet zaken waar hij geen initiator is, of alle zaken. Of RX dat doet, is onbekend. | ZB-Z4 |
+| **E**levation of privilege | De leesbron negeert het rolfilter of combineert BSN en rol-omschrijving op verschillende rollen: de inwoner ziet zaken waar hij geen initiator is, of alle zaken. Of RX dat doet, is onbekend; het rol-nafilter (#1261) vangt het af. | ZB-Z4 |
 | **I**nformation disclosure | BSN in een URL (toegangslog van bron, gateway, proxy). Bestaat nu al voor de hoofdbron in de detail- en downloadcontrole. | ZB-Z5 |
 | **I**nformation disclosure | Een vervolgresolver vraagt de UUID van een leesbron-object op bij de hoofdbron: bij een UUID-botsing toont het scherm gegevens van een andere zaak of een ander zaaktype. | ZB-Z3 |
 | **I**nformation disclosure | Doelbinding: de bron levert zaken van een andere organisatie, of een document buiten de witlijsten. | ZB-Z6, ZB-Z7 |
@@ -176,8 +176,9 @@ en vragen die op bij de **hoofdbron**, ongeacht de host (`ZgwUrls.extractId`; `Z
   zaaktype-URL van een leesbron-zaak die naar de host van de hoofdbron wijst, wordt geweigerd (`HOST_BINDING`)".
 - **ZB-Z4** (#1097 voor de leesbron; #1099) Verdediging in de diepte op de lijst en het detail: met `expand=rollen` (of
   een gelijkwaardige rolaanvraag via POST) toont de seam een zaak alleen als minstens één rol tegelijk de identificatie
-  uit de sessie én de geconfigureerde rol-omschrijving draagt. Welke rol-omschrijving een bron voor de inwoner gebruikt,
-  is configuratie per bron (standaard `initiator`), geen aanname. Tests: "een bron die een zaak zonder passende rol
+  uit de sessie én de rol-omschrijving `initiator` draagt. Gebouwd in #1261 met de rollen per zaak (geen `expand=rollen` op `_zoek`);
+  de omschrijving is vast `initiator` (zoals de rolquery van de hoofdbron), niet per bron configureerbaar: een bron die de inwoner onder een
+  andere omschrijving vastlegt, weigert dus (fail-closed). Uit te zetten per bron met `rolNafilter`. Tests: "een bron die een zaak zonder passende rol
   teruggeeft: de zaak komt niet in de lijst en het detail weigert"; "BSN en rol-omschrijving op twee verschillende rollen:
   geen toegang".
 - **ZB-Z5** (#1097 leesbron, #1100 detail en download) Geen BSN, KvK- of vestigingsnummer in een URL naar een leesbron:

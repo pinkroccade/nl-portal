@@ -53,6 +53,6 @@ Het BSN of KvK-nummer gaat naar elke bron van de tenant, ook als de inwoner daar
 
 **Nog open**
 
-- Het rolfilter van een bron wordt niet op het antwoord gecontroleerd (ZB-Z4, #1261).
+- Het rolfilter van een leesbron wordt op het antwoord nagecontroleerd met de rollen per zaak (ZB-Z4, #1261; `rolNafilter`, standaard aan). Een falende rolaanvraag maakt de bron een ontbrekende bron. Kost een aanvraag per zaak.
 - Of een bron `ordering` en paginering op `_zoek` goed toepast, is niet geverifieerd (#1262).
 - Beide punten en de overige aannames over RX moet de acceptatie bij een testpersoon meten (#1105).

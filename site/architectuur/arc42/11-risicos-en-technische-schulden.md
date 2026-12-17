@@ -32,9 +32,9 @@ waarom deze review is uitgevoerd):
   inschatten van operationele risico's (schaalbaarheid, failover) vanuit dit document alleen.
 - **Zaakbronnen (epic [#1086](https://github.com/pinkroccade/nl-portal/issues/1086)): open risico's.** De volledige lijst
   met eisen en hun stand staat in het [threat model zaakbronnen](../integraties/zaakbronnen-threat-model.md#stand).
-  - **Rolfilter niet gecontroleerd (ZB-Z4, [#1261](https://github.com/pinkroccade/nl-portal/issues/1261)).** De seam
-    toetst het antwoord van een zaakbron niet op de rol van de inwoner. Een bron die het rolfilter negeert, toont zaken
-    waarbij de inwoner geen initiator is. Dat vraagt een eigen besluit.
+  - **Rol-nafilter kost een aanvraag per zaak (ZB-Z4, [#1261](https://github.com/pinkroccade/nl-portal/issues/1261)).** Een
+    leesbron wordt nagecontroleerd op een rol `initiator` voor de inwoner; dat is de prijs van fail-closed. Is bij RX aangetoond dat de
+    bron het rol- en identiteitsfilter toepast, dan kan `rolNafilter` per bron uit.
   - **Ordering en paginering bij RX ([#1262](https://github.com/pinkroccade/nl-portal/issues/1262)).** Niet geverifieerd.
     Past de bron `ordering` of paginering niet toe, dan kan de samengestelde lijst zaken missen of dubbel tonen.
   - **Acceptatie bij RX ([#1105](https://github.com/pinkroccade/nl-portal/issues/1105)).** Een aantal aannames over RX
