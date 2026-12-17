@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { InMemoryCacheConfig } from "@apollo/client";
-import { zaakCacheSleutel } from "../zaak-identiteit";
+import { zaakCacheSleutel, type ZaakReferentie } from "../zaak-identiteit";
 
 export const defaultInMemoryCacheOptions: InMemoryCacheConfig = {
   typePolicies: {
@@ -23,7 +23,7 @@ export const defaultInMemoryCacheOptions: InMemoryCacheConfig = {
         typeof zaak.uuid === "string"
           ? zaakCacheSleutel({
               uuid: zaak.uuid,
-              bron: typeof zaak.bron === "string" ? zaak.bron : undefined,
+              bron: zaak.bron as ZaakReferentie["bron"],
             })
           : false,
     },

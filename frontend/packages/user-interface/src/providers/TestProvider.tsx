@@ -46,7 +46,7 @@ export const testPaths = definePaths({
   noMatch: "/404",
   overview: "/",
   cases: "/zaken",
-  case: (id = ":id") => zaakPad({ uuid: String(id) }),
+  case: (id = ":id", bron?: string) => zaakPad({ uuid: String(id), bron }),
   tasks: "/taken",
   task: (id = ":id") => `/taken/taak/${id}`,
   messages: "/berichten",

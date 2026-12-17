@@ -154,6 +154,7 @@ export const EN_GB_MESSAGES: Messages = {
     "caseDetails.resultAlert.afgebroken": "The application has been stopped",
     "caseDetails.resultAlert.ingetrokken": "The application has been withdrawn",
     "caseDetails.caseNumber": "Procedure number",
+    "caseDetails.bron": "Obtained from",
     "caseDetails.description": "Description",
     "caseDetails.resultaat": "Result",
     "caseDetails.resultaatToelichting": "Result explanation",

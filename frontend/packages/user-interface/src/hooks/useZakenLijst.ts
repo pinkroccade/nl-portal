@@ -19,6 +19,8 @@ import {
   type PortaalFout,
   type ZaakLijstItemFragment,
 } from "@nl-portal/nl-portal-api";
+import type { Onvolledig } from "../utils/onvolledig";
+import { onvolledigUitZaken } from "../utils/zaken-onvolledig";
 import AppContext from "../contexts/AppContext";
 import useModuleQuery from "./useModuleQuery";
 
@@ -29,6 +31,10 @@ export interface ZakenLijstDeel {
   content: ZaakLijstItemFragment[] | undefined;
   loading: boolean;
   fout?: PortaalFout;
+  /** Er is data, maar een of meer bronnen antwoordden niet; een lege lijst is dan nooit "geen zaken". */
+  onvolledig?: Onvolledig;
+  /** Haalt deze lijst opnieuw op; geeft `false` bij mislukken. */
+  refetch: () => Promise<boolean>;
   totalElements: number | undefined;
   totalPages: number | undefined;
   /** De paginaindex die de gebruiker heeft gekozen. */
@@ -60,8 +66,10 @@ export const useZakenLijst = (): ZakenLijst => {
     data: openData,
     loading: openLoading,
     fout: openFout,
+    onvolledig: openOnvolledig,
     refetch: openRefetch,
   } = useModuleQuery("zaken", GetZakenDocument, {
+    onvolledig: onvolledigUitZaken,
     variables: {
       isOpen: true,
       pageSize: ZAKEN_PER_PAGINA,
@@ -71,8 +79,10 @@ export const useZakenLijst = (): ZakenLijst => {
     data: closedData,
     loading: closedLoading,
     fout: closedFout,
+    onvolledig: closedOnvolledig,
     refetch: closedRefetch,
   } = useModuleQuery("zaken", GetZakenDocument, {
+    onvolledig: onvolledigUitZaken,
     variables: {
       isOpen: false,
       pageSize: ZAKEN_PER_PAGINA,
@@ -118,6 +128,8 @@ export const useZakenLijst = (): ZakenLijst => {
       content: openData?.getZaken.content,
       loading: openLoading,
       fout: openFout,
+      onvolledig: openOnvolledig,
+      refetch: () => openRefetch(),
       totalElements: openData?.getZaken.totalElements,
       totalPages: openData?.getZaken.totalPages,
       index: openIndex,
@@ -126,6 +138,8 @@ export const useZakenLijst = (): ZakenLijst => {
       content: closedData?.getZaken.content,
       loading: closedLoading,
       fout: closedFout,
+      onvolledig: closedOnvolledig,
+      refetch: () => closedRefetch(),
       totalElements: closedData?.getZaken.totalElements,
       totalPages: closedData?.getZaken.totalPages,
       index: closedIndex,

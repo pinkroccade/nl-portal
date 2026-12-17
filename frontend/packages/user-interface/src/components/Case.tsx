@@ -48,7 +48,7 @@ const Case = ({ cs, listView }: Props) => {
       appearance={appearance}
       title={title}
       subTitle={cs.omschrijving}
-      href={paths.case(cs.uuid)}
+      href={paths.case(cs.uuid, cs.bron?.sleutel)}
       Link={PortalLink}
       context={cs.identificatie}
     />

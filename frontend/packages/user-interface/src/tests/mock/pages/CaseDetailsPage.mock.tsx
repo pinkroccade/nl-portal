@@ -62,6 +62,10 @@ const routes = [
         path: testPaths.case(),
         element: <CaseDetailsPage />,
       },
+      {
+        path: testPaths.case(":id", ":bron"),
+        element: <CaseDetailsPage />,
+      },
     ],
   },
 ];
@@ -83,6 +87,42 @@ export const MockCaseDetailsPage = () => (
       testPaths.overview,
       testPaths.cases,
       testPaths.case(caseId),
+    ]}
+  ></TestProvider>
+);
+
+const zaakUitAndereBron = () => {
+  const clone = cloneDeep(getZaak);
+  clone.request.variables = { id: caseId, bron: "vergunningen" } as never;
+  // De hoofdzaak heeft documenten; ze blijven staan voor de test van het downloadpad.
+  if (clone.result.data) {
+    clone.result.data.getZaak.bron = {
+      sleutel: "vergunningen",
+      label: "vergunningsysteem",
+      __typename: "ZaakBronVerwijzing",
+    };
+  }
+  return clone;
+};
+
+/** Zaakdetail van een zaak uit een niet-hoofdbron: route `/zaken/<sleutel>/<uuid>`. */
+export const MockCaseDetailsPageUitAndereBron = () => (
+  <TestProvider
+    mocks={[
+      getProduct,
+      getUnopenedBerichten,
+      zaakUitAndereBron(),
+      getObjectContactMomenten,
+      takenVanZaak,
+      getPersoon,
+      getUserDigitaleAdressen,
+    ]}
+    routes={routes}
+    initialIndex={2}
+    initialEntries={[
+      testPaths.overview,
+      testPaths.cases,
+      testPaths.case(caseId, "vergunningen"),
     ]}
   ></TestProvider>
 );

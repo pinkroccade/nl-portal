@@ -16,9 +16,13 @@
 import { gql } from "@apollo/client";
 
 export const QUERY_GET_ZAAK = gql`
-  query GetZaak($id: UUID!) {
-    getZaak(id: $id) {
+  query GetZaak($id: UUID!, $bron: String) {
+    getZaak(id: $id, bron: $bron) {
       uuid
+      bron {
+        sleutel
+        label
+      }
       url
       omschrijving
       identificatie

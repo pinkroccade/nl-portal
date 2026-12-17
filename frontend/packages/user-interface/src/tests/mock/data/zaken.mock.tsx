@@ -387,7 +387,25 @@ const getContent = (pageSize?: number, isOpen?: boolean) => {
   return arrayCases.slice(0, pageSize);
 };
 
+/** De bron van de zaken in de mocks; de hoofdbron van de gemeente. */
+export const mockBron = {
+  sleutel: "zaken",
+  label: "zaaksysteem",
+  __typename: "ZaakBronVerwijzing",
+};
+
+export interface MockOntbrekendeBron {
+  bronlabel: string;
+  correlatieId: string;
+  reden: "GEWEIGERD" | "NIET_BEREIKBAAR" | "TE_GROOT" | "TE_TRAAG";
+  __typename?: "OntbrekendeBron";
+}
+
 interface Props {
+  /** Vervangt de standaardzaken, bijvoorbeeld voor zaken uit meer bronnen. */
+  content?: ReturnType<typeof getContent>;
+  /** Bronnen die niet antwoordden; standaard geen. */
+  ontbrekendeBronnen?: MockOntbrekendeBron[];
   pageSize?: number;
   page?: number;
   isOpen?: boolean;
@@ -401,9 +419,13 @@ export const getZaken = ({
   page,
   identificatie,
   totalElements = 10,
+  content: eigenContent,
+  ontbrekendeBronnen = [],
 }: Props) => {
   let variables = {};
-  const content = getContent(pageSize, isOpen);
+  const content =
+    eigenContent ??
+    getContent(pageSize, isOpen).map((zaak) => ({ ...zaak, bron: mockBron }));
 
   if (pageSize) variables = { ...variables, pageSize };
   if (typeof isOpen == "boolean") variables = { ...variables, isOpen };
@@ -422,6 +444,10 @@ export const getZaken = ({
           content,
           totalElements,
           totalPages: 1,
+          ontbrekendeBronnen: ontbrekendeBronnen.map((bron) => ({
+            __typename: "OntbrekendeBron",
+            ...bron,
+          })),
         },
       },
     },

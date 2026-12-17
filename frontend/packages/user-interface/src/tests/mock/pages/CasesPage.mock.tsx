@@ -46,3 +46,74 @@ export const MockCasesPage = () => (
     initialEntries={[testPaths.cases]}
   ></TestProvider>
 );
+
+const vergunningBron = {
+  sleutel: "vergunningen",
+  label: "vergunningsysteem",
+  __typename: "ZaakBronVerwijzing",
+};
+
+const vergunningZaak = {
+  uuid: "6f268986-17c2-4045-9340-94101bfad3ca",
+  omschrijving: "",
+  identificatie: "VERG-2024-001",
+  zaaktype: { identificatie: "VERGUNNING", __typename: "ZaakType" },
+  startdatum: "2024-03-01",
+  bron: vergunningBron,
+  status: {
+    statustype: { isEindstatus: false, __typename: "ZaakStatusType" },
+    __typename: "ZaakStatus",
+  },
+  __typename: "Zaak",
+};
+
+const ontbrekendeVergunningen = {
+  bronlabel: "vergunningsysteem",
+  correlatieId: "corr-1234",
+  reden: "NIET_BEREIKBAAR" as const,
+};
+
+const paginaMet = (
+  open: Parameters<typeof getZaken>[0]["content"],
+  ontbrekend: (typeof ontbrekendeVergunningen)[],
+) => [
+  getProduct,
+  getUnopenedBerichten,
+  getZaken({
+    pageSize: 10,
+    isOpen: true,
+    content: open,
+    ontbrekendeBronnen: ontbrekend,
+  }),
+  // Een bron die niet antwoordt, ontbreekt in beide lijsten.
+  getZaken({
+    pageSize: 10,
+    isOpen: false,
+    content: [],
+    ontbrekendeBronnen: ontbrekend,
+  }),
+];
+
+const lopendeZaken = () =>
+  getZaken({ pageSize: 10, isOpen: true }).result.data.getZaken.content;
+
+const renderMet = (mocks: ReturnType<typeof paginaMet>) => (
+  <TestProvider
+    mocks={mocks}
+    routes={routes}
+    initialIndex={0}
+    initialEntries={[testPaths.cases]}
+  ></TestProvider>
+);
+
+/** Zaken uit twee bronnen in één lijst; er ontbreekt geen bron. */
+export const MockCasesPageMeerdereBronnen = () =>
+  renderMet(paginaMet([...lopendeZaken(), vergunningZaak], []));
+
+/** De hoofdbron antwoordde; het vergunningsysteem niet. */
+export const MockCasesPageOnvolledig = () =>
+  renderMet(paginaMet(lopendeZaken(), [ontbrekendeVergunningen]));
+
+/** Geen enkele zaak, maar wel een bron die niet antwoordde: leeg is niet bewezen. */
+export const MockCasesPageAlleenOntbrekend = () =>
+  renderMet(paginaMet([], [ontbrekendeVergunningen]));
