@@ -20,7 +20,7 @@ meetpunt: zie [Verbeterpunten](#verbeterpunten).
 - Het eigenlijke meerbronnenwerk zijn de tickets #1093 t/m #1104 plus #1113. Daarvoor kwamen zeven **voorlopers** uit de
   architectuurreview van de zakenmodule (#1110 t/m #1116), en zes issues **uit andere epics** reisden mee op dezelfde basis
   (#1129, #1136, #1189, #1190, #1191, #1200), zie de tabel in #1087.
-- Open na de retro: #1105 (acceptatie bij RX), #1261 (rol-nafilter), #1262 (ordering en paginering bij RX) en de kleine #1269 t/m #1271.
+- Besloten, geen open werk: het rol-nafilter (#1261) is gebouwd in [#1276](https://github.com/pinkroccade/nl-portal/pull/1276), verwijderd in [#1279](https://github.com/pinkroccade/nl-portal/pull/1279); de bron is autorisator. Open na de retro: #1105 (acceptatie bij RX, aan te tonen dat RX het rol- en identiteitsfilter toepast), #1262 (ordering en paginering bij RX) en de kleine #1269 t/m #1271.
 
 ## Wat ging goed
 
@@ -29,7 +29,7 @@ meetpunt: zie [Verbeterpunten](#verbeterpunten).
   #1115; `onvolledig` in `useModuleQuery` #1116). Daardoor kostte de seam (#1097) en de samenvoeging (#1099) geen herontwerp van
   bestaande code. De tweede bron bleek zonder speciaal geval in de seam te passen.
 - **Threat model vóór de bouw (#1095)** met genummerde eisen (ZB-…). Elk werkpakket kreeg zijn eisen letterlijk mee en het model heeft een
-  kolom "stand per eis" met de testnaam. Dat maakte reviews toetsbaar en liet de open punten (ZB-Z4) zichtbaar blijven in plaats van
+  kolom "stand per eis" met de testnaam. Dat maakte reviews toetsbaar en liet de open punten zichtbaar blijven in plaats van
   weg te vallen.
 - **Domeintaal en schermontwerp vóór de pagina (#1093, #1094).** Het lijstscherm, de melding en het inwonerlabel stonden vast voordat
   de frontend begon; er kwamen geen nazorgtickets over aanspreekvorm of termen, zoals bij `afval`. (Gemeten als: geen zulke tickets
@@ -78,7 +78,11 @@ punten blijven dus open tot er een testpersoon met zaken is.
 | **RX-gedrag in het algemeen** (paginering, `expand`, `/rollen`) | Niet geverifieerd. De mock geeft altijd één pagina en negeert `ordering`, `pageSize` en `expand`. |
 | **`ordering=-startdatum` op `_zoek`** (#1262) | De portal stuurt het mee; alleen in ZRC 1.5.0 bevestigd. Negeert RX het en heeft de bron meer zaken dan `page × pageSize`, dan meldt de portal die bron als ontbrekend (`TE_GROOT`) in plaats van stil af te kappen (#1262). Dat RX `ordering` toepast is nog steeds niet geverifieerd. |
 | **`uuid__in` op `_zoek`** | In de code gebruikt voor detail en controle; bij RX niet bevestigd. Fail closed: een genegeerd filter geeft een weigering, nooit een andere zaak. |
-| **Rol-nafilter** (ZB-Z4, #1261) | Bewust niet gebouwd (besluit #1261): `_zoek` kent geen `expand=rollen` en de bron is autorisator. **Voorwaarde voor een leesbron in productie:** bij de acceptatie bij RX is aangetoond dat RX het rol- en identiteitsfilter toepast. |
+| **Rol-nafilter** (ZB-Z4, #1261) | Bewust niet (meer) gebouwd: gebouwd in [#1276](https://github.com/pinkroccade/nl-portal/pull/1276), verwijderd in [#1279](https://github.com/pinkroccade/nl-portal/pull/1279). Besluit #1261: de bron is autorisator, en `_zoek` kent geen `expand=rollen`. **Voorwaarde voor een leesbron in productie:** bij de acceptatie bij RX is aangetoond dat RX het rol- en identiteitsfilter toepast. |
+| **ZB-Z7** (download per bron) | Niet getest: een document-URL van een leesbron op een andere host, een document buiten de witlijst van een leesbron en een inwoner zonder passende rol bij een leesbron-document. Voor een leesbron geldt het rolfilter alleen voor zover de bron het toepast (niet geverifieerd bij RX). |
+| **ZB-F4** (één weigering) | Niet getest via GraphQL: de `extensions.code` van onbekende zaak, zaaktype buiten het bereik, uitgesloten zaaktype en andere bronorganisatie. "Geen passende rol" geeft een leesbron nooit zelf (ZB-Z4). |
+| **ZB-D4** (eigen breaker per bron) | Niet getest: een open breaker; alleen "een falende leesbron laat de hoofdbron ongemoeid" is getest. |
+| **ZB-O2** (token per koppeling) | Niet getest: dat het token van de ene koppeling niet naar een andere host gaat; alleen de tenantscheiding is getest. |
 | **`API-version`, matrix, ETag** | Matrix `1.5` met ZRC 1.5, ZTC 1.3 en DRC 1.5 is een aanname uit de publieke standaard; niet bij RX gemeten. |
 | **Deadline (10 s) en limieten (50 en 500)** | Beginwaarden; geen k6-meting tegen een bron. De k6-baseline van de bestaande zakenlijst is lokaal gemeten (p95 380 tot 750 ms, sterke spreiding). |
 | **Scheiding per organisatie, rol-omschrijving, KvK-zaken** | Niet geverifieerd (threat model, "Nog niet geverifieerd" 1, 4 en 5). |
@@ -111,7 +115,7 @@ punten blijven dus open tot er een testpersoon met zaken is.
 
 | Issue | Onderwerp | Prioriteit |
 |---|---|---|
-| [#1261](https://github.com/pinkroccade/nl-portal/issues/1261) | Rol-nafilter voor leesbronnen (ZB-Z4) | Blokkeert aanzetten in productie; security-review verplicht |
+| [#1261](https://github.com/pinkroccade/nl-portal/issues/1261) | Rol-nafilter voor leesbronnen (ZB-Z4) | Besloten: niet gebouwd, de bron is autorisator (gebouwd in #1276, verwijderd in #1279). Wat blijft is de acceptatie bij RX (#1105), die het aanzetten in productie blokkeert |
 | [#1262](https://github.com/pinkroccade/nl-portal/issues/1262) | Ordering en paginering bij RX, limieten, IT met een falende bron | Hoog |
 | [#1269](https://github.com/pinkroccade/nl-portal/issues/1269) | `GLOSSARY.md`: bronsleutel | Klein |
 | [#1270](https://github.com/pinkroccade/nl-portal/issues/1270) | Bronsleutel die botst met gereserveerde routes weigeren | Klein |

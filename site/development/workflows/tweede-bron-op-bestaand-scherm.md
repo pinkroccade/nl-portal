@@ -64,7 +64,7 @@ noteer waar de bron afwijkt. De eisen die per bron meetellen:
 | ZB-M1, ZB-M2, ZB-M4 | Een leesbron valt nooit terug op de zaaktypen van de hoofdbron; een bereik zonder regel voor de bron toont niets en geeft geen aanroep. |
 | ZB-M3, ZB-M5 | Het bereik snijdt het antwoord; `uitgeslotenZaaktypen` geldt alleen voor deze bron. |
 | ZB-O1 t/m ZB-O3 | Host-binding: elke URL in een antwoord wijst naar de host van de koppeling. Eigen koppelingen met eigen credentials per bron. |
-| ZB-Z4 | Besloten ([#1261](https://github.com/pinkroccade/nl-portal/issues/1261)): de bron is autorisator; er is geen nafilter. Aan te tonen bij de acceptatie dat de bron het rolfilter toepast. |
+| ZB-Z4 | Besloten ([#1261](https://github.com/pinkroccade/nl-portal/issues/1261)): de bron is autorisator; het nafilter is gebouwd in #1276 en verwijderd in #1279. Voorwaarde voor een leesbron in productie: bij de acceptatie (#1105) is aangetoond dat de bron het rol- en identiteitsfilter toepast (niet geverifieerd). |
 | ZB-Z5, ZB-Z7 | Detail en download zoeken met de identificatie in de body; de documentenroute doet dezelfde toets als het detail. |
 | ZB-Z6 | Zaken van een andere `bronorganisatie` vallen weg als `bronorganisatie` is gezet. |
 | ZB-D1, ZB-D2 | Deadline per bron (standaard 10 s, hoogstens 30 s); `pageSize` ≤ 50 en `page × pageSize` ≤ 500, per tenant in te stellen met `maxPaginagrootte` en `maxAantal`. Een bron die `ordering` negeert terwijl ze meer zaken heeft, is een ontbrekende bron (`TE_GROOT`). |
