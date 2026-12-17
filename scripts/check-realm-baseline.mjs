@@ -11,7 +11,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEV_BROKER_URL, TENANTS_MAP, realmNaam } from "./dev-setup.mjs";
 import { maakClientSleutel } from "./lib/clientsleutel.mjs";
-import { maakSimSleutel, simKoppeling } from "./lib/digid-sim.mjs";
+import { simKoppeling } from "./lib/digid-sim.mjs";
 import { genereerRealm } from "./lib/realm.mjs";
 import { realmUitAdminApi, templateProfielen, toetsRealm } from "./lib/realm-baseline.mjs";
 import { leesTenantbestanden } from "./lib/tenantbestand.mjs";
@@ -32,7 +32,7 @@ function toetsTenant(naam, tenant, sleutel) {
   const bevindingen = toetsRealm(null, tenant);
   try {
     // Een ontwikkeltenant met digid wijst naar de lokale DigiD-simulator (#492), zoals dev:setup het genereert.
-    const idp = tenant.omgevingstype === "ontwikkeling" && tenant.inlogmiddelen?.includes("digid") ? { digid: simKoppeling({ brokerUrl: DEV_BROKER_URL, sleutel: maakSimSleutel() }) } : {};
+    const idp = tenant.omgevingstype === "ontwikkeling" && tenant.inlogmiddelen?.includes("digid") ? { digid: simKoppeling({ brokerUrl: DEV_BROKER_URL, realm: realmNaam(tenant.oin) }) } : {};
     const realm = genereerRealm({ tenant, realm: realmNaam(tenant.oin), brokerUrl: DEV_BROKER_URL, clientSleutels: [sleutel], idp });
     bevindingen.push(...toetsRealm(realm, tenant));
   } catch (fout) {

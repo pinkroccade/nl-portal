@@ -8,7 +8,7 @@ import { realmUitAdminApi, templateProfielen, toetsRealm } from "./realm-baselin
 
 const sleutel = maakClientSleutel().publiek;
 const IDP = {
-  digid: { singleSignOnServiceUrl: "https://digid.example/sso", idpEntityId: "https://digid.example/idp", signingCertificate: "MIIBcertificaat" },
+  digid: { authorizationUrl: "https://signicat.example/auth", tokenUrl: "https://signicat.example/token", jwksUrl: "https://signicat.example/jwks", issuer: "https://signicat.example", clientId: "nl-portal-digid" },
   yivi: { authorizationUrl: "https://wallet.example/auth", tokenUrl: "https://wallet.example/token", jwksUrl: "https://wallet.example/jwks", issuer: "https://wallet.example", clientId: "nl-portal" },
 };
 const BASIS = { oin: "00000099000000000002", naam: "Gemeente Test", domeinen: ["mijn.test.example"], thema: { titel: "Test" } };

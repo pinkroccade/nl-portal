@@ -8,13 +8,15 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CLIENT_AUTH_ALG } from "./clientsleutel.mjs";
 
-/** De NameQualifier van een BSN in de NameID van DigiD en Toegang (Stelsel Toegang SAML, nl-eid-gdi). */
-export const BSN_NAME_QUALIFIER = "urn:nl-eid-gdi:1.0:id:legacy-BSN";
 
 const TEMPLATE_MAP = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "keycloak", "realm-template");
 
 const SAML_KLASSE = "urn:oasis:names:tc:SAML:2.0:ac:classes:";
-/** DigiD-niveaus als `AuthnContextClassRef` (simulatorwaarden uit #527; de echte DigiD-URN's zijn nog niet getest). */
+/**
+ * DigiD-niveaus als `acr`-waarde: de waarden die de volgordetabel van de BFF voor DigiD kent (`Inlogbeslisser.NIVEAUS`). Het realm vraagt
+ * het niveau niet zelf aan: de BFF stuurt `acr_values` mee (`forwardParameters`) en toetst het geleverde niveau tegen het minimum van de tenant.
+ * Aanname (#1285): Signicat levert voor DigiD deze waarden; dat is nog niet tegen een echte omgeving vastgesteld.
+ */
 export const DIGID_NIVEAU = {
   basis: `${SAML_KLASSE}PasswordProtectedTransport`,
   midden: `${SAML_KLASSE}MobileTwoFactorContract`,
@@ -42,8 +44,10 @@ export const OPEN_FORMULIEREN_BACKCHANNEL_LOGOUT_PAD = "/auth/oidc/backchannel-l
 const OPEN_FORMULIEREN_DEV_POORT = 8000;
 
 /** Inlogmiddelen met een koppeling naar een externe IdP; `gebruikersnaam` heeft een fragment zonder koppeling (de demo-gebruikers komen alleen in ontwikkeling, zie `genereerRealm`). */
-const KOPPELINGEN = { digid: ["singleSignOnServiceUrl", "idpEntityId", "signingCertificate"], yivi: ["authorizationUrl", "tokenUrl", "jwksUrl", "issuer", "clientId"] };
-const URL_VELDEN = { digid: ["singleSignOnServiceUrl", "idpEntityId"], yivi: ["authorizationUrl", "tokenUrl", "jwksUrl", "issuer"] };
+const OIDC_KOPPELING = ["authorizationUrl", "tokenUrl", "jwksUrl", "issuer", "clientId"];
+const OIDC_URLS = ["authorizationUrl", "tokenUrl", "jwksUrl", "issuer"];
+const KOPPELINGEN = { digid: OIDC_KOPPELING, yivi: OIDC_KOPPELING };
+const URL_VELDEN = { digid: OIDC_URLS, yivi: OIDC_URLS };
 const BEKEND = new Set(["gebruikersnaam", ...Object.keys(KOPPELINGEN)]);
 /**
  * Yivi kan via een broker binnenkomen (`idp.yivi.broker`). Ver.iD (#676) heeft vaste adressen en geheimen via kcc-substitutie, geen
@@ -119,8 +123,6 @@ function weigerSubstitutie(waarde, waar) {
 
 function controleerKoppeling(naam, gegevens, metTls) {
   const g = gegevens ?? {};
-  // Alleen een vastgepind certificaat: een metadata-URL laat Keycloak de sleutel van de IdP zelf ophalen en vervangen.
-  if (Object.keys(g).some((veld) => /metadata/i.test(veld))) throw new Error(`Koppeling ${naam}: metadata-URL is niet toegestaan; pin het certificaat vast (signingCertificate)`);
   for (const veld of KOPPELINGEN[naam]) {
     if (typeof g[veld] !== "string" || g[veld].trim() === "") throw new Error(`Koppeling ${naam}: ${veld} ontbreekt`);
   }
@@ -189,11 +191,6 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
     backchannelLogoutUrl: `${ontwikkeling ? `http://${domeinen[0]}:${FRONTEND_INTERN_POORT}` : origins[0]}${BACKCHANNEL_LOGOUT_PAD}`,
     // Gebruikersattributen die een claim kunnen worden (test-mappers) schrijft alleen ontwikkeling; elders is het profiel alleen-lezen.
     unmanagedAttributePolicy: ontwikkeling ? "ADMIN_EDIT" : "ADMIN_VIEW",
-    digidAuthnContextClassRefs: JSON.stringify([DIGID_NIVEAU[niveau]]),
-    // De NameQualifier die de BSN-mappers eisen (#550). De toets is fail-closed: alleen "uit" zet hem uit. In ontwikkeling stuurt de
-    // DigiD-simulator (Keycloak) gewone tekstattributen zonder kwalificatie en staat hij uit; elders is hij altijd aan.
-    digidBsnKwalificatie: BSN_NAME_QUALIFIER,
-    digidBsnToets: ontwikkeling ? "uit" : "aan",
     idp,
     // Open Formulieren: alleen gevuld als de tenant het heeft; het fragment wordt dan ook toegevoegd. Net als bij de portaal-client loopt de back-channel-URL via het eerste domein.
     openFormulieren: {
