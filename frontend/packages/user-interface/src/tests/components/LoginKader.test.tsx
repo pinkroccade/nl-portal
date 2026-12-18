@@ -18,6 +18,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { IntlProvider } from "react-intl";
 import { LoginKop, LoginVoet } from "../../components/LoginKader";
+import FrontendConfigContext from "../../contexts/FrontendConfigContext";
+import type { FooterLinks } from "../../utils/footer";
 
 (
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -26,16 +28,18 @@ import { LoginKop, LoginVoet } from "../../components/LoginKader";
 const BERICHTEN = {
   "app.appName": "Mijn Portaal",
   "footer.legal.privacy": "Privacy",
-  "footer.legal.privacy.url": "https://voorbeeld.nl/privacy",
   "footer.legal.voorwaarden": "Voorwaarden",
-  "footer.legal.voorwaarden.url": "https://voorbeeld.nl/voorwaarden",
   "footer.legal.proclaimer": "Proclaimer",
-  "footer.legal.proclaimer.url": "https://voorbeeld.nl/proclaimer",
   "footer.legal.toegankelijkheid": "Toegankelijkheid",
-  "footer.legal.toegankelijkheid.url": "https://voorbeeld.nl/toegankelijkheid",
   "footer.legal.cookies": "Cookies",
-  "footer.legal.cookies.url": "https://voorbeeld.nl/cookies",
 };
+
+const metFooter = (footer: FooterLinks | undefined) =>
+  ({
+    features: { theme: { footer } },
+    markeerModuleUit: () => {},
+    ververs: () => Promise.resolve(),
+  }) as never;
 
 describe("LoginKader", () => {
   let container: HTMLDivElement;
@@ -52,11 +56,13 @@ describe("LoginKader", () => {
     container.remove();
   });
 
-  const render = (kinderen: React.ReactNode) =>
+  const render = (kinderen: React.ReactNode, footer?: FooterLinks) =>
     act(() =>
       root.render(
         <IntlProvider locale="nl" messages={BERICHTEN} onError={() => {}}>
-          {kinderen}
+          <FrontendConfigContext.Provider value={metFooter(footer)}>
+            {kinderen}
+          </FrontendConfigContext.Provider>
         </IntlProvider>,
       ),
     );
@@ -69,8 +75,12 @@ describe("LoginKader", () => {
     expect(link?.querySelector("img")).not.toBeNull();
   });
 
-  it("toont in de voet alleen de juridische links met hun url", () => {
-    render(<LoginVoet />);
+  it("toont in de voet alleen de ingestelde juridische links met hun url", () => {
+    render(<LoginVoet />, {
+      privacy: "https://voorbeeld.nl/privacy",
+      cookies: "https://voorbeeld.nl/cookies",
+      telefoon: "tel:+31701234567",
+    });
 
     const links = [...container.querySelectorAll("footer a")].map((a) => [
       a.textContent,
@@ -78,10 +88,13 @@ describe("LoginKader", () => {
     ]);
     expect(links).toEqual([
       ["Privacy", "https://voorbeeld.nl/privacy"],
-      ["Voorwaarden", "https://voorbeeld.nl/voorwaarden"],
-      ["Proclaimer", "https://voorbeeld.nl/proclaimer"],
-      ["Toegankelijkheid", "https://voorbeeld.nl/toegankelijkheid"],
       ["Cookies", "https://voorbeeld.nl/cookies"],
     ]);
+  });
+
+  it("toont geen voet als de tenant geen footerlinks heeft", () => {
+    render(<LoginVoet />, undefined);
+
+    expect(container.querySelector("footer")).toBeNull();
   });
 });

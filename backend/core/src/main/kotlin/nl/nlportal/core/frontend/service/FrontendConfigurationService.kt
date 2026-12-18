@@ -56,7 +56,7 @@ class FrontendConfigurationService(
     /** Het thema van de tenant [oin] uit het tenantbestand; een onbekende tenant is een fout, nooit een standaardthema. */
     private fun getTheme(oin: Oin): FrontendTheme {
         val thema = (directory.forOin(oin) ?: throw TenantContextMissingException()).thema
-        return FrontendTheme(title = thema.titel, logo = thema.logo, favicon = thema.favicon, style = thema.stijl)
+        return FrontendTheme(title = thema.titel, logo = thema.logo, favicon = thema.favicon, style = thema.stijl, footer = thema.footer?.links()?.ifEmpty { null })
     }
 
     /**

@@ -49,6 +49,17 @@ class TenantSchemaTest {
         assertThat(schema["properties"]["inlogmiddelen"]["minItems"].asInt()).isEqualTo(1)
         assertThat(schema["properties"]["sessie"]["properties"]["inactiviteit"]["type"].asString()).isEqualTo("string")
     }
+
+    @Test
+    fun `de footerlinks zijn https-links en het telefoonnummer is een tel-link`() {
+        val footer = schema["properties"]["thema"]["properties"]["footer"]
+
+        assertThat(footer["additionalProperties"].asBoolean(true)).isFalse
+        assertThat(footer["properties"].propertyNames().toList())
+            .containsExactly("privacy", "voorwaarden", "proclaimer", "toegankelijkheid", "cookies", "vacatures", "pers", "telefoon", "contactformulier")
+        assertThat(footer["properties"]["privacy"]["pattern"].asString()).isEqualTo("^https://\\S+$")
+        assertThat(footer["properties"]["telefoon"]["pattern"].asString()).isEqualTo("^tel:\\S+$")
+    }
 }
 
 private fun JsonNode.strings(): List<String> = (0 until size()).map { get(it).asString() }

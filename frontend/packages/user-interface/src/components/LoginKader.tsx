@@ -18,10 +18,11 @@ import { Header } from "@gemeente-denhaag/header";
 import { Footer } from "@gemeente-denhaag/footer";
 import { useIntl } from "react-intl";
 import { useFrontendConfig } from "../contexts/FrontendConfigContext";
+import { footerGegevens } from "../utils/footer";
 
 /**
  * Kop en voet voor de publieke inlogpagina, volgens de Den Haag-componenten (Header, en Footer met alleen de juridische
- * links). De pagina staat buiten de router en buiten de ingelogde layout: de kop heeft daarom geen kruimelpad, taalkeuze of
+ * links uit het thema van de tenant). De pagina staat buiten de router en buiten de ingelogde layout: de kop heeft daarom geen kruimelpad, taalkeuze of
  * gebruikersmenu, en het logo is een gewone link naar de startpagina. Het logo van de tenant (uit de frontendconfiguratie)
  * gaat voor; `logo` is de terugval als de tenant er geen heeft.
  */
@@ -39,19 +40,9 @@ export const LoginKop = ({ logo }: { logo: ReactNode }) => {
   );
 };
 
-const JURIDISCH = [
-  "privacy",
-  "voorwaarden",
-  "proclaimer",
-  "toegankelijkheid",
-  "cookies",
-] as const;
-
 export const LoginVoet = () => {
   const intl = useIntl();
-  const legalData = JURIDISCH.map((sleutel) => ({
-    label: intl.formatMessage({ id: `footer.legal.${sleutel}` }),
-    href: intl.formatMessage({ id: `footer.legal.${sleutel}.url` }),
-  }));
-  return <Footer legalData={legalData} />;
+  const footer = useFrontendConfig().features?.theme.footer;
+  const gegevens = footerGegevens(intl, footer, { metContact: false });
+  return gegevens.legalData?.length ? <Footer {...gegevens} /> : null;
 };

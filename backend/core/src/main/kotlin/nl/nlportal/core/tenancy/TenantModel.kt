@@ -79,7 +79,51 @@ data class Thema(
     val logo: String? = null,
     val favicon: String? = null,
     val stijl: String? = null,
+    val footer: ThemaFooter? = null,
 )
+
+/**
+ * De links in de footer van de portal, alleen de URL: het label komt uit de vertalingen van de frontend. Een link die niet is
+ * ingesteld wordt niet getoond. Alle links zijn `https:`, het telefoonnummer is een `tel:`-link (zie [ThemaFooter.ONGELDIG]).
+ */
+data class ThemaFooter(
+    val privacy: String? = null,
+    val voorwaarden: String? = null,
+    val proclaimer: String? = null,
+    val toegankelijkheid: String? = null,
+    val cookies: String? = null,
+    val vacatures: String? = null,
+    val pers: String? = null,
+    val telefoon: String? = null,
+    val contactformulier: String? = null,
+) {
+    /** De ingestelde links per sleutel, zoals die in het tenantbestand heten. */
+    fun links(): Map<String, String> =
+        linkedMapOf(
+            "privacy" to privacy,
+            "voorwaarden" to voorwaarden,
+            "proclaimer" to proclaimer,
+            "toegankelijkheid" to toegankelijkheid,
+            "cookies" to cookies,
+            "vacatures" to vacatures,
+            "pers" to pers,
+            "telefoon" to telefoon,
+            "contactformulier" to contactformulier,
+        ).mapNotNull { (sleutel, url) -> url?.let { sleutel to it } }.toMap()
+
+    companion object {
+        const val LINK_PATROON = "^https://\\S+$"
+        const val TELEFOON_PATROON = "^tel:\\S+$"
+        private val LINK = Regex(LINK_PATROON)
+        private val TELEFOON = Regex(TELEFOON_PATROON)
+
+        /** Of [url] een toegestane waarde is voor de footerlink [sleutel]: `tel:` voor het telefoonnummer, anders `https:`. */
+        fun isGeldig(
+            sleutel: String,
+            url: String,
+        ) = (if (sleutel == "telefoon") TELEFOON else LINK).matches(url)
+    }
+}
 
 /** Sessietijden (ADR 0022 besluit 5): een tenant mag alleen strenger instellen dan 15 minuten en 8 uur. */
 data class Sessie(

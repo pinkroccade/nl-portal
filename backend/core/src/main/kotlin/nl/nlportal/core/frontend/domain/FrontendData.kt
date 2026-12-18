@@ -36,6 +36,8 @@ data class FrontendTheme(
     val logo: String? = null,
     val favicon: String? = null,
     val style: String? = null,
+    /** De ingestelde footerlinks per sleutel (alleen de URL); een niet ingestelde link ontbreekt, zonder links ontbreekt het blok. */
+    val footer: Map<String, String>? = null,
 )
 
 /** De gezondheid van een module zoals de frontend die leest: `up`, `degraded` of `unknown` (uit of niet te beoordelen). */
