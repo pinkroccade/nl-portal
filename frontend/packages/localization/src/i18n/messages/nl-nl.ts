@@ -500,5 +500,40 @@ export const NL_NL_MESSAGES: Messages = {
     "afval.fout.contact": "Neem contact op met de gemeente",
     "afval.periode.title": "Je gegevens beginnen bij je inschrijving",
     "afval.periode.onvolledig.title": "Mogelijk niet alle gegevens",
+    "toegankelijkheid.title": "Toegankelijkheid van de kleuren",
+    "toegankelijkheid.bron": "Thema: {thema}. Gemeten op {datum}.",
+    "toegankelijkheid.meten": "Bezig met meten…",
+    "toegankelijkheid.uitkomst.title": "Uitkomst van de contrastcontrole",
+    "toegankelijkheid.samenvatting.voldoet":
+      "Alle gemeten kleurparen voldoen aan WCAG 2.2 niveau AA.",
+    "toegankelijkheid.samenvatting.voldoetNiet":
+      "Niet alle kleurparen voldoen aan WCAG 2.2 niveau AA. Deze pagina meldt dit alleen; het portaal blijft werken.",
+    "toegankelijkheid.tabel.caption": "Gemeten contrast per kleurpaar",
+    "toegankelijkheid.tabel.paar": "Kleurpaar",
+    "toegankelijkheid.tabel.gemeten": "Gemeten ratio",
+    "toegankelijkheid.tabel.vereist": "Vereist (AA)",
+    "toegankelijkheid.tabel.aaa": "AAA-waarde",
+    "toegankelijkheid.tabel.resultaat": "Resultaat",
+    "toegankelijkheid.paar.tekst": "Tekst op de achtergrond",
+    "toegankelijkheid.paar.link": "Link op de achtergrond",
+    "toegankelijkheid.paar.knop": "Tekst op een knop",
+    "toegankelijkheid.paar.footer": "Link in de footer",
+    "toegankelijkheid.paar.focus": "Focusrand op de achtergrond",
+    "toegankelijkheid.aaa.haalt": "gehaald",
+    "toegankelijkheid.aaa.haaltNiet": "niet gehaald",
+    "toegankelijkheid.resultaat.voldoet": "Voldoet",
+    "toegankelijkheid.resultaat.voldoetNiet": "Voldoet niet",
+    "toegankelijkheid.resultaat.onmeetbaar": "Niet te meten",
+    "toegankelijkheid.methode.title": "Hoe is gemeten",
+    "toegankelijkheid.methode.text":
+      'De norm is WCAG 2.2 niveau AA: voldoende contrast voor gewone tekst is 4,5:1, voor grote tekst en onderdelen van de interface 3:1. De pagina leest in uw browser de berekende kleuren van een vaste lijst voorbeeldelementen (tekst, link, knop, footer en focusrand), inclusief wat via het thema of eigen CSS is ingesteld. De ratio is de relatieve-luminantieformule van WCAG en wordt afgekapt, niet afgerond. Een doorzichtige kleur wordt gemengd met de laag eronder, en wit geldt als daar niets staat. Heeft een laag een achtergrondafbeelding of verloop, dan staat het paar als "niet te meten". De meting gebeurt op voorbeeldelementen op deze pagina, niet op elk element van de portal.',
+    "toegankelijkheid.grens.title": "Wat deze pagina niet dekt",
+    "toegankelijkheid.grens.text":
+      "Alleen het kleurcontrast van deze vijf kleurparen wordt gemeten. Achtergrondafbeeldingen en verlopen, hover- en actieve staten, andere pagina's en alle andere WCAG-eisen (zoals toetsenbordbediening, labels en structuur) vallen buiten deze controle.",
+    "toegankelijkheid.grens.verklaring":
+      "Deze pagina is geen toegankelijkheidsverklaring. Overheidsinstanties publiceren volgens het Besluit digitale toegankelijkheid overheid een eigen toegankelijkheidsverklaring: <link>bekijk de toegankelijkheidsverklaring van uw gemeente</link>.",
+    "toegankelijkheid.nlds.title": "Kleuren en het NL Design System",
+    "toegankelijkheid.nlds.text":
+      "Het NL Design System legt kleuren vast in design tokens: benoemde waarden, zoals de kleur van een link, die elk onderdeel van de portal gebruikt. Een gemeente past de tokens van het thema aan en alle onderdelen volgen. Controleer daarna of de gekozen kleuren hier nog voldoen.",
   },
 };
