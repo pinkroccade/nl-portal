@@ -63,11 +63,8 @@ dus de backend toetst altijd.
 
 | Inlogmiddel | `acr`-waarde | Niveau |
 |---|---|---|
-| DigiD | `urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport` | Basis |
-| DigiD | `...:MobileTwoFactorContract` | Midden |
-| DigiD | `...:Smartcard` | Substantieel |
-| DigiD | `...:SmartcardPKI` | Hoog |
-| Yivi (nog uit) | `http://eidas.europa.eu/LoA/low`, `substantial`, `high` | Basis, Substantieel, Hoog |
+| DigiD (Signicat, OIDC) | door Keycloak genormaliseerd naar een van de vier niveaus; de Signicat-waarden zijn nog niet vastgesteld ([ADR 0035](../../development/adr/0035-claimcontract-tussen-keycloak-en-de-bff.md), #1285) | genormaliseerd niveau, minimum per tenant |
+| Yivi via Ver.iD (alleen demo) | vast Basis, want Ver.iD levert geen niveau ([#529](https://github.com/pinkroccade/nl-portal/issues/529)) | Basis |
 | eHerkenning | (nog geen waarden: geweigerd) | n.v.t. |
 | Gebruikersnaam (niet in productie) | `Basis` | Basis |
 
@@ -100,7 +97,7 @@ niveau-tabel hierboven. Bron: ASVS 5.0 6.1.3 (`N-ASVS-5.0`).
 
 | Route | Stand | Via | Niveau en afdwinging |
 |---|---|---|---|
-| DigiD | gebouwd | SAML-koppeling in het realm (mappers van het eigen Keycloak-image), of OIDC-broker (Signicat, nog geen realm-fragment) | genormaliseerde `acr`, minimum per tenant (standaard Substantieel); `nin` en `nin_type` uit de userinfo, sectorcode-toets en elfproef in de BFF |
+| DigiD | gebouwd | OIDC-broker Signicat, koppeling `digid` met de ingebouwde sessienotitie-mapper; een Signicat-specifiek realm-fragment ontbreekt nog (#550) | genormaliseerde `acr`, minimum per tenant (standaard Substantieel); `nin` en `nin_type` uit de userinfo, sectorcode-toets en elfproef in de BFF |
 | Wallet (Yivi via Ver.iD) | alleen demo | OIDC-koppeling; het realm weigert hem buiten `omgevingstype: ontwikkeling` | Vast niveau Basis, want Ver.iD levert geen niveau ([#529](https://github.com/pinkroccade/nl-portal/issues/529)) |
 | Gebruikersnaam en wachtwoord | alleen niet-productie | Standaardformulier van Keycloak | Basis; niet toegestaan in een productie-tenant |
 | DigiD Machtigen | niet gebouwd | n.v.t. | De backend weigert een login ermee |
@@ -115,10 +112,10 @@ maar de afdwinging zit in de backend.
 
 | Punt | Effect | Issue |
 |---|---|---|
-| BSN in de Keycloak-database (NameID en sessienotities) | Workflow `bsn-opruimen` verwijdert het burgeraccount na de bewaartermijn (standaard 24 uur, effectief tot ~36 uur); back-ups niet gedekt; zie [Keycloak configuratie](../../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database) | [#797](https://github.com/pinkroccade/nl-portal/issues/797) |
+| BSN in de Keycloak-database (`federated_identity` en sessie) | Workflow `bsn-opruimen` verwijdert het burgeraccount na de bewaartermijn (standaard 24 uur, effectief tot ~36 uur); back-ups niet gedekt; zie [Keycloak configuratie](../../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database) | [#797](https://github.com/pinkroccade/nl-portal/issues/797) |
 | WebKit in de CI-stack | De login in WebKit is niet bewezen zolang de stack geen https spreekt | [#788](https://github.com/pinkroccade/nl-portal/issues/788) |
 | Geen alarmregel op het Redis-geheugen | De backend levert de gauge, de alarmregel is platforminrichting. Bij `noeviction` vallen logins uit als Redis vol zit | [#785](https://github.com/pinkroccade/nl-portal/issues/785) |
-| DigiD-NameQualifier en Signicat-BSN niet getoetst tegen echt verkeer | Blokkeert de eerste DigiD-productie-uitrol; de OIDC-broker (Signicat) heeft nog geen realm-fragment | [#550](https://github.com/pinkroccade/nl-portal/issues/550) |
+| Signicat-BSN (`nin`, `nin_type`) niet getoetst tegen echt verkeer | Blokkeert de eerste DigiD-productie-uitrol; de OIDC-broker (Signicat) heeft nog geen Signicat-specifiek realm-fragment | [#550](https://github.com/pinkroccade/nl-portal/issues/550) |
 
 Verder: back-channel logout is best effort, een gemiste logout laat de sessie staan tot de eigen timeouts; DigiD Substantieel voldoet niet aan
 ASVS 6.3.3 (L3), een vastgelegde afwijking (ADR 0022 besluit 12); de bestandsrechten van de sleutelmap zijn niet op Linux met een tweede uid getoetst.
@@ -193,7 +190,7 @@ lopen, niet als hardcoded string.
   integratietests; die hebben geen database nodig; alleen de `zgw:openklant`-tests starten via de
   Gradle docker-compose-plugin een OpenKlant-container (Docker moet dan draaien). De CI-poort
   `mise run backend:check` draait beide via `./gradlew build`.
-- **End-to-end**: `mise run e2e:test` start de quickstart-stack met de smoke-images en draait de Playwright-suite (login in Chromium en Firefox, cross-tenant-scenario's, back-channel logout); `mise run keycloak:bff-login-test` en `keycloak:integration-test` toetsen de BFF en de Keycloak-mappers tegen een echte Keycloak. Alle drie vragen Docker en draaien niet in `mise run test`.
+- **End-to-end**: `mise run e2e:test` start de quickstart-stack met de smoke-images en draait de Playwright-suite (login in Chromium en Firefox, cross-tenant-scenario's, back-channel logout); `mise run keycloak:bff-login-test` en `keycloak:integration-test` toetsen de BFF en het realm-contract (ingebouwde mappers, ADR 0035) tegen een echte Keycloak. Alle drie vragen Docker en draaien niet in `mise run test`.
 - **Frontend**: `mise run frontend:test` (vitest, workspace-breed via `vitest.workspace.ts`) en
   `mise run frontend:lint` (ESLint en Stylelint); de CI-poort `mise run frontend:check` voegt
   build, typecheck, Prettier en het bundelbudget (`frontend:bundelbudget`) toe.

@@ -27,10 +27,9 @@ zondagavond):
 - **Lockfile-maintenance** draait wekelijks mee, zodat transitieve dependencies ook zonder
   directe versiewijziging actueel blijven.
 
-Een uitzondering is Keycloak (`quay.io/keycloak/keycloak`): twee regex-managers lezen versie en digest uit `keycloak/Dockerfile` en
-`keycloakVersion` uit `keycloak/provider/gradle.properties`, en minor-, patch- en digestupdates komen in een eigen groep `keycloak` buiten
-de bundel (één PR voor alle drie de plekken). Die PR draait de verplichte CI-job `keycloak` (provider-tests, integratietest, versiecontrole,
-kwetsbaarhedenscan); zie [keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md).
+Een uitzondering is Keycloak (`quay.io/keycloak/keycloak`): een regex-manager leest versie en digest uit de `image`-regel van
+`docker-compose/compose.yaml` (de enige plek). Minor-, patch- en digestupdates komen in een eigen groep `keycloak` buiten de bundel.
+Die PR draait de verplichte CI-job `keycloak` (realm-baseline, integratietest, kwetsbaarhedenscan); zie [keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md).
 
 Je hoeft hier niets voor te doen — een Renovate-PR volgt de normale reviewflow uit
 `CONTRIBUTING.md` (dependency-bumps zijn expliciet uitgezonderd van de issue-first-eis).
@@ -153,7 +152,7 @@ Renovate stelt de drie versies in `Versions.kt` samen voor als groep `openfeatur
 **Vangnet**: `mise run backend:versiebereiken-check` faalt als de opgeloste graaf van `compileClasspath`, `runtimeClasspath` en
 `testRuntimeClasspath` van een backendmodule een dynamische versie (bereik, `+`, `latest.*`) bevat die niet door een strikte
 constraint is vastgezet. Het ziet de graaf, niet de parent-POM's: een nieuwe parent met een bereik vangt stap 1 af. Niet gemeten:
-buildscript- en pluginclasspaths en `keycloak/provider`.
+buildscript- en pluginclasspaths.
 
 Alleen de backend heeft dit vandaag — het frontend-equivalent (pnpm's eigen
 `pnpm-lock.yaml`-integriteitshashes) bestaat al impliciet via `pnpm-lock.yaml` zelf, dat elke

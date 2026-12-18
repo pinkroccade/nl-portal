@@ -167,8 +167,9 @@ mise run dev:setup
 ```shell
 NL_PORTAL_BACKEND_IMAGE=ghcr.io/pinkroccade/nl-portal-backend:1.0.0
 NL_PORTAL_FRONTEND_IMAGE=ghcr.io/pinkroccade/nl-portal-frontend:1.0.0
-NL_PORTAL_KEYCLOAK_IMAGE=ghcr.io/pinkroccade/nl-portal-keycloak:1.0.0
 ```
+
+Keycloak draait het standaard upstream-image op een vaste versie en digest (zie `docker-compose/compose.yaml`); er is geen eigen Keycloak-image meer ([ADR 0034](./site/development/adr/0034-upstream-keycloak-zonder-eigen-image.md)).
 
 **4. Start de demo.** De eerste keer duurt het een paar minuten, omdat de demodata wordt geladen:
 

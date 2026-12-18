@@ -24,7 +24,7 @@ De snelste manier om de NL Portal te bekijken is de quickstart in de `docker-com
 
 ```shell
 mise run dev:setup        # in de repo-root: secrets, realm en sleutelpaar
-mise run keycloak:image   # het eigen Keycloak-image
+mise run keycloak:image   # het standaard Keycloak-image (vaste versie en digest, ADR 0034)
 cd docker-compose
 docker compose up -d --build
 ```

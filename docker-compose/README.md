@@ -53,8 +53,9 @@ het domein van de andere en geeft een securityevent. Het bewijs staat in de test
 De inlogpagina toont naast "Gebruikersnaam en wachtwoord" de kaart **DigiD**. Echte DigiD is lokaal niet bereikbaar (aansluiting en
 PKIo-certificaat nodig); de kaart stuurt daarom naar een nep-DigiD: een tweede realm `digid-sim` in dezelfde Keycloak
 (<http://localhost:8082/realms/digid-sim>). Het pad is hetzelfde als bij echte DigiD: kaart, `kc_idp_hint=digid`, de koppeling `digid` van het
-realm van de gemeente, een SAML-assertion met handtekening (het certificaat staat vastgepind in de koppeling), de mappers van het eigen Keycloak-image
-en de BFF die niveau en BSN toetst. `mise run dev:setup` genereert het realm (`.generated/keycloak/digid-sim.json`, met een eigen sleutelpaar) en
+realm van de gemeente, een OIDC-koppeling met het clientgeheim uit `.env` (de simulator gedraagt zich als DigiD via de broker Signicat),
+de ingebouwde mappers van het realm en de BFF die niveau en BSN toetst ([ADR 0035](../site/development/adr/0035-claimcontract-tussen-keycloak-en-de-bff.md)).
+`mise run dev:setup` genereert het realm (`.generated/keycloak/digid-sim.json`) en
 `docker compose run --rm nl-portal-keycloak-config` laadt het. Het realm komt alleen bij tenants met `omgevingstype: ontwikkeling`; de generator
 weigert het in elk ander omgevingstype.
 
@@ -69,9 +70,9 @@ weigert het in elk ander omgevingstype.
 | `pieter` / `pieter` | Pieter Veldkamp | 999993653 | De demo-burger van Het Wijde Veld |
 | `ongeldig` / `ongeldig` | Onno Ongeldig | 999990008 | BSN die de elfproef niet haalt: de BFF weigert de login (reden `BSN_ONGELDIG`); om de weigering te zien |
 
-Elke gebruiker levert het BSN als `ActingSubjectID` met de sectorprefix `s00000000:`, zoals DigiD in de `NameID`; de BFF haalt die prefix eraf en toetst
-negen cijfers met de elfproef. De simulator werkt op elk portaal (De Bosrand en Het Wijde Veld): kies de gebruiker bij de tenant waar zijn BSN in de BRP-mock staat.
-De niveaus volgen de `AuthnContextClassRef`-volgorde Basis, Midden, Substantieel, Hoog; de demo-tenants vragen minimaal Basis (`minimumNiveau: basis`). Een
+Elke gebruiker levert het BSN als claim `nin` (zonder sectorprefix) met `nin_type` = `BSN`; de BFF toetst negen cijfers met de elfproef. Een
+`nin` met de sectorprefix `s00000000:` haalt de BFF er ook af. De simulator werkt op elk portaal (De Bosrand en Het Wijde Veld): kies de gebruiker bij de tenant waar zijn BSN in de BRP-mock staat.
+De niveaus volgen de volgorde Basis, Midden, Substantieel, Hoog; de demo-tenants vragen minimaal Basis (`minimumNiveau: basis`). Een
 hoger minimum laat de simulator opschalen tot dat niveau (opnieuw wachtwoord).
 
 Een gewone burger heeft geen `legal_subject_id`: Keycloak zet die claim als lege tekst in de userinfo en `Inlogbeslisser` telt een lege claim niet als vertegenwoordiging, dus de DigiD-login van een gewone burger slaagt.
