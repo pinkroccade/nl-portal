@@ -37,6 +37,100 @@ dus de backend toetst altijd zelf en vergelijkt het met het minimumniveau van de
 van Keycloak ([ADR 0034](../development/adr/0034-upstream-keycloak-zonder-eigen-image.md)); de claims komen uit de ingebouwde mappers
 van het realm en het contract staat in [ADR 0035](../development/adr/0035-claimcontract-tussen-keycloak-en-de-bff.md).
 
+### Claims per inlogmiddel
+
+De client `nl-portal-backend` heeft één vaste set mappers die vier **sessienotities** (`acr`, `inlogmiddel`, `nin`, `nin_type`) omzet naar de claims
+van het contract. Een koppeling hoeft dus alleen die vier notities te zetten; de mappers op de client veranderen niet per inlogmiddel. Zo voeg
+je een inlogmiddel toe zonder de BFF of de clientmappers aan te raken. De tabel toont per inlogmiddel waar de waarde vandaan komt
+(bron: `keycloak/realm-template/inlogmiddel/*.json`).
+
+| Claim | Waar | DigiD (Signicat, OIDC) | Yivi (OIDC) | Gebruikersnaam en wachtwoord (niet in productie) |
+| --- | --- | --- | --- | --- |
+| `inlogmiddel` | ID-token | vaste waarde `digid` (mapper `hardcoded-user-session-attribute-idp-mapper`) | vaste waarde `yivi` (idem) | gebruikersattribuut `inlogmiddel` = `gebruikersnaam` (clientmapper `inlogmiddel-uit-gebruikersattribuut`) |
+| `acr` | ID-token | de `acr` van Signicat, ongewijzigd (`oidc-user-session-note-idp-mapper`); vertaling naar `basis`, `midden`, `substantieel`, `hoog` ontbreekt nog (#1285) | de `acr` van de wallet, ongewijzigd | gebruikersattribuut `acr` = `basis` (clientmapper `acr-uit-gebruikersattribuut`) |
+| `nin` | userinfo | de claim `nin` van Signicat (idem), kaal of als `<sectorcode>:<nummer>` | de claim `nin` van de wallet (idem) | gebruikersattribuut `bsn` (clientmapper `nin-uit-gebruikersattribuut`) |
+| `nin_type` | userinfo | vaste waarde `BSN` (`hardcoded-user-session-attribute-idp-mapper`) | vaste waarde `BSN` (idem) | vaste waarde `BSN` (clientmapper `nin-type-vast`, `oidc-hardcoded-claim-mapper`) |
+
+Wat ontbreekt of afwijkt:
+
+- Alleen de gebruikersnaam-route schrijft de claims rechtstreeks vanaf de client, uit gebruikersattributen. Daarom moet daar elke gebruiker de
+  attributen `inlogmiddel`, `acr` en `bsn` hebben, en moet het realm attributen buiten het profiel toestaan (`unmanagedAttributePolicy`).
+  In een realm zonder dat inlogmiddel horen deze vier mappers er niet te staan.
+- De BFF vergelijkt `inlogmiddel`, `acr` en `nin_type` **hoofdlettergevoelig** met de kleine letters (`basis`) en `BSN`. Een `acr` als `Basis` geeft
+  `niveau_onbekend`, en een ontbrekende of verkeerd gespelde `inlogmiddel` geeft `inlogmiddel_onbekend`.
+- `digid-machtigen` en `eherkenning` staan niet in de tabel: de BFF weigert ze nog.
+
+De weigering staat als beveiligingsevent in het backend-log (`type=login_geweigerd ... reden=<code>`), nooit met de waarde van een claim. Welke reden bij welke
+claim hoort:
+
+| Reden | Wat is er mis |
+| --- | --- |
+| `inlogmiddel_onbekend` | de claim `inlogmiddel` ontbreekt in het ID-token of heeft een andere waarde dan `digid`, `digid-machtigen`, `yivi`, `eherkenning` of `gebruikersnaam` |
+| `inlogmiddel_uit` | het middel staat niet in `inlogmiddelen` van de tenant |
+| `niveau_ontbreekt` | `acr` ontbreekt of is leeg |
+| `niveau_onbekend` | `acr` is geen van `basis`, `midden`, `substantieel`, `hoog` (of geen tekst) |
+| `nin_type` | `nin_type` ontbreekt of is geen `BSN` |
+| `bsn_ongeldig` | `nin` ontbreekt, heeft een verkeerde sectorcode of faalt de elfproef |
+| `bsn_in_id_token` | `nin` staat in het ID-token in plaats van in de userinfo |
+
+### Mappers in het realm
+
+Er zijn twee soorten mappers, met een eigen taak. De mappers van een **identity provider** (de koppeling) zetten gegevens van die login in de
+sessie; ze bepalen niet wat er in een token komt. De mappers op de **client** `nl-portal-backend` lezen de sessie of de gebruiker en bepalen
+welke claim in welk token komt. De tabellen komen uit het realm-template (`keycloak/realm-template/realm.json` en `inlogmiddel/*.json`).
+
+**Mappers op de client `nl-portal-backend`**
+
+| Naam | Type | Claim | Waarde (bron) | ID-token | Userinfo | Access-token |
+| --- | --- | --- | --- | --- | --- | --- |
+| `audience` | `oidc-audience-mapper` | `aud` | de client zelf | nee | nee | ja |
+| `acr` | `oidc-usersessionmodel-note-mapper` | `acr` | sessienotitie `acr` | ja | nee | nee |
+| `inlogmiddel` | `oidc-usersessionmodel-note-mapper` | `inlogmiddel` | sessienotitie `inlogmiddel` | ja | nee | nee |
+| `nin` | `oidc-usersessionmodel-note-mapper` | `nin` | sessienotitie `nin` | nee | ja | nee |
+| `nin-type` | `oidc-usersessionmodel-note-mapper` | `nin_type` | sessienotitie `nin_type` | nee | ja | nee |
+| `nin-verid` | `oidc-usersessionmodel-note-mapper` | `nin` | sessienotitie `nin.identifier` (alleen Yivi via Ver.iD, ontwikkeling) | nee | ja | nee |
+| `inlogmiddel-uit-gebruikersattribuut` | `oidc-usermodel-attribute-mapper` | `inlogmiddel` | gebruikersattribuut `inlogmiddel` | ja | nee | nee |
+| `acr-uit-gebruikersattribuut` | `oidc-usermodel-attribute-mapper` | `acr` | gebruikersattribuut `acr` | ja | nee | nee |
+| `nin-uit-gebruikersattribuut` | `oidc-usermodel-attribute-mapper` | `nin` | gebruikersattribuut `bsn` | nee | ja | nee |
+| `nin-type-vast` | `oidc-hardcoded-claim-mapper` | `nin_type` | vaste waarde `BSN` | nee | ja | nee |
+
+De laatste vier komen uit `inlogmiddel/gebruikersnaam.json` en staan alleen in een realm waarvoor de tenant gebruikersnaam en wachtwoord inschakelt. De
+naam zegt waar de waarde vandaan komt: `-uit-gebruikersattribuut` leest het attribuut van de gebruiker, `-vast` heeft een vaste waarde. Geen
+enkele mapper zet een claim in het access-token, behalve `audience`.
+
+**Mappers op de identity provider** (`digid`, `yivi`; `yivi-via-verid` alleen in ontwikkeling)
+
+Deze mappers schrijven een sessienotitie of de gebruikersnaam; de kolommen voor de tokens gelden daarom niet (n.v.t.). Welke notitie in welk token
+terechtkomt, bepaalt de clientmapper hierboven.
+
+| Koppeling | Naam | Type | Notitie of claim | Waarde | ID-token | Userinfo | Access-token |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `digid`, `yivi` | `sessienotities` | `oidc-user-session-note-idp-mapper` | `acr` en `nin` | de claims `acr` en `nin` uit het ID-token van de IdP, ongewijzigd | n.v.t. | n.v.t. | n.v.t. |
+| `digid`, `yivi` | `nin-type` | `hardcoded-user-session-attribute-idp-mapper` | `nin_type` | vaste waarde `BSN` | n.v.t. | n.v.t. | n.v.t. |
+| `digid` | `inlogmiddel` | `hardcoded-user-session-attribute-idp-mapper` | `inlogmiddel` | vaste waarde `digid` | n.v.t. | n.v.t. | n.v.t. |
+| `yivi` | `inlogmiddel` | `hardcoded-user-session-attribute-idp-mapper` | `inlogmiddel` | vaste waarde `yivi` | n.v.t. | n.v.t. | n.v.t. |
+| `digid`, `yivi` | `gebruikersnaam` | `oidc-username-idp-mapper` | gebruikersnaam van de Keycloak-gebruiker | `<alias>.<UUID>` (nooit het BSN) | n.v.t. | n.v.t. | n.v.t. |
+| `yivi-via-verid` | `acr` | `hardcoded-user-session-attribute-idp-mapper` | `acr` | vaste waarde `basis` | n.v.t. | n.v.t. | n.v.t. |
+| `yivi-via-verid` | `acting` | `oidc-user-session-note-idp-mapper` | `nin.identifier` | de claim `nin.identifier` van Ver.iD | n.v.t. | n.v.t. | n.v.t. |
+
+De vaste waarde staat bij de koppeling omdat één koppeling precies één inlogmiddel is. Een vaste waarde in een clientmapper zou bij elke login van de
+client meekomen, ook bij een ander inlogmiddel.
+
+### Claimcontract per versie
+
+De claims die de BFF verwacht, veranderden tussen releases. Een realm dat voor een oudere versie is ingericht, geeft na een upgrade weigeringen.
+
+| Backend-versie | BSN | Soort nummer | `acr` | Opmerking |
+| --- | --- | --- | --- | --- |
+| 0.2.0 tot en met 0.2.2 | `acting_subject_id` (userinfo), met `s00000000:` bij DigiD | niet gebruikt | per inlogmiddel een eigen waarde: DigiD de SAML-URN's, Yivi de eIDAS-URI's, gebruikersnaam `Basis` | BFF kende per inlogmiddel een eigen tabel |
+| 0.2.3 | `nin` (userinfo), kaal of met sectorcode | `nin_type` = `BSN`, verplicht | `basis`, `midden`, `substantieel` of `hoog`, hoofdlettergevoelig | één contract voor elk inlogmiddel ([ADR 0035](../development/adr/0035-claimcontract-tussen-keycloak-en-de-bff.md)) |
+
+Upgraden van 0.2.2 naar 0.2.3 vraagt dus drie wijzigingen in het realm: de claim `acting_subject_id` wordt `nin`, er komt een claim `nin_type`
+met waarde `BSN` bij, en de `acr` wordt een van de vier niveaunamen in kleine letters. Zonder die wijzigingen weigert de BFF de login met
+`inlogmiddel_onbekend`, `nin_type` of `niveau_onbekend`. Het realm-template van 0.2.3 bevat ze al; een realm dat met de hand is aangepast, niet.
+
+(Bron: de `Inlogbeslisser` in de tags `0.2.2` en `0.2.3`; de rijen vermelden alleen wat daar in de code staat.)
+
 ## Koppeling met de backend
 
 De realm-URL (issuer) en de clientsleutel staan per tenant in het tenantbestand (`authenticatie`, zie

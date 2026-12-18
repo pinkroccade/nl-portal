@@ -118,7 +118,7 @@ async function seedKeycloak(config: Config, gebruikers: PlanGebruiker[]) {
       firstName: "Burger",
       lastName: username.slice("burger-".length),
       email: `${username}@perf.example.org`,
-      // De BFF leest inlogmiddel, acr en bsn uit deze attributen (mappers test-inlogmiddel, test-acr en test-bsn in het realm).
+      // De BFF leest inlogmiddel, acr en bsn uit deze attributen (mappers inlogmiddel-uit-gebruikersattribuut, acr-uit-gebruikersattribuut en nin-uit-gebruikersattribuut in het realm).
       attributes: attributen,
       credentials: [{ type: "password", value: config.wachtwoord, temporary: false }],
     };

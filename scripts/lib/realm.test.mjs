@@ -181,17 +181,20 @@ test("er is geen SPA-client, geen m2m-client en geen token exchange meer, ook ni
   assert.ok(!JSON.stringify(r).includes("KEYCLOAK_M2M_CLIENT_SECRET"));
 });
 
+/** De clientmappers van het fragment gebruikersnaam: de naam zegt waar de waarde vandaan komt (`-uit-gebruikersattribuut` of `-vast`). */
+const GEBRUIKERSNAAM_MAPPER = /-uit-gebruikersattribuut$|-vast$/;
+
 test("de testgebruiker krijgt inlogmiddel test, niveau Basis en zijn BSN op dezelfde claims als de koppelingen", () => {
   const r = realm(DEV);
   const burger = r.users.find((u) => u.username === "burger");
   assert.deepEqual(burger.attributes, { bsn: ["999993847"], inlogmiddel: ["gebruikersnaam"], acr: ["basis"] });
-  const mappers = Object.fromEntries(client(r, "nl-portal-backend").protocolMappers.filter((m) => m.name.startsWith("test-")).map((m) => [m.name, m.config]));
-  assert.equal(mappers["test-inlogmiddel"]["claim.name"], "inlogmiddel");
-  assert.equal(mappers["test-acr"]["claim.name"], "acr");
-  assert.equal(mappers["test-bsn"]["claim.name"], "nin");
-  assert.equal(mappers["test-nin-type"]["claim.value"], "BSN");
+  const mappers = Object.fromEntries(client(r, "nl-portal-backend").protocolMappers.filter((m) => GEBRUIKERSNAAM_MAPPER.test(m.name)).map((m) => [m.name, m.config]));
+  assert.equal(mappers["inlogmiddel-uit-gebruikersattribuut"]["claim.name"], "inlogmiddel");
+  assert.equal(mappers["acr-uit-gebruikersattribuut"]["claim.name"], "acr");
+  assert.equal(mappers["nin-uit-gebruikersattribuut"]["claim.name"], "nin");
+  assert.equal(mappers["nin-type-vast"]["claim.value"], "BSN");
   for (const [naam, m] of Object.entries(mappers)) {
-    const bsn = naam === "test-bsn" || naam === "test-nin-type";
+    const bsn = naam === "nin-uit-gebruikersattribuut" || naam === "nin-type-vast";
     assert.equal(m["id.token.claim"], String(!bsn), naam);
     assert.equal(m["access.token.claim"], "false", naam);
     assert.equal(m["userinfo.token.claim"], String(bsn), naam);
@@ -206,7 +209,7 @@ for (const [naam, tenant] of [
   test(`B-M1, ${naam}: geen test-mappers die claims uit gebruikersattributen schrijven`, () => {
     const r = realm(tenant);
     const namen = client(r, "nl-portal-backend").protocolMappers.map((m) => m.name);
-    assert.deepEqual(namen.filter((n) => n.startsWith("test-")), []);
+    assert.deepEqual(namen.filter((n) => GEBRUIKERSNAAM_MAPPER.test(n)), []);
     assert.ok(!client(r, "nl-portal-backend").protocolMappers.some((m) => m.protocolMapper === "oidc-usermodel-attribute-mapper"));
     assert.equal(r.users, undefined, "geen demo-gebruikers");
   });

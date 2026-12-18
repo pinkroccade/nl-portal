@@ -148,7 +148,7 @@ describe("keycloak-config-cli laadt het realm-template", () => {
     assert.equal(c.attributes["access.token.header.type.rfc9068"], "true");
     assert.equal(JSON.parse(c.attributes["jwks.string"]).keys[0].kid, sleutel.kid);
     assert.ok(!c.defaultClientScopes.includes("acr"), "scope acr hoort van nl-portal-backend af");
-    assert.deepEqual(c.protocolMappers.map((m) => m.name).sort(), ["acr", "audience", "inlogmiddel", "nin", "nin-type", "nin-verid", "test-acr", "test-bsn", "test-inlogmiddel", "test-nin-type"]);
+    assert.deepEqual(c.protocolMappers.map((m) => m.name).sort(), ["acr", "acr-uit-gebruikersattribuut", "audience", "inlogmiddel", "inlogmiddel-uit-gebruikersattribuut", "nin", "nin-type", "nin-type-vast", "nin-uit-gebruikersattribuut", "nin-verid"]);
   });
 
   it("B-M1: het acceptatierealm heeft de test-mappers niet en een alleen-lezen gebruikersprofiel; T24: wel de back-channel-logout-URL van de host (#523)", async () => {
