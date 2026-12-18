@@ -10,7 +10,6 @@ Vereist: Docker met Compose 2.24 of hoger en [mise](https://mise.jdx.dev/) (of N
 
 ```shell
 mise run dev:setup          # eenmalig, in de repo-root: willekeurige secrets, realm en sleutelpaar
-mise run keycloak:image     # eenmalig: het eigen Keycloak-image (met de NL Portal-mappers)
 cd docker-compose
 docker compose up -d --build
 ```
@@ -21,8 +20,8 @@ tenant: open het portaal via `localhost` of `debosrand.localhost` (de domeinen v
 van Keycloak (<http://localhost:8082/admin>) is `admin` met `KEYCLOAK_ADMIN_PASSWORD` uit `.env`.
 
 Backend en frontend worden hier lokaal gebouwd. Liever de gepubliceerde images (`ghcr.io/pinkroccade`, met de BFF)? Zet dan
-`NL_PORTAL_BACKEND_IMAGE`, `NL_PORTAL_FRONTEND_IMAGE` en `NL_PORTAL_KEYCLOAK_IMAGE` in `docker-compose/.env`; dan vervalt `--build`
-en ook `mise run keycloak:image`.
+`NL_PORTAL_BACKEND_IMAGE` en `NL_PORTAL_FRONTEND_IMAGE` in `docker-compose/.env`; dan vervalt `--build`. Keycloak is het standaard
+upstream-image op vaste versie en digest (ADR 0034); `docker compose` haalt het zelf op.
 De standaardopzet is frontend, backend, Keycloak en de sessiestore (Redis met ACL). Persoonsgegevens verschijnen
 met de BRP-mock:
 
@@ -200,6 +199,6 @@ quickstart eerst. In CI: `.github/workflows/_smoke-stack.yml` (#524); in `build-
 
 - Keycloak, realm en inlogmiddelen: [keycloak.md](../site/hosting-en-configuratie/keycloak.md)
 - Demo-fixtures bijwerken: [demo-fixtures.md](../site/development/demo-fixtures.md)
-- Performancetesten (`compose.perf.yaml`; `mise run perf:stack-up` bouwt het Keycloak-image zelf, een aparte `keycloak:image` is daar niet nodig): [performance-testing.md](../site/development/workflows/performance-testing.md)
+- Performancetesten (`compose.perf.yaml`; `mise run perf:stack-up` haalt het Keycloak-image zelf op): [performance-testing.md](../site/development/workflows/performance-testing.md)
 - Productie-inrichting: [deployment guide](../site/hosting-en-configuratie/deployment-guide.md)
 - Op Windows: zet `core.autocrlf` op `false`, anders falen de init-scripts op `\r`.

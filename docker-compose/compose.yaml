@@ -105,17 +105,19 @@ services:
             timeout: 3s
             retries: 10
 
-    # Eigen Keycloak-image met de NL Portal-mappers (keycloak/, #527): bouw het eerst met `mise run keycloak:image`.
-    # Draait geoptimaliseerd (`start --optimized`): de bouwopties (postgres, health) zitten in het image.
+    # Standaard Keycloak-image van upstream (ADR 0034), vast op versie én digest; Renovate bumpt beide hier. Dit is de enige plek waar ze
+    # staan: mise-taken en de integratietest lezen ze met scripts/keycloak-image-ref.mjs. De bouwopties (postgres, health) staan als
+    # omgevingsvariabelen en `start` bouwt ze bij het opstarten in; de standaardmappers van Keycloak zijn genoeg voor het claimcontract (ADR 0035).
     nl-portal-keycloak:
         container_name: nl-portal-keycloak
         ports:
             - "127.0.0.1:${KEYCLOAK_PORT:-8082}:8082"
         depends_on:
             - nl-portal-keycloak-database
-        image: ${NL_PORTAL_KEYCLOAK_IMAGE:-nl-portal-keycloak:dev}
-        pull_policy: never
+        image: ${NL_PORTAL_KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3}
         environment:
+            KC_DB: postgres
+            KC_HEALTH_ENABLED: "true"
             KC_DB_URL: jdbc:postgresql://nl-portal-keycloak-database/keycloak
             KC_DB_USERNAME: keycloak
             KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?draai eerst mise run dev:setup}
@@ -127,7 +129,7 @@ services:
             # Vaste publieke URL: de issuer is altijd localhost, ook bij verzoeken van de backend via het interne netwerk.
             KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8082}
             KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
-        command: ["start", "--optimized"]
+        command: ["start"]
         healthcheck:
             # De image heeft geen curl; bash praat zelf HTTP met de beheerpoort (9000).
             test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]

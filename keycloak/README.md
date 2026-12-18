@@ -1,5 +1,9 @@
 # NL Portal Keycloak-image
 
+> **Let op: dit document is verouderd.** Sinds ADR 0034 draait NL Portal het standaard upstream-image van Keycloak, op vaste versie en digest in
+> `docker-compose/compose.yaml`; de eigen provider, het Dockerfile en de SAML-mappers hieronder bestaan niet meer. Alleen "Bouwen en testen" is bijgewerkt;
+> de rest wordt herschreven in #1297.
+
 Een eigen Keycloak-image met de NL Portal-provider: drie identity-provider-mappers die gegevens van de inlogmiddelen
 (DigiD via SAML, wallet via OIDC) in een **sessienotitie** van de gebruikerssessie zetten. De client-mapper "User Session
 Note" van `nl-portal-backend` zet de notitie als claim in het ID-token. Besluit en achtergrond: epic #499, ticket #527,
@@ -59,20 +63,14 @@ ID-token; de standaard client scope `acr` gaat van de client af (anders schrijve
 Alles via mise, vanuit de repo-root (`mise tasks` toont ze):
 
 ```shell
-mise run keycloak:test               # unit-tests van de mappers (JUnit, tegen de echte Keycloak-klassen)
-mise run keycloak:build              # provider-jar: keycloak/provider/build/libs/nlportal-keycloak-provider.jar
-mise run keycloak:check-version      # Dockerfile en provider-build gebruiken dezelfde Keycloak-versie, basisimage op digest
-mise run keycloak:image              # image nl-portal-keycloak:dev (vereist Docker)
-mise run keycloak:integration-test   # eigen image tegen een echte Keycloak met gesimuleerde DigiD en wallet (vereist Docker)
-mise run keycloak:bff-login-test      # echte BFF-login: backend (bootRun) tegen Keycloak uit de dev-compose, gedreven door een Node-browser (vereist Docker; poorten 8080, 8082, 6379 vrij)
-mise run keycloak:verify-dependencies  # verification-metadata.xml opnieuw genereren na een dependencywijziging
+mise run keycloak:image              # haal het standaard Keycloak-image op (vaste versie en digest uit docker-compose/compose.yaml; vereist Docker)
+mise run keycloak:integration-test   # dat image tegen een echte Keycloak met gesimuleerde DigiD (OIDC, Signicat) en wallet (vereist Docker)
+mise run keycloak:bff-login-test     # echte BFF-login: backend (bootRun) tegen Keycloak uit de dev-compose, gedreven door een Node-browser (vereist Docker; poorten 8080, 8082, 6379 vrij)
 mise run sbom:keycloak-image         # CycloneDX-SBOM van het image
 mise run security:keycloak-vuln-scan # grype op de SBOM (faalt op high/critical met een beschikbare fix)
 ```
 
-`keycloak:build` en `keycloak:test` zitten in `mise run build` en `mise run test`; `keycloak:check-version` in
-`mise run lint`. De integratietest draait niet in `mise run test` (Docker). Hij gebruikt vaste hostpoorten (18080 Keycloak, 18081 BFF-callback,
-18082 eigen IdP): de realms noemen die poorten in hun URL's, dus twee runs tegelijk botsen; draai er een per machine.
+De integratietest draait niet in `mise run test` (Docker). Hij gebruikt vaste hostpoorten (18080 Keycloak, 18081 BFF-callback): de realms noemen die poorten in hun URL's, dus twee runs tegelijk botsen; draai er een per machine.
 
 ### Versie-gelijkheid en basisimage op digest
 

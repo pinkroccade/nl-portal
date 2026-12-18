@@ -205,24 +205,6 @@
         "defaultScope": "openid",
         "syncMode": "FORCE"
       }
-    },
-    {
-      "alias": "digid-handmatig",
-      "providerId": "saml",
-      "enabled": true,
-      "firstBrokerLoginFlowAlias": "auto-broker-login",
-      "config": {
-        "singleSignOnServiceUrl": "http://localhost:18082/sso",
-        "entityId": "http://localhost:18080/realms/portal",
-        "idpEntityId": "http://localhost:18082/idp",
-        "nameIDPolicyFormat": "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent",
-        "postBindingAuthnRequest": "true",
-        "postBindingResponse": "true",
-        "wantAssertionsSigned": "true",
-        "validateSignature": "true",
-        "signingCertificate": "SETUP-VERVANGT-DIT",
-        "syncMode": "FORCE"
-      }
     }
   ],
   "components": {
@@ -312,47 +294,6 @@
       "name": "gebruikersnaam",
       "identityProviderAlias": "wallet",
       "identityProviderMapper": "oidc-username-idp-mapper",
-      "config": {
-        "syncMode": "IMPORT",
-        "template": "${ALIAS}.${UUID}",
-        "target": "LOCAL"
-      }
-    },
-    {
-      "name": "acr",
-      "identityProviderAlias": "digid-handmatig",
-      "identityProviderMapper": "nlportal-saml-authncontext-note-mapper",
-      "config": {
-        "syncMode": "FORCE",
-        "note": "acr"
-      }
-    },
-    {
-      "name": "acting",
-      "identityProviderAlias": "digid-handmatig",
-      "identityProviderMapper": "nlportal-saml-attribute-note-mapper",
-      "config": {
-        "syncMode": "FORCE",
-        "nameid.qualifier.toets": "uit",
-        "attribute.name": "urn:nl-eid-gdi:1.0:ActingSubjectID",
-        "note": "acting_subject_id"
-      }
-    },
-    {
-      "name": "legal",
-      "identityProviderAlias": "digid-handmatig",
-      "identityProviderMapper": "nlportal-saml-attribute-note-mapper",
-      "config": {
-        "syncMode": "FORCE",
-        "nameid.qualifier.toets": "uit",
-        "attribute.name": "urn:nl-eid-gdi:1.0:LegalSubjectID",
-        "note": "legal_subject_id"
-      }
-    },
-    {
-      "name": "gebruikersnaam",
-      "identityProviderAlias": "digid-handmatig",
-      "identityProviderMapper": "saml-username-idp-mapper",
       "config": {
         "syncMode": "IMPORT",
         "template": "${ALIAS}.${UUID}",
