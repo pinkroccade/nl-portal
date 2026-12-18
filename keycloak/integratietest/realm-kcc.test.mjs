@@ -148,12 +148,12 @@ describe("keycloak-config-cli laadt het realm-template", () => {
     assert.equal(c.attributes["access.token.header.type.rfc9068"], "true");
     assert.equal(JSON.parse(c.attributes["jwks.string"]).keys[0].kid, sleutel.kid);
     assert.ok(!c.defaultClientScopes.includes("acr"), "scope acr hoort van nl-portal-backend af");
-    assert.deepEqual(c.protocolMappers.map((m) => m.name).sort(), ["acr", "acting-subject-id", "acting-subject-id-verid", "audience", "inlogmiddel", "nin", "nin-type", "nin-verid", "test-acr", "test-bsn", "test-inlogmiddel"]);
+    assert.deepEqual(c.protocolMappers.map((m) => m.name).sort(), ["acr", "audience", "inlogmiddel", "nin", "nin-type", "nin-verid", "test-acr", "test-bsn", "test-inlogmiddel", "test-nin-type"]);
   });
 
   it("B-M1: het acceptatierealm heeft de test-mappers niet en een alleen-lezen gebruikersprofiel; T24: wel de back-channel-logout-URL van de host (#523)", async () => {
     const [c] = await rep("acceptatie", `/clients?clientId=${CLIENT}`);
-    assert.deepEqual(c.protocolMappers.map((m) => m.name).sort(), ["acr", "acting-subject-id", "acting-subject-id-verid", "audience", "inlogmiddel", "nin", "nin-type", "nin-verid"]);
+    assert.deepEqual(c.protocolMappers.map((m) => m.name).sort(), ["acr", "audience", "inlogmiddel", "nin", "nin-type", "nin-verid"]);
     assert.equal(c.attributes["backchannel.logout.url"], "https://mijn.hetwijdeveld.example/api/public/backchannel-logout");
     assert.equal(c.attributes["backchannel.logout.session.required"], "true");
     const profiel = await (await admin("/acceptatie/users/profile")).json();
@@ -387,16 +387,18 @@ describe("login met het testinlogmiddel en geen token exchange meer", () => {
     return { status: r.status, body: await r.json() };
   }
 
-  it("burger logt in met nl-portal-backend (private_key_jwt PS256, PKCE, prompt=login) en de mappers geven acr=Basis, inlogmiddel=gebruikersnaam en acting_subject_id", async () => {
+  it("burger logt in met nl-portal-backend (private_key_jwt PS256, PKCE, prompt=login) en de mappers geven acr=basis, inlogmiddel=gebruikersnaam, nin en nin_type", async () => {
     const { status, body } = await wissel(await burgerLogin({ prompt: "login" }));
     assert.equal(status, 200, JSON.stringify(body));
     const id = decodeJwt(body.id_token);
     assert.equal(id.iss, `${KC}/realms/nlportal`);
     assert.equal(id.azp, CLIENT);
-    assert.equal(id.acr, "Basis");
+    assert.equal(id.acr, "basis");
     assert.equal(id.inlogmiddel, "gebruikersnaam");
-    assert.equal(id.acting_subject_id, undefined, "het BSN staat niet in het ID-token (id_token_hint gaat de browser in)");
-    assert.equal((await userinfo(body.access_token, "nlportal")).acting_subject_id, "999993847", "het BSN staat in userinfo");
+    assert.equal(id.nin, undefined, "het BSN staat niet in het ID-token (id_token_hint gaat de browser in)");
+    const info = await userinfo(body.access_token, "nlportal");
+    assert.equal(info.nin, "999993847", "het BSN staat in userinfo");
+    assert.equal(info.nin_type, "BSN");
     assert.ok(id.auth_time, "auth_time ontbreekt");
     assert.equal(id.middel, undefined, "de oude claim middel bestaat niet meer");
     assert.equal(id.aanvrager, undefined);

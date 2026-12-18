@@ -184,14 +184,8 @@ export async function loginForIdToken(opts) {
   return { ...result, tokens, idToken: decodeJwt(tokens.id_token), accessToken: decodeJwt(tokens.access_token), userinfo: await userinfo(tokens.access_token, opts.realm) };
 }
 
-/** De niveaus die de BFF voor DigiD kent (`Inlogbeslisser.NIVEAUS`); de simulator levert ze als acr. */
-const SAML_CLASSES = "urn:oasis:names:tc:SAML:2.0:ac:classes:";
-export const DIGID = {
-  basis: `${SAML_CLASSES}PasswordProtectedTransport`,
-  midden: `${SAML_CLASSES}MobileTwoFactorContract`,
-  substantieel: `${SAML_CLASSES}Smartcard`,
-  hoog: `${SAML_CLASSES}SmartcardPKI`,
-};
+/** De niveaus van het claimcontract (ADR 0035); de simulator levert ze als acr. */
+export const DIGID = { basis: "basis", midden: "midden", substantieel: "substantieel", hoog: "hoog" };
 
 /** Het niveau dat de DigiD-simulator (idp-sim, client portal-digid-broker) als acr in het ID-token zet. */
 export async function setDigidSimAcr(acr) {

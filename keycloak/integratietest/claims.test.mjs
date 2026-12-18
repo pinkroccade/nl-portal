@@ -1,7 +1,7 @@
 // Integratietest van het realm-contract (#1295, ADR 0034): wat komt er in het ID-token en de userinfo van `nl-portal-backend` na een login via een
 // DigiD-koppeling (OIDC, de gesimuleerde broker Signicat) en een wallet-koppeling (OIDC, gesimuleerd), met alleen ingebouwde Keycloak-mappers?
 // Contract: ID-token met `inlogmiddel` en `acr`; userinfo met `nin` en `nin_type` (het BSN nooit in het ID-token, dat gaat als id_token_hint de browser in).
-// `acting_subject_id` is een overgangsclaim tot de BFF op `nin` overgaat (#1294).
+// De claim `acr` is al een van de vier niveaunamen (ADR 0035).
 import { before, beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { DIGID, Jar, createPortalUser, decodeJwt, deletePortalUsers, exchange, login, loginForIdToken, portalUsers, removeWalletSimMapper, restoreWalletSimMapper, setDigidSimAcr, userinfo, waitForKeycloak } from "./stack.mjs";
@@ -18,7 +18,7 @@ const assertGeweigerd = (result) => {
 };
 
 const afwezig = (waarde) => waarde === undefined || waarde === "";
-const EIDAS_HOOG = "http://eidas.europa.eu/LoA/high";
+const EIDAS_HOOG = "hoog";
 
 describe("DigiD via OIDC-broker (Signicat, gesimuleerd)", () => {
   beforeEach(() => setDigidSimAcr(DIGID.midden));
@@ -29,8 +29,7 @@ describe("DigiD via OIDC-broker (Signicat, gesimuleerd)", () => {
     assert.equal(idToken.acr, DIGID.midden);
     assert.equal(userinfo.nin, "999990008");
     assert.equal(userinfo.nin_type, "BSN");
-    assert.equal(userinfo.acting_subject_id, "999990008", "overgangsclaim tot #1294");
-    for (const claim of ["nin", "nin_type", "acting_subject_id"]) assert.ok(afwezig(idToken[claim]), `${claim} staat niet in het ID-token`);
+    for (const claim of ["nin", "nin_type"]) assert.ok(afwezig(idToken[claim]), `${claim} staat niet in het ID-token`);
     assert.ok(afwezig(userinfo.legal_subject_id), "vertegenwoordiging is er niet via deze koppeling");
   });
 

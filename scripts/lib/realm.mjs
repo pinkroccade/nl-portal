@@ -11,18 +11,13 @@ import { CLIENT_AUTH_ALG } from "./clientsleutel.mjs";
 
 const TEMPLATE_MAP = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "keycloak", "realm-template");
 
-const SAML_KLASSE = "urn:oasis:names:tc:SAML:2.0:ac:classes:";
 /**
- * DigiD-niveaus als `acr`-waarde: de waarden die de volgordetabel van de BFF voor DigiD kent (`Inlogbeslisser.NIVEAUS`). Het realm vraagt
- * het niveau niet zelf aan: de BFF stuurt `acr_values` mee (`forwardParameters`) en toetst het geleverde niveau tegen het minimum van de tenant.
- * Aanname (#1285): Signicat levert voor DigiD deze waarden; dat is nog niet tegen een echte omgeving vastgesteld.
+ * De niveaus als `acr`-waarde: de vier niveaunamen van het claimcontract (ADR 0035). Keycloak levert `acr` al genormaliseerd; de BFF
+ * kent geen vertaaltabel meer. Het realm vraagt het niveau niet zelf aan: de BFF kan `acr_values` meegeven (`forwardParameters`) en toetst het
+ * geleverde niveau tegen het minimum van de tenant.
+ * Open (#1285): Signicat levert zelf geen niveaunamen; de vertaling van haar `acr` naar deze namen is nog niet in het realm ingericht.
  */
-export const DIGID_NIVEAU = {
-  basis: `${SAML_KLASSE}PasswordProtectedTransport`,
-  midden: `${SAML_KLASSE}MobileTwoFactorContract`,
-  substantieel: `${SAML_KLASSE}Smartcard`,
-  hoog: `${SAML_KLASSE}SmartcardPKI`,
-};
+export const DIGID_NIVEAU = { basis: "basis", midden: "midden", substantieel: "substantieel", hoog: "hoog" };
 const STANDAARD_NIVEAU = "substantieel";
 /** In productie geldt minimaal Substantieel (spec #499, "Testinlogmiddel"); `basis` en `midden` zijn alleen buiten productie toegestaan. */
 const PRODUCTIE_NIVEAUS = new Set(["substantieel", "hoog"]);
