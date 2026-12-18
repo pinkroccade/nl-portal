@@ -106,7 +106,7 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usersessionmodel-note-mapper",
           "config": {
-            "user.session.note": "identity_provider",
+            "user.session.note": "inlogmiddel",
             "claim.name": "inlogmiddel",
             "jsonType.label": "String",
             "id.token.claim": "true",
@@ -116,12 +116,12 @@
           }
         },
         {
-          "name": "acting-subject-id",
+          "name": "nin",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usersessionmodel-note-mapper",
           "config": {
-            "user.session.note": "acting_subject_id",
-            "claim.name": "acting_subject_id",
+            "user.session.note": "nin",
+            "claim.name": "nin",
             "jsonType.label": "String",
             "id.token.claim": "false",
             "access.token.claim": "false",
@@ -130,12 +130,26 @@
           }
         },
         {
-          "name": "legal-subject-id",
+          "name": "nin-verid",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usersessionmodel-note-mapper",
           "config": {
-            "user.session.note": "legal_subject_id",
-            "claim.name": "legal_subject_id",
+            "user.session.note": "nin.identifier",
+            "claim.name": "nin",
+            "jsonType.label": "String",
+            "id.token.claim": "false",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "false"
+          }
+        },
+        {
+          "name": "nin-type",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "config": {
+            "user.session.note": "nin_type",
+            "claim.name": "nin_type",
             "jsonType.label": "String",
             "id.token.claim": "false",
             "access.token.claim": "false",
@@ -234,8 +248,18 @@
         "name": "nl-portal-strikt",
         "description": "PKCE S256 verplicht en ROPC geweigerd voor elke client van het realm (#488)",
         "executors": [
-          { "executor": "pkce-enforcer", "configuration": { "auto-configure": "true" } },
-          { "executor": "reject-ropc-grant", "configuration": { "auto-configure": "true" } }
+          {
+            "executor": "pkce-enforcer",
+            "configuration": {
+              "auto-configure": "true"
+            }
+          },
+          {
+            "executor": "reject-ropc-grant",
+            "configuration": {
+              "auto-configure": "true"
+            }
+          }
         ]
       }
     ]
@@ -246,8 +270,15 @@
         "name": "nl-portal-alle-clients",
         "description": "Past het profiel nl-portal-strikt toe op elke client",
         "enabled": true,
-        "conditions": [{ "condition": "any-client", "configuration": {} }],
-        "profiles": ["nl-portal-strikt"]
+        "conditions": [
+          {
+            "condition": "any-client",
+            "configuration": {}
+          }
+        ],
+        "profiles": [
+          "nl-portal-strikt"
+        ]
       }
     ]
   },

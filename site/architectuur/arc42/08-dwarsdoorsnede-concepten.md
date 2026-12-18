@@ -16,12 +16,23 @@ de frontend vraagt `GET /api/public/sessie` om te weten of en als wie de gebruik
 callback toetst de `Inlogbeslisser` issuer, client, inlogmiddel, niveau, BSN (negen cijfers, elfproef) en vertegenwoordiging; een
 weigering is een securityevent met OIN en actor, nooit met BSN. De sessie staat in Redis (vluchtig, ADR 0017: ACL als allowlist van commando's met het wachtwoord als hash, geen
 persistentie, `noeviction`, TTL op elke sleutel, een limiet op login-starts per tenant en IP en per tenant, en een geheugengauge `nlportal.redis.geheugen.verhouding` voor een alarm op 70% en 85% van `maxmemory`; de alarmregel zelf is platforminrichting, #551) en bevat de afgeleide identiteit (met het BSN van de vertegenwoordigde: een restrisico, zie ADR 0022) en het ID-token voor RP-initiated logout.
-De herleiding van het BSN naar een BSN (en niet naar een pseudoniem of sectoraal nummer) gebeurt in de broker: de mapper voor
-`ActingSubjectID` en `LegalSubjectID` eist een `NameID` met de `NameQualifier` `urn:nl-eid-gdi:1.0:id:legacy-BSN` en laat anders de
-login falen, met een beveiligingsevent in de Keycloak-log met OIN, realm, koppeling en uitgever, zonder BSN (ADR 0022). De backend ziet de kwalificatie niet en houdt zijn
-eigen controle op sectorprefix, formaat en elfproef.
-Bij een DigiD-broker via OIDC (Signicat) doet `nlportal-oidc-claim-note-mapper` dat met een eigen fail-closed toets op de claim `nin_type` (moet `BSN` zijn, volgens de
-Signicat-documentatie); restrisico: de `acr`-waarden en de claimlevering (ID-token of userinfo) van Signicat zijn niet uit een primaire bron vastgesteld en niet tegen een echte tenant getest (ADR 0022, #550).
+**Claimcontract.** De BFF kent geen DigiD, eHerkenning of Yivi, alleen het claimcontract van [ADR 0035](../../development/adr/0035-claimcontract-tussen-keycloak-en-de-bff.md):
+`inlogmiddel` en `acr` in het ID-token, `nin` en `nin_type` in de userinfo. Keycloak zet de gegevens van elke koppeling om naar dat contract.
+Per inlogmiddel verplicht de BFF dezelfde claims (`Inlogbeslisser.VERPLICHT`):
+
+| Inlogmiddel | Verplicht | Geweigerd |
+|---|---|---|
+| DigiD, Yivi, gebruikersnaam | `nin`, `nin_type` (`BSN`) en `acr` | `kvk`, `legal_subject` en `legal_subject_id` (gereserveerd tot eHerkenning en DigiD Machtigen bestaan) |
+| DigiD Machtigen, eHerkenning | n.v.t. | het middel zelf (niet gebouwd) |
+
+De BFF verwacht een `acr` in de vier niveaunamen `basis`, `midden`, `substantieel` of `hoog`; hij heeft geen SAML-URN- of eIDAS-tabel meer en weigert elke andere waarde. De realm-template levert die genormaliseerde waarde zelf niet (de mapper kopieert de `acr` ongewijzigd; alleen de simulator levert de vier namen): de Signicat-mapping per echte `acr`-waarde is open punt #1285 en blokkeert livegang. Tot dan geeft een echte `acr` `NIVEAU_ONBEKEND` (fail closed).
+Eén generieke functie normaliseert `nin` (`NinNormalisatie`): `nin_type` moet bekend zijn (nu `BSN`); een `nin` van de vorm `<sectorcode>:<nummer>` wordt gestript
+als de sectorcode bij het type past (`s00000000` bij `BSN`, een andere weigert); een schoon `nin` uit een OIDC-bron blijft zoals het is; daarna de elfproef. Een
+weigering is een vaste reden (`nin_type`, `bsn_ongeldig`, `niveau_*`), nooit de waarde. `BSN_IN_ID_TOKEN` blijft als vangnet: een BSN-claim (`nin`,
+`legal_subject`, `legal_subject_id`) in het ID-token weigert de login, ook bij realm-drift.
+`kvk` wordt zowel in het ID-token als in de userinfo geweigerd.
+Restrisico: de waarden die een echte Signicat-tenant levert (`acr`, `nin` in ID-token of userinfo) zijn niet tegen die tenant getest (ADR 0035, #1285).
+Het BSN blijft in Keycloak staan (`federated_identity`, sessie), zie ADR 0035.
 Het BSN komt bij de callback uit de userinfo van Keycloak en staat niet in het ID-token; het ID-token bevat alleen `sub` (Keycloak-gebruikers-ID),
 `acr`, `inlogmiddel`, `auth_time`, `sid` en de standaardclaims, geen `preferred_username`, `name` of `email`.
 De tenant is een gecontroleerd sessieattribuut (`nlp.tenant`), geen onderdeel van de sleutel; een sessie die op de host van een
@@ -45,19 +56,16 @@ gelezen: er is geen resource-server. **Uitzondering:** de postsale-webhook van p
 komt niet uit een browser en authenticeert met zijn eigen handtekening/`keyId`; die ene route is vrijgesteld van CSRF- en Origin-controle.
 Tweede uitzondering: back-channel logout van de IdP (`POST /api/public/backchannel-logout`, exact dat pad): het logout-token is de authenticatie en de host bepaalt de tenant.
 
-**Back-channel logout (T24).** Een in Keycloak beëindigde sessie beëindigt ook de portaalsessie, op elke replica. Het sessieregister in Redis (`nlp:sid:<OIN>:<sid>`) koppelt de `sid` van het ID-token aan de portaalsessie van de tenant; de logout-URI loopt via de host van de tenant. De backend valideert het logout-token volledig (handtekening met de sleutels van de tenant-realm, `iss`, `aud`, `iat`, `exp`, `events`, geen `nonce`, `jti`) en weigert een herhaald `jti` (`nlp:logout-jti:<OIN>:<jti>`, gedeeld tussen replica's), dat pas wordt vastgelegd nadat de sessies zijn verwijderd, zodat een herhaling na een storing geen replay is. Vóór de verwijdering zet de backend een tombstone per `sid` (`nlp:sid-uit:<OIN>:<sid>`, met TTL): een sessie die tegelijk met het logout-token nog wordt aangemaakt, of een sessie die de verwijdering miste, wordt bij het opslaan en bij het volgende verzoek alsnog beëindigd (reden `backchannel_logout`). De sleutels van de realm komen uit een eigen JWKS-cache (cooldown van 60 seconden, ook na een mislukte ophaal) in plaats van de standaardophaal van Spring, die bij elke onbekende `kid` opnieuw ophaalt. Het endpoint heeft een eigen limiet per IP en per tenant. Elke weigering is een securityevent (`logout_token_geweigerd`) met een vaste reden. De SSO-tijden van het realm zijn niet langer dan de portaaltijden en elke login begint met `prompt=login`, dus een verlopen portaalsessie wordt niet stil hersteld. De CSP van het frontend-image (`connect-src 'self'`, `frame-ancestors 'none'`, `base-uri 'self'`, `object-src 'none'`, geen `localhost`) wordt in `scripts/nginx-conf.test.mjs` getoetst.
+**Back-channel logout (T24).** Een in Keycloak beëindigde sessie beëindigt ook de portaalsessie, op elke replica. Het sessieregister in Redis (`nlp:sid:<OIN>:<sid>`) koppelt de `sid` van het ID-token aan de portaalsessie van de tenant; de logout-URI loopt via de host van de tenant. De backend valideert het logout-token volledig (handtekening met de sleutels van de tenant-realm, `iss`, `aud`, `iat`, `exp`, `events`, geen `nonce`, `jti`) en weigert een herhaald `jti` (`nlp:logout-jti:<OIN>:<jti>`, gedeeld tussen replica's), dat pas wordt vastgelegd nadat de sessies zijn verwijderd, zodat een herhaling na een storing geen replay is. Vóór de verwijdering zet de backend een tombstone per `sid` (`nlp:sid-uit:<OIN>:<sid>`, met TTL): een sessie die tegelijk met het logout-token nog wordt aangemaakt, of een sessie die de verwijdering miste, wordt bij het opslaan en bij het volgende verzoek alsnog beëindigd (reden `backchannel_logout`). De sleutels van de realm komen uit een eigen JWKS-cache (cooldown van 60 seconden, ook na een mislukte ophaal) in plaats van de standaardophaal van Spring, die bij elke onbekende `kid` opnieuw ophaalt. Het endpoint heeft een eigen limiet per IP en per tenant. Elke weigering is een securityevent (`logout_token_geweigerd`) met een vaste reden. De SSO-tijden van het realm zijn niet langer dan de portaaltijden en elke login begint met `prompt=login`, dus een verlopen portaalsessie wordt niet stil hersteld. Vóór elke login beëindigt `SessieBeeindiger` bovendien de Keycloak-sessie van de eerdere login (`end_session` met `id_token_hint`, ADR 0034), zodat een hergebruikte sessie geen `acr` of BSN erft: zonder portaalsessie is er geen hint en gaat de login door; alleen een bewezen beëindigde sessie (2xx) laat de login doorgaan, want Keycloak 26.8.2 geeft een 400 bij een hint die niet klopt zonder de sessie te beëindigen; een 4xx, een storing (5xx, time-out van 2 seconden verbinden en 3 seconden lezen, onbereikbaar) geeft een 503 met securityevent `login_start_geweigerd` (reden `end_session`), omdat de Keycloak-sessie dan nog kan bestaan. De CSP van het frontend-image (`connect-src 'self'`, `frame-ancestors 'none'`, `base-uri 'self'`, `object-src 'none'`, geen `localhost`) wordt in `scripts/nginx-conf.test.mjs` getoetst.
 
-**Niveau (`acr`) per inlogmiddel.** De callback zet de `acr` van het ID-token om via een vaste tabel; een onbekende of lege waarde
+**Niveau (`acr`) per inlogmiddel.** De callback toetst de `acr` van het ID-token tegen de vier niveaunamen; een onbekende of lege waarde
 (ook `""`) geldt als afwezig en wordt geweigerd. Daarna geldt het minimum van de tenant. Keycloak laat zelf een lager niveau door,
 dus de backend toetst altijd.
 
 | Inlogmiddel | `acr`-waarde | Niveau |
 |---|---|---|
-| DigiD | `urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport` | Basis |
-| DigiD | `...:MobileTwoFactorContract` | Midden |
-| DigiD | `...:Smartcard` | Substantieel |
-| DigiD | `...:SmartcardPKI` | Hoog |
-| Yivi (nog uit) | `http://eidas.europa.eu/LoA/low`, `substantial`, `high` | Basis, Substantieel, Hoog |
+| DigiD (Signicat, OIDC) | door Keycloak genormaliseerd naar een van de vier niveaus; de Signicat-waarden zijn nog niet vastgesteld ([ADR 0035](../../development/adr/0035-claimcontract-tussen-keycloak-en-de-bff.md), #1285) | genormaliseerd niveau, minimum per tenant |
+| Yivi via Ver.iD (alleen demo) | vast Basis, want Ver.iD levert geen niveau ([#529](https://github.com/pinkroccade/nl-portal/issues/529)) | Basis |
 | eHerkenning | (nog geen waarden: geweigerd) | n.v.t. |
 | Gebruikersnaam (niet in productie) | `Basis` | Basis |
 
@@ -90,7 +98,7 @@ niveau-tabel hierboven. Bron: ASVS 5.0 6.1.3 (`N-ASVS-5.0`).
 
 | Route | Stand | Via | Niveau en afdwinging |
 |---|---|---|---|
-| DigiD | gebouwd | SAML-koppeling in het realm (mappers van het eigen Keycloak-image), of OIDC-broker (Signicat, nog geen realm-fragment) | `acr` naar niveau, minimum per tenant (standaard Substantieel); BSN uit de userinfo met sectorprefix, elfproef en NameQualifier-toets in de broker |
+| DigiD | gebouwd | OIDC-broker Signicat, koppeling `digid` met de ingebouwde sessienotitie-mapper; een Signicat-specifiek realm-fragment ontbreekt nog (#550) | genormaliseerde `acr`, minimum per tenant (standaard Substantieel); `nin` en `nin_type` uit de userinfo, sectorcode-toets en elfproef in de BFF |
 | Wallet (Yivi via Ver.iD) | alleen demo | OIDC-koppeling; het realm weigert hem buiten `omgevingstype: ontwikkeling` | Vast niveau Basis, want Ver.iD levert geen niveau ([#529](https://github.com/pinkroccade/nl-portal/issues/529)) |
 | Gebruikersnaam en wachtwoord | alleen niet-productie | Standaardformulier van Keycloak | Basis; niet toegestaan in een productie-tenant |
 | DigiD Machtigen | niet gebouwd | n.v.t. | De backend weigert een login ermee |
@@ -105,10 +113,10 @@ maar de afdwinging zit in de backend.
 
 | Punt | Effect | Issue |
 |---|---|---|
-| BSN in de Keycloak-database (NameID en sessienotities) | Workflow `bsn-opruimen` verwijdert het burgeraccount na de bewaartermijn (standaard 24 uur, effectief tot ~36 uur); back-ups niet gedekt; zie [Keycloak configuratie](../../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database) | [#797](https://github.com/pinkroccade/nl-portal/issues/797) |
+| BSN in de Keycloak-database (`federated_identity` en sessie) | Workflow `bsn-opruimen` verwijdert het burgeraccount na de bewaartermijn (standaard 24 uur, effectief tot ~36 uur); back-ups niet gedekt; zie [Keycloak configuratie](../../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database) | [#797](https://github.com/pinkroccade/nl-portal/issues/797) |
 | WebKit in de CI-stack | De login in WebKit is niet bewezen zolang de stack geen https spreekt | [#788](https://github.com/pinkroccade/nl-portal/issues/788) |
 | Geen alarmregel op het Redis-geheugen | De backend levert de gauge, de alarmregel is platforminrichting. Bij `noeviction` vallen logins uit als Redis vol zit | [#785](https://github.com/pinkroccade/nl-portal/issues/785) |
-| DigiD-NameQualifier en Signicat-BSN niet getoetst tegen echt verkeer | Blokkeert de eerste DigiD-productie-uitrol; de OIDC-broker (Signicat) heeft nog geen realm-fragment | [#550](https://github.com/pinkroccade/nl-portal/issues/550) |
+| Signicat-BSN (`nin`, `nin_type`) niet getoetst tegen echt verkeer | Blokkeert de eerste DigiD-productie-uitrol; de OIDC-broker (Signicat) heeft nog geen Signicat-specifiek realm-fragment | [#550](https://github.com/pinkroccade/nl-portal/issues/550) |
 
 Verder: back-channel logout is best effort, een gemiste logout laat de sessie staan tot de eigen timeouts; DigiD Substantieel voldoet niet aan
 ASVS 6.3.3 (L3), een vastgelegde afwijking (ADR 0022 besluit 12); de bestandsrechten van de sleutelmap zijn niet op Linux met een tweede uid getoetst.
@@ -183,7 +191,7 @@ lopen, niet als hardcoded string.
   integratietests; die hebben geen database nodig; alleen de `zgw:openklant`-tests starten via de
   Gradle docker-compose-plugin een OpenKlant-container (Docker moet dan draaien). De CI-poort
   `mise run backend:check` draait beide via `./gradlew build`.
-- **End-to-end**: `mise run e2e:test` start de quickstart-stack met de smoke-images en draait de Playwright-suite (login in Chromium en Firefox, cross-tenant-scenario's, back-channel logout); `mise run keycloak:bff-login-test` en `keycloak:integration-test` toetsen de BFF en de Keycloak-mappers tegen een echte Keycloak. Alle drie vragen Docker en draaien niet in `mise run test`.
+- **End-to-end**: `mise run e2e:test` start de quickstart-stack met de smoke-images en draait de Playwright-suite (login in Chromium en Firefox, cross-tenant-scenario's, back-channel logout); `mise run keycloak:bff-login-test` en `keycloak:integration-test` toetsen de BFF en het realm-contract (ingebouwde mappers, ADR 0035) tegen een echte Keycloak. Alle drie vragen Docker en draaien niet in `mise run test`.
 - **Frontend**: `mise run frontend:test` (vitest, workspace-breed via `vitest.workspace.ts`) en
   `mise run frontend:lint` (ESLint en Stylelint); de CI-poort `mise run frontend:check` voegt
   build, typecheck, Prettier en het bundelbudget (`frontend:bundelbudget`) toe.

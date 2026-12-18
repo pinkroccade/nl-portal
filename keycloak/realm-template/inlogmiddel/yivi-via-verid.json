@@ -29,8 +29,10 @@
     }
   ],
   "identityProviderMappers": [
-    { "name": "acr", "identityProviderAlias": "yivi", "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper", "config": { "syncMode": "FORCE", "attribute": "acr", "attribute.value": "http://eidas.europa.eu/LoA/low" } },
-    { "name": "acting", "identityProviderAlias": "yivi", "identityProviderMapper": "nlportal-oidc-claim-note-mapper", "config": { "syncMode": "FORCE", "claim.name": "nin.identifier", "note": "acting_subject_id" } },
+    { "name": "acr", "identityProviderAlias": "yivi", "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper", "config": { "syncMode": "FORCE", "attribute": "acr", "attribute.value": "basis" } },
+    { "name": "acting", "identityProviderAlias": "yivi", "identityProviderMapper": "oidc-user-session-note-idp-mapper", "config": { "syncMode": "FORCE", "are.claim.values.regex": "true", "claims": "[{\"key\":\"nin.identifier\",\"value\":\".+\"}]" } },
+    { "name": "nin-type", "identityProviderAlias": "yivi", "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper", "config": { "syncMode": "FORCE", "attribute": "nin_type", "attribute.value": "BSN" } },
+    { "name": "inlogmiddel", "identityProviderAlias": "yivi", "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper", "config": { "syncMode": "FORCE", "attribute": "inlogmiddel", "attribute.value": "yivi" } },
     { "name": "gebruikersnaam", "identityProviderAlias": "yivi", "identityProviderMapper": "oidc-username-idp-mapper", "config": { "syncMode": "IMPORT", "template": "${ALIAS}.${UUID}", "target": "LOCAL" } }
   ]
 }

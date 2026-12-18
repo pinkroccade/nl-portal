@@ -31,8 +31,6 @@ alternatief serieus is overwogen.
   principe P-18, vijf aangenomen inbreuken, drie vragen per ontwerp (beperken, ontdekken, herstellen), geldt bij nieuw werk en refactoring; wacht op beoordeling door de architect (#1239).
 - [ADR 0033: foutcontract voor browsernavigaties van de BFF](./0033-foutcontract-voor-browsernavigaties-van-de-bff.md):
   echte status met JSON voor API-clients en een HTML-pagina met meta refresh naar het inlogscherm voor browsers, een referentienummer uit het securityevent, `TE_VEEL_VERZOEKEN` als vijfde uitkomst en een `type`-URN per fout; wacht op beoordeling door de architect (#1246).
-- [ADR 0035: claimcontract tussen Keycloak en de BFF](./0035-claimcontract-tussen-keycloak-en-de-bff.md):
-  `inlogmiddel` en `acr` in het ID-token, `nin` en `nin_type` in de userinfo, verplichte claims per inlogmiddel en één generieke sectorprefix-functie in de BFF; vult ADR 0034 aan; wacht op beoordeling door de architect (#1280).
 - [ADR 0028: gedeelde datalaag en fouttaxonomie voor de frontend](./0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md):
   `useModuleQuery`, één lijstcomponent, een Apollo `errorLink` met vier uitkomsten en een zichtbaar referentienummer; `degraded` als
   toestand vooraf; gebouwd in #712.
@@ -40,6 +38,9 @@ alternatief serieus is overwogen.
 
 ## Recent geaccepteerd
 
+- [ADR 0035: claimcontract tussen Keycloak en de BFF](./0035-claimcontract-tussen-keycloak-en-de-bff.md):
+  `inlogmiddel` en een genormaliseerde `acr` in het ID-token, `nin` en `nin_type` in de userinfo, verplichte claims per inlogmiddel en één generieke
+  normalisatie van `nin` in de BFF; vult ADR 0034 aan; geaccepteerd op 2026-12-18 (epic #1280, #1294).
 - [ADR 0030: koppelingen, één implementatie per gedrag](./0030-koppelingen-een-implementatie-per-gedrag.md):
   één pager in core met een uitkomsttype `Volledig`/`Afgekapt`, modulestatus in core, een bron-401 is nooit een sessiefout, twee lagen
   foutcode (inwoner en beheerder); geaccepteerd op 2026-12-14 (epic #1136).

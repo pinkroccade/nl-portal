@@ -79,6 +79,7 @@ abstract class BffTestBasis {
                 .build()
         BffTestOmgeving.klok.reset()
         BffTestOmgeving.gebeurtenissen.clear()
+        BffTestOmgeving.endSessionStoring.set(null)
         BffTestOmgeving.tenants.forEach { it.tokens.spec = TokenSpec() }
         leegProviderVerzoeken()
     }

@@ -38,7 +38,7 @@ login-starts (`InlogStartLimiet`) is bedoelde functionaliteit; de weergave is he
      lezen we niet uit Redis). Headers: `Cache-Control: no-store`, `Referrer-Policy: no-referrer` en
      `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, zoals `InlogSuccesHandler`.
 3. **Welke weigeringen een referentie krijgen:** alleen die een echte inwoner kan raken: 429 op login-start, 400 op een foute of
-   ontbrekende `inlogmiddel` (generieke melding "inloggen mislukt") en 400 op een callback zonder of met foute `iss`. De bewust kale
+   ontbrekende `inlogmiddel` (generieke melding "inloggen mislukt") en 400 op een callback zonder of met foute `iss`. Daar komt bij: 503 op login-start als de IdP-sessie van de eerdere login niet te beëindigen is (`end_session`, #1281, [ADR 0034](./0034-upstream-keycloak-zonder-eigen-image.md)); dezelfde weergave, met de generieke melding "inloggen mislukt". De bewust kale
    antwoorden (onbekende host, vreemde registratie-id, tenant-mismatch, CSRF, Origin) blijven kaal: een referentie zou ze
    onderscheidbaar maken.
 4. **Eén referentie:** het `correlatieId` van het `Beveiligingsgebeurtenis`. De uitzondering draagt het mee naar de afhandelaar; een

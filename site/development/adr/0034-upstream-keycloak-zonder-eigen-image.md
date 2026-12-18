@@ -20,11 +20,15 @@ DigiD loopt via een broker (Signicat) over OIDC. Native DigiD over SAML vraagt e
 - NL Portal gebruikt het upstream-image `quay.io/keycloak/keycloak` op een **vaste versie of digest**, nooit `latest`. Renovate bumpt de
   versie. Hardening is aan het ops-team; de repo dient test en ontwikkeling.
 - Het betrouwbaarheidsniveau (`acr`) en het BSN komen met de **ingebouwde** mapper `oidc-user-session-note-idp-mapper` in een
-  sessienotitie: `claims` = `acr` en `acting_subject_id` met waarde `.+`, `are.claim.values.regex` aan. De mapper werkt als filter op
+  sessienotitie: `claims` = `acr` en `nin` (claimcontract, [ADR 0035](./0035-claimcontract-tussen-keycloak-en-de-bff.md); eerder `acting_subject_id`) met waarde `.+`, `are.claim.values.regex` aan. De mapper werkt als filter op
   claimnaam en -waarde, niet als kopie.
 - De BFF beëindigt de Keycloak-sessie (OIDC `end_session` met `id_token_hint`) **vóór elke nieuwe login**. De ingebouwde mapper zet een
   notitie alleen als de claim aanwezig is; in een hergebruikte Keycloak-sessie blijft dan de waarde van de eerdere login staan.
   Bewezen met een simulator tegen 26.8.2: zonder logout houdt een tweede login zonder `acr` het eerdere niveau, met logout niet.
+  Uitwerking (#1281): server-naar-server `GET` op het interne `end_session`-adres met `id_token_hint` en `client_id`, in `SessieBeeindiger`. Zonder portaalsessie
+  (geen hint) gaat de login door. De login gaat alleen verder als de sessie aantoonbaar weg is; elke andere uitkomst start de login niet (503, securityevent `login_start_geweigerd` met reden `end_session`, fail closed): een 4xx, een 5xx, een time-out (2 seconden verbinden, 3 seconden lezen) en onbereikbaar.
+  Gemeten tegen Keycloak 26.8.2 (`keycloak/integratietest/end-session.test.mjs`, zonder cookies zoals de BFF het doet): een geldige, een verlopen maar correct ondertekende en een al beëindigde hint geven 200 en de sessie bestaat daarna niet meer; een rommelhint, een hint met een ongeldige handtekening en een hint met een andere `client_id` geven 400 en laten de sessie bestaan, met het oude niveau en BSN. Een 4xx bewijst dus niet dat de sessie weg is. Gevolg: een portaalsessie met een hint die Keycloak niet meer aanvaardt (bijvoorbeeld na sleutelrotatie van het realm) kan niet opnieuw inloggen tot die portaalsessie verloopt; dat is een bewuste keuze boven een mogelijk oud niveau of BSN.
+  Restrisico: een Keycloak-sessie waarvan de portaalsessie al is verlopen heeft geen hint en blijft buiten bereik; de SSO-tijden van het realm zijn daarom niet langer dan de portaaltijden (ADR 0022).
 - De BFF toetst de kwalificatie van het BSN (`nin_type` = `BSN`, #550). De ingebouwde mapper doet dat niet.
 - Is er later functionaliteit die inrichting niet dekt, dan komt er een eigen provider-jar die de omgeving importeert. Nu is dat niet nodig.
 

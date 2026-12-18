@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Integratietest van de Keycloak-provider: eigen image tegen een echte Keycloak met gesimuleerde DigiD en wallet (vereist Docker; zie keycloak/README.md)"
+#MISE description="Integratietest van het realm-contract: het standaard Keycloak-image (vaste versie en digest uit docker-compose/compose.yaml) tegen een echte Keycloak met gesimuleerde DigiD (OIDC, Signicat) en wallet (vereist Docker; zie keycloak/README.md)"
 #MISE depends=["keycloak:image"]
 set -euo pipefail
 
@@ -8,9 +8,13 @@ DOCKER_BIN="$(command -v docker)"
 if command -v cygpath > /dev/null 2>&1; then DOCKER_BIN="$(cygpath -w "$DOCKER_BIN")"; fi
 export DOCKER_BIN
 
-cd "$(dirname "$0")/../../keycloak/integratietest"
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+KEYCLOAK_IMAGE="$(node "$ROOT/scripts/keycloak-image-ref.mjs")"
+export KEYCLOAK_IMAGE
+
+cd "$ROOT/keycloak/integratietest"
 trap 'docker compose down -v' EXIT
 docker compose down -v > /dev/null 2>&1 || true
 docker compose up -d
 # Bestanden na elkaar: ze delen de realm portal (gebruikers worden tussen tests opgeruimd); realm-kcc laadt eigen realms.
-node --test --test-concurrency=1 image-rechten.test.mjs claims.test.mjs handmatig.test.mjs bsn-opruimen.test.mjs backchannel.test.mjs sso-open-formulieren.test.mjs realm-kcc.test.mjs
+node --test --test-concurrency=1 claims.test.mjs end-session.test.mjs backchannel.test.mjs sso-open-formulieren.test.mjs realm-kcc.test.mjs
