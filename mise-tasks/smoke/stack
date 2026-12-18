@@ -4,13 +4,13 @@ set -euo pipefail
 
 # Eigen compose-projectnaam en netwerk; de containernamen en poorten (3000, 8080, 8082, 6379) zijn vast, dus stop een draaiende
 # quickstart eerst. De stack gaat na afloop met zijn volumes weg (SMOKE_KEEP=1 laat hem staan). Images: standaard de uitvoer van
-# `mise run smoke:images`; overschrijf met NL_PORTAL_{BACKEND,FRONTEND,KEYCLOAK}_IMAGE om andere (bijvoorbeeld uit een registry) te toetsen.
+# `mise run smoke:images`; overschrijf met NL_PORTAL_{BACKEND,FRONTEND}_IMAGE om andere (bijvoorbeeld uit een registry) te toetsen. Keycloak is het standaard upstream-image
+# uit docker-compose/compose.yaml (versie en digest); NL_PORTAL_KEYCLOAK_IMAGE overschrijft het.
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PROJECT="nlp-smoke"
 export NL_PORTAL_NETWORK="$PROJECT"
 export NL_PORTAL_BACKEND_IMAGE="${NL_PORTAL_BACKEND_IMAGE:-nl-portal-backend:smoke}"
 export NL_PORTAL_FRONTEND_IMAGE="${NL_PORTAL_FRONTEND_IMAGE:-nl-portal-frontend:smoke}"
-export NL_PORTAL_KEYCLOAK_IMAGE="${NL_PORTAL_KEYCLOAK_IMAGE:-nl-portal-keycloak:smoke}"
 # De clientsleutel is 0600 van de gebruiker die dev:setup draaide; de backend-container leest hem als diezelfde uid.
 export LOCAL_UID="${LOCAL_UID:-$(id -u)}" LOCAL_GID="${LOCAL_GID:-$(id -g)}"
 # De e2e (SMOKE_NA=e2e:test) logt in als de testpersonen van de DigiD-simulator en toetst Mijn afval tegen de Diftar-mock (#934):
@@ -34,7 +34,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-for image in "$NL_PORTAL_BACKEND_IMAGE" "$NL_PORTAL_FRONTEND_IMAGE" "$NL_PORTAL_KEYCLOAK_IMAGE"; do
+for image in "$NL_PORTAL_BACKEND_IMAGE" "$NL_PORTAL_FRONTEND_IMAGE"; do
   docker image inspect "$image" > /dev/null 2>&1 || { echo "Image $image ontbreekt: draai eerst mise run smoke:images" >&2; exit 1; }
 done
 

@@ -141,8 +141,7 @@ die los je op in de Gradle-BOM-overrides (`backend/build.gradle.kts`, `Versions.
 `verification-metadata.xml`.
 
 `keycloak/.grype.yaml` (poort `security:keycloak-vuln-scan`) volgt dezelfde gedachte (reden en herzieningsdatum), maar in een eigen
-vorm: elk item heeft `# Reden:` en `# Vervalt: JJJJ-MM-DD` zoals hierboven, en `mise run security:keycloak-vuln-scan` (en `security:keycloak-image-scan` voor
-het gepushte image in `build-once.yml`) draait eerst `scripts/grype-allowlist-check.mjs`. Een verlopen uitzondering laat dus de CI-job `keycloak` in `ci.yml` falen
+vorm: elk item heeft `# Reden:` en `# Vervalt: JJJJ-MM-DD` zoals hierboven, en `mise run security:keycloak-vuln-scan` (en `security:keycloak-image-scan`, op verzoek, voor een gepushte digest) draait eerst `scripts/grype-allowlist-check.mjs`. Een verlopen uitzondering laat dus de CI-job `keycloak` in `ci.yml` falen
 (controlepunt van #524: guava 33.6.0-jre, uiterlijk 2027-01-31 herzien).
 
 ### Defend — hardening die niet in een scan-rapport staat

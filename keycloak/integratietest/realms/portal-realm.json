@@ -99,7 +99,7 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usersessionmodel-note-mapper",
           "config": {
-            "user.session.note": "identity_provider",
+            "user.session.note": "inlogmiddel",
             "claim.name": "inlogmiddel",
             "jsonType.label": "String",
             "id.token.claim": "true",
@@ -108,12 +108,12 @@
           }
         },
         {
-          "name": "acting-subject-id",
+          "name": "nin",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usersessionmodel-note-mapper",
           "config": {
-            "user.session.note": "acting_subject_id",
-            "claim.name": "acting_subject_id",
+            "user.session.note": "nin",
+            "claim.name": "nin",
             "jsonType.label": "String",
             "id.token.claim": "false",
             "access.token.claim": "false",
@@ -121,12 +121,12 @@
           }
         },
         {
-          "name": "legal-subject-id",
+          "name": "nin-type",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usersessionmodel-note-mapper",
           "config": {
-            "user.session.note": "legal_subject_id",
-            "claim.name": "legal_subject_id",
+            "user.session.note": "nin_type",
+            "claim.name": "nin_type",
             "jsonType.label": "String",
             "id.token.claim": "false",
             "access.token.claim": "false",
@@ -167,21 +167,24 @@
   "identityProviders": [
     {
       "alias": "digid",
-      "providerId": "saml",
+      "providerId": "oidc",
       "enabled": true,
       "firstBrokerLoginFlowAlias": "auto-broker-login",
       "config": {
-        "singleSignOnServiceUrl": "http://localhost:18080/realms/idp-sim/protocol/saml",
-        "entityId": "http://localhost:18080/realms/portal",
-        "nameIDPolicyFormat": "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent",
-        "postBindingAuthnRequest": "true",
-        "postBindingResponse": "true",
-        "wantAssertionsSigned": "true",
+        "authorizationUrl": "http://localhost:18080/realms/idp-sim/protocol/openid-connect/auth",
+        "tokenUrl": "http://localhost:18080/realms/idp-sim/protocol/openid-connect/token",
+        "jwksUrl": "http://localhost:18080/realms/idp-sim/protocol/openid-connect/certs",
+        "issuer": "http://localhost:18080/realms/idp-sim",
+        "clientId": "portal-digid-broker",
+        "clientSecret": "digid-sim-secret",
+        "clientAuthMethod": "client_secret_post",
+        "useJwksUrl": "true",
         "validateSignature": "true",
-        "signingCertificate": "SETUP-VERVANGT-DIT",
-        "syncMode": "FORCE",
-        "authnContextClassRefs": "[\"urn:oasis:names:tc:SAML:2.0:ac:classes:MobileTwoFactorContract\"]",
-        "authnContextComparisonType": "minimum"
+        "pkceEnabled": "true",
+        "pkceMethod": "S256",
+        "disableUserInfo": "true",
+        "defaultScope": "openid",
+        "syncMode": "FORCE"
       }
     },
     {
@@ -202,24 +205,6 @@
         "defaultScope": "openid",
         "syncMode": "FORCE"
       }
-    },
-    {
-      "alias": "digid-handmatig",
-      "providerId": "saml",
-      "enabled": true,
-      "firstBrokerLoginFlowAlias": "auto-broker-login",
-      "config": {
-        "singleSignOnServiceUrl": "http://localhost:18082/sso",
-        "entityId": "http://localhost:18080/realms/portal",
-        "idpEntityId": "http://localhost:18082/idp",
-        "nameIDPolicyFormat": "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent",
-        "postBindingAuthnRequest": "true",
-        "postBindingResponse": "true",
-        "wantAssertionsSigned": "true",
-        "validateSignature": "true",
-        "signingCertificate": "SETUP-VERVANGT-DIT",
-        "syncMode": "FORCE"
-      }
     }
   ],
   "components": {
@@ -236,63 +221,69 @@
   },
   "identityProviderMappers": [
     {
-      "name": "acr",
+      "name": "sessienotities",
       "identityProviderAlias": "digid",
-      "identityProviderMapper": "nlportal-saml-authncontext-note-mapper",
+      "identityProviderMapper": "oidc-user-session-note-idp-mapper",
       "config": {
         "syncMode": "FORCE",
-        "note": "acr"
+        "are.claim.values.regex": "true",
+        "claims": "[{\"key\":\"acr\",\"value\":\".+\"},{\"key\":\"nin\",\"value\":\".+\"}]"
       }
     },
     {
-      "name": "acr",
+      "name": "nin-type",
+      "identityProviderAlias": "digid",
+      "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "attribute": "nin_type",
+        "attribute.value": "BSN"
+      }
+    },
+    {
+      "name": "inlogmiddel",
+      "identityProviderAlias": "digid",
+      "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper",
+      "config": {
+        "syncMode": "FORCE",
+        "attribute": "inlogmiddel",
+        "attribute.value": "digid"
+      }
+    },
+    {
+      "name": "sessienotities",
       "identityProviderAlias": "wallet",
-      "identityProviderMapper": "nlportal-oidc-claim-note-mapper",
+      "identityProviderMapper": "oidc-user-session-note-idp-mapper",
       "config": {
         "syncMode": "FORCE",
-        "claim.name": "acr",
-        "note": "acr"
+        "are.claim.values.regex": "true",
+        "claims": "[{\"key\":\"acr\",\"value\":\".+\"},{\"key\":\"nin\",\"value\":\".+\"}]"
       }
     },
     {
-      "name": "acting-wallet",
+      "name": "nin-type",
       "identityProviderAlias": "wallet",
-      "identityProviderMapper": "nlportal-oidc-claim-note-mapper",
+      "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper",
       "config": {
         "syncMode": "FORCE",
-        "claim.name": "acting_subject_id",
-        "qualifier.claim": "nin_type",
-        "qualifier.value": "BSN",
-        "oin": "00000099000000000001",
-        "note": "acting_subject_id"
+        "attribute": "nin_type",
+        "attribute.value": "BSN"
       }
     },
     {
-      "name": "acting",
-      "identityProviderAlias": "digid",
-      "identityProviderMapper": "nlportal-saml-attribute-note-mapper",
+      "name": "inlogmiddel",
+      "identityProviderAlias": "wallet",
+      "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper",
       "config": {
         "syncMode": "FORCE",
-        "nameid.qualifier.toets": "uit",
-        "attribute.name": "urn:nl-eid-gdi:1.0:ActingSubjectID",
-        "note": "acting_subject_id"
-      }
-    },
-    {
-      "name": "legal",
-      "identityProviderAlias": "digid",
-      "identityProviderMapper": "nlportal-saml-attribute-note-mapper",
-      "config": {
-        "syncMode": "FORCE",
-        "nameid.qualifier.toets": "uit",
-        "attribute.name": "urn:nl-eid-gdi:1.0:LegalSubjectID",
-        "note": "legal_subject_id"
+        "attribute": "inlogmiddel",
+        "attribute.value": "yivi"
       }
     },
     {
       "name": "gebruikersnaam",
       "identityProviderAlias": "digid",
-      "identityProviderMapper": "saml-username-idp-mapper",
+      "identityProviderMapper": "oidc-username-idp-mapper",
       "config": {
         "syncMode": "IMPORT",
         "template": "${ALIAS}.${UUID}",
@@ -303,47 +294,6 @@
       "name": "gebruikersnaam",
       "identityProviderAlias": "wallet",
       "identityProviderMapper": "oidc-username-idp-mapper",
-      "config": {
-        "syncMode": "IMPORT",
-        "template": "${ALIAS}.${UUID}",
-        "target": "LOCAL"
-      }
-    },
-    {
-      "name": "acr",
-      "identityProviderAlias": "digid-handmatig",
-      "identityProviderMapper": "nlportal-saml-authncontext-note-mapper",
-      "config": {
-        "syncMode": "FORCE",
-        "note": "acr"
-      }
-    },
-    {
-      "name": "acting",
-      "identityProviderAlias": "digid-handmatig",
-      "identityProviderMapper": "nlportal-saml-attribute-note-mapper",
-      "config": {
-        "syncMode": "FORCE",
-        "nameid.qualifier.toets": "uit",
-        "attribute.name": "urn:nl-eid-gdi:1.0:ActingSubjectID",
-        "note": "acting_subject_id"
-      }
-    },
-    {
-      "name": "legal",
-      "identityProviderAlias": "digid-handmatig",
-      "identityProviderMapper": "nlportal-saml-attribute-note-mapper",
-      "config": {
-        "syncMode": "FORCE",
-        "nameid.qualifier.toets": "uit",
-        "attribute.name": "urn:nl-eid-gdi:1.0:LegalSubjectID",
-        "note": "legal_subject_id"
-      }
-    },
-    {
-      "name": "gebruikersnaam",
-      "identityProviderAlias": "digid-handmatig",
-      "identityProviderMapper": "saml-username-idp-mapper",
       "config": {
         "syncMode": "IMPORT",
         "template": "${ALIAS}.${UUID}",

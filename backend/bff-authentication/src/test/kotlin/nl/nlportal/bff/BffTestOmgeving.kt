@@ -95,10 +95,16 @@ data class TokenSpec(
     val subject: String = "gebruiker-1",
     val sid: String = "sid-1",
     val inlogmiddel: String? = "digid",
-    val acr: Any? = DIGID_SUBSTANTIEEL,
-    val actingSubjectId: Any? = "s00000000:999993653",
+    val acr: Any? = ACR_SUBSTANTIEEL,
+    val nin: Any? = "s00000000:999993653",
+    /** Claim `nin_type` in de userinfo: de kwalificatie van het BSN die de DigiD-broker (Signicat) meegeeft. Een niet-tekstwaarde (getal, boolean) komt ongequote in de JSON. */
+    val ninType: Any? = "BSN",
     /** Claim `legal_subject_id` in de userinfo (de echte realm zet hem daar, niet in het ID-token). */
     val legalSubjectId: String? = null,
+    /** Claim `legal_subject` in de userinfo, de naam uit het claimcontract (ADR 0035). */
+    val legalSubject: String? = null,
+    /** Claim `kvk` in de userinfo: gereserveerd (ADR 0035), de BFF moet hem weigeren. */
+    val kvk: String? = null,
     val extra: Map<String, Any> = emptyMap(),
     val metAuthTime: Boolean = true,
     /** Verschuiving van `auth_time` ten opzichte van de klok van de test. */
@@ -107,10 +113,10 @@ data class TokenSpec(
     val geldigheid: Duration = Duration.ofHours(1),
 ) {
     companion object {
-        const val DIGID_BASIS = "urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport"
-        const val DIGID_MIDDEN = "urn:oasis:names:tc:SAML:2.0:ac:classes:MobileTwoFactorContract"
-        const val DIGID_SUBSTANTIEEL = "urn:oasis:names:tc:SAML:2.0:ac:classes:Smartcard"
-        const val DIGID_HOOG = "urn:oasis:names:tc:SAML:2.0:ac:classes:SmartcardPKI"
+        const val ACR_BASIS = "basis"
+        const val ACR_MIDDEN = "midden"
+        const val ACR_SUBSTANTIEEL = "substantieel"
+        const val ACR_HOOG = "hoog"
     }
 }
 
@@ -162,6 +168,19 @@ object BffTestOmgeving {
     val klok = MutableClock()
     val gebeurtenissen = CopyOnWriteArrayList<Beveiligingsgebeurtenis>()
 
+    /** Een storing van het `end_session`-eindpunt: een HTTP-status, [VERBINDING_WEG] voor een netwerkfout of null voor de echte testprovider. */
+    val endSessionStoring = AtomicReference<Int?>(null)
+    const val VERBINDING_WEG = -1
+
+    /** Stuurt de `end_session`-GET naar de testprovider, of nabootst de storing uit [endSessionStoring]. */
+    val endSessionVerstuur: (java.net.URI) -> Int = { uri ->
+        when (val storing = endSessionStoring.get()) {
+            null -> SessieBeeindiger.haalOp(uri)
+            VERBINDING_WEG -> throw java.io.IOException("verbinding weg")
+            else -> storing
+        }
+    }
+
     private val tokenCallbacks = listOf("bosrand", "wijdeveld").associateWith { GestuurdeTokens(it, klok) }
 
     val provider: MockOAuth2Server = MockOAuth2Server(OAuth2Config(tokenCallbacks = tokenCallbacks.values.toSet())).also { it.start() }
@@ -175,14 +194,26 @@ object BffTestOmgeving {
             tokenCallbacks.forEach { (naam, tokens) ->
                 server.createContext("/userinfo/$naam") { uitwisseling ->
                     val bsn =
-                        tokens.spec.actingSubjectId
-                            ?.let { ",\"acting_subject_id\":\"$it\"" }
+                        tokens.spec.nin
+                            ?.let { ",\"nin\":\"$it\"" }
+                            .orEmpty()
+                    val kwalificatie =
+                        tokens.spec.ninType
+                            ?.let { ",\"nin_type\":${if (it is String) "\"$it\"" else it.toString()}" }
                             .orEmpty()
                     val vertegenwoordigde =
                         tokens.spec.legalSubjectId
                             ?.let { ",\"legal_subject_id\":\"$it\"" }
                             .orEmpty()
-                    val antwoord = "{\"sub\":\"${tokens.spec.subject}\"$bsn$vertegenwoordigde}".toByteArray()
+                    val vertegenwoordigdeContract =
+                        tokens.spec.legalSubject
+                            ?.let { ",\"legal_subject\":\"$it\"" }
+                            .orEmpty()
+                    val kvk =
+                        tokens.spec.kvk
+                            ?.let { ",\"kvk\":\"$it\"" }
+                            .orEmpty()
+                    val antwoord = "{\"sub\":\"${tokens.spec.subject}\"$bsn$kwalificatie$vertegenwoordigde$vertegenwoordigdeContract$kvk}".toByteArray()
                     uitwisseling.responseHeaders.add("Content-Type", "application/json")
                     uitwisseling.sendResponseHeaders(200, antwoord.size.toLong())
                     uitwisseling.responseBody.use { it.write(antwoord) }
@@ -352,6 +383,16 @@ class BffTestConfiguratie {
                 "http://127.0.0.1:${BffTestOmgeving.userinfoPoort}/userinfo/$id",
             )
         }
+
+    @Bean
+    fun sessieBeeindiger(
+        registraties: TenantClientRegistraties,
+        versleuteling: SessieVersleuteling,
+    ) = SessieBeeindiger(
+        registraties,
+        versleuteling,
+        BffTestOmgeving.endSessionVerstuur,
+    )
 
     @Bean
     fun sessieRegister(clock: Clock): OidcSessieRegister = GeheugenOidcSessieRegister(clock)

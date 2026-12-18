@@ -35,6 +35,8 @@ import java.time.Clock
  *  - het inlogmiddel moet bij de tenant aanstaan (met één ingeschakeld middel mag de parameter ontbreken); een ander
  *    middel is een 400 met securityevent. Dit is alleen gemak: de callback toetst het inlogmiddel opnieuw uit het token;
  *  - `kc_idp_hint` volgt het gekozen middel (het lokale formulier van Keycloak, `gebruikersnaam`, heeft geen hint);
+ *  - elke login begint met een `end_session` voor de IdP-sessie van de eerdere login ([SessieBeeindiger], ADR 0034); lukt dat niet door een
+ *    storing, dan een 503 met securityevent in plaats van een login die een eerder niveau of BSN kan erven;
  *  - elke login begint met `prompt=login` en bewaart het beginmoment voor de `auth_time`-controle, zodat Keycloak niet stil
  *    een bestaande sessie teruggeeft;
  *  - het aantal starts per herkomst-IP en per tenant is begrensd ([InlogStartLimiet], IP via [HerkomstIp]; boven de limiet een 429 en een securityevent);
@@ -49,6 +51,7 @@ class InlogStartResolver(
     private val gebeurtenissen: Beveiligingsgebeurtenissen,
     private val limiet: InlogStartLimiet,
     private val herkomst: HerkomstIp,
+    private val beeindiger: SessieBeeindiger,
 ) : ServerOAuth2AuthorizationRequestResolver {
     override fun resolve(exchange: ServerWebExchange): Mono<OAuth2AuthorizationRequest> {
         val pad = exchange.request.path.value()
@@ -93,6 +96,22 @@ class InlogStartResolver(
             exchange.request.queryParams
                 .getFirst("returnTo")
                 ?.takeIf { BffNamen.VEILIG_PAD.matches(it) }
+        return beeindiger.beeindig(exchange, oin).flatMap { uitkomst ->
+            if (uitkomst == BeeindigUitkomst.MISLUKT) {
+                gebeurtenissen.registreer(Beveiligingsgebeurtenis(GebeurtenisType.LOGIN_START_GEWEIGERD, oin.value, null, "geweigerd", Reden.END_SESSION))
+                Mono.error(ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE))
+            } else {
+                autorisatieVerzoek(exchange, clientRegistrationId, middel, returnTo)
+            }
+        }
+    }
+
+    private fun autorisatieVerzoek(
+        exchange: ServerWebExchange,
+        clientRegistrationId: String,
+        middel: Inlogmiddel,
+        returnTo: String?,
+    ): Mono<OAuth2AuthorizationRequest> {
         val loginStart = clock.instant().toEpochMilli().toString()
         // Per verzoek een eigen resolver: de customizer kent het verzoek niet, en het object is goedkoop.
         return DefaultServerOAuth2AuthorizationRequestResolver(registraties)

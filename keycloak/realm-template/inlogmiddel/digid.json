@@ -3,7 +3,7 @@
     {
       "alias": "digid",
       "displayName": "DigiD",
-      "providerId": "saml",
+      "providerId": "oidc",
       "enabled": true,
       "trustEmail": false,
       "storeToken": false,
@@ -11,25 +11,28 @@
       "linkOnly": false,
       "firstBrokerLoginFlowAlias": "auto-broker-login",
       "config": {
-        "singleSignOnServiceUrl": "{{idp.digid.singleSignOnServiceUrl}}",
-        "idpEntityId": "{{idp.digid.idpEntityId}}",
-        "entityId": "{{brokerUrl}}/realms/{{realm}}",
-        "nameIDPolicyFormat": "urn:oasis:names:tc:SAML:2.0:nameid-format:persistent",
-        "postBindingAuthnRequest": "true",
-        "postBindingResponse": "true",
-        "wantAssertionsSigned": "true",
+        "authorizationUrl": "{{idp.digid.authorizationUrl}}",
+        "tokenUrl": "{{idp.digid.tokenUrl}}",
+        "jwksUrl": "{{idp.digid.jwksUrl}}",
+        "issuer": "{{idp.digid.issuer}}",
+        "clientId": "{{idp.digid.clientId}}",
+        "clientSecret": "$(env:KEYCLOAK_DIGID_CLIENT_SECRET)",
+        "clientAuthMethod": "client_secret_post",
+        "useJwksUrl": "true",
         "validateSignature": "true",
-        "signingCertificate": "{{idp.digid.signingCertificate}}",
-        "syncMode": "FORCE",
-        "authnContextClassRefs": "{{digidAuthnContextClassRefs}}",
-        "authnContextComparisonType": "minimum"
+        "pkceEnabled": "true",
+        "pkceMethod": "S256",
+        "disableUserInfo": "true",
+        "defaultScope": "{{digidScope}}",
+        "forwardParameters": "acr_values",
+        "syncMode": "FORCE"
       }
     }
   ],
   "identityProviderMappers": [
-    { "name": "acr", "identityProviderAlias": "digid", "identityProviderMapper": "nlportal-saml-authncontext-note-mapper", "config": { "syncMode": "FORCE", "note": "acr" } },
-    { "name": "acting", "identityProviderAlias": "digid", "identityProviderMapper": "nlportal-saml-attribute-note-mapper", "config": { "syncMode": "FORCE", "attribute.name": "urn:nl-eid-gdi:1.0:ActingSubjectID", "nameid.qualifier": "{{digidBsnKwalificatie}}", "nameid.qualifier.toets": "{{digidBsnToets}}", "oin": "{{oin}}", "note": "acting_subject_id" } },
-    { "name": "legal", "identityProviderAlias": "digid", "identityProviderMapper": "nlportal-saml-attribute-note-mapper", "config": { "syncMode": "FORCE", "attribute.name": "urn:nl-eid-gdi:1.0:LegalSubjectID", "nameid.qualifier": "{{digidBsnKwalificatie}}", "nameid.qualifier.toets": "{{digidBsnToets}}", "oin": "{{oin}}", "note": "legal_subject_id" } },
-    { "name": "gebruikersnaam", "identityProviderAlias": "digid", "identityProviderMapper": "saml-username-idp-mapper", "config": { "syncMode": "IMPORT", "template": "${ALIAS}.${UUID}", "target": "LOCAL" } }
+    { "name": "sessienotities", "identityProviderAlias": "digid", "identityProviderMapper": "oidc-user-session-note-idp-mapper", "config": { "syncMode": "FORCE", "are.claim.values.regex": "true", "claims": "[{\"key\":\"acr\",\"value\":\".+\"},{\"key\":\"nin\",\"value\":\".+\"}]" } },
+    { "name": "nin-type", "identityProviderAlias": "digid", "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper", "config": { "syncMode": "FORCE", "attribute": "nin_type", "attribute.value": "BSN" } },
+    { "name": "inlogmiddel", "identityProviderAlias": "digid", "identityProviderMapper": "hardcoded-user-session-attribute-idp-mapper", "config": { "syncMode": "FORCE", "attribute": "inlogmiddel", "attribute.value": "digid" } },
+    { "name": "gebruikersnaam", "identityProviderAlias": "digid", "identityProviderMapper": "oidc-username-idp-mapper", "config": { "syncMode": "IMPORT", "template": "${ALIAS}.${UUID}", "target": "LOCAL" } }
   ]
 }

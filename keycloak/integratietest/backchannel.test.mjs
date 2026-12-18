@@ -6,7 +6,7 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { createPublicKey, createVerify } from "node:crypto";
-import { KC, admin, decodeJwt, deletePortalUsers, login, exchange, portalUsers, provisionDigidSigningCert, waitForKeycloak } from "./stack.mjs";
+import { KC, admin, decodeJwt, deletePortalUsers, login, exchange, portalUsers, waitForKeycloak } from "./stack.mjs";
 
 const ontvangen = [];
 let server;
@@ -16,7 +16,6 @@ let oorspronkelijk;
 
 before(async () => {
   await waitForKeycloak();
-  await provisionDigidSigningCert();
   server = http.createServer((req, res) => {
     let body = "";
     req.on("data", (d) => (body += d));

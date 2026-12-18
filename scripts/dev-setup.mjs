@@ -15,12 +15,14 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { maakClientSleutel } from "./lib/clientsleutel.mjs";
 import { maakDemoBrpData } from "./lib/brp-demo.mjs";
-import { genereerDigidSim, maakSimSleutel, simKoppeling } from "./lib/digid-sim.mjs";
+import { genereerDigidSim, simKoppeling } from "./lib/digid-sim.mjs";
 import { genereerRealm } from "./lib/realm.mjs";
 import { leesTenantbestanden } from "./lib/tenantbestand.mjs";
 
 export const SECRET_NAMES = [
   "KEYCLOAK_ADMIN_PASSWORD",
+  // Het gedeelde clientgeheim van de DigiD-simulator en de koppeling digid in de tenantrealms (kcc-substitutie).
+  "KEYCLOAK_DIGID_CLIENT_SECRET",
   // Redis voor de sessies van de BFF: ACL-gebruiker `nlportal` (de default-gebruiker staat uit).
   "REDIS_PASSWORD",
   "KEYCLOAK_DB_PASSWORD",
@@ -144,11 +146,10 @@ function write(root, path, content, mode) {
 }
 
 /** Genereert per tenant het realm en het sleutelpaar voor `private_key_jwt`; geeft de geschreven paden terug. */
-export function genereerTenantRealms(root, sleutelMaker = maakClientSleutel, metVerid = false, simSleutelMaker = maakSimSleutel) {
+export function genereerTenantRealms(root, sleutelMaker = maakClientSleutel, metVerid = false, digidSecret = randomBytes(24).toString("base64url")) {
   const tenants = leesTenantbestanden(join(root, TENANTS_MAP));
   const metSim = (tenant) => tenant.omgevingstype === "ontwikkeling" && tenant.inlogmiddelen.includes("digid");
   const simTenants = tenants.filter(metSim);
-  const simSleutel = simTenants.length > 0 ? simSleutelMaker() : null;
   const uitvoer = tenants.flatMap((tenant) => {
     const sleutel = sleutelMaker();
     const metWallet = metVerid && tenant.omgevingstype === "ontwikkeling";
@@ -157,15 +158,15 @@ export function genereerTenantRealms(root, sleutelMaker = maakClientSleutel, met
       realm: realmNaam(tenant.oin),
       brokerUrl: DEV_BROKER_URL,
       clientSleutels: [sleutel.publiek],
-      idp: { ...(metSim(tenant) ? { digid: simKoppeling({ brokerUrl: DEV_BROKER_URL, sleutel: simSleutel }) } : {}), ...(metWallet ? { yivi: { broker: "verid" } } : {}) },
+      idp: { ...(metSim(tenant) ? { digid: simKoppeling({ brokerUrl: DEV_BROKER_URL, realm: realmNaam(tenant.oin) }) } : {}), ...(metWallet ? { yivi: { broker: "verid" } } : {}) },
     });
     write(root, REALM_UITVOER(tenant.oin), `${JSON.stringify(realm, null, 2)}\n`);
     write(root, CLIENTSLEUTEL_UITVOER(tenant.oin), `${JSON.stringify(sleutel.prive, null, 2)}\n`, 0o600);
     return [REALM_UITVOER(tenant.oin), CLIENTSLEUTEL_UITVOER(tenant.oin)];
   });
-  if (simSleutel) {
+  if (simTenants.length > 0) {
     const realms = simTenants.map((tenant) => realmNaam(tenant.oin));
-    const sim = genereerDigidSim({ omgevingstype: "ontwikkeling", brokerUrl: DEV_BROKER_URL, realms, sleutel: simSleutel });
+    const sim = genereerDigidSim({ omgevingstype: "ontwikkeling", brokerUrl: DEV_BROKER_URL, realms, clientSecret: digidSecret });
     // Zonder 0600: keycloak-config-cli leest dit bestand als andere gebruiker; het sleutelpaar is van een lokale nepbron.
     write(root, DIGID_SIM_UITVOER, `${JSON.stringify(sim, null, 2)}
 `);
@@ -234,7 +235,7 @@ export function devSetup(root, secrets = generateSecrets()) {
   const bestaand = readFileSync(join(root, base), "utf8");
   const eigen = leesEnv(bestaand);
 
-  written.push(...genereerTenantRealms(root, maakClientSleutel, Boolean(eigen.KEYCLOAK_VERID_CLIENT_ID)));
+  written.push(...genereerTenantRealms(root, maakClientSleutel, Boolean(eigen.KEYCLOAK_VERID_CLIENT_ID), secrets.KEYCLOAK_DIGID_CLIENT_SECRET));
   written.push(...genereerHostTenants(root));
   if (eigen.KEYCLOAK_VERID_CLIENT_ID) written.push(...genereerVeridTenants(root));
   if (eigen.DEMO_BSN) {

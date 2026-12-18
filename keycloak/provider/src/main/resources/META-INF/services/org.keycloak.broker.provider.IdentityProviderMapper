@@ -1,3 +1,0 @@
-nl.nlportal.keycloak.SamlAuthnContextClassRefMapper
-nl.nlportal.keycloak.SamlAttributeToSessionNoteMapper
-nl.nlportal.keycloak.OidcClaimToSessionNoteMapper

@@ -8,7 +8,7 @@ on:
     workflow_call:
         inputs:
             stack:
-                description: "backend | frontend | keycloak"
+                description: "backend | frontend"
                 type: string
                 required: true
             image:

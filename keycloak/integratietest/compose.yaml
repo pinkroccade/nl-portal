@@ -1,7 +1,7 @@
-# Integratietest van de Keycloak-provider (#527): het eigen image (nl-portal-keycloak:dev, `mise run keycloak:image`) tegen
-# twee realms: `portal` (de gemeente-realm met `nl-portal-backend`) en `idp-sim` (simuleert DigiD via SAML en de wallet
-# via OIDC). Poort gelijk binnen en buiten de container, zodat de broker zichzelf bereikt zonder hostname-trucs.
-# Draaien: `mise run keycloak:integration-test`. De waarden hier zijn wegwerpwaarden voor deze test.
+# Integratietest van het realm-contract (ADR 0034, 0035): het standaard Keycloak-image (de vaste versie en digest uit docker-compose/compose.yaml,
+# via KEYCLOAK_IMAGE; `mise run keycloak:integration-test` zet die) tegen twee realms: `portal` (de gemeente-realm met `nl-portal-backend`)
+# en `idp-sim` (simuleert DigiD via OIDC, de broker Signicat, en de wallet). Poort gelijk binnen en buiten de container, zodat de broker
+# zichzelf bereikt zonder hostname-trucs. De waarden hier zijn wegwerpwaarden voor deze test.
 name: nlp-keycloak-it
 services:
   database:
@@ -15,12 +15,14 @@ services:
       interval: 2s
       retries: 30
   keycloak:
-    image: nl-portal-keycloak:dev
+    image: ${KEYCLOAK_IMAGE:?draai de test via mise run keycloak:integration-test}
     depends_on:
       database:
         condition: service_healthy
-    command: ["start", "--optimized", "--import-realm"]
+    command: ["start", "--import-realm"]
     environment:
+      KC_DB: postgres
+      KC_HEALTH_ENABLED: "true"
       KC_DB_URL: jdbc:postgresql://database/keycloak
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: integratietest

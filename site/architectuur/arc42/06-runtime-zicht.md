@@ -13,6 +13,7 @@ Frontend → Backend: GET /api/public/sessie
 Backend → Frontend: { ingelogd: false, loginPad, inlogmiddelen } (zonder token of BSN)
 Burger → Frontend: kiest een inlogmiddel op de inlogpagina
 Frontend → Backend: navigatie naar /oauth2/authorization/<OIN>?inlogmiddel=digid&returnTo=<pad>
+Backend → Keycloak: beëindigt de Keycloak-sessie van een eerdere login (end_session met id_token_hint, alleen als er een portaalsessie is; bij een storing geen login, 503)
 Backend → Redis: legt de lopende login vast (state, nonce, PKCE; eenmalig, korte TTL); zet het flowcookie
 Backend → Burger: redirect naar Keycloak (realm van de tenant, prompt=login)
 Burger → Keycloak → DigiD: authenticeert

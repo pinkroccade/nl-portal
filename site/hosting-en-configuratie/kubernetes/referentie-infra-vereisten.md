@@ -5,7 +5,7 @@
 | Vereiste | Waarom |
 |---|---|
 | **Redis** (ACL-gebruiker, zonder persistentie, met TLS) | Sessies van de BFF ([ADR 0022](../../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md)). Zonder bereikbare Redis kan niemand inloggen. |
-| **Keycloak** 26.x (eigen image met mappers) met een realm per tenant en een `private_key_jwt`-client | De login; zie [Keycloak](../keycloak.md). |
+| **Keycloak** 26.x (het standaard upstream-image, ADR 0034) met een realm per tenant en een `private_key_jwt`-client | De login; zie [Keycloak](../keycloak.md). |
 | De **bronnen** van de modules die je aanzet | Open Zaak, Open Object, OpenKlant, OpenProduct, Haal Centraal, ClamAV. |
 | Een **Secret** per component met vaste keys | Zie [secret-keys](./referentie-secret-keys.md). |
 | De **tenantbestanden** en een **clientsleutel** per tenant | Zie [Tenants en tenantbestanden](./how-to-installeren.md#tenants-en-tenantbestanden). |

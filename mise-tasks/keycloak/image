@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-#MISE description="Bouw het eigen Keycloak-image nl-portal-keycloak:dev (provider-jar, versiecontrole, kc.sh build; zie keycloak/README.md)"
-#MISE depends=["keycloak:build", "keycloak:check-version"]
+#MISE description="Haal het standaard Keycloak-image op (vaste versie en digest uit docker-compose/compose.yaml, ADR 0034); er is geen eigen image meer"
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
-VERSION="$(sed -n 's/^keycloakVersion=//p' keycloak/provider/gradle.properties | tr -d '\r')"
-PROVIDER_SHA256="$(sha256sum keycloak/provider/build/libs/nlportal-keycloak-provider.jar | cut -d' ' -f1)"
-docker build --build-arg "KEYCLOAK_VERSION=${VERSION}" --build-arg "PROVIDER_SHA256=${PROVIDER_SHA256}" -t nl-portal-keycloak:dev keycloak
+REF="$(node scripts/keycloak-image-ref.mjs)"
+echo "Keycloak-image: ${REF}"
+docker pull "${REF}"

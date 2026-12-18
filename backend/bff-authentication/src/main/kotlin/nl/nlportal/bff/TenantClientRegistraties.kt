@@ -124,6 +124,8 @@ data class IdpEindpunten(
     val jwkSet: String,
     val endSession: String,
     val userInfo: String,
+    /** Het `end_session`-adres voor server-naar-server (de BFF beëindigt de IdP-sessie vóór een login); standaard het publieke adres. */
+    val endSessionIntern: String = endSession,
 )
 
 /** Hoe de endpoints uit de issuer en de interne basis-URL volgen; een tweede adapter is de testprovider. */
@@ -145,6 +147,7 @@ object KeycloakEindpunten : IdpEindpuntenIndeling {
         jwkSet = "$interneBasis/protocol/openid-connect/certs",
         endSession = "$publiekeIssuer/protocol/openid-connect/logout",
         userInfo = "$interneBasis/protocol/openid-connect/userinfo",
+        endSessionIntern = "$interneBasis/protocol/openid-connect/logout",
     )
 }
 
@@ -183,7 +186,7 @@ class TenantClientRegistraties(
             .jwkSetUri(eindpunten.jwkSet)
             .userInfoUri(eindpunten.userInfo)
             .issuerUri(a.issuer)
-            .providerConfigurationMetadata(mapOf("end_session_endpoint" to eindpunten.endSession))
+            .providerConfigurationMetadata(mapOf(SessieBeeindiger.PUBLIEK to eindpunten.endSession, SessieBeeindiger.INTERN to eindpunten.endSessionIntern))
             .userNameAttributeName("sub")
             .clientName(tenant.naam)
             .build()

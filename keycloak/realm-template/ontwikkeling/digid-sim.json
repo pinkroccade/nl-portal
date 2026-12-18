@@ -13,8 +13,8 @@
       "lastName": "Kooyman",
       "emailVerified": false,
       "attributes": {
-        "acting_subject_id": [
-          "s00000000:999993847"
+        "nin": [
+          "999993847"
         ]
       },
       "credentials": [
@@ -32,8 +32,8 @@
       "lastName": "Maassen",
       "emailVerified": false,
       "attributes": {
-        "acting_subject_id": [
-          "s00000000:999990184"
+        "nin": [
+          "999990184"
         ]
       },
       "credentials": [
@@ -51,8 +51,8 @@
       "lastName": "Veenstra",
       "emailVerified": false,
       "attributes": {
-        "acting_subject_id": [
-          "s00000000:999994001"
+        "nin": [
+          "999994001"
         ]
       },
       "credentials": [
@@ -70,8 +70,8 @@
       "lastName": "Leegwater",
       "emailVerified": false,
       "attributes": {
-        "acting_subject_id": [
-          "s00000000:999994013"
+        "nin": [
+          "999994013"
         ]
       },
       "credentials": [
@@ -89,8 +89,8 @@
       "lastName": "Storm",
       "emailVerified": false,
       "attributes": {
-        "acting_subject_id": [
-          "s00000000:999994025"
+        "nin": [
+          "999994025"
         ]
       },
       "credentials": [
@@ -108,8 +108,8 @@
       "lastName": "Hoekstra",
       "emailVerified": false,
       "attributes": {
-        "acting_subject_id": [
-          "s00000000:999994037"
+        "nin": [
+          "999994037"
         ]
       },
       "credentials": [
@@ -127,8 +127,8 @@
       "lastName": "Veldkamp",
       "emailVerified": false,
       "attributes": {
-        "acting_subject_id": [
-          "s00000000:999993653"
+        "nin": [
+          "999993653"
         ]
       },
       "credentials": [
@@ -146,8 +146,8 @@
       "lastName": "Ongeldig",
       "emailVerified": false,
       "attributes": {
-        "acting_subject_id": [
-          "s00000000:999990008"
+        "nin": [
+          "999990008"
         ]
       },
       "credentials": [
@@ -165,8 +165,8 @@
       "lastName": "Pronk",
       "emailVerified": false,
       "attributes": {
-        "acting_subject_id": [
-          "s00000000:999994049"
+        "nin": [
+          "999994049"
         ]
       },
       "credentials": [
@@ -184,8 +184,8 @@
       "lastName": "Falen",
       "emailVerified": false,
       "attributes": {
-        "acting_subject_id": [
-          "s00000000:999994050"
+        "nin": [
+          "999994050"
         ]
       },
       "credentials": [
@@ -203,8 +203,8 @@
       "lastName": "Trager",
       "emailVerified": false,
       "attributes": {
-        "acting_subject_id": [
-          "s00000000:999994062"
+        "nin": [
+          "999994062"
         ]
       },
       "credentials": [
@@ -222,8 +222,8 @@
       "lastName": "Leeg",
       "emailVerified": false,
       "attributes": {
-        "acting_subject_id": [
-          "s00000000:999994074"
+        "nin": [
+          "999994074"
         ]
       },
       "credentials": [
