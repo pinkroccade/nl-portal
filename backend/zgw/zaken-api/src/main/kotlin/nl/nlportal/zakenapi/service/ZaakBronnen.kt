@@ -59,7 +59,7 @@ class ZaakBronnen(
     }
 
     /** De bron van een ingang (route of GraphQL-argument) die de bron mag weglaten: `null` is dan de hoofdbron. */
-    suspend fun bronOfHoofdbron(sleutel: BronSleutel?): ZaakBron = if (sleutel == null) hoofdbron() else bron(sleutel)
+    suspend fun bronOfHoofdbron(sleutel: BronSleutel?): ZaakBron = bron(sleutel ?: BronSleutel(directory.module<ZakenConfiguratie>().hoofdbronSleutel()))
 
     /** De bron van een zaak, status of resultaat dat een bron heeft gelezen; een object zonder bron is een programmeerfout, nooit de hoofdbron. */
     suspend fun vanBron(gelezen: BronGebonden<*>): ZaakBron = bron(gelezen.vereisteBron)
