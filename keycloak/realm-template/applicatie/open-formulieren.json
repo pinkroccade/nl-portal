@@ -75,7 +75,7 @@
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usersessionmodel-note-mapper",
           "config": {
-            "user.session.note": "acting_subject_id",
+            "user.session.note": "nin",
             "claim.name": "bsn",
             "jsonType.label": "String",
             "id.token.claim": "false",

@@ -61,8 +61,6 @@
       ],
       "defaultClientScopes": [
         "web-origins",
-        "profile",
-        "email",
         "roles"
       ],
       "protocolMappers": [
@@ -72,7 +70,7 @@
           "protocolMapper": "oidc-hardcoded-claim-mapper",
           "config": {
             "claim.name": "acr",
-            "claim.value": "urn:oasis:names:tc:SAML:2.0:ac:classes:Smartcard",
+            "claim.value": "substantieel",
             "jsonType.label": "String",
             "id.token.claim": "true",
             "access.token.claim": "false",
@@ -130,7 +128,7 @@
           "protocolMapper": "oidc-hardcoded-claim-mapper",
           "config": {
             "claim.name": "acr",
-            "claim.value": "http://eidas.europa.eu/LoA/high",
+            "claim.value": "hoog",
             "jsonType.label": "String",
             "id.token.claim": "true",
             "access.token.claim": "false",
@@ -156,7 +154,7 @@
           "protocolMapper": "oidc-usermodel-attribute-mapper",
           "config": {
             "user.attribute": "acting_subject_id",
-            "claim.name": "acting_subject_id",
+            "claim.name": "nin",
             "jsonType.label": "String",
             "id.token.claim": "true",
             "access.token.claim": "false",

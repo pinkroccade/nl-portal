@@ -28,6 +28,7 @@ export function simKoppeling({ brokerUrl, realm }) {
     jwksUrl: `${basis}/protocol/openid-connect/certs`,
     issuer: basis,
     clientId: simClientId(realm),
+    scope: "openid",
   };
 }
 
@@ -54,10 +55,10 @@ function oidcClient({ brokerUrl, realm, clientSecret }) {
     attributes: {
       "pkce.code.challenge.method": "S256",
       "acr.loa.map": niveaus(),
-      // De simulator vraagt zonder `acr_values` van de BFF het niveau Substantieel (het standaardminimum van een tenant).
-      "default.acr.values": DIGID_NIVEAU.substantieel,
+      // Zonder `acr_values` van de BFF (die het minimum van de tenant meestuurt, `forwardParameters`) levert de simulator Basis: één inlogstap.
+      "default.acr.values": DIGID_NIVEAU.basis,
     },
-    defaultClientScopes: ["web-origins", "acr", "profile", "roles"],
+    defaultClientScopes: ["web-origins", "acr", "roles"],
     protocolMappers: [
       {
         name: "nin",

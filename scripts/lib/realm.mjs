@@ -11,18 +11,13 @@ import { CLIENT_AUTH_ALG } from "./clientsleutel.mjs";
 
 const TEMPLATE_MAP = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "keycloak", "realm-template");
 
-const SAML_KLASSE = "urn:oasis:names:tc:SAML:2.0:ac:classes:";
 /**
- * DigiD-niveaus als `acr`-waarde: de waarden die de volgordetabel van de BFF voor DigiD kent (`Inlogbeslisser.NIVEAUS`). Het realm vraagt
- * het niveau niet zelf aan: de BFF stuurt `acr_values` mee (`forwardParameters`) en toetst het geleverde niveau tegen het minimum van de tenant.
- * Aanname (#1285): Signicat levert voor DigiD deze waarden; dat is nog niet tegen een echte omgeving vastgesteld.
+ * De niveaus als `acr`-waarde: de vier niveaunamen van het claimcontract (ADR 0035). Keycloak levert `acr` al genormaliseerd; de BFF
+ * kent geen vertaaltabel meer. Het realm vraagt het niveau niet zelf aan: de BFF kan `acr_values` meegeven (`forwardParameters`) en toetst het
+ * geleverde niveau tegen het minimum van de tenant.
+ * Open (#1285): Signicat levert zelf geen niveaunamen; de vertaling van haar `acr` naar deze namen is nog niet in het realm ingericht.
  */
-export const DIGID_NIVEAU = {
-  basis: `${SAML_KLASSE}PasswordProtectedTransport`,
-  midden: `${SAML_KLASSE}MobileTwoFactorContract`,
-  substantieel: `${SAML_KLASSE}Smartcard`,
-  hoog: `${SAML_KLASSE}SmartcardPKI`,
-};
+export const DIGID_NIVEAU = { basis: "basis", midden: "midden", substantieel: "substantieel", hoog: "hoog" };
 const STANDAARD_NIVEAU = "substantieel";
 /** In productie geldt minimaal Substantieel (spec #499, "Testinlogmiddel"); `basis` en `midden` zijn alleen buiten productie toegestaan. */
 const PRODUCTIE_NIVEAUS = new Set(["substantieel", "hoog"]);
@@ -191,6 +186,8 @@ export function genereerRealm({ tenant, realm, brokerUrl, clientSleutels, idp = 
     backchannelLogoutUrl: `${ontwikkeling ? `http://${domeinen[0]}:${FRONTEND_INTERN_POORT}` : origins[0]}${BACKCHANNEL_LOGOUT_PAD}`,
     // Gebruikersattributen die een claim kunnen worden (test-mappers) schrijft alleen ontwikkeling; elders is het profiel alleen-lezen.
     unmanagedAttributePolicy: ontwikkeling ? "ADMIN_EDIT" : "ADMIN_VIEW",
+    // Signicat levert het BSN met de scope `nin`. Een simulator kent die scope niet (Keycloak weigert een onbekende scope): die geeft `scope: "openid"` mee.
+    digidScope: idp?.digid?.scope ?? "openid nin",
     idp,
     // Open Formulieren: alleen gevuld als de tenant het heeft; het fragment wordt dan ook toegevoegd. Net als bij de portaal-client loopt de back-channel-URL via het eerste domein.
     openFormulieren: {

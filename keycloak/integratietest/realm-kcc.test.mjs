@@ -3,7 +3,7 @@
 // de compose-stack (`docker-compose/compose.yaml`, service nl-portal-keycloak-config).
 //
 // Drie realms: `nlportal` uit een ontwikkeltenant (testinlogmiddel), `acceptatie` uit een tenant met DigiD en Yivi zonder
-// testinlogmiddel en `samllogin` uit een ontwikkeltenant met DigiD (gesimuleerd via SAML, zodat een echte SAML-login door het
+// testinlogmiddel en `digidlogin` uit een ontwikkeltenant met DigiD (gesimuleerd via OIDC, zodat een echte login door het
 // gegenereerde realm loopt). Er is alleen nog de client `nl-portal-backend`: geen SPA-client, geen m2m-client, geen token exchange.
 // Wat de echte Keycloak toevoegt boven de statische realmtest (scripts/lib/realm.test.mjs):
 // het laden slaagt (ook de mappertypen van het eigen image), een tweede run is idempotent en herstelt drift, en een echte
@@ -42,13 +42,13 @@ const DOCKER = process.env.DOCKER_BIN ?? "docker";
 
 const OIN_DEV = "00000099000000000001";
 const OIN_ACC = "00000099000000000002";
-const OIN_SAML = "00000099000000000003";
+const OIN_DIGID = "00000099000000000003";
 // De ontwikkeltenant is het demo-tenantbestand uit het repo (zoals `dev:setup` het leest).
 const [DEV] = leesTenantbestanden(join(repoRoot, "docker-compose", "imports", "tenants"));
 const ACC = { oin: OIN_ACC, naam: "Gemeente Het Wijde Veld", omgevingstype: "acceptatie", domeinen: ["mijn.hetwijdeveld.example"], thema: { titel: "Mijn Het Wijde Veld" }, inlogmiddelen: ["digid", "yivi"], minimumNiveau: "midden" };
 
-const SAML = { oin: OIN_SAML, naam: "Gemeente Samlogin", omgevingstype: "ontwikkeling", domeinen: ["saml.localhost"], thema: { titel: "Samlogin" }, inlogmiddelen: ["digid"], minimumNiveau: "midden" };
-const SAML_REDIRECT = `http://saml.localhost:3000/login/oauth2/code/${OIN_SAML}`;
+const DIGID_TENANT = { oin: OIN_DIGID, naam: "Gemeente Samlogin", omgevingstype: "ontwikkeling", domeinen: ["saml.localhost"], thema: { titel: "Samlogin" }, inlogmiddelen: ["digid"], minimumNiveau: "midden" };
+const DIGID_REDIRECT = `http://saml.localhost:3000/login/oauth2/code/${OIN_DIGID}`;
 
 const sleutel = maakClientSleutel();
 const REDIRECT = `http://localhost:3000/login/oauth2/code/${OIN_DEV}`;
@@ -69,6 +69,7 @@ function kcc(realms) {
         "-e", "KEYCLOAK_URL=http://keycloak:18080", "-e", "KEYCLOAK_USER=admin", "-e", "KEYCLOAK_PASSWORD=admin",
         "-e", "IMPORT_FILES_LOCATIONS=/config/*.json", ...kccInstellingenUitCompose(),
         "-e", `KEYCLOAK_YIVI_CLIENT_SECRET=${YIVI_SECRET}`,
+        "-e", `KEYCLOAK_DIGID_CLIENT_SECRET=${DIGID_SECRET}`,
         KCC_IMAGE,
       ],
       { encoding: "utf8" },
@@ -84,54 +85,48 @@ function kcc(realms) {
   }
 }
 
-async function digidCertificaat() {
-  const keys = await (await admin("/idp-sim/keys")).json();
-  return keys.keys.find((k) => k.type === "RSA" && k.status === "ACTIVE" && k.use === "SIG").certificate;
-}
+const DIGID_SECRET = "digid-sim-secret";
+/** De koppelingsgegevens van de simulator van de testopzet (realm idp-sim, client portal-digid-broker). */
+const DIGID_KOPPELING = {
+  authorizationUrl: `${KC}/realms/idp-sim/protocol/openid-connect/auth`,
+  tokenUrl: `${KC}/realms/idp-sim/protocol/openid-connect/token`,
+  jwksUrl: `${KC}/realms/idp-sim/protocol/openid-connect/certs`,
+  issuer: `${KC}/realms/idp-sim`,
+  clientId: "portal-digid-broker",
+  scope: "openid",
+};
 
 let realmDev;
 let realmAcc;
-let realmSaml;
+let realmDigid;
 const rep = async (naam, pad = "") => (await admin(`/${naam}${pad}`)).json();
 
 before(async () => {
   assert.ok(KCC_IMAGE, "compose.yaml moet keycloak-config-cli op digest vastpinnen");
   await waitForKeycloak();
   // De ontwikkeltenant heeft DigiD en vraagt dus koppelingsgegevens: hier die van de simulator van de testopzet (realm idp-sim).
-  const digidSim = { singleSignOnServiceUrl: `${KC}/realms/idp-sim/protocol/saml`, idpEntityId: `${KC}/realms/idp-sim`, signingCertificate: await digidCertificaat() };
-  realmDev = genereerRealm({ tenant: DEV, realm: "nlportal", brokerUrl: KC, clientSleutels: [sleutel.publiek], idp: { digid: digidSim } });
+  realmDev = genereerRealm({ tenant: DEV, realm: "nlportal", brokerUrl: KC, clientSleutels: [sleutel.publiek], idp: { digid: DIGID_KOPPELING } });
   const idp = {
-    digid: { singleSignOnServiceUrl: "https://digid.example/sso", idpEntityId: "https://digid.example/idp", signingCertificate: await digidCertificaat() },
+    digid: { authorizationUrl: "https://signicat.example/auth", tokenUrl: "https://signicat.example/token", jwksUrl: "https://signicat.example/jwks", issuer: "https://signicat.example", clientId: "nl-portal-digid" },
     yivi: { authorizationUrl: "https://wallet.example/auth", tokenUrl: "https://wallet.example/token", jwksUrl: "https://wallet.example/jwks", issuer: "https://wallet.example", clientId: "nl-portal" },
   };
   realmAcc = genereerRealm({ tenant: ACC, realm: "acceptatie", brokerUrl: "https://login.example", clientSleutels: [sleutel.publiek], idp });
-  // De DigiD-simulator kent een SAML-client per realm van de broker: een kopie van die van realm `portal` voor `samllogin`.
-  const entityId = `${KC}/realms/samllogin`;
-  await simulatorClientVoor(entityId, `${entityId}/broker/digid/endpoint`);
-  realmSaml = genereerRealm({
-    tenant: SAML, realm: "samllogin", brokerUrl: KC, clientSleutels: [sleutel.publiek],
-    idp: { digid: { singleSignOnServiceUrl: `${KC}/realms/idp-sim/protocol/saml`, idpEntityId: `${KC}/realms/idp-sim`, signingCertificate: await digidCertificaat() } },
-  });
-  kcc({ nlportal: realmDev, acceptatie: realmAcc, samllogin: realmSaml });
+  // De DigiD-simulator kent de redirect-URI van de koppeling per realm: voeg die van `digidlogin` toe aan de client van realm `portal`.
+  await simulatorRedirectVoor(`${KC}/realms/digidlogin/broker/digid/endpoint`);
+  realmDigid = genereerRealm({ tenant: DIGID_TENANT, realm: "digidlogin", brokerUrl: KC, clientSleutels: [sleutel.publiek], idp: { digid: DIGID_KOPPELING } });
+  kcc({ nlportal: realmDev, acceptatie: realmAcc, digidlogin: realmDigid });
 });
 
-/** Maakt in de simulator-IdP (realm idp-sim) een SAML-client voor de broker van een ander realm, als kopie van die voor realm `portal`. */
-async function simulatorClientVoor(entityId, consumerUrl) {
-  const bron = (await (await admin("/idp-sim/clients?clientId=" + encodeURIComponent(`${KC}/realms/portal`))).json())[0];
-  assert.ok(bron, "de simulator-client van realm portal ontbreekt");
-  const { id, ...kopie } = bron;
-  const bestaand = (await (await admin("/idp-sim/clients?clientId=" + encodeURIComponent(entityId))).json())[0];
-  if (bestaand) await admin(`/idp-sim/clients/${bestaand.id}`, { method: "DELETE" });
-  kopie.clientId = entityId;
-  kopie.redirectUris = [consumerUrl];
-  kopie.attributes = { ...kopie.attributes, saml_assertion_consumer_url_post: consumerUrl };
-  kopie.protocolMappers?.forEach((m) => delete m.id);
-  await admin("/idp-sim/clients", { method: "POST", body: JSON.stringify(kopie) });
+/** Voegt in de simulator-IdP (realm idp-sim) een redirect-URI toe aan de DigiD-client, voor de koppeling van een ander realm. */
+async function simulatorRedirectVoor(uri) {
+  const client = (await (await admin("/idp-sim/clients?clientId=portal-digid-broker")).json())[0];
+  assert.ok(client, "de simulator-client portal-digid-broker ontbreekt");
+  if (!client.redirectUris.includes(uri)) await admin(`/idp-sim/clients/${client.id}`, { method: "PUT", body: JSON.stringify({ ...client, redirectUris: [...client.redirectUris, uri] }) });
 }
 
 describe("keycloak-config-cli laadt het realm-template", () => {
   it("maakt alle realms aan met de verwachte clients en zonder waarschuwing (zie kcc())", async () => {
-    for (const [naam, verwacht] of [["nlportal", realmDev], ["acceptatie", realmAcc], ["samllogin", realmSaml]]) {
+    for (const [naam, verwacht] of [["nlportal", realmDev], ["acceptatie", realmAcc], ["digidlogin", realmDigid]]) {
       const clients = await rep(naam, "/clients");
       for (const c of verwacht.clients) {
         const echt = clients.find((x) => x.clientId === c.clientId);
@@ -153,12 +148,12 @@ describe("keycloak-config-cli laadt het realm-template", () => {
     assert.equal(c.attributes["access.token.header.type.rfc9068"], "true");
     assert.equal(JSON.parse(c.attributes["jwks.string"]).keys[0].kid, sleutel.kid);
     assert.ok(!c.defaultClientScopes.includes("acr"), "scope acr hoort van nl-portal-backend af");
-    assert.deepEqual(c.protocolMappers.map((m) => m.name).sort(), ["acr", "acting-subject-id", "audience", "inlogmiddel", "legal-subject-id", "test-acr", "test-bsn", "test-inlogmiddel"]);
+    assert.deepEqual(c.protocolMappers.map((m) => m.name).sort(), ["acr", "audience", "inlogmiddel", "nin", "nin-type", "nin-verid", "test-acr", "test-bsn", "test-inlogmiddel", "test-nin-type"]);
   });
 
   it("B-M1: het acceptatierealm heeft de test-mappers niet en een alleen-lezen gebruikersprofiel; T24: wel de back-channel-logout-URL van de host (#523)", async () => {
     const [c] = await rep("acceptatie", `/clients?clientId=${CLIENT}`);
-    assert.deepEqual(c.protocolMappers.map((m) => m.name).sort(), ["acr", "acting-subject-id", "audience", "inlogmiddel", "legal-subject-id"]);
+    assert.deepEqual(c.protocolMappers.map((m) => m.name).sort(), ["acr", "audience", "inlogmiddel", "nin", "nin-type", "nin-verid"]);
     assert.equal(c.attributes["backchannel.logout.url"], "https://mijn.hetwijdeveld.example/api/public/backchannel-logout");
     assert.equal(c.attributes["backchannel.logout.session.required"], "true");
     const profiel = await (await admin("/acceptatie/users/profile")).json();
@@ -184,20 +179,22 @@ describe("keycloak-config-cli laadt het realm-template", () => {
     assert.equal((await rep("nlportal")).browserFlow, "browser");
   });
 
-  it("de koppelingen van het acceptatierealm: DigiD en Yivi met alle mappers van het eigen image", async () => {
+  it("de koppelingen van het acceptatierealm: DigiD en Yivi met de ingebouwde mappers", async () => {
     const idps = await rep("acceptatie", "/identity-provider/instances");
     assert.deepEqual(idps.map((i) => i.alias).sort(), ["digid", "yivi"]);
     const digid = idps.find((i) => i.alias === "digid");
+    assert.equal(digid.providerId, "oidc");
     assert.equal(digid.config.validateSignature, "true");
-    assert.equal(digid.config.wantAssertionsSigned, "true");
-    assert.equal(digid.config.signingCertificate, realmAcc.identityProviders[0].config.signingCertificate);
-    assert.deepEqual(JSON.parse(digid.config.authnContextClassRefs), ["urn:oasis:names:tc:SAML:2.0:ac:classes:MobileTwoFactorContract"]);
+    assert.equal(digid.config.defaultScope, "openid nin");
+    assert.equal(digid.config.pkceEnabled, "true");
+    assert.notEqual(digid.config.clientSecret, DIGID_SECRET, "Keycloak toont het geheim nooit terug");
     const mappers = await rep("acceptatie", "/identity-provider/instances/digid/mappers");
-    assert.deepEqual(mappers.map((m) => m.identityProviderMapper).filter((m) => m.startsWith("nlportal-")).sort(), [
-      "nlportal-saml-attribute-note-mapper", "nlportal-saml-attribute-note-mapper", "nlportal-saml-authncontext-note-mapper",
+    assert.equal(mappers.some((m) => m.identityProviderMapper.startsWith("nlportal-")), false);
+    assert.deepEqual(mappers.map((m) => m.identityProviderMapper).sort(), [
+      "hardcoded-user-session-attribute-idp-mapper", "hardcoded-user-session-attribute-idp-mapper", "oidc-user-session-note-idp-mapper", "oidc-username-idp-mapper",
     ]);
     const walletMappers = await rep("acceptatie", "/identity-provider/instances/yivi/mappers");
-    assert.equal(walletMappers.filter((m) => m.identityProviderMapper === "nlportal-oidc-claim-note-mapper").length, 3);
+    assert.equal(walletMappers.filter((m) => m.identityProviderMapper === "oidc-user-session-note-idp-mapper").length, 1);
     const wallet = idps.find((i) => i.alias === "yivi");
     assert.notEqual(wallet.config.clientSecret, YIVI_SECRET, "Keycloak toont het geheim nooit terug");
   });
@@ -207,7 +204,7 @@ describe("keycloak-config-cli laadt het realm-template", () => {
     c.redirectUris = [...c.redirectUris, "https://kwaadaardig.example/*"];
     c.attributes["token.endpoint.auth.signing.alg"] = "RS256";
     await admin(`/nlportal/clients/${c.id}`, { method: "PUT", body: JSON.stringify(c) });
-    kcc({ nlportal: realmDev, acceptatie: realmAcc, samllogin: realmSaml });
+    kcc({ nlportal: realmDev, acceptatie: realmAcc, digidlogin: realmDigid });
     const [hersteld] = await rep("nlportal", `/clients?clientId=${CLIENT}`);
     assert.deepEqual([...hersteld.redirectUris].sort(), [...realmDev.clients.find((x) => x.clientId === CLIENT).redirectUris].sort());
     assert.equal(hersteld.attributes["token.endpoint.auth.signing.alg"], "PS256");
@@ -317,7 +314,7 @@ describe("ROPC realmbreed geweigerd (#488, ASVS 10.4.4): elke client, ook de ing
   const tokenEndpoint = (realm) => `${KC}/realms/${realm}/protocol/openid-connect/token`;
   const WACHTWOORD = "ropc-test-wachtwoord-1";
   // Het master-realm blijft buiten beschouwing: de integratietests halen daar hun admin-token met admin-cli (zie stack.mjs).
-  const REALMS = ["nlportal", "acceptatie", "samllogin"];
+  const REALMS = ["nlportal", "acceptatie", "digidlogin"];
 
   /** Een gebruiker met een geldig wachtwoord: zonder die zou elke weigering ook "foute inloggegevens" kunnen betekenen. */
   async function maakGebruiker(realm) {
@@ -390,16 +387,18 @@ describe("login met het testinlogmiddel en geen token exchange meer", () => {
     return { status: r.status, body: await r.json() };
   }
 
-  it("burger logt in met nl-portal-backend (private_key_jwt PS256, PKCE, prompt=login) en de mappers geven acr=Basis, inlogmiddel=gebruikersnaam en acting_subject_id", async () => {
+  it("burger logt in met nl-portal-backend (private_key_jwt PS256, PKCE, prompt=login) en de mappers geven acr=basis, inlogmiddel=gebruikersnaam, nin en nin_type", async () => {
     const { status, body } = await wissel(await burgerLogin({ prompt: "login" }));
     assert.equal(status, 200, JSON.stringify(body));
     const id = decodeJwt(body.id_token);
     assert.equal(id.iss, `${KC}/realms/nlportal`);
     assert.equal(id.azp, CLIENT);
-    assert.equal(id.acr, "Basis");
+    assert.equal(id.acr, "basis");
     assert.equal(id.inlogmiddel, "gebruikersnaam");
-    assert.equal(id.acting_subject_id, undefined, "het BSN staat niet in het ID-token (id_token_hint gaat de browser in)");
-    assert.equal((await userinfo(body.access_token, "nlportal")).acting_subject_id, "999993847", "het BSN staat in userinfo");
+    assert.equal(id.nin, undefined, "het BSN staat niet in het ID-token (id_token_hint gaat de browser in)");
+    const info = await userinfo(body.access_token, "nlportal");
+    assert.equal(info.nin, "999993847", "het BSN staat in userinfo");
+    assert.equal(info.nin_type, "BSN");
     assert.ok(id.auth_time, "auth_time ontbreekt");
     assert.equal(id.middel, undefined, "de oude claim middel bestaat niet meer");
     assert.equal(id.aanvrager, undefined);
@@ -437,19 +436,19 @@ describe("login met het testinlogmiddel en geen token exchange meer", () => {
   });
 });
 
-describe("SAML-login (gesimuleerd DigiD) tegen het gegenereerde realm", () => {
+describe("DigiD-login (OIDC, gesimuleerd Signicat) tegen het gegenereerde realm", () => {
   const BSN = "999990008";
-  const tokenEndpoint = `${KC}/realms/samllogin/protocol/openid-connect/token`;
+  const tokenEndpoint = `${KC}/realms/digidlogin/protocol/openid-connect/token`;
 
-  async function samlLogin() {
-    const { code, verifier, error, pageText } = await login({ idp: "digid", username: "jan", password: "jan", realm: "samllogin", clientId: CLIENT, redirectUri: SAML_REDIRECT });
+  async function digidLogin() {
+    const { code, verifier, error, pageText } = await login({ idp: "digid", username: "jan", password: "jan", realm: "digidlogin", clientId: CLIENT, redirectUri: DIGID_REDIRECT });
     assert.ok(code, `geen code: ${error ?? pageText}`);
     const r = await fetch(tokenEndpoint, {
       method: "POST",
       body: new URLSearchParams({
-        grant_type: "authorization_code", code, redirect_uri: SAML_REDIRECT, client_id: CLIENT, code_verifier: verifier,
+        grant_type: "authorization_code", code, redirect_uri: DIGID_REDIRECT, client_id: CLIENT, code_verifier: verifier,
         client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
-        client_assertion: clientAssertion(sleutel.prive, { clientId: CLIENT, audience: `${KC}/realms/samllogin` }),
+        client_assertion: clientAssertion(sleutel.prive, { clientId: CLIENT, audience: `${KC}/realms/digidlogin` }),
       }),
     });
     const body = await r.json();
@@ -457,30 +456,31 @@ describe("SAML-login (gesimuleerd DigiD) tegen het gegenereerde realm", () => {
     return body;
   }
 
-  it("het ID-token heeft inlogmiddel digid, het gevraagde niveau als acr en de BSN van de actor", async () => {
-    const body = await samlLogin();
+  it("het ID-token heeft inlogmiddel digid en een acr; de userinfo heeft nin en nin_type", async () => {
+    const body = await digidLogin();
     const id = decodeJwt(body.id_token);
-    assert.equal(id.iss, `${KC}/realms/samllogin`);
+    assert.equal(id.iss, `${KC}/realms/digidlogin`);
     assert.equal(id.inlogmiddel, "digid");
-    assert.equal(id.acr, "urn:oasis:names:tc:SAML:2.0:ac:classes:MobileTwoFactorContract");
-    assert.equal(id.acting_subject_id, undefined, "het BSN staat niet in het ID-token");
-    assert.equal((await userinfo(body.access_token, "samllogin")).acting_subject_id, BSN, "het BSN staat in userinfo");
-    assert.ok(id.legal_subject_id === undefined, "de vertegenwoordigde staat niet in het ID-token");
-    assert.ok(["", undefined].includes((await userinfo(body.access_token, "samllogin")).legal_subject_id));
+    assert.ok(id.acr, "het niveau komt van de broker");
+    assert.equal(id.nin, undefined, "het BSN staat niet in het ID-token");
+    const info = await userinfo(body.access_token, "digidlogin");
+    assert.equal(info.nin, BSN, "het BSN staat in userinfo");
+    assert.equal(info.nin_type, "BSN");
+    assert.ok(["", undefined].includes(info.legal_subject_id));
     assert.ok(!JSON.stringify(decodeJwt(body.access_token)).includes(BSN), "het access-token draagt geen BSN");
   });
 
   it("gebruikersevents staan uit: er zijn geen events, en nergens een BSN in de events, de gebruiker of de Keycloak-log", async () => {
-    await samlLogin();
-    const realm = await rep("samllogin");
+    await digidLogin();
+    const realm = await rep("digidlogin");
     assert.equal(realm.eventsEnabled, false);
     assert.equal(realm.adminEventsEnabled, true, "admin-events blijven aan, maar zonder representaties");
     assert.equal(realm.adminEventsDetailsEnabled, false);
-    const events = await (await admin("/samllogin/events?max=200")).json();
+    const events = await (await admin("/digidlogin/events?max=200")).json();
     assert.deepEqual(events, [], "er mogen geen gebruikersevents zijn");
-    const adminEvents = await (await admin("/samllogin/admin-events?max=200")).json();
+    const adminEvents = await (await admin("/digidlogin/admin-events?max=200")).json();
     assert.ok(!JSON.stringify(adminEvents).includes(BSN), "BSN in een admin-event");
-    const gebruikers = await rep("samllogin", "/users?max=50");
+    const gebruikers = await rep("digidlogin", "/users?max=50");
     assert.ok(gebruikers.length >= 1, "de gekoppelde gebruiker is niet aangemaakt");
     assert.ok(!JSON.stringify(gebruikers).includes(BSN), "BSN in de gebruikersrepresentatie (naam of attributen)");
     const log = spawnSync(DOCKER, ["logs", "nlp-keycloak-it-keycloak-1"], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
@@ -488,11 +488,11 @@ describe("SAML-login (gesimuleerd DigiD) tegen het gegenereerde realm", () => {
     assert.ok(!`${log.stdout}${log.stderr}`.includes(BSN), "BSN in de Keycloak-log");
   });
 
-  it("de SAML-koppeling van het gegenereerde realm eist een ondertekende assertion en vraagt het minimumniveau op", async () => {
-    const digid = await rep("samllogin", "/identity-provider/instances/digid");
+  it("de OIDC-koppeling van het gegenereerde realm valideert de handtekening, gebruikt PKCE en vraagt de scope nin", async () => {
+    const digid = await rep("digidlogin", "/identity-provider/instances/digid");
     assert.equal(digid.config.validateSignature, "true");
-    assert.equal(digid.config.wantAssertionsSigned, "true");
-    assert.deepEqual(JSON.parse(digid.config.authnContextClassRefs), ["urn:oasis:names:tc:SAML:2.0:ac:classes:MobileTwoFactorContract"]);
-    assert.equal(digid.config.authnContextComparisonType, "minimum");
+    assert.equal(digid.config.pkceMethod, "S256");
+    assert.equal(digid.config.defaultScope, "openid", "de simulator kent de scope nin niet");
+    assert.equal(digid.config.forwardParameters, "acr_values");
   });
 });
