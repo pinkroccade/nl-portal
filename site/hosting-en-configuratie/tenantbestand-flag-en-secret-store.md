@@ -65,7 +65,7 @@ omgevingstype: ontwikkeling   # productie | acceptatie | test | ontwikkeling (ma
 domeinen: [localhost]
 thema:
     titel: Mijn De Bosrand
-    logo: /tenant-assets/bosrand/logo.svg      # optioneel; als theme.logo naar de frontend
+    logo: "data:image/svg+xml;base64,PHN2Zy8+"      # optioneel; voorlopig een data:-URI; als theme.logo naar de frontend
     favicon: /tenant-assets/bosrand/favicon.ico   # optioneel; als theme.favicon
     stijl: ":root { --nlportal-header-bar-background-color: #03801f; }"   # optioneel; CSS met design tokens, als theme.style
     footer:                   # optioneel; vaste sleutels, alleen een URL per sleutel, als theme.footer

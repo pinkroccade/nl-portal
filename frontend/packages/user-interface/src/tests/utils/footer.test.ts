@@ -32,10 +32,10 @@ const intl = createIntl({
 
 describe("footerGegevens", () => {
   it("toont een ingestelde link met label uit de vertalingen en url uit het thema", () => {
-    const { legalData } = footerGegevens(intl, {
+    const legalData = footerGegevens(intl, {
       privacy: "https://gemeente.example/privacy",
       pers: "https://gemeente.example/pers",
-    });
+    })?.legalData;
 
     expect(legalData).toEqual([
       { label: "Privacy", href: "https://gemeente.example/privacy" },
@@ -44,9 +44,9 @@ describe("footerGegevens", () => {
   });
 
   it("laat een niet ingestelde link weg", () => {
-    const { legalData } = footerGegevens(intl, {
+    const legalData = footerGegevens(intl, {
       pers: "https://gemeente.example/pers",
-    });
+    })?.legalData;
 
     expect(legalData).toEqual([
       { label: "Pers", href: "https://gemeente.example/pers" },
@@ -54,17 +54,14 @@ describe("footerGegevens", () => {
   });
 
   it("zonder footerblok is er niets te tonen", () => {
-    const gegevens = footerGegevens(intl, undefined);
-
-    expect(gegevens.legalData).toEqual([]);
-    expect(gegevens.contactData).toBeUndefined();
+    expect(footerGegevens(intl, undefined)).toBeUndefined();
   });
 
   it("toont het telefoonnummer als tel-link en het formulier met de contactknop", () => {
-    const { contactData } = footerGegevens(intl, {
+    const contactData = footerGegevens(intl, {
       telefoon: "tel:+31701234567",
       contactformulier: "https://gemeente.example/contact",
-    });
+    })?.contactData;
 
     expect(contactData).toEqual({
       title: "Contact",
@@ -78,9 +75,9 @@ describe("footerGegevens", () => {
   });
 
   it("toont zonder contactformulier geen contactknop", () => {
-    const { contactData } = footerGegevens(intl, {
+    const contactData = footerGegevens(intl, {
       telefoon: "tel:+31701234567",
-    });
+    })?.contactData;
 
     expect(contactData).toEqual({
       title: "Contact",
@@ -91,14 +88,14 @@ describe("footerGegevens", () => {
   it("laat het contactblok weg als alleen juridische links zijn ingesteld of contact niet gevraagd is", () => {
     expect(
       footerGegevens(intl, { privacy: "https://gemeente.example/p" })
-        .contactData,
+        ?.contactData,
     ).toBeUndefined();
     expect(
       footerGegevens(
         intl,
         { telefoon: "tel:+31701234567" },
         { metContact: false },
-      ).contactData,
+      )?.contactData,
     ).toBeUndefined();
   });
 });

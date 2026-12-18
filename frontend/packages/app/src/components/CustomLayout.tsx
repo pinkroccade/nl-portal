@@ -37,15 +37,8 @@ const CustomLayout = () => {
   };
 
   const gegevens = footerGegevens(intl, features?.theme.footer);
-  const heeftFooter = gegevens.legalData?.length || gegevens.contactData;
 
-  return (
-    <Layout
-      paths={paths}
-      footerData={heeftFooter ? gegevens : undefined}
-      headerLogo={logo}
-    />
-  );
+  return <Layout paths={paths} footerData={gegevens} headerLogo={logo} />;
 };
 
 export default CustomLayout;

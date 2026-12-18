@@ -44,13 +44,13 @@ const JURIDISCH = [
 
 /**
  * Bouwt de footer uit de links van de tenant. Het label komt uit de vertalingen, de URL uit het thema; een link zonder
- * URL wordt niet getoond en een blok zonder links ook niet. De backend weigert bij het opstarten alles behalve https en tel.
+ * URL wordt niet getoond en een footer zonder links is `undefined`. De backend weigert bij het opstarten alles behalve https en tel.
  */
 export const footerGegevens = (
   intl: IntlShape,
   footer: FooterLinks | undefined,
   opties: { metContact?: boolean } = { metContact: true },
-): FooterProps => {
+): FooterProps | undefined => {
   const legalData = JURIDISCH.flatMap((sleutel) => {
     const href = footer?.[sleutel];
     return href
@@ -83,5 +83,6 @@ export const footerGegevens = (
         }
       : undefined;
 
+  if (legalData.length === 0 && !contactData) return undefined;
   return { legalData, contactData } as FooterProps;
 };

@@ -44,5 +44,5 @@ export const LoginVoet = () => {
   const intl = useIntl();
   const footer = useFrontendConfig().features?.theme.footer;
   const gegevens = footerGegevens(intl, footer, { metContact: false });
-  return gegevens.legalData?.length ? <Footer {...gegevens} /> : null;
+  return gegevens ? <Footer {...gegevens} /> : null;
 };
