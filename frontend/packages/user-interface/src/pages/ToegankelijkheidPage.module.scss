@@ -2,6 +2,11 @@
   padding-block: var(--nlportal-space-block-3xl, 40px);
 }
 
+/* Reflow (WCAG 1.4.10): een brede tabel scrolt in zijn eigen gebied. */
+.scroll {
+  overflow-x: auto;
+}
+
 .tabel {
   border-collapse: collapse;
   inline-size: 100%;

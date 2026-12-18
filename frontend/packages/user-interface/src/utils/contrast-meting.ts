@@ -13,29 +13,64 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { parse } from "culori";
+import { formatRgb, parse, rgb, type Rgb } from "culori";
 
-const WIT = "rgb(255, 255, 255)";
+const WIT: Rgb = { mode: "rgb", r: 1, g: 1, b: 1 };
 
-/**
- * De werkelijke achtergrond van een element: de eerste niet-doorzichtige `background-color` omhoog in de boom,
- * terugval wit (de standaardachtergrond van de browser). Achtergrondafbeeldingen en verlopen worden niet gemeten.
- */
-export const effectieveAchtergrond = (element: Element): string => {
-  for (
-    let huidig: Element | null = element;
-    huidig;
-    huidig = huidig.parentElement
-  ) {
-    const kleur = window.getComputedStyle(huidig).backgroundColor;
-    const gelezen = kleur ? parse(kleur) : undefined;
-    if (gelezen && (gelezen.alpha ?? 1) > 0) return kleur;
-  }
-  return WIT;
+/** Legt `boven` (met zijn dekking) over `onder`; de uitkomst is dekkend. */
+const meng = (boven: Rgb, onder: Rgb): Rgb => {
+  const alpha = boven.alpha ?? 1;
+  return {
+    mode: "rgb",
+    r: boven.r * alpha + onder.r * (1 - alpha),
+    g: boven.g * alpha + onder.g * (1 - alpha),
+    b: boven.b * alpha + onder.b * (1 - alpha),
+  };
 };
 
-/** De berekende kleur (`color` of `outline-color`) van een element, zoals de inwoner hem ziet: `var()`-ketens en `thema.stijl` zijn dan al opgelost. */
-export const berekendeKleur = (
+const lees = (kleur: string): Rgb | undefined => {
+  const gelezen = kleur ? parse(kleur) : undefined;
+  return gelezen ? rgb(gelezen) : undefined;
+};
+
+/**
+ * De werkelijke achtergrond van een element: de `background-color`s omhoog in de boom, tot de eerste dekkende, gemengd van
+ * onder naar boven; terugval wit (de standaardachtergrond van de browser). `undefined` zodra een laag een afbeelding of
+ * verloop heeft: dat wordt niet gemeten, en wit aannemen zou stil een onjuist resultaat geven.
+ */
+const effectieveAchtergrond = (element: Element): Rgb | undefined => {
+  const lagen: Rgb[] = [];
+  let dekkend = false;
+  for (
+    let huidig: Element | null = element;
+    huidig && !dekkend;
+    huidig = huidig.parentElement
+  ) {
+    const stijl = window.getComputedStyle(huidig);
+    if (stijl.backgroundImage && stijl.backgroundImage !== "none")
+      return undefined;
+    const kleur = lees(stijl.backgroundColor);
+    if (kleur && (kleur.alpha ?? 1) > 0) {
+      lagen.push(kleur);
+      dekkend = (kleur.alpha ?? 1) >= 1;
+    }
+  }
+  return lagen.reduceRight((onder, boven) => meng(boven, onder), WIT);
+};
+
+/**
+ * Meet een kleurpaar zoals de inwoner het ziet: de berekende voorgrondkleur (`color` of `outline-color`, dus met `var()`-ketens
+ * en `thema.stijl` al opgelost) over de effectieve achtergrond. `undefined` als het paar niet te meten is.
+ */
+export const meetKleurpaar = (
   element: Element,
   eigenschap: "color" | "outlineColor",
-): string => window.getComputedStyle(element)[eigenschap];
+): { voorgrond: string; achtergrond: string } | undefined => {
+  const achtergrond = effectieveAchtergrond(element);
+  const voorgrond = lees(window.getComputedStyle(element)[eigenschap]);
+  if (!achtergrond || !voorgrond) return undefined;
+  return {
+    voorgrond: formatRgb(meng(voorgrond, achtergrond)),
+    achtergrond: formatRgb(achtergrond),
+  };
+};

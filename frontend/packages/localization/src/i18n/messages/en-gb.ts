@@ -515,7 +515,7 @@ export const EN_GB_MESSAGES: Messages = {
     "toegankelijkheid.resultaat.onmeetbaar": "Could not be measured",
     "toegankelijkheid.methode.title": "How it was measured",
     "toegankelijkheid.methode.text":
-      "The standard is WCAG 2.2 level AA: sufficient contrast is 4.5:1 for normal text and 3:1 for large text and interface components. In your browser, this page reads the computed colours of a fixed list of sample elements (text, link, button, footer and focus outline), including anything set through the theme or custom CSS. The ratio uses the WCAG relative luminance formula and is truncated, not rounded. A transparent background counts as the background of the element beneath it, and white if there is none.",
+      'The standard is WCAG 2.2 level AA: sufficient contrast is 4.5:1 for normal text and 3:1 for large text and interface components. In your browser, this page reads the computed colours of a fixed list of sample elements (text, link, button, footer and focus outline), including anything set through the theme or custom CSS. The ratio uses the WCAG relative luminance formula and is truncated, not rounded. A transparent colour is blended with the layer beneath it, and white applies if there is none. If a layer has a background image or gradient, the pair is reported as "could not be measured". Measurement uses sample elements on this page, not every element of the portal.',
     "toegankelijkheid.grens.title": "What this page does not cover",
     "toegankelijkheid.grens.text":
       "Only the colour contrast of these five colour pairs is measured. Background images and gradients, hover and active states, other pages and all other WCAG requirements (such as keyboard operation, labels and structure) are outside this check.",

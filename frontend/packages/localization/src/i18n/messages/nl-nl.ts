@@ -526,7 +526,7 @@ export const NL_NL_MESSAGES: Messages = {
     "toegankelijkheid.resultaat.onmeetbaar": "Niet te meten",
     "toegankelijkheid.methode.title": "Hoe is gemeten",
     "toegankelijkheid.methode.text":
-      "De norm is WCAG 2.2 niveau AA: voldoende contrast voor gewone tekst is 4,5:1, voor grote tekst en onderdelen van de interface 3:1. De pagina leest in uw browser de berekende kleuren van een vaste lijst voorbeeldelementen (tekst, link, knop, footer en focusrand), inclusief wat via het thema of eigen CSS is ingesteld. De ratio is de relatieve-luminantieformule van WCAG en wordt afgekapt, niet afgerond. Een doorzichtige achtergrond telt als de achtergrond van het element eronder, en wit als daar niets staat.",
+      'De norm is WCAG 2.2 niveau AA: voldoende contrast voor gewone tekst is 4,5:1, voor grote tekst en onderdelen van de interface 3:1. De pagina leest in uw browser de berekende kleuren van een vaste lijst voorbeeldelementen (tekst, link, knop, footer en focusrand), inclusief wat via het thema of eigen CSS is ingesteld. De ratio is de relatieve-luminantieformule van WCAG en wordt afgekapt, niet afgerond. Een doorzichtige kleur wordt gemengd met de laag eronder, en wit geldt als daar niets staat. Heeft een laag een achtergrondafbeelding of verloop, dan staat het paar als "niet te meten". De meting gebeurt op voorbeeldelementen op deze pagina, niet op elk element van de portal.',
     "toegankelijkheid.grens.title": "Wat deze pagina niet dekt",
     "toegankelijkheid.grens.text":
       "Alleen het kleurcontrast van deze vijf kleurparen wordt gemeten. Achtergrondafbeeldingen en verlopen, hover- en actieve staten, andere pagina's en alle andere WCAG-eisen (zoals toetsenbordbediening, labels en structuur) vallen buiten deze controle.",

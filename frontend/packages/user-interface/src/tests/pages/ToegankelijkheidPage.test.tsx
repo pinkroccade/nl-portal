@@ -40,7 +40,7 @@ const GESLAAGD: Kleuren = {
 /** Generiek testthema: wit op een middenblauw van circa 3:1; alleen de knop faalt. */
 const ONVOLDOENDE: Kleuren = {
   ...GESLAAGD,
-  knop: { color: "rgb(255, 255, 255)", background: "rgb(66, 133, 244)" },
+  knop: { color: "rgb(255, 255, 255)", background: "rgb(91, 141, 239)" },
 };
 
 /** De browser meet berekende stijlen; jsdom kent die niet, dus levert de test ze per kleurpaar. */
@@ -53,6 +53,7 @@ const meetKleuren = (kleuren: Kleuren) => {
       color: kleur?.color ?? "rgb(0, 0, 0)",
       outlineColor: kleur?.color ?? "rgb(0, 0, 0)",
       backgroundColor: kleur?.background ?? "rgba(0, 0, 0, 0)",
+      backgroundImage: "none",
     };
     const stijl = echt(element);
     return new Proxy(stijl, {

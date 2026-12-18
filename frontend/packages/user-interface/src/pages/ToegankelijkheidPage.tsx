@@ -27,10 +27,7 @@ import {
   type ContrastSoort,
   type ContrastUitkomst,
 } from "../utils/contrast";
-import {
-  berekendeKleur,
-  effectieveAchtergrond,
-} from "../utils/contrast-meting";
+import { meetKleurpaar } from "../utils/contrast-meting";
 import styles from "./ToegankelijkheidPage.module.scss";
 
 /** Zichtbaar nergens: de probes staan verborgen en meten alleen de stijl. */
@@ -117,18 +114,22 @@ const ToegankelijkheidPage = () => {
         const element = wortel
           .querySelector(`[data-paar="${paar.id}"]`)
           ?.querySelector(paar.selector);
-        if (!element) return { paar };
+        const kleuren = element
+          ? meetKleurpaar(element, paar.eigenschap ?? "color")
+          : undefined;
         return {
           paar,
-          uitkomst: beoordeelContrast(
-            berekendeKleur(element, paar.eigenschap ?? "color"),
-            effectieveAchtergrond(element),
-            paar.soort,
-          ),
+          uitkomst: kleuren
+            ? beoordeelContrast(
+                kleuren.voorgrond,
+                kleuren.achtergrond,
+                paar.soort,
+              )
+            : undefined,
         };
       }),
     );
-  }, []);
+  }, [thema?.style]);
 
   const gemeten = metingen?.filter((m) => m.uitkomst) ?? [];
   const alleVoldoen =
@@ -190,74 +191,82 @@ const ToegankelijkheidPage = () => {
                   }
                 />
               </Paragraph>
-              <table className={styles.tabel}>
-                <caption>
-                  <FormattedMessage id="toegankelijkheid.tabel.caption" />
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">
-                      <FormattedMessage id="toegankelijkheid.tabel.paar" />
-                    </th>
-                    <th scope="col">
-                      <FormattedMessage id="toegankelijkheid.tabel.gemeten" />
-                    </th>
-                    <th scope="col">
-                      <FormattedMessage id="toegankelijkheid.tabel.vereist" />
-                    </th>
-                    <th scope="col">
-                      <FormattedMessage id="toegankelijkheid.tabel.aaa" />
-                    </th>
-                    <th scope="col">
-                      <FormattedMessage id="toegankelijkheid.tabel.resultaat" />
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {metingen.map(({ paar, uitkomst }) => (
-                    <tr key={paar.id}>
-                      <th scope="row">
-                        <FormattedMessage
-                          id={`toegankelijkheid.paar.${paar.id}`}
-                        />
+              <div
+                className={styles.scroll}
+                role="region"
+                // eslint-disable-next-line -- een scrollgebied moet met het toetsenbord bereikbaar zijn (WCAG 2.1.1, axe scrollable-region-focusable).
+                tabIndex={0}
+                aria-labelledby="toegankelijkheid-tabel"
+              >
+                <table className={styles.tabel}>
+                  <caption id="toegankelijkheid-tabel">
+                    <FormattedMessage id="toegankelijkheid.tabel.caption" />
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">
+                        <FormattedMessage id="toegankelijkheid.tabel.paar" />
                       </th>
-                      {uitkomst ? (
-                        <>
-                          <td>{`${getal(kapAf(uitkomst.ratio), 2, 1)}:1`}</td>
-                          <td>{`${getal(uitkomst.vereist, 1)}:1`}</td>
-                          <td>
-                            {`${getal(uitkomst.vereistAAA, 1)}:1 (AAA)`}{" "}
-                            <FormattedMessage
-                              id={
-                                uitkomst.voldoetAAA
-                                  ? "toegankelijkheid.aaa.haalt"
-                                  : "toegankelijkheid.aaa.haaltNiet"
-                              }
-                            />
-                          </td>
-                          <td
-                            className={
-                              uitkomst.voldoet ? styles.voldoet : styles.faalt
-                            }
-                          >
-                            <FormattedMessage
-                              id={
-                                uitkomst.voldoet
-                                  ? "toegankelijkheid.resultaat.voldoet"
-                                  : "toegankelijkheid.resultaat.voldoetNiet"
-                              }
-                            />
-                          </td>
-                        </>
-                      ) : (
-                        <td colSpan={4}>
-                          <FormattedMessage id="toegankelijkheid.resultaat.onmeetbaar" />
-                        </td>
-                      )}
+                      <th scope="col">
+                        <FormattedMessage id="toegankelijkheid.tabel.gemeten" />
+                      </th>
+                      <th scope="col">
+                        <FormattedMessage id="toegankelijkheid.tabel.vereist" />
+                      </th>
+                      <th scope="col">
+                        <FormattedMessage id="toegankelijkheid.tabel.aaa" />
+                      </th>
+                      <th scope="col">
+                        <FormattedMessage id="toegankelijkheid.tabel.resultaat" />
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {metingen.map(({ paar, uitkomst }) => (
+                      <tr key={paar.id}>
+                        <th scope="row">
+                          <FormattedMessage
+                            id={`toegankelijkheid.paar.${paar.id}`}
+                          />
+                        </th>
+                        {uitkomst ? (
+                          <>
+                            <td>{`${getal(kapAf(uitkomst.ratio), 2, 1)}:1`}</td>
+                            <td>{`${getal(uitkomst.vereist, 1)}:1`}</td>
+                            <td>
+                              {`${getal(uitkomst.vereistAAA, 1)}:1 (AAA)`}{" "}
+                              <FormattedMessage
+                                id={
+                                  uitkomst.voldoetAAA
+                                    ? "toegankelijkheid.aaa.haalt"
+                                    : "toegankelijkheid.aaa.haaltNiet"
+                                }
+                              />
+                            </td>
+                            <td
+                              className={
+                                uitkomst.voldoet ? styles.voldoet : styles.faalt
+                              }
+                            >
+                              <FormattedMessage
+                                id={
+                                  uitkomst.voldoet
+                                    ? "toegankelijkheid.resultaat.voldoet"
+                                    : "toegankelijkheid.resultaat.voldoetNiet"
+                                }
+                              />
+                            </td>
+                          </>
+                        ) : (
+                          <td colSpan={4}>
+                            <FormattedMessage id="toegankelijkheid.resultaat.onmeetbaar" />
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </>
           )}
         </section>
