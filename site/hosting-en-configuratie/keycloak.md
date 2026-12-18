@@ -33,7 +33,9 @@ De mappers zetten de gegevens van het inlogmiddel in het **ID-token** of, voor d
 | `legal_subject`, `legal_subject_id` | het identificerende nummer van de vertegenwoordigde; alleen in userinfo (nooit in het ID-token, dat is `id_token_hint`); geweigerd zolang machtigen voor de tenant uit staat |
 
 Een onbekende of lege `acr` wordt door de backend geweigerd, ook als Keycloak de login toestond: Keycloak laat een lager niveau door,
-dus de backend toetst altijd zelf en vergelijkt het met het minimumniveau van de tenant.
+dus de backend toetst altijd zelf en vergelijkt het met het minimumniveau van de tenant. Het image is het standaard upstream-image
+van Keycloak ([ADR 0034](../development/adr/0034-upstream-keycloak-zonder-eigen-image.md)); de claims komen uit de ingebouwde mappers
+van het realm en het contract staat in [ADR 0035](../development/adr/0035-claimcontract-tussen-keycloak-en-de-bff.md).
 
 ## Koppeling met de backend
 
@@ -71,7 +73,7 @@ Aandachtspunten:
   `LOCAL_UID`/`LOCAL_GID`, die `mise run dev:setup` in `docker-compose/.env` zet) of laat de secret store (ESO) het bestand met de juiste
   eigenaar mounten. Verruim de rechten niet naar 0644: bij het opstarten toetst de runtime de rechten, numeriek op uid en gid (niet op naam, want een willekeurige uid heeft geen naam). Toegestaan zijn 0600 en 0400 voor het proces als eigenaar, en 0440 met root als eigenaar en een groep waar het proces lid van is: dat geeft een Kubernetes-secretmount met `fsGroup` (Helm-chart: `tenancy.keysDefaultMode` 288 = 0440, `fsGroup` 1001). Een root-eigen 0400-bestand is onleesbaar voor een proces dat geen root is; gebruik daar dus 0440. Wereld-rechten, groep-schrijf en een vreemde groep weigert de runtime altijd. Is het bestand te ruim, dan weigert de runtime het opstarten voor een tenant buiten de omgevingstype `ontwikkeling`; in ontwikkeling is het een waarschuwing. Op Windows (geen POSIX-rechten) slaat de controle over en zegt dat in de log.
 * **Rotatie.** Zie [Clientsleutel roteren](#clientsleutel-roteren).
-* **Gebruikersevents blijven uit** (`eventsEnabled: false`): de events bevatten naar verwachting de NameID (BSN) en het IP-adres (niet getoetst). De backend logt zelf elke
+* **Gebruikersevents blijven uit** (`eventsEnabled: false`): de events bevatten naar verwachting het BSN en het IP-adres (niet getoetst). De backend logt zelf elke
   inlogpoging als securityevent met OIN en actor, zonder BSN.
 
 ## Clientsleutel roteren
@@ -97,49 +99,51 @@ niet doorlopen op een echte cel (de dev-omgeving genereert bij elke `mise run de
 
 ## Keycloak upgraden
 
-Keycloak volgt de laatste stabiele release (ADR 0022 besluit 13; minimaal 26.4). Het eigen image `nl-portal-keycloak` bevat een provider met
-mappers die een interne Keycloak-SPI gebruiken, dus een upgrade is nooit alleen een nieuwe tag. De procedure:
+Keycloak volgt de laatste stabiele release (ADR 0022 besluit 13; minimaal 26.4). Het image is het standaard upstream-image op vaste
+versie en digest (ADR 0034), zonder eigen provider. Een upgrade is dus een tagwissel plus de controles hieronder, omdat het realm op de
+ingebouwde mappers leunt (ADR 0035). De procedure:
 
 1. **Lees de release notes** van de nieuwe versie, en die van `keycloak-config-cli` (de tool die het realm laadt moet de versie ondersteunen; de huidige pin
    ondersteunt 26.8 formeel nog niet maar werkt, zie de opmerking in `docker-compose/compose.yaml`).
-2. **Wijzig drie plekken samen**: `KEYCLOAK_VERSION` en `KEYCLOAK_DIGEST` in `keycloak/Dockerfile` en `keycloakVersion` in
-   `keycloak/provider/gradle.properties` (Renovate doet dit als één PR in de groep `keycloak`). Draai daarna `mise run keycloak:verify-dependencies`.
-3. **Draai de verplichte controles**: `mise run keycloak:check-version` (versie-gelijkheid, basisimage op digest), `mise run keycloak:test` (mappers) en
-   `mise run keycloak:integration-test` (echte Keycloak met gesimuleerde DigiD en wallet); voor de volledige BFF-keten ook `mise run keycloak:bff-login-test`
-   en `mise run security:keycloak-vuln-scan`. Dezelfde controles draaien in de CI-job `keycloak` en de smoke-stack.
+2. **Wijzig versie en digest samen** in de `image`-regel van `docker-compose/compose.yaml` (de enige plek; `scripts/keycloak-image-ref.mjs` leest die).
+   Renovate doet dit als één PR in de groep `keycloak`.
+3. **Draai de verplichte controles**: `mise run keycloak:realm-baseline`, `mise run keycloak:integration-test` (echte Keycloak met gesimuleerde DigiD en wallet)
+   en `mise run keycloak:bff-login-test` (de volledige BFF-keten), en `mise run security:keycloak-vuln-scan`. Dezelfde controles draaien in de CI-job `keycloak`
+   en de smoke-stack.
 4. **Eerst dev, dan hoger.** Rol het nieuwe image eerst uit op de ontwikkelomgeving en doorloop een login per inlogmiddel voordat het naar een hogere
-   omgeving gaat. Een Keycloak-minor kan de mapper-SPI breken.
-5. **Breekt een mapper** of ondersteunt de tool de versie niet, dan geldt het terugvalplan uit [keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md#terugvalplan):
-   de tussenbroker-variant, of logins weigeren tot de fix. **Nooit het betrouwbaarheidsniveau overslaan.** Een beveiligingspatch gaat vóór de tool: zit hij alleen
+   omgeving gaat. Een Keycloak-release kan de ingebouwde mappers en daarmee het claimcontract veranderen.
+5. **Breekt een release het claimcontract**, of ondersteunt de tool de versie niet, dan weigert de BFF de logins: een ontbrekend of onbekend niveau,
+   een ontbrekende `nin_type` of een ongeldig BSN geeft een geweigerde login, geen verkeerd niveau. Wacht op de fix of rol de vorige versie terug.
+   **Nooit het betrouwbaarheidsniveau overslaan.** Een beveiligingspatch gaat vóór de tool: zit hij alleen
    in een release die de tool niet ondersteunt, dan worden realm-wijzigingen bevroren of handmatig onder change-procedure doorgevoerd (ADR 0022 besluit 13).
-6. **Keycloak-database.** Het image start met `start --optimized` en wijzigt zijn eigen code niet; Keycloak migreert zijn database volgens zijn eigen documentatie zelf bij de eerste start (niet in deze repository getoetst).
+6. **Keycloak-database.** Het image draait met `start` en de databaseopties als omgevingsvariabelen. Keycloak migreert zijn database volgens zijn eigen documentatie zelf bij de eerste start (niet in deze repository getoetst).
    Maak vooraf een back-up van de Keycloak-database. Hoe de platformteams dat doen, valt buiten deze repository.
 
 ## Gebruikers en externe identity providers
 
-De BSN's en niveaus komen van de koppeling met de inlogmiddelen, niet uit gebruikersattributen die je met de hand zet. Voor DigiD
-(SAML) gebruikt het realm de mappers van het eigen Keycloak-image (`nl-portal-keycloak`, bouw het met `mise run keycloak:image`) die
-`AuthnContextClassRef` en BSN uit de gevalideerde assertion in de sessie zetten; de koppeling moet de handtekening controleren
-(`validateSignature`, `wantAssertionsSigned` en een vastgepind certificaat), anders weigert de mapper de login. Zie
-[keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md) voor de mappers en de integratietest.
+De BSN's en niveaus komen van de koppeling met de inlogmiddelen, niet uit gebruikersattributen die je met de hand zet. DigiD loopt via
+de broker Signicat over OIDC ([ADR 0034](../development/adr/0034-upstream-keycloak-zonder-eigen-image.md)). De koppeling `digid`
+(`keycloak/realm-template/inlogmiddel/digid.json`) zet met de ingebouwde mapper `oidc-user-session-note-idp-mapper` de claims `acr` en `nin`
+in de sessie, en met een vaste waarde `nin_type` = `BSN`. De BFF toetst de kwalificatie van het BSN zelf; het realm-fragment voor Signicat is
+nog niet tegen echt verkeer geverifieerd (#550). Zie [keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md)
+voor het realm en de tests.
 
 In de ontwikkelomgeving staat naast het testinlogmiddel een DigiD-simulator: een tweede realm `digid-sim` in dezelfde Keycloak (template
-`keycloak/realm-template/ontwikkeling/digid-sim.json`, gegenereerd door `mise run dev:setup` met een eigen sleutelpaar). De koppeling `digid` van het tenantrealm wijst
-ernaar en pint zijn certificaat. De testgebruikers (met geldig BSN) staan in de [README van `docker-compose/`](https://github.com/pinkroccade/nl-portal/blob/main/docker-compose/README.md#inloggen-met-digid-lokale-simulator);
+`keycloak/realm-template/ontwikkeling/digid-sim.json`, gegenereerd door `mise run dev:setup`). Die simulator gedraagt zich als DigiD via Signicat:
+een OIDC-broker met een gedeeld clientgeheim (`KEYCLOAK_DIGID_CLIENT_SECRET`). De koppeling `digid` van het tenantrealm wijst ernaar. De testgebruikers
+(met geldig BSN) staan in de [README van `docker-compose/`](https://github.com/pinkroccade/nl-portal/blob/main/docker-compose/README.md#inloggen-met-digid-lokale-simulator);
 dev en acceptatie gebruiken DigiD-preproductie, zie de [deployment-guide](./deployment-guide.md#inlogmiddelen-per-omgeving).
 
-In de ontwikkelomgeving staat een testgebruiker `burger` (BSN `999993847`, `inlogmiddel=test`, `acr=Basis`), alleen in het
+In de ontwikkelomgeving staat een testgebruiker `burger` (BSN `999993847`, `inlogmiddel=gebruikersnaam`, `acr=basis`), alleen in het
 ontwikkelrealm; het wachtwoordhash staat in `keycloak/realm-template/demo-gebruikers.json`. Een gebruiker `bedrijf` bestaat niet meer.
 
-De mappers voor `ActingSubjectID` en `LegalSubjectID` eisen bij een DigiD-koppeling buiten ontwikkeling een `NameID` met de
-`NameQualifier` `urn:nl-eid-gdi:1.0:id:legacy-BSN`; een ander type (pseudoniem, sectoraal nummer) laat de login falen. De toets is
-fail-closed: ook een handmatig gemaakte koppeling zonder instelling toetst. Alleen `nameid.qualifier.toets=uit` zet hem uit (alleen ontwikkeling).
-Bij een OIDC-koppeling (DigiD via Signicat) stelt u op `nlportal-oidc-claim-note-mapper` `qualifier.claim` (`nin_type`) en `qualifier.value` (`BSN`) in; dan is de toets fail-closed en zet alleen `qualifier.toets=uit` hem uit.
+Een gewone burger heeft geen vertegenwoordigde (`legal_subject_id`). Een lege of blanco waarde telt de BFF niet als vertegenwoordiging
+(ADR 0035).
 
 ### BSN in de Keycloak-database
 
-Keycloak bewaart bij een gekoppelde (federated) identiteit de NameID, met daarin het BSN, in zijn database (`federated_identity`), en zolang de sessie bestaat
-ook in de sessierij. Dat was een bekend restrisico ([#797](https://github.com/pinkroccade/nl-portal/issues/797), uit het
+Keycloak bewaart bij een gekoppelde (federated) identiteit het BSN in zijn database (`federated_identity`), en zolang de sessie bestaat
+ook in de sessie ([ADR 0035](../development/adr/0035-claimcontract-tussen-keycloak-en-de-bff.md): of `broker_user_id` in de database terechtkomt, is niet vastgesteld). Dat was een bekend restrisico ([#797](https://github.com/pinkroccade/nl-portal/issues/797), uit het
 [ASVS-verificatierapport](../compliance/asvs-5-verificatierapport-bff.md)). De maatregel is een workflow `bsn-opruimen` per realm die het burgeraccount, en daarmee
 de koppeling, na de bewaartermijn verwijdert. De termijn (ISO-8601-duur, standaard `PT24H`, minimaal de
 absolute sessieduur) stel je per omgeving in met `KEYCLOAK_BEWAARTERMIJN` (of per realm `KEYCLOAK_BEWAARTERMIJN_<REALM>`) bij `mise run keycloak:workflows`, niet in het tenantbestand; de effectieve maximale bewaartijd is de termijn plus het interval van de achtergrondtaak (standaard 12 uur), dus standaard tot ongeveer 36 uur.
@@ -159,6 +163,7 @@ De docker-compose-omgeving in de monorepo is een volledig werkend voorbeeld:
 * `docker-compose/compose.yaml` — Keycloak, Redis (`nl-portal-sessies`) en het configuratieproces `nl-portal-keycloak-config`.
 * `docker-compose/imports/tenants/` — het tenantbestand van de demo-tenant De Bosrand, met het `authenticatie`-blok.
 * `keycloak/realm-template/` — het realm-template; `mise run dev:setup` genereert er per tenant een realm en een clientsleutelpaar uit.
+* `keycloak/README.md` — het image, het realm en de mise-taken van Keycloak.
 
 **Let op bij een bestaande omgeving:** keycloak-config-cli werkt het realm bij, dus een wijziging in het template of de tenantbestanden neem
 je over met `mise run dev:setup` en daarna `docker compose run --rm nl-portal-keycloak-config`. Handmatige wijzigingen in een door kcc

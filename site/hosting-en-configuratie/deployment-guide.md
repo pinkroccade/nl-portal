@@ -106,12 +106,11 @@ inlogmiddel een koppeling (`keycloak/realm-template/inlogmiddel/`). Wat erachter
 | Omgeving | DigiD komt van | Opmerking |
 | -------- | -------------- | --------- |
 | Lokaal (`mise run dev:setup`, compose) | De DigiD-simulator: realm `digid-sim` in dezelfde Keycloak | Alleen `omgevingstype: ontwikkeling`. Testgebruikers en wachtwoorden: [README van `docker-compose/`](https://github.com/pinkroccade/nl-portal/blob/main/docker-compose/README.md#inloggen-met-digid-lokale-simulator). Gebruikersnaam en wachtwoord blijft daarnaast beschikbaar. |
-| Dev en acceptatie | **DigiD-preproductie** | Geen simulator. De koppeling wijst naar de preproductie-IdP van DigiD (aansluiting via Logius) met een vastgepind `signingCertificate`; de metadata-URL is niet toegestaan en een niet-https-koppeling buiten ontwikkeling wordt geweigerd. Gebruikersnaam en wachtwoord (testinlogmiddel) mag in acceptatie wel, niet in productie. |
+| Dev en acceptatie | **DigiD-preproductie** | Geen simulator. De koppeling `digid` wijst naar DigiD-preproductie via de broker Signicat (OIDC, [ADR 0034](../development/adr/0034-upstream-keycloak-zonder-eigen-image.md)); een niet-https-koppeling buiten ontwikkeling wordt geweigerd. Gebruikersnaam en wachtwoord (testinlogmiddel) mag in acceptatie wel, niet in productie. |
 | Productie | DigiD (productie) | Minimaal niveau Substantieel, alleen `https`, geen testinlogmiddel. |
 
-De simulator mag nooit buiten ontwikkeling draaien: de realm-generator (`scripts/lib/digid-sim.mjs`) weigert elk ander omgevingstype, en de mappers
-eisen buiten ontwikkeling de `NameQualifier` van het BSN. De werkelijke waarden van DigiD-preproductie (`singleSignOnServiceUrl`, `idpEntityId`, certificaat, `Format` van de `NameID`)
-zijn niet tegen echt verkeer geverifieerd (zie [keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md), ticket #550). DigiD Machtigen weigert de BFF nog.
+De simulator mag nooit buiten ontwikkeling draaien: de realm-generator (`scripts/lib/digid-sim.mjs`) weigert elk ander omgevingstype. De werkelijke
+waarden van DigiD-preproductie (de Signicat-koppeling, het certificaat, de claims `acr` en `nin`) zijn niet tegen echt verkeer geverifieerd (zie [keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md), ticket #550). DigiD Machtigen weigert de BFF nog.
 
 ### Open Formulieren: SSO en single logout (DigiD Eenmalig inloggen)
 

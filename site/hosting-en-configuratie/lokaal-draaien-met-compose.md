@@ -79,7 +79,7 @@ Het inlogmiddel dat de inwoner ziet is **Yivi**; Ver.iD is de broker waarlangs d
 4. **Genereer en laad het realm**: `mise run dev:setup`, daarna `docker compose run --rm nl-portal-keycloak-config`. `dev:setup` zet Yivi via Ver.iD in het realm en genereert onder `.generated/` een tenantvariant met `yivi` erbij en `haalcentraal/personen-test-data.json` (de demodata plus Merel Kooyman onder jouw BSN).
 5. **Start de stack met de overlay**: `docker compose -f compose.yaml -f compose.demo.yaml -f compose.verid.yaml up -d`. Draaide de stack al, dan eerst `docker compose down -v`: `dev:setup` maakt nieuwe secrets.
 
-Het BSN verlaat Keycloak alleen als sessienotitie `acting_subject_id` (via het claim-pad `nin.identifier`); het staat niet in het ID-token en niet in het gebruikersprofiel. De BFF accepteert Yivi pas na [#677](https://github.com/pinkroccade/nl-portal/issues/677); tot dan test je alleen de Keycloak-kant (de accountconsole staat uit). Open in een privévenster deze autorisatie-URL van de client `nl-portal-backend`:
+Het BSN verlaat Keycloak als claim `nin` in de userinfo (ADR 0035, met `nin_type` = `BSN`); het staat niet in het ID-token en niet in het gebruikersprofiel. De BFF accepteert Yivi pas na [#677](https://github.com/pinkroccade/nl-portal/issues/677); tot dan test je alleen de Keycloak-kant (de accountconsole staat uit). Open in een privévenster deze autorisatie-URL van de client `nl-portal-backend`:
 
 ```text
 http://localhost:8082/realms/nlportal/protocol/openid-connect/auth?client_id=nl-portal-backend&response_type=code&scope=openid&redirect_uri=http://localhost:3000/login/oauth2/code/00000099000000000001&kc_idp_hint=yivi&state=test&nonce=test&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&code_challenge_method=S256
