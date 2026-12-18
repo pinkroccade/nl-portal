@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="Echte login van de BFF: de backend (bootRun) tegen het eigen Keycloak-image uit de dev-compose, gedreven door een Node-browser (vereist Docker; zie keycloak/integratietest/bff-login.test.mjs)"
+#MISE description="Echte login van de BFF: de backend (bootRun) tegen het standaard Keycloak-image uit de dev-compose, gedreven door een Node-browser (vereist Docker; zie keycloak/integratietest/bff-login.test.mjs)"
 #MISE depends=["keycloak:image"]
 set -euo pipefail
 

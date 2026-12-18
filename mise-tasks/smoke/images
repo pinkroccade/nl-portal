@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-#MISE description="Bouw de drie images van de smoke-stack (backend, frontend, Keycloak) als nl-portal-*:smoke; SMOKE_BUILD_MODE=ci hergebruikt de build-once-uitvoer (app.jar, packages/app/build), =extern gebruikt bestaande nl-portal-{backend,frontend}:smoke en bouwt alleen Keycloak (tenzij SMOKE_KEYCLOAK_MODE=extern ook nl-portal-keycloak:smoke hergebruikt), standaard compileert Docker uit de bron"
+#MISE description="Bouw de twee images van de smoke-stack (backend, frontend) als nl-portal-*:smoke; SMOKE_BUILD_MODE=ci hergebruikt de build-once-uitvoer (app.jar, packages/app/build), =extern gebruikt bestaande nl-portal-{backend,frontend}:smoke, standaard compileert Docker uit de bron. Keycloak is het standaard upstream-image uit docker-compose/compose.yaml en wordt hier opgehaald"
 set -euo pipefail
 
 # In CI bouwt de workflow de images uit de stage-bundels van de run (BUILD_MODE=ci, geen tweede compilatie); lokaal compileert
-# Docker zelf (BUILD_MODE=local, traag). Het Keycloak-image heeft geen build-modus: de provider-jar komt uit `keycloak:image`.
+# Docker zelf (BUILD_MODE=local, traag). Keycloak wordt niet gebouwd: de stack draait het standaard upstream-image (ADR 0034), dat `keycloak:image` ophaalt.
 # SMOKE_BUILD_MODE=extern: backend en frontend staan al als nl-portal-*:smoke klaar (de pijplijn test zo het image dat daarna
 # gepubliceerd wordt, #646); ze worden dan niet opnieuw gebouwd.
 cd "$(dirname "$0")/../.."
@@ -16,11 +16,4 @@ else
   docker build --build-arg "BUILD_MODE=${MODE}" -t nl-portal-backend:smoke backend
   docker build --build-arg "BUILD_MODE=${MODE}" -t nl-portal-frontend:smoke frontend
 fi
-# SMOKE_KEYCLOAK_MODE=extern: ook het Keycloak-image staat al als nl-portal-keycloak:smoke klaar (de gepubliceerde digest, smoke-kc in
-# build-once.yml); dan bouwen we het niet uit de bron.
-if [ "${SMOKE_KEYCLOAK_MODE:-bron}" = "extern" ]; then
-  docker image inspect nl-portal-keycloak:smoke > /dev/null 2>&1 || { echo "Image nl-portal-keycloak:smoke ontbreekt bij SMOKE_KEYCLOAK_MODE=extern" >&2; exit 1; }
-else
-  mise run keycloak:image
-  docker tag nl-portal-keycloak:dev nl-portal-keycloak:smoke
-fi
+mise run keycloak:image
