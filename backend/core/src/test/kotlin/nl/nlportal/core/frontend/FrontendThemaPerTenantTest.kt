@@ -54,6 +54,18 @@ class FrontendThemaPerTenantTest(
         assertThat(wijdeVeld.requiredAt("/style").stringValue()).isEqualTo(":root{--kleur:blue}")
     }
 
+    @Test
+    fun `de footerlinks van de tenant staan in het thema, een niet ingestelde link ontbreekt`() {
+        val bosrand = theme(BOSRAND_HOST)
+        val wijdeVeld = theme(WIJDE_VELD_HOST)
+
+        assertThat(bosrand.requiredAt("/footer/privacy").stringValue()).isEqualTo("https://bosrand.example/privacy")
+        assertThat(bosrand.requiredAt("/footer/telefoon").stringValue()).isEqualTo("tel:+31701234567")
+        assertThat(bosrand.requiredAt("/footer").has("voorwaarden")).isFalse
+
+        assertThat(wijdeVeld.has("footer")).isFalse
+    }
+
     private fun theme(host: String): JsonNode {
         val body =
             client

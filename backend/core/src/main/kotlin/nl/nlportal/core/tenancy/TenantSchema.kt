@@ -167,7 +167,8 @@ internal class TenantSchemaModel(
         when (pad) {
             "oin" -> Oin.PATROON
             "domeinen[]" -> HOSTNAAM_PATROON
-            else -> null
+            "thema.footer.telefoon" -> ThemaFooter.TELEFOON_PATROON
+            else -> if (pad.startsWith("thema.footer.")) ThemaFooter.LINK_PATROON else null
         }
 
     companion object {

@@ -29,12 +29,6 @@ export const NL_NL_MESSAGES: Messages = {
       "Concept besluit opgesteld",
     "case.bezwaar-behandelen.status.besluit-vastgesteld": "Besluit vastgesteld",
     "case.bezwaar-behandelen.status.zaak-afgerond": "Zaak afgerond",
-    "footerColumns.theHague": "Den Haag",
-    "footerColumns.disclaimers": "Verklaringen",
-    "footerLinks.goToTheHague": "Ga naar denhaag.nl",
-    "footerLinks.accessibility": "Toegankelijkheidsverklaring",
-    "footerLinks.dataProtection": "Verklaring inzake Gegevensbescherming",
-    "footerLinks.proclaimer": "Proclaimer",
     "overview.alertTitle": "Onderhoud",
     "overview.alertText":
       "De applicatie ondergaat momenteel onderhoud. Functionaliteit kan beperkt zijn of niet werken zoals verwacht. Probeer het later opnieuw.",

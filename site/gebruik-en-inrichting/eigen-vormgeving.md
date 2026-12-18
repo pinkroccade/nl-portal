@@ -9,14 +9,80 @@ NL Portal is opgebouwd met componenten gebaseerd op het [NL design system](https
 De eenvoudigste manier om de huisstijl aan te passen is het onderdeel `thema` van het tenantbestand, zonder code aan te passen. Elke gemeente (tenant) heeft zijn eigen thema; de backend levert het aan de frontend via `GET /api/public/frontend` (`theme`):
 
 * **Titel** — `thema.titel` (verplicht), als `theme.title`.
-* **Logo** — `thema.logo` vervangt het standaard logo door je eigen organisatielogo, als `theme.logo`.
-* **Favicon** — `thema.favicon`, als `theme.favicon`.
+* **Logo** — `thema.logo` vervangt het standaard logo door je eigen organisatielogo, als `theme.logo`. Het logo is een bestand uit de assetmap (zie [Logo en favicon uit de assetmap](#logo-en-favicon-uit-de-assetmap)) of een `data:`-URI, waarbij de afbeelding inline in het tenantbestand staat.
+* **Favicon** — `thema.favicon`, als `theme.favicon`, op dezelfde manier als het logo.
 * **Design tokens** — `thema.stijl` bevat CSS waarin je design tokens toevoegt of overschrijft, als `theme.style`.
+* **Footerlinks** — `thema.footer` met vaste sleutels voor de links onderaan de portal, als `theme.footer`. Zie [Footerlinks](#footerlinks).
 
 `titel` en `favicon` staan al in de backendrespons, maar de frontend past ze nog niet toe: de titel, het favicon en het manifest in `index.html` zijn statisch (vervolg: #835).
 
-Het thema staat per tenant in het tenantbestand (`thema`: titel, logo, favicon en stijl). Zie [Tenantbestand, flag en secret store](../hosting-en-configuratie/tenantbestand-flag-en-secret-store.md) voor de opbouw van het bestand.
+Het thema staat per tenant in het tenantbestand (`thema`: titel, logo, favicon, stijl en footer). Zie [Tenantbestand, flag en secret store](../hosting-en-configuratie/tenantbestand-flag-en-secret-store.md) voor de opbouw van het bestand.
 
+### Logo en favicon uit de assetmap
+
+Het logo of de favicon kan een bestand zijn dat de beheerder in de assetmap van de omgeving zet, bijvoorbeeld een ConfigMap. In het tenantbestand verwijs je naar de bestandsnaam:
+
+```yaml
+thema:
+    logo: /api/public/tenant-assets/logo.svg
+    favicon: /api/public/tenant-assets/favicon.png
+```
+
+Het bestand staat dan in de map van de gemeente: `<assetmap>/<oin>/logo.svg`. Voor de inrichting op Kubernetes zie [Logo uit een ConfigMap](../hosting-en-configuratie/kubernetes/how-to-tenantthema-argocd.md#logo-uit-een-configmap).
+
+Eisen aan het bestand:
+
+* Het formaat is PNG, JPEG (`.jpg` of `.jpeg`), WebP of SVG.
+* Het bestand is hoogstens 256 KiB.
+* De naam bestaat uit letters, cijfers, `.`, `_` en `-`, begint met een letter of cijfer, en bevat geen `..` en geen schuine strepen.
+* De inhoud moet bij de extensie passen; de extensie alleen telt niet.
+* Een SVG bevat geen scripts, geen DOCTYPE en geen verwijzingen naar andere bestanden of websites. Een verwijzing binnen het bestand zelf (`#id`) mag.
+
+Begrenzing:
+
+* Een ontbrekend, ongeldig of te groot bestand weigert het opstarten van de backend. De melding noemt de OIN, niet het pad. Controleer het vooraf met de validator: `--assetmap=<map>`.
+* Een nieuwe inhoud onder dezelfde bestandsnaam is na de synchronisatie van de ConfigMap direct zichtbaar. Een andere bestandsnaam in het tenantbestand vraagt een rolling restart.
+* Een bestand wordt niet door een virusscanner gehaald. De controle is alleen het formaat, de grootte en, bij een SVG, de inhoud.
+
+### Footerlinks
+
+`thema.footer` is een optioneel blok met vaste sleutels. Elke sleutel is alleen een URL; het label van de link komt uit de vertalingen van de frontend, niet uit het tenantbestand.
+
+**Niet ingesteld betekent niet getoond.** Een sleutel die je weglaat, verschijnt nergens in de portal. Staat er geen enkele link in, dan ontbreekt het blok `theme.footer` in de respons en toont de portal geen footerlinks.
+
+| Sleutel | Label in de portal | Waarde |
+|---|---|---|
+| `privacy` | Privacy | URL van de privacyverklaring |
+| `voorwaarden` | Voorwaarden | URL van de voorwaarden |
+| `proclaimer` | Proclaimer | URL van de proclaimer |
+| `toegankelijkheid` | Toegankelijkheid | URL van de **eigen toegankelijkheidsverklaring van de gemeente**; verwijs niet naar die van een andere organisatie |
+| `cookies` | Cookies | URL van de cookieverklaring |
+| `vacatures` | Vacatures | URL van de vacaturepagina |
+| `pers` | Pers | URL van de perspagina |
+| `telefoon` | Bel ons | `tel:`-link met het telefoonnummer |
+| `contactformulier` | Stel een vraag | URL van het contactformulier |
+
+Het contactblok toont `telefoon` en `contactformulier` en verschijnt alleen als een van beide is ingesteld. De contactknop wijst naar `contactformulier`.
+
+```yaml
+thema:
+    titel: Gemeente Voorbeeld
+    footer:
+        privacy: https://gemeente.example/privacy
+        voorwaarden: https://gemeente.example/voorwaarden
+        toegankelijkheid: https://gemeente.example/toegankelijkheid
+        cookies: https://gemeente.example/cookies
+        telefoon: "tel:+31701234567"
+        contactformulier: https://gemeente.example/contact
+```
+
+Regels, die het opstarten afdwingt:
+
+* Een juridische link (alle sleutels behalve `telefoon`) is een `https://`-URL zonder spaties.
+* `telefoon` is een `tel:`-link zonder spaties.
+* Een andere waarde weigert het laden van het tenantbestand met code `ONGELDIGE_WAARDE` op het pad `thema.footer.<sleutel>`. De backend start dan niet. Het JSON-schema (`backend/schema/tenant.schema.json`) legt dezelfde patronen vast, zodat je het ook in CI ziet.
+
+De backend levert de ingestelde links mee in `GET /api/public/frontend` als `theme.footer`: een object van sleutel naar URL, met alleen de ingestelde sleutels.
 Een voorbeeld van een design token:
 
 ```css
@@ -27,7 +93,7 @@ Hiermee wordt de kleur van de header bar ingesteld op #03801f. Zie [ADR 0016](..
 
 ## Een thema activeren met een theme class
 
-Een NL Design System-thema wordt geactiveerd met een class op het root-element. Zet de feature-eigenschap `nl-portal.frontend.properties.theme-class` (env: `NLPORTAL_FRONTEND_PROPERTIES_THEMECLASS`) op de naam van je thema, bijvoorbeeld `denhaag-theme`. De frontend plaatst die class op het `<html>`-element, conform de [NL Design System-richtlijn](https://nldesignsystem.nl/handboek/developer/thema-maken/) dat de theme class op `<html>` (of `<body>`) hoort, zodat de token-overrides in het hele document doorwerken.
+Een NL Design System-thema wordt geactiveerd met een class op het root-element. Zet de feature-eigenschap `nl-portal.frontend.properties.theme-class` (env: `NLPORTAL_FRONTEND_PROPERTIES_THEMECLASS`) op de naam van je thema, bijvoorbeeld `gemeente-theme`. De frontend plaatst die class op het `<html>`-element, conform de [NL Design System-richtlijn](https://nldesignsystem.nl/handboek/developer/thema-maken/) dat de theme class op `<html>` (of `<body>`) hoort, zodat de token-overrides in het hele document doorwerken.
 
 Dit staat los van `thema.stijl` hierboven: die injecteert je token-overrides rechtstreeks. Schrijf die overrides op `:root` als je geen benoemd thema gebruikt; `theme-class` is alleen nodig wanneer je CSS onder een thema-class is gescoped.
 
@@ -70,6 +136,16 @@ Het thema voldoet aan WCAG 2.2 niveau AA: tekst haalt minstens 4,5:1, onderdelen
 * **Pink** haalt op wit 4,7:1. Dat is genoeg voor koppen en accenten, maar pink is niet bedoeld voor lopende tekst.
 
 Donkerblauw haalt op wit 8,8:1, dus witte tekst op knoppen en in de footer is ruim leesbaar. De test `pinkroccade-theme.test.ts` rekent deze contrasten na en faalt zodra een wijziging in het palet onder de grens komt.
+
+## Contrast controleren
+
+De portal heeft de publieke pagina `/toegankelijkheid`, zonder inloggen bereikbaar. Ze meet in de browser het kleurcontrast van het actieve thema, dus ook wat via `thema.stijl` of eigen CSS is ingesteld. Ze meet vijf kleurparen: tekst, link, knop, footer en focusrand. Per paar toont ze de gemeten ratio, de vereiste ratio (4,5:1 voor gewone tekst, 3:1 voor onderdelen van de interface), het resultaat en de AAA-waarde (7:1 voor tekst, 4,5:1 voor onderdelen). Bovenaan staan het thema en de datum van meting; de pagina is geschikt om te printen of als PDF op te slaan.
+
+De pagina rapporteert alleen en blokkeert niets. Een falend paar betekent dat de kleuren onder de WCAG-norm blijven. De gemeente beslist zelf of en hoe ze dat oplost, en verantwoordt die keuze.
+
+Wat de pagina niet dekt: achtergrondafbeeldingen en verlopen, hover- en actieve staten, andere pagina's en alle andere WCAG-eisen, zoals toetsenbordbediening, labels en structuur. De pagina is geen toegankelijkheidsverklaring. Overheidsinstanties publiceren volgens het Besluit digitale toegankelijkheid overheid een eigen toegankelijkheidsverklaring; verwijs daarvoor naar de footerlink `toegankelijkheid` (`thema.footer.toegankelijkheid`).
+
+Kleuren komen uit de design tokens van het [NL Design System](https://nldesignsystem.nl/). Pas je tokens aan en controleer daarna op `/toegankelijkheid` of de gekozen kleuren nog voldoen.
 
 ## Design tokens vinden
 

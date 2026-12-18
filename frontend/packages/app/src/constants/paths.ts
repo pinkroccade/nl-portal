@@ -45,6 +45,8 @@ export const paths = definePaths({
     id = ":id",
   ) => `/${slug}/${productTypeSlug}/${id}/wijzigen`,
   afval: "/afval",
+  /** Publiek: bereikbaar zonder inloggen (zie App). */
+  toegankelijkheid: "/toegankelijkheid",
   account: "/account",
   changeContactInfo: (type = ":type") => `/account/wijzig/${type}`,
 });

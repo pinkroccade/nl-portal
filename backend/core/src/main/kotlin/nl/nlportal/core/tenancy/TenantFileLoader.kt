@@ -64,6 +64,8 @@ data class TenantFileViolation(
         SLEUTELBESTAND_ONGELDIG,
         DUBBELE_KEYID,
         DUBBELE_CLIENTSLEUTEL,
+        ASSET_ONTBREEKT,
+        ASSET_ONGELDIG,
     }
 
     override fun toString() = "$bestand${pad?.let { " ($it)" } ?: ""}: $code - $bericht"
@@ -156,10 +158,13 @@ private const val MAX_BESTAND = 64 * 1024
  * @param sleutelmap de vaste basismap van de clientsleutels (`nl-portal.sleutelmap`). Met een waarde controleert de loader ook de bestanden: het sleutelbestand
  * van elke tenant bestaat onder `<sleutelmap>/<oin>/` (ook na het oplossen van symlinks) en is een bruikbare sleutel (privé RSA, PS256, kid), en geen twee
  * tenants delen een `kid` of sleutel. Zonder waarde (de validator-CLI zonder `--sleutelmap`, CI van een config-repository zonder geheimen) controleert hij alleen het pad.
+ * @param assetmap de vaste basismap van de tenant-assets (`nl-portal.assetmap`). Met een waarde bestaat elk bestand waarnaar `thema.logo` of `thema.favicon` onder
+ * [TenantAsset.PAD] verwijst onder `<assetmap>/<oin>/` en voldoet het aan [TenantAsset]; zonder waarde controleert hij alleen de naam.
  */
 class TenantFileLoader(
     private val modules: TenantModules = TenantModules.ontdek(),
     private val sleutelmap: Path? = null,
+    private val assetmap: Path? = null,
 ) {
     private val model = TenantSchemaModel(modules)
 
@@ -254,6 +259,9 @@ class TenantFileLoader(
         controleerDomeinen(naam, bestand, violations)
         controleerInlogmiddelen(naam, bestand, violations)
         controleerSessie(naam, bestand.sessie, violations)
+        controleerFooter(naam, bestand.thema.footer, violations)
+        controleerAsset(naam, bestand.oin, "thema.logo", bestand.thema.logo, violations)
+        controleerAsset(naam, bestand.oin, "thema.favicon", bestand.thema.favicon, violations)
         controleerAuthenticatie(naam, bestand, violations)
         controleerKoppelingen(naam, bestand, violations)
         val gebonden = bindModules(naam, bestand, violations)
@@ -283,6 +291,44 @@ class TenantFileLoader(
         if (bestand.domeinen.isEmpty()) violations += TenantFileViolation(Code.ONGELDIGE_WAARDE, naam, "domeinen", "Minstens één domein is verplicht")
         bestand.domeinen.filterNot { it.matches(HOSTNAAM) }.forEach {
             violations += TenantFileViolation(Code.ONGELDIG_DOMEIN, naam, "domeinen", "Een domein is een hostnaam in kleine letters, zonder poort, trailing dot of IP-adres")
+        }
+    }
+
+    private fun controleerFooter(
+        naam: String,
+        footer: ThemaFooter?,
+        violations: MutableList<TenantFileViolation>,
+    ) {
+        footer?.links()?.forEach { (sleutel, url) ->
+            if (!ThemaFooter.isGeldig(sleutel, url)) {
+                val soort = if (sleutel == "telefoon") "een tel:-link" else "een https-link"
+                violations += TenantFileViolation(Code.ONGELDIGE_WAARDE, naam, "thema.footer.$sleutel", "Deze footerlink is $soort zonder spaties")
+            }
+        }
+    }
+
+    /**
+     * Een verwijzing onder [TenantAsset.PAD] noemt een toegestaan bestand; met een assetmap bestaat het ook onder `<assetmap>/<oin>/` en is het
+     * bruikbaar (type, grootte, inhoud, SVG zonder script). Een andere waarde (zoals een `data:`-URI) valt hier buiten. De melding noemt nooit een pad.
+     */
+    private fun controleerAsset(
+        naam: String,
+        oin: String,
+        veld: String,
+        waarde: String?,
+        violations: MutableList<TenantFileViolation>,
+    ) {
+        val bestandsnaam = TenantAsset.naamUit(waarde) ?: return
+        if (TenantAsset.contentType(bestandsnaam) == null) {
+            violations += TenantFileViolation(Code.ASSET_ONGELDIG, naam, veld, "Tenant $oin: de naam of het type is niet toegestaan (PNG, JPEG, WebP of SVG, zonder padscheiders)")
+            return
+        }
+        val map = assetmap ?: return
+        try {
+            TenantAsset.lees(bestandsnaam, oin, map)
+        } catch (e: TenantAssetFout) {
+            val code = if (e.soort == TenantAssetFout.Soort.ONTBREEKT) Code.ASSET_ONTBREEKT else Code.ASSET_ONGELDIG
+            violations += TenantFileViolation(code, naam, veld, "Tenant $oin: ${e.message}")
         }
     }
 

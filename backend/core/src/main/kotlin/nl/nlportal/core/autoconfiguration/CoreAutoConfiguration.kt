@@ -22,6 +22,7 @@ import nl.nlportal.core.frontend.configuration.FrontendConfigurationProperties
 import nl.nlportal.core.frontend.service.FrontendConfigurationService
 import nl.nlportal.core.frontend.service.ModuleGezondheid
 import nl.nlportal.core.frontend.web.rest.FrontendConfigurationResource
+import nl.nlportal.core.frontend.web.rest.TenantAssetResource
 import nl.nlportal.core.frontend.web.rest.PingResource
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.core.modulegate.ModuleFlagControle
@@ -40,6 +41,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
+import org.springframework.core.env.Environment
 import tools.jackson.databind.json.JsonMapper
 
 @AutoConfiguration
@@ -133,6 +135,14 @@ class CoreAutoConfiguration {
         frontendConfigurationService: FrontendConfigurationService,
         featureContextFactory: FeatureContextFactory,
     ) = FrontendConfigurationResource(frontendConfigurationService, featureContextFactory)
+
+    /** Serveert het logo en de favicon uit de assetmap (`nl-portal.assetmap`, optioneel); zonder die map is elk assetverzoek een 404. */
+    @Bean
+    @ConditionalOnMissingBean(TenantAssetResource::class)
+    fun tenantAssetResource(
+        directory: ObjectProvider<TenantDirectory>,
+        environment: Environment,
+    ) = TenantAssetResource(directory, environment)
 
     @Bean
     @ConditionalOnProperty(prefix = "nl-portal.support", name = ["ping-endpoint.enabled"], havingValue = "true")

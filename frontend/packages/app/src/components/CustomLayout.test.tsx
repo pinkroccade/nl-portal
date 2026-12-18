@@ -19,6 +19,9 @@ import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vitest";
 
 const layoutProps = vi.hoisted(() => ({
+  footerData: undefined as
+    | { legalData?: { label: string; href: string }[]; contactData?: unknown }
+    | undefined,
   headerLogo: undefined as
     { children: ReactElement; "aria-label"?: string } | undefined,
 }));
@@ -26,8 +29,12 @@ const layoutProps = vi.hoisted(() => ({
 vi.mock("@nl-portal/nl-portal-user-interface", async (importOriginal) => {
   return {
     ...(await importOriginal<object>()),
-    Layout: (props: { headerLogo: typeof layoutProps.headerLogo }) => {
+    Layout: (props: {
+      headerLogo: typeof layoutProps.headerLogo;
+      footerData: typeof layoutProps.footerData;
+    }) => {
       layoutProps.headerLogo = props.headerLogo;
+      layoutProps.footerData = props.footerData;
       return null;
     },
   };
@@ -37,20 +44,24 @@ import { AppContext } from "@nl-portal/nl-portal-user-interface";
 import CustomLayout from "./CustomLayout";
 
 const messages = new Proxy(
-  { "app.appName": "NL Portal App" } as Record<string, string>,
+  {
+    "app.appName": "NL Portal App",
+    "footer.legal.privacy": "Privacy",
+    "footer.contact.telefoon": "Bel ons",
+  } as Record<string, string>,
   {
     get: (doel, sleutel: string) => doel[sleutel] ?? sleutel,
   },
 );
 
-const rendeer = (logo?: string) => {
+const rendeer = (logo?: string, footer?: Record<string, string>) => {
   renderToStaticMarkup(
     createElement(
       IntlProvider,
       { locale: "nl", messages, onError: () => {} },
       createElement(
         AppContext.Provider,
-        { value: { features: { theme: { logo } } } as never },
+        { value: { features: { theme: { logo, footer } } } as never },
         createElement(CustomLayout),
       ),
     ),
@@ -71,5 +82,27 @@ describe("CustomLayout logo", () => {
 
     expect(renderToStaticMarkup(logo.children)).toContain('alt=""');
     expect(logo["aria-label"]).toBe("NL Portal App");
+  });
+});
+
+describe("CustomLayout footer", () => {
+  it("toont de footerlinks uit het thema van de tenant", () => {
+    rendeer(undefined, {
+      privacy: "https://gemeente-a.nl/privacy",
+      telefoon: "tel:+31701234567",
+    });
+
+    expect(layoutProps.footerData?.legalData).toEqual([
+      { label: "Privacy", href: "https://gemeente-a.nl/privacy" },
+    ]);
+    expect(layoutProps.footerData?.contactData).toMatchObject({
+      links: [{ label: "Bel ons", href: "tel:+31701234567" }],
+    });
+  });
+
+  it("toont geen footer als de tenant geen footerlinks heeft", () => {
+    rendeer(undefined, undefined);
+
+    expect(layoutProps.footerData).toBeUndefined();
   });
 });

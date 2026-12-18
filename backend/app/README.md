@@ -32,6 +32,7 @@ It needs, besides the tenant files:
 |---|---|
 | `KEYCLOAK_BROKER_URL` | public base URL of Keycloak; every tenant `authenticatie.issuer` must lie under it |
 | `NL_PORTAL_SLEUTELMAP` | base directory with one directory per tenant (named by OIN) holding the `private_key_jwt` client key; the `authenticatie.sleutelBestand` path is relative to it and must resolve under `<sleutelmap>/<oin>/` |
+| `NL_PORTAL_ASSETMAP` | optioneel: vaste map met per tenant een map met de OIN als naam, met het logo en de favicon die `thema.logo` en `thema.favicon` noemen (`/api/public/tenant-assets/<bestand>`); leeg betekent geen assets. Zie de [assetmap](../../site/hosting-en-configuratie/tenantbestand-flag-en-secret-store.md#assetmap) |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME`, `REDIS_PASSWORD`, `REDIS_SSL` | session store (the compose stack runs `nl-portal-sessies`) |
 
 The tenant is chosen by the `Host` header, so call the app through a tenant domain: with the demo tenant that is

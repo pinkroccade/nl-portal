@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 import { ACHTERGROND_HEADER } from "@nl-portal/nl-portal-authentication";
+import type { FooterLinks } from "./footer";
 
 /** De gezondheid van een module; een onbekende waarde van de backend geldt als `unknown`. */
 export type ModuleStatus = "up" | "degraded" | "unknown";
@@ -54,6 +55,8 @@ export interface Features {
     title?: string;
     logo: string;
     style: string;
+    /** De footerlinks van de tenant; een niet ingestelde link ontbreekt en zonder links ontbreekt het blok. */
+    footer?: FooterLinks;
   };
   properties: {
     messageCountPollingInterval: number;
