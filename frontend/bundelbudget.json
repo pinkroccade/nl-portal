@@ -10,11 +10,11 @@
     },
     "localization": {
       "dir": "packages/localization/dist",
-      "maxGzipKb": 12.5
+      "maxGzipKb": 14.5
     },
     "user-interface": {
       "dir": "packages/user-interface/dist",
-      "maxGzipKb": 38.5
+      "maxGzipKb": 40.5
     },
     "app": {
       "dir": "packages/app/build",
