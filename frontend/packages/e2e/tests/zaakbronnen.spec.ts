@@ -102,6 +102,15 @@ const openDetail = async (page: Page, zaaknummer: string): Promise<void> => {
     .click();
 };
 
+/**
+ * Wacht tot het detail echt getoond wordt. De adresbalk springt eerder om dan de pagina: tot de detailpagina geladen is staat de
+ * lijst nog in beeld, met dezelfde zaak in beide tabpanels (zie lopendePanel). Een tekstmatch zonder deze wacht raakt dan twee
+ * elementen (strict mode violation).
+ */
+const wachtOpDetail = async (page: Page): Promise<void> => {
+  await expect(page.getByRole("tabpanel")).toHaveCount(0);
+};
+
 test("zaken: het detail van een zaak toont zijn bron, ook voor de zaak uit de tweede bron", async ({
   browser,
 }, info) => {
@@ -112,6 +121,7 @@ test("zaken: het detail van een zaak toont zijn bron, ook voor de zaak uit de tw
   await mijnZakenVan(browser, "merel", async (page) => {
     await openDetail(page, ZAAK_VERGUNNING);
     await expect(page).toHaveURL(/\/zaken\/vergunningen\/[0-9a-f-]{36}$/);
+    await wachtOpDetail(page);
     await expect(page.getByText(ZAAK_VERGUNNING)).toBeVisible();
     await expect(page.getByText(TEKST.afkomstigUit)).toBeVisible();
     await expect(
@@ -121,6 +131,7 @@ test("zaken: het detail van een zaak toont zijn bron, ook voor de zaak uit de tw
     await page.goBack();
     await openDetail(page, ZAAK_HOOFDBRON);
     await expect(page).toHaveURL(/\/zaken\/zaken\/[0-9a-f-]{36}$/);
+    await wachtOpDetail(page);
     await expect(page.getByText(ZAAK_HOOFDBRON)).toBeVisible();
     neemWaar(
       info,
