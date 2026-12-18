@@ -7,6 +7,58 @@ adheres to [Semantic Versioning](https://semver.org/). Sections are generated fr
 Commits by the changelog bot (`scripts/versie-uit-tags.mjs`) (see [ADR 0004](site/development/adr/0004-changelog-release-proces.md))
 at the moment a release is promoted - not maintained incrementally between releases.
 
+## [0.2.3] - 2026-12-18
+
+### Added
+
+- **keycloak**: upstream Keycloak op vaste versie, zonder eigen image (#1280) (#1287) (`859bf17`)
+- **zaken**: rol-nafilter voor leesbronnen (ZB-Z4) (#1261) (#1276) (`2535697`)
+- **frontend**: samengestelde zakenlijst met melding bij ontbrekende bron en detail met bron (#1102) (#1264) (`f80041d`)
+- **zaken**: zaakdetail met bron (#1100) (#1263) (`a31c6a3`)
+- **zaken**: samenvoegen, deadlines en ontbrekendeBronnen in de zakenlijst (#1099) (#1260) (`3bab155`)
+- **zaken**: ondersteuningsmatrix voor ZGW-versies en documentatie (#1098) (#1245) (`5d64298`)
+- **zaken**: zaakbron-seam, zaakreferentie en modules.zaken.bronnen (#1097) (#1237) (`e21c95f`)
+- **frontend**: onvolledig, uploadfouten en volledige lijsten (slice 4/4 van #1087) (#1218) (`a2b9467`)
+- **flags**: flagcatalogus uit metadata in het flagd-bestand met CI-controle (#669) (#1222) (`f2cbfe7`)
+- **docs**: modulemodel als gegenereerd JSON-bestand met referentielijst (#1212) (#1214) (`f65f132`)
+- **frontend**: onvolledig als uitkomst van useModuleQuery en ModuleList (#1116) (#1202) (`b3ca3f5`)
+- **frontend**: uploadfouten via de gedeelde foutvertaling met eigen teksten (#1190) (#1201) (`ac00332`)
+
+### Changed
+
+- **zaken**: catalogi-cache per tenant en bron, zaaktype en statustype eenmalig per bron (#1113) (#1258) (`33a1127`)
+- **koppeling**: consistente koppelingen via KoppelingClient (slice 3/4 van #1087) (#1217) (`6e5d1c5`)
+- **core**: gedeelde bronaanroep en zaakidentiteit in de frontend (slice 2/4 van #1087) (#1216) (`f76417d`)
+- **core**: bewust één pagina lezen via een helper (#1191) (#1199) (`e05fcbc`)
+- **koppeling**: consistente koppelingen via KoppelingClient in core (#1136) (#1168) (`04fe109`)
+- **core**: maak de werkwoorden van KoppelingClient tail calls (#1129) (`e489960`)
+- **frontend**: zakenlijst als één module met één lijstfragment uit codegen (#1115) (`370226d`)
+- **frontend**: verwerk review op zaakidentiteit (#1114) (`2682f04`)
+- **frontend**: zaakidentiteit in één module (#1114) (`afcafb1`)
+- **core**: gedeelde bronaanroep voor catalogi- en besluitenclient (#1112) (`a2c1a59`)
+- **zaken**: maak de toegangsbeslissing een interface met GeenToegangException (#1111) (`b4565ca`)
+- **zaken**: verwijder het ongebruikte GET-zoekpad en test het echte _zoek-pad (#1110) (`c5aabae`)
+
+### Fixed
+
+- **zaken**: meld de inwoner als de zakenlijst afgekapt of onzeker is (#1291) (#1301) (`a9fc1b0`)
+- **zaken**: bronlabel valt zonder Accept-Language terug op nl (#1271) (#1275) (`6ab98bc`)
+- **zaken**: weiger gereserveerde bronsleutel `zaak` bij het laden van het tenantbestand (#1270) (#1274) (`3896e93`)
+- **frontend**: copyright-kop in documententest en api-bundelbudget (#1102) (#1266) (`6469f0d`)
+- **zaken**: zet de taal vast in ZaakQueryIT en werk het zaakbronnen-threat-model bij (#1265) (`66adad7`)
+- **bff**: testspiegel van de zaakbron kent de eigenschap deadline (#1086) (#1259) (`9d5222e`)
+- **zaken-api**: substatussen lezen alle pagina's in plaats van alleen pagina 1 (#1124) (#1235) (`647fbc7`)
+- **zaken,taak**: thema-zaken en thema-taken zijn compleet of falen (#1234) (`612be40`)
+- **openproduct**: een onleesbare DMN-variabele is geen lege waarde (#1131) (#1232) (`4fae270`)
+- **e2e**: wacht in de verlopen-sessie-test op de verlopen-melding zelf (#1227) (#1228) (`ba94477`)
+- **frontend**: toon fouten op de accountpagina per blok (#1220) (#1221) (`303d892`)
+- **zaken**: één toegangsbeslissing en opschoning van het zoekpad (slice 1/4 van #1087) (#1215) (`7bf63f3`)
+- **zaken-api**: meld een bronfout bij substatussen in plaats van een stille lege lijst (#1206) (#1210) (`11e5d07`)
+- **frontend**: toon de thematitel van de tenant boven het kruimelpad in de mobiele weergave (#1208) (`eb9b280`)
+- **openproduct**: haal volledige lijsten op in plaats van pagina 1 met pageSize 999 (#1200) (#1203) (`fac1115`)
+- **core**: een ModuleFlag zonder bronnen laat de app niet starten (#1189) (#1198) (`9dbfaf8`)
+- **zaken**: één toegangsbeslissing voor lijst, detail en download (#1111) (`7d86b45`)
+
 ## [0.2.2] - 2026-12-14
 
 ### Added
