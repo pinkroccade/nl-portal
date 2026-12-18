@@ -41,6 +41,8 @@ import java.util.HexFormat
 
 private val logger = KotlinLogging.logger {}
 
+private const val BEVEILIGINGSKOP = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+
 /**
  * Serveert het logo en de favicon van de tenant van het verzoek uit de assetmap (`nl-portal.assetmap`, #1324): alleen het bestand dat
  * `thema.logo` of `thema.favicon` van die tenant onder [TenantAsset.PAD] noemt, nooit een ander bestand uit de map en nooit een bestand van een
@@ -80,6 +82,8 @@ class TenantAssetResource(
                                 .status(HttpStatus.NOT_MODIFIED)
                                 .eTag(etag)
                                 .cacheControl(CacheControl.noCache())
+                                .header("X-Content-Type-Options", "nosniff")
+                                .header("Content-Security-Policy", BEVEILIGINGSKOP)
                                 .build()
                         } else {
                             ResponseEntity
@@ -88,7 +92,7 @@ class TenantAssetResource(
                                 .cacheControl(CacheControl.noCache())
                                 .contentType(MediaType.parseMediaType(inhoud.contentType))
                                 .header("X-Content-Type-Options", "nosniff")
-                                .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+                                .header("Content-Security-Policy", BEVEILIGINGSKOP)
                                 .body(inhoud.bytes)
                         }
                     }.onErrorResume(TenantAssetFout::class.java) { fout ->

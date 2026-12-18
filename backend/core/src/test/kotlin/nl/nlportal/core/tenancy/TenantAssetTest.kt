@@ -161,6 +161,8 @@ class TenantAssetTest {
             "<svg xmlns=\"http://www.w3.org/2000/svg\"><use href=\"andere.svg#a\"/></svg>",
             "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect style=\"fill:url(https://evil.example/f)\"/></svg>",
             "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect fill=\"url( 'https://evil.example/f' )\"/></svg>",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect style=\"fill:URL(https://evil.example/f)\"/></svg>",
+            "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect style=\"fill:Url(//evil.example/f)\"/></svg>",
             "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>@import url(https://evil.example/s.css);</style></svg>",
             "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>@import 'https://evil.example/s.css';</style></svg>",
             "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>rect{fill:\\75rl(https://evil.example/f)}</style></svg>",

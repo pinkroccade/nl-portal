@@ -119,7 +119,7 @@ object TenantAsset {
     private val SVG_NAAMRUIMTE = "http://www.w3.org/2000/svg"
     private val VERBODEN_ELEMENTEN = setOf("script", "foreignobject", "iframe", "embed", "object", "handler", "listener")
     private val ANIMATIES = setOf("set", "animate", "animatetransform", "animatemotion")
-    private val URL = Regex("url\\(\\s*['\"]?\\s*([^)'\"\\s]*)")
+    private val URL = Regex("url\\(\\s*['\"]?\\s*([^)'\"\\s]*)", RegexOption.IGNORE_CASE)
 
     /**
      * Een SVG is bruikbaar als hij goed gevormd is zonder DOCTYPE (geen entiteiten of externe DTD) en processing instructions, met een

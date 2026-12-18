@@ -85,6 +85,10 @@ class TenantAssetResourceTest(
             .exchange()
             .expectStatus()
             .isNotModified
+            .expectHeader()
+            .valueEquals("X-Content-Type-Options", "nosniff")
+            .expectHeader()
+            .exists("Content-Security-Policy")
     }
 
     @Test
