@@ -19,6 +19,8 @@ import nl.nlportal.core.tenancy.TenantFileViolation.Code
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
@@ -43,7 +45,8 @@ class TenantFileLoaderTest {
         domeinen: String = "[bosrand.example]",
         authenticatie: String = "authenticatie:\n  issuer: https://login.example/realms/$oin\n  sleutelBestand: /run/secrets/$oin/k.jwk\n",
         extra: String = "",
-    ) = "oin: \"$oin\"\nnaam: Gemeente De Bosrand\ndomeinen: $domeinen\nthema:\n  titel: De Bosrand\n$authenticatie$extra\n"
+        themaExtra: String = "",
+    ) = "oin: \"$oin\"\nnaam: Gemeente De Bosrand\ndomeinen: $domeinen\nthema:\n  titel: De Bosrand\n$themaExtra$authenticatie$extra\n"
 
     private fun laad() = TenantFileLoader().load(dir)
 
@@ -414,5 +417,71 @@ class TenantFileLoaderTest {
         schrijf("12345.yaml", tenant(oin = "12345"))
 
         assertThat(codes(laad())).contains(Code.ONGELDIGE_WAARDE)
+    }
+
+    @Test
+    fun `de footerlinks van het thema komen uit het tenantbestand, een niet ingestelde link blijft leeg`() {
+        schrijf("base.yaml", basis)
+        schrijf("$bosrand.yaml", tenant(themaExtra = "  footer:\n    privacy: https://bosrand.example/privacy\n    telefoon: \"tel:+31701234567\"\n"))
+
+        val result = laad()
+
+        assertThat(result.violations).isEmpty()
+        val footer =
+            result.tenants
+                .single()
+                .thema.footer
+        assertThat(footer?.privacy).isEqualTo("https://bosrand.example/privacy")
+        assertThat(footer?.telefoon).isEqualTo("tel:+31701234567")
+        assertThat(footer?.voorwaarden).isNull()
+    }
+
+    @Test
+    fun `een tenant zonder footerblok heeft geen footerlinks`() {
+        schrijf("base.yaml", basis)
+        schrijf("$bosrand.yaml", tenant())
+
+        assertThat(
+            laad()
+                .tenants
+                .single()
+                .thema.footer,
+        ).isNull()
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = '|',
+        value = [
+            "privacy|javascript:alert(1)",
+            "privacy|http://bosrand.example/privacy",
+            "voorwaarden|//bosrand.example/voorwaarden",
+            "contactformulier|/contact",
+            "toegankelijkheid|https://",
+            "cookies|https://bosrand.example/a b",
+            "telefoon|https://bosrand.example/bel",
+            "telefoon|tel:",
+            "telefoon|javascript:alert(1)",
+        ],
+    )
+    fun `een ongeldige footerlink laat het laden falen, op het pad van die link`(
+        sleutel: String,
+        waarde: String,
+    ) {
+        schrijf("base.yaml", basis)
+        schrijf("$bosrand.yaml", tenant(themaExtra = "  footer:\n    $sleutel: \"$waarde\"\n"))
+
+        val overtreding = laad().violations.single()
+
+        assertThat(overtreding.code).isEqualTo(Code.ONGELDIGE_WAARDE)
+        assertThat(overtreding.pad).isEqualTo("thema.footer.$sleutel")
+    }
+
+    @Test
+    fun `een onbekende footersleutel wordt geweigerd`() {
+        schrijf("base.yaml", basis)
+        schrijf("$bosrand.yaml", tenant(themaExtra = "  footer:\n    blog: https://bosrand.example/blog\n"))
+
+        assertThat(codes(laad())).isNotEmpty()
     }
 }

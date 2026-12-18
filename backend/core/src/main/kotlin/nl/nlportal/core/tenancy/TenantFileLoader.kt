@@ -254,6 +254,7 @@ class TenantFileLoader(
         controleerDomeinen(naam, bestand, violations)
         controleerInlogmiddelen(naam, bestand, violations)
         controleerSessie(naam, bestand.sessie, violations)
+        controleerFooter(naam, bestand.thema.footer, violations)
         controleerAuthenticatie(naam, bestand, violations)
         controleerKoppelingen(naam, bestand, violations)
         val gebonden = bindModules(naam, bestand, violations)
@@ -283,6 +284,19 @@ class TenantFileLoader(
         if (bestand.domeinen.isEmpty()) violations += TenantFileViolation(Code.ONGELDIGE_WAARDE, naam, "domeinen", "Minstens één domein is verplicht")
         bestand.domeinen.filterNot { it.matches(HOSTNAAM) }.forEach {
             violations += TenantFileViolation(Code.ONGELDIG_DOMEIN, naam, "domeinen", "Een domein is een hostnaam in kleine letters, zonder poort, trailing dot of IP-adres")
+        }
+    }
+
+    private fun controleerFooter(
+        naam: String,
+        footer: ThemaFooter?,
+        violations: MutableList<TenantFileViolation>,
+    ) {
+        footer?.links()?.forEach { (sleutel, url) ->
+            if (!ThemaFooter.isGeldig(sleutel, url)) {
+                val soort = if (sleutel == "telefoon") "een tel:-link" else "een https-link"
+                violations += TenantFileViolation(Code.ONGELDIGE_WAARDE, naam, "thema.footer.$sleutel", "Deze footerlink is $soort zonder spaties")
+            }
         }
     }
 

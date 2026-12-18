@@ -22,6 +22,7 @@ import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.TenantWebFilter
 import nl.nlportal.core.tenancy.Thema
+import nl.nlportal.core.tenancy.ThemaFooter
 import nl.nlportal.core.tenancy.TrustedProxies
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Condition
@@ -61,7 +62,7 @@ open class TweeTenantsConfiguratie {
     @Bean
     open fun tenantDirectory(): TenantDirectory =
         TestTenants.directory(
-            TestTenants.tenant(TestTenants.BOSRAND, domeinen = listOf(BOSRAND_HOST), thema = Thema("Bosrand", "logo-bosrand", "favicon-bosrand.ico", ":root{--kleur:red}")),
+            TestTenants.tenant(TestTenants.BOSRAND, domeinen = listOf(BOSRAND_HOST), thema = Thema("Bosrand", "logo-bosrand", "favicon-bosrand.ico", ":root{--kleur:red}", ThemaFooter(privacy = "https://bosrand.example/privacy", telefoon = "tel:+31701234567"))),
             TestTenants.tenant(TestTenants.WIJDE_VELD, domeinen = listOf(WIJDE_VELD_HOST), thema = Thema("Wijde Veld", "logo-wijdeveld", "favicon-wijdeveld.ico", ":root{--kleur:blue}")),
         )
 

@@ -81,7 +81,7 @@ frontend geven `Host` ongewijzigd door; zet de domeinen van de tenants dus in `d
 - `tenancy.keys` koppelt per OIN een Secret met de clientsleutel. De chart mount die als `/etc/nl-portal/sleutels/<oin>/clientsleutel.jwk.json`; het tenantbestand
   verwijst ernaar met `authenticatie.sleutelBestand` (relatief aan de sleutelmap). Zie [Tenantbestand, flag en secret store](../tenantbestand-flag-en-secret-store.md).
 - De geheimen waarnaar een tenantbestand verwijst (`<oin>.zaken-secret`) zijn keys `NL_PORTAL_GEHEIMEN_<OIN>_ZAKEN_SECRET` in het backend-Secret.
-- Een wijziging van de tenantbestanden, flags of omgevingsconfiguratie herstart de pods automatisch (checksum-annotaties).
+- Een wijziging van de tenantbestanden (bij `tenancy.tenants`), flags of omgevingsconfiguratie herstart de pods automatisch (checksum-annotaties). Gebruik je `tenancy.existingConfigMap`, dan herstart de chart niet vanzelf: zie [Een gemeentethema uitrollen met Argo CD](./how-to-tenantthema-argocd.md).
 
 Een tenant per release of meerdere tenants in één release: beide kan; zie [Ontwerpkeuzes](./uitleg-ontwerpkeuzes.md) en
 [ADR 0021](../../development/adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md).

@@ -28,12 +28,6 @@ export const EN_GB_MESSAGES: Messages = {
       "Decision drafted",
     "case.bezwaar-behandelen.status.besluit-vastgesteld": "Decision adopted",
     "case.bezwaar-behandelen.status.zaak-afgerond": "Case closed",
-    "footerColumns.theHague": "The Hague",
-    "footerColumns.disclaimers": "Disclaimers",
-    "footerLinks.goToTheHague": "Go to denhaag.nl",
-    "footerLinks.accessibility": "Accessibility declaration",
-    "footerLinks.dataProtection": "Data Protection Declaration",
-    "footerLinks.proclaimer": "Proclaimer",
     "overview.alertTitle": "Maintenance",
     "overview.alertText":
       "The application is currently undergoing maintenance. Functionality may be limited or not work as intended. Please check back later.",

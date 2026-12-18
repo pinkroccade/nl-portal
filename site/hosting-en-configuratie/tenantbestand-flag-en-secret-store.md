@@ -25,7 +25,7 @@ dienst. Er is geen hot reload en er is geen Configuration Panel meer.
 
 - **Een koppeling instellen of wijzigen** (bijvoorbeeld de URL van de Zaken API): in het tenantbestand.
   Dit kost een rolling restart van de cel.
-- **Het thema, logo of de domeinnaam wijzigen**: in het tenantbestand, ook via een rolling restart.
+- **Het thema, logo, de footerlinks of de domeinnaam wijzigen**: in het tenantbestand, ook via een rolling restart.
   Zie [Eigen vormgeving](../gebruik-en-inrichting/eigen-vormgeving.md) voor de ontwerpkant.
 - **Een secret toevoegen of roteren** (bijvoorbeeld het client secret van een koppeling): in de secret store.
   Het tenantbestand verwijst alleen naar de naam. De nieuwe waarde komt na een rolling restart van de cel in
@@ -65,15 +65,22 @@ omgevingstype: ontwikkeling   # productie | acceptatie | test | ontwikkeling (ma
 domeinen: [localhost]
 thema:
     titel: Mijn De Bosrand
-    logo: /tenant-assets/bosrand/logo.svg      # optioneel; als theme.logo naar de frontend
+    logo: "data:image/svg+xml;base64,PHN2Zy8+"      # optioneel; voorlopig een data:-URI; als theme.logo naar de frontend
     favicon: /tenant-assets/bosrand/favicon.ico   # optioneel; als theme.favicon
     stijl: ":root { --nlportal-header-bar-background-color: #03801f; }"   # optioneel; CSS met design tokens, als theme.style
+    footer:                   # optioneel; vaste sleutels, alleen een URL per sleutel, als theme.footer
+        privacy: https://gemeente.example/privacy
+        telefoon: "tel:+31701234567"
 inlogmiddelen: [gebruikersnaam]   # digid | digid-machtigen | yivi | eherkenning | gebruikersnaam (gebruikersnaam niet in productie)
 minimumNiveau: substantieel   # basis | midden | substantieel | hoog (standaard substantieel)
 sessie:
     inactiviteit: PT15M       # hoogstens 15 minuten
     absoluut: PT8H            # hoogstens 8 uur
 ```
+
+`thema.footer` heeft de sleutels `privacy`, `voorwaarden`, `proclaimer`, `toegankelijkheid`, `cookies`, `vacatures`, `pers`, `telefoon` en `contactformulier`.
+Elke juridische link is een `https://`-URL zonder spaties; `telefoon` is een `tel:`-link. Een andere waarde weigert het laden van het tenantbestand (code `ONGELDIGE_WAARDE`, pad `thema.footer.<sleutel>`).
+Een niet ingestelde sleutel wordt niet getoond. Het label komt uit de vertalingen van de frontend. Zie [Eigen vormgeving](../gebruik-en-inrichting/eigen-vormgeving.md#footerlinks) voor de volledige lijst en de respons.
 
 **Wat het omgevingstype verplicht.** `acceptatie` en `productie` stellen dezelfde eisen; `test` en `ontwikkeling` niet. De runtime
 weigert te starten (of het tenantbestand te laden) als een tenant ze niet haalt. Een tenant in `base.yaml` telt mee voor elke tenant

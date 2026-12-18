@@ -43,6 +43,48 @@
         "stijl" : {
           "type" : "string",
           "minLength" : 1
+        },
+        "footer" : {
+          "type" : "object",
+          "properties" : {
+            "privacy" : {
+              "type" : "string",
+              "pattern" : "^https://\\S+$"
+            },
+            "voorwaarden" : {
+              "type" : "string",
+              "pattern" : "^https://\\S+$"
+            },
+            "proclaimer" : {
+              "type" : "string",
+              "pattern" : "^https://\\S+$"
+            },
+            "toegankelijkheid" : {
+              "type" : "string",
+              "pattern" : "^https://\\S+$"
+            },
+            "cookies" : {
+              "type" : "string",
+              "pattern" : "^https://\\S+$"
+            },
+            "vacatures" : {
+              "type" : "string",
+              "pattern" : "^https://\\S+$"
+            },
+            "pers" : {
+              "type" : "string",
+              "pattern" : "^https://\\S+$"
+            },
+            "telefoon" : {
+              "type" : "string",
+              "pattern" : "^tel:\\S+$"
+            },
+            "contactformulier" : {
+              "type" : "string",
+              "pattern" : "^https://\\S+$"
+            }
+          },
+          "additionalProperties" : false
         }
       },
       "required" : [ "titel" ],

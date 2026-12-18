@@ -43,6 +43,7 @@ export { default as FoutMelding } from "./components/FoutMelding";
 export { default as OnvolledigMelding } from "./components/OnvolledigMelding";
 export type { OnvolledigBerichten } from "./components/OnvolledigMelding";
 export * from "./utils/onvolledig";
+export { footerGegevens, type FooterLinks } from "./utils/footer";
 export * from "./hooks/useModuleQuery";
 export { default as SectionHeader } from "./components/SectionHeader";
 export { default as Skeleton } from "./components/Skeleton";
