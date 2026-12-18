@@ -22,6 +22,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.Flow
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.documentenapi.util.FilenameSanitizer
+import nl.nlportal.zakenapi.domain.BronSleutel
 import nl.nlportal.zakenapi.service.ZaakBronnen
 import org.springframework.core.io.buffer.DataBuffer
 import org.springframework.http.HttpHeaders
@@ -63,7 +64,7 @@ class ZaakDocumentResource(
         // Een onbekende sleutel weigert zonder aanroep met dezelfde GeenToegangException als een document zonder toegang.
         val (document, content) =
             zaakBronnen
-                .bron(bron)
+                .bronOfHoofdbron(bron?.let(::BronSleutel))
                 .documentInhoud(
                     zaakDocumentId = zaakDocumentId,
                     authentication = authentication,

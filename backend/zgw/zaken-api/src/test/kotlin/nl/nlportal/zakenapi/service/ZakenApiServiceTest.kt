@@ -73,6 +73,7 @@ class ZakenApiServiceTest {
                 org.mockito.kotlin.mock<DocumentenApiClient>(),
                 objectenApiService,
                 StandaardZaakToegang(zakenApiClient, Machtigingsbereik { Bereik.Onbeperkt }),
+                CatalogusCache(),
             )
     }
 

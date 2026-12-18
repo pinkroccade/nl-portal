@@ -26,6 +26,6 @@ import java.util.UUID
  * De referentie bevat nooit een BSN, KvK-nummer of URL (ZB-Z1): de identiteit komt uit de sessie.
  */
 data class ZaakReferentie(
-    val bron: String,
+    val bron: BronSleutel,
     val uuid: UUID,
 )

@@ -27,6 +27,7 @@ import nl.nlportal.catalogiapi.domain.ZaakStatusType
 import nl.nlportal.catalogiapi.domain.ZaakType
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.documentenapi.domain.Document
+import nl.nlportal.zakenapi.domain.BronSleutel
 import nl.nlportal.zakenapi.domain.Zaak
 import nl.nlportal.zakenapi.domain.ZaakBronVerwijzing
 import nl.nlportal.zakenapi.domain.ZaakDetails
@@ -85,7 +86,7 @@ open class ZaakQuery(
         authentication: PortalAuthentication,
     ): Zaak =
         // Zonder bron geldt de hoofdbron; een onbekende sleutel weigert zonder aanroep, met dezelfde weigering als geen toegang (ZB-Z2, ZB-F4).
-        zaakBronnen.bron(bron).zaak(
+        zaakBronnen.bronOfHoofdbron(bron?.let(::BronSleutel)).zaak(
             uuid = id,
             authentication = authentication,
         )
@@ -96,39 +97,39 @@ open class ZaakQuery(
         zaak: Zaak,
         locale: Locale,
     ): ZaakBronVerwijzing {
-        val bron = zaakBronnen.vanBron(zaak.bron)
-        return ZaakBronVerwijzing(bron.sleutel, bron.configuratie().labelVoor(locale))
+        val bron = zaakBronnen.vanBron(zaak)
+        return ZaakBronVerwijzing(bron.sleutel.waarde, bron.configuratie().labelVoor(locale))
     }
 
     @SchemaMapping(typeName = "Zaak", field = "status")
     suspend fun status(
         zaak: Zaak,
-    ): ZaakStatus? = zaak.status?.let { zaakBronnen.vanBron(zaak.bron).status(it) }
+    ): ZaakStatus? = zaak.status?.let { zaakBronnen.vanBron(zaak).status(it) }
 
     @SchemaMapping(typeName = "Zaak", field = "statusGeschiedenis")
     suspend fun statusGeschiedenis(
         zaak: Zaak,
-    ): List<ZaakStatus> = zaakBronnen.vanBron(zaak.bron).statusGeschiedenis(zaak.uuid)
+    ): List<ZaakStatus> = zaakBronnen.vanBron(zaak).statusGeschiedenis(zaak.uuid)
 
     @SchemaMapping(typeName = "Zaak", field = "documenten")
     suspend fun documenten(
         zaak: Zaak,
-    ): List<Document> = zaakBronnen.vanBron(zaak.bron).documenten(zaak.url)
+    ): List<Document> = zaakBronnen.vanBron(zaak).documenten(zaak.url)
 
     @SchemaMapping(typeName = "Zaak", field = "statussen")
     suspend fun statussen(
         zaak: Zaak,
-    ): List<StatusType> = zaakBronnen.vanBron(zaak.bron).statustypen(zaak.zaaktype)
+    ): List<StatusType> = zaakBronnen.vanBron(zaak).statustypen(zaak.zaaktype)
 
     @SchemaMapping(typeName = "Zaak", field = "zaaktype")
     suspend fun zaaktype(
         zaak: Zaak,
-    ): ZaakType = zaakBronnen.vanBron(zaak.bron).zaaktype(zaak.zaaktype)
+    ): ZaakType = zaakBronnen.vanBron(zaak).zaaktype(zaak.zaaktype)
 
     @SchemaMapping(typeName = "Zaak", field = "zaakdetails")
     suspend fun zaakdetails(
         zaak: Zaak,
-    ): ZaakDetails = zaakBronnen.vanBron(zaak.bron).details(zaak.url)
+    ): ZaakDetails = zaakBronnen.vanBron(zaak).details(zaak.url)
 
     @ModuleVeld("besluiten")
     @SchemaMapping(typeName = "Zaak", field = "besluiten")
@@ -137,7 +138,7 @@ open class ZaakQuery(
     ): List<Besluit> =
         // Besluiten zijn optioneel per bron: een bron met een Besluiten-koppeling leest daaruit; de hoofdbron zonder eigen koppeling gebruikt de
         // standaardkoppeling van de module; een leesbron zonder koppeling heeft geen besluiten, en dat is geen fout.
-        zaakBronnen.vanBron(zaak.bron).let { bron ->
+        zaakBronnen.vanBron(zaak).let { bron ->
             val koppeling = bron.configuratie().koppelingen.besluiten
             when {
                 koppeling != null -> besluitenService.getBesluiten(zaak = zaak.url, koppeling = koppeling)
@@ -151,24 +152,24 @@ open class ZaakQuery(
         zaak: Zaak,
     ): ZaakResultaat? =
         zaak.resultaat?.let {
-            zaakBronnen.vanBron(zaak.bron).resultaat(it)
+            zaakBronnen.vanBron(zaak).resultaat(it)
         }
 
     @SchemaMapping(typeName = "ZaakResultaat", field = "resultaattype")
     suspend fun resultaattype(
         zaakResultaat: ZaakResultaat,
-    ): ResultaatType = zaakBronnen.vanBron(zaakResultaat.bron).resultaattype(zaakResultaat.resultaattype)
+    ): ResultaatType = zaakBronnen.vanBron(zaakResultaat).resultaattype(zaakResultaat.resultaattype)
 
     @SchemaMapping(typeName = "ZaakStatus", field = "statustype")
     suspend fun statustype(
         zaakStatus: ZaakStatus,
-    ): ZaakStatusType = zaakBronnen.vanBron(zaakStatus.bron).statustype(zaakStatus.statustype)
+    ): ZaakStatusType = zaakBronnen.vanBron(zaakStatus).statustype(zaakStatus.statustype)
 
     @SchemaMapping(typeName = "ZaakStatus", field = "substatussen")
     suspend fun substatussen(
         zaakStatus: ZaakStatus,
     ): List<ZaakSubStatus> =
-        zaakBronnen.vanBron(zaakStatus.bron).subStatussen(
+        zaakBronnen.vanBron(zaakStatus).subStatussen(
             zaakUrl = zaakStatus.zaak,
             statusUrl = zaakStatus.url,
         )

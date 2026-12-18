@@ -25,5 +25,7 @@ data class ZaakStatus(
     val zaak: String,
     val statustype: String,
     /** De sleutel van de bron waaruit de status komt, door de bron zelf gezet (ZB-Z3); een antwoord kan het niet zetten. */
-    @field:JsonIgnore val bron: String? = null,
-)
+    @field:JsonIgnore override val bron: BronSleutel? = null,
+) : BronGebonden<ZaakStatus> {
+    override fun metBron(bron: BronSleutel): ZaakStatus = copy(bron = bron)
+}

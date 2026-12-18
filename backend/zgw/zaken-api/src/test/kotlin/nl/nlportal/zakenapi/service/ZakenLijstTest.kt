@@ -30,6 +30,7 @@ import nl.nlportal.machtigingsbereik.Bereik
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.test.JwtBuilder
+import nl.nlportal.zakenapi.domain.BronSleutel
 import nl.nlportal.zakenapi.ZakenTestConfiguratie
 import nl.nlportal.zakenapi.client.ZakenConfiguratie
 import nl.nlportal.zakenapi.client.ZakenTenantConfiguratie
@@ -152,7 +153,7 @@ class ZakenLijstTest {
             )
         val register = TestTenants.register(tenant)
         return ZakenLijst(
-            ZaakBronnen(TestTenants.directory(tenant), register, CatalogiApiClient(register), mock<DocumentenApiService>(), mock<DocumentenApiClient>(), mock<ObjectenApiService>(), Machtigingsbereik { bereik }),
+            ZaakBronnen(TestTenants.directory(tenant), register, CatalogiApiClient(register), mock<DocumentenApiService>(), mock<DocumentenApiClient>(), mock<ObjectenApiService>(), Machtigingsbereik { bereik }, CatalogusCache()),
         )
     }
 
@@ -171,7 +172,7 @@ class ZakenLijstTest {
             val eerste = TestTenants.alsTenant(BOSRAND) { lijst().haal(page = 1, pageSize = 3) }
 
             assertThat(eerste.content.map { it.identificatie }).containsExactly("Z1", "Z3", "Z2")
-            assertThat(eerste.content.map { it.bron }).containsExactly("zaken", "lees", "zaken")
+            assertThat(eerste.content.map { it.bron?.waarde }).containsExactly("zaken", "lees", "zaken")
             assertThat(eerste.totalElements).isEqualTo(4)
             assertThat(eerste.ontbrekendeBronnen).isEmpty()
         }
@@ -198,7 +199,7 @@ class ZakenLijstTest {
             val pagina = TestTenants.alsTenant(BOSRAND) { lijst().haal() }
 
             // Op identificatie, dan bronsleutel (lees voor zaken), dan uuid.
-            assertThat(pagina.content.map { it.identificatie to it.bron }).containsExactly("A" to "lees", "A" to "zaken", "B" to "zaken")
+            assertThat(pagina.content.map { it.identificatie to it.bron?.waarde }).containsExactly("A" to "lees", "A" to "zaken", "B" to "zaken")
         }
 
     @Test
@@ -292,7 +293,7 @@ class ZakenLijstTest {
 
             val pagina = TestTenants.alsTenant(BOSRAND) { lijst().haal() }
 
-            assertThat(pagina.content.map { it.bron }).containsExactly("zaken")
+            assertThat(pagina.content.map { it.bron?.waarde }).containsExactly("zaken")
             assertThat(pagina.ontbrekendeBronnen.single().bronlabel).isEqualTo("Vergunningsysteem")
         }
 
@@ -316,7 +317,7 @@ class ZakenLijstTest {
 
             val pagina = TestTenants.alsTenant(BOSRAND) { lijst().haal() }
 
-            assertThat(pagina.content.single().bron).isEqualTo("lees")
+            assertThat(pagina.content.single().bron).isEqualTo(BronSleutel("lees"))
             assertThat(pagina.ontbrekendeBronnen.single().bronlabel).isEqualTo("Zaken")
         }
 
@@ -387,7 +388,7 @@ class ZakenLijstTest {
         val duur = Duration.ofNanos(System.nanoTime() - begin)
 
         assertThat(duur).isLessThan(Duration.ofMillis(2500))
-        assertThat(pagina.content.map { it.bron }).containsExactly("zaken")
+        assertThat(pagina.content.map { it.bron?.waarde }).containsExactly("zaken")
         assertThat(pagina.ontbrekendeBronnen.single().reden).isEqualTo(OntbrekendeBronReden.TE_TRAAG)
     }
 
@@ -455,7 +456,7 @@ class ZakenLijstTest {
 
             val pagina = TestTenants.alsTenant(BOSRAND) { lijst().haal(page = 1, pageSize = 2) }
 
-            assertThat(pagina.content.map { it.bron }).containsExactly("zaken")
+            assertThat(pagina.content.map { it.bron?.waarde }).containsExactly("zaken")
             assertThat(pagina.totalElements).isEqualTo(1)
             assertThat(pagina.ontbrekendeBronnen).singleElement().satisfies({
                 assertThat(it.bronlabel).isEqualTo("Vergunningsysteem")
@@ -486,7 +487,7 @@ class ZakenLijstTest {
             val pagina = TestTenants.alsTenant(BOSRAND) { lijst().haal(page = 1, pageSize = 2) }
 
             assertThat(pagina.ontbrekendeBronnen.single().reden).isEqualTo(OntbrekendeBronReden.TE_GROOT)
-            assertThat(pagina.content.map { it.bron }).containsExactly("zaken")
+            assertThat(pagina.content.map { it.bron?.waarde }).containsExactly("zaken")
         }
 
     @Test

@@ -23,6 +23,7 @@ import nl.nlportal.catalogiapi.domain.ZaakType
 import nl.nlportal.documentenapi.domain.Document
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.zakenapi.client.ZaakBronConfiguratie
+import nl.nlportal.zakenapi.domain.BronSleutel
 import nl.nlportal.zakenapi.domain.Zaak
 import nl.nlportal.zakenapi.domain.ZaakDetails
 import nl.nlportal.zakenapi.domain.ZaakPage
@@ -46,7 +47,7 @@ import java.util.UUID
  */
 interface ZaakBron {
     /** De sleutel van de bron in `modules.zaken.bronnen`. */
-    val sleutel: String
+    val sleutel: BronSleutel
 
     /** De gegevens van de bron bij de huidige tenant: label, ZGW-versie, deadline. */
     suspend fun configuratie(): ZaakBronConfiguratie

@@ -112,7 +112,7 @@ class ZakenLijst(
     ): Uitkomst {
         val configuratie = bron.configuratie()
         val deadline = configuratie.deadline ?: ZakenTenantConfiguratie.STANDAARD_DEADLINE
-        return when (val uitkomst = bronUitkomst(bron.sleutel, deadline) { leesMetZaaktypen(bron, authentication, vraag, aantal) }) {
+        return when (val uitkomst = bronUitkomst(bron.sleutel.waarde, deadline) { leesMetZaaktypen(bron, authentication, vraag, aantal) }) {
             is BronUitkomst.Gelukt -> {
                 gelukt(bron, uitkomst.waarde, configuratie.labelVoor(taal))
             }
@@ -206,7 +206,7 @@ class ZakenLijst(
         private val VOLGORDE: Comparator<Zaak> =
             compareByDescending<Zaak> { it.startdatum }
                 .thenBy { it.identificatie }
-                .thenBy { it.bron }
+                .thenBy { it.bron?.waarde }
                 .thenBy { it.uuid }
     }
 }

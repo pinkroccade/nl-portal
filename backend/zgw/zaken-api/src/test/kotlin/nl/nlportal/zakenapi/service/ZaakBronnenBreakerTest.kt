@@ -23,6 +23,7 @@ import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.testing.TestTenants.BOSRAND
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.test.JwtBuilder
+import nl.nlportal.zakenapi.domain.BronSleutel
 import nl.nlportal.zakenapi.domain.OntbrekendeBronReden
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -73,7 +74,7 @@ class ZaakBronnenBreakerTest {
     /** Roept de leesbron aan tot de breaker open is; geeft het aantal aanvragen dat de bron toen had. */
     private suspend fun open(bronnen: ZaakBronnen): Int {
         repeat(15) {
-            val fout = assertThrows<KoppelingException> { bronnen.bron("lees").zaken(bedrijf()) }
+            val fout = assertThrows<KoppelingException> { bronnen.bron(BronSleutel("lees")).zaken(bedrijf()) }
             if (fout.soort == KoppelingFoutsoort.CIRCUIT_OPEN) return opstelling.lees.requestCount
         }
         error("de circuit breaker van de leesbron ging niet open")
@@ -86,7 +87,7 @@ class ZaakBronnenBreakerTest {
 
             TestTenants.alsTenant(BOSRAND) {
                 val aanvragenBijOpen = open(bronnen)
-                repeat(3) { assertThrows<KoppelingException> { bronnen.bron("lees").zaken(bedrijf()) } }
+                repeat(3) { assertThrows<KoppelingException> { bronnen.bron(BronSleutel("lees")).zaken(bedrijf()) } }
                 val hoofdPagina = bronnen.hoofdbron().zaken(bedrijf())
 
                 assertThat(opstelling.lees.requestCount).isEqualTo(aanvragenBijOpen)
