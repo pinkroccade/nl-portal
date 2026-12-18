@@ -95,6 +95,12 @@ routes en menu. `App.tsx` nest de providers, van buiten naar binnen:
 Wie een pagina, route of menu-item toevoegt, doet dat in `app/src/constants/` (`routes`, `menu-items`) en
 schrijft de pagina in `user-interface/src/pages/`.
 
+Uitzondering: de publieke route `/toegankelijkheid` (`paths.toegankelijkheid`) staat in `App.tsx` buiten
+`SessionProvider` en de ingelogde layout, zodat ze zonder inloggen bereikbaar is. Die tak houdt alleen
+`LocalizationProvider` en `FrontendConfigProvider` over, voor thema en vertalingen. De pagina
+(`ToegankelijkheidPage.tsx`) meet het kleurcontrast met de module `user-interface/src/utils/contrast.ts` (de
+WCAG-berekening, bibliotheek `culori`) en `contrast-meting.ts` (het lezen van de berekende browserstijlen).
+
 ## 5. Authenticatie in de frontend
 
 De backend is de enige OIDC-client; de frontend houdt zich alleen bezig met de sessie

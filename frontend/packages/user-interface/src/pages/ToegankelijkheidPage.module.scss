@@ -1,0 +1,40 @@
+.pagina {
+  padding-block: var(--nlportal-space-block-3xl, 40px);
+}
+
+.tabel {
+  border-collapse: collapse;
+  inline-size: 100%;
+
+  caption {
+    text-align: start;
+    padding-block-end: var(--nlportal-space-block-md, 8px);
+  }
+
+  th,
+  td {
+    border: 1px solid currentColor;
+    padding: var(--nlportal-space-block-md, 8px);
+    text-align: start;
+  }
+}
+
+.voldoet,
+.faalt {
+  font-weight: var(--utrecht-heading-font-weight, 700);
+}
+
+/* Het resultaat staat in woorden; opmaak is alleen een extra hulp. */
+.faalt {
+  text-decoration: underline;
+}
+
+@media print {
+  .pagina {
+    padding: 0;
+  }
+
+  .tabel {
+    break-inside: avoid;
+  }
+}

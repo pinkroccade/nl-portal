@@ -29,36 +29,55 @@ import {
   UserProvider,
   LoginKop,
   LoginVoet,
+  ToegankelijkheidPage,
 } from "@nl-portal/nl-portal-user-interface";
 import { CUSTOM_MESSAGES } from "./i18n/custom-messages/custom-messages";
 import { config } from "./constants/config";
-import { ScrollRestoration } from "react-router";
+import { ScrollRestoration, useLocation } from "react-router";
+import { paths } from "./constants/paths";
 import CustomLayout from "./components/CustomLayout.tsx";
 import { HeaderLogo } from "./components/HeaderLogo.tsx";
 
+/**
+ * De pagina /toegankelijkheid is publiek: ze staat buiten SessionProvider, zodat een anonieme bezoeker niet naar de
+ * inlogpagina gaat, en buiten de ingelogde layout. Alleen thema en vertalingen zijn nodig om het thema te meten.
+ */
 const App = () => {
+  const { pathname } = useLocation();
+  const publiek = pathname.replace(/\/+$/, "") === paths.toegankelijkheid;
+
   return (
     <div>
       <LocalizationProvider customMessages={CUSTOM_MESSAGES}>
         <FrontendConfigProvider restUri={config.REST_URI}>
-          <SessionProvider
-            loginKop={<LoginKop logo={<HeaderLogo />} />}
-            loginVoet={<LoginVoet />}
-            autoIdleSessionLogout={config.AUTO_IDLE_SESSION_LOGOUT !== "false"}
-          >
-            <FrontendApiProvider
-              graphqlUri={config.GRAPHQL_URI}
-              restUri={config.REST_URI}
+          {publiek ? (
+            <>
+              <LoginKop logo={<HeaderLogo />} />
+              <ToegankelijkheidPage />
+              <LoginVoet />
+            </>
+          ) : (
+            <SessionProvider
+              loginKop={<LoginKop logo={<HeaderLogo />} />}
+              loginVoet={<LoginVoet />}
+              autoIdleSessionLogout={
+                config.AUTO_IDLE_SESSION_LOGOUT !== "false"
+              }
             >
-              <NotificationProvider>
-                <UserProvider>
-                  <AppProvider>
-                    <CustomLayout />
-                  </AppProvider>
-                </UserProvider>
-              </NotificationProvider>
-            </FrontendApiProvider>
-          </SessionProvider>
+              <FrontendApiProvider
+                graphqlUri={config.GRAPHQL_URI}
+                restUri={config.REST_URI}
+              >
+                <NotificationProvider>
+                  <UserProvider>
+                    <AppProvider>
+                      <CustomLayout />
+                    </AppProvider>
+                  </UserProvider>
+                </NotificationProvider>
+              </FrontendApiProvider>
+            </SessionProvider>
+          )}
         </FrontendConfigProvider>
       </LocalizationProvider>
       <ScrollRestoration />

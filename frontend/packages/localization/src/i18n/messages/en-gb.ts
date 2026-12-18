@@ -489,5 +489,40 @@ export const EN_GB_MESSAGES: Messages = {
     "afval.fout.contact": "Contact the municipality",
     "afval.periode.title": "Your data starts at your registration",
     "afval.periode.onvolledig.title": "Not all data may be shown",
+    "toegankelijkheid.title": "Accessibility of the colours",
+    "toegankelijkheid.bron": "Theme: {thema}. Measured on {datum}.",
+    "toegankelijkheid.meten": "Measuring…",
+    "toegankelijkheid.uitkomst.title": "Result of the contrast check",
+    "toegankelijkheid.samenvatting.voldoet":
+      "All measured colour pairs meet WCAG 2.2 level AA.",
+    "toegankelijkheid.samenvatting.voldoetNiet":
+      "Not all colour pairs meet WCAG 2.2 level AA. This page only reports this; the portal keeps working.",
+    "toegankelijkheid.tabel.caption": "Measured contrast per colour pair",
+    "toegankelijkheid.tabel.paar": "Colour pair",
+    "toegankelijkheid.tabel.gemeten": "Measured ratio",
+    "toegankelijkheid.tabel.vereist": "Required (AA)",
+    "toegankelijkheid.tabel.aaa": "AAA value",
+    "toegankelijkheid.tabel.resultaat": "Result",
+    "toegankelijkheid.paar.tekst": "Text on the background",
+    "toegankelijkheid.paar.link": "Link on the background",
+    "toegankelijkheid.paar.knop": "Text on a button",
+    "toegankelijkheid.paar.footer": "Link in the footer",
+    "toegankelijkheid.paar.focus": "Focus outline on the background",
+    "toegankelijkheid.aaa.haalt": "met",
+    "toegankelijkheid.aaa.haaltNiet": "not met",
+    "toegankelijkheid.resultaat.voldoet": "Passes",
+    "toegankelijkheid.resultaat.voldoetNiet": "Fails",
+    "toegankelijkheid.resultaat.onmeetbaar": "Could not be measured",
+    "toegankelijkheid.methode.title": "How it was measured",
+    "toegankelijkheid.methode.text":
+      "The standard is WCAG 2.2 level AA: sufficient contrast is 4.5:1 for normal text and 3:1 for large text and interface components. In your browser, this page reads the computed colours of a fixed list of sample elements (text, link, button, footer and focus outline), including anything set through the theme or custom CSS. The ratio uses the WCAG relative luminance formula and is truncated, not rounded. A transparent background counts as the background of the element beneath it, and white if there is none.",
+    "toegankelijkheid.grens.title": "What this page does not cover",
+    "toegankelijkheid.grens.text":
+      "Only the colour contrast of these five colour pairs is measured. Background images and gradients, hover and active states, other pages and all other WCAG requirements (such as keyboard operation, labels and structure) are outside this check.",
+    "toegankelijkheid.grens.verklaring":
+      "This page is not an accessibility statement. Under the Dutch Besluit digitale toegankelijkheid overheid, public bodies publish their own accessibility statement: <link>see your municipality's accessibility statement</link>.",
+    "toegankelijkheid.nlds.title": "Colours and the NL Design System",
+    "toegankelijkheid.nlds.text":
+      "The NL Design System stores colours as design tokens: named values, such as the colour of a link, used by every part of the portal. A municipality adjusts the theme's tokens and all components follow. Afterwards, check here whether the chosen colours still pass.",
   },
 };

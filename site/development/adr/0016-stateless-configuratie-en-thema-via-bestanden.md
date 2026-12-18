@@ -23,6 +23,13 @@ wijzigingen:
   via `@import` of `url()` blokkeert de CSP (`default-src 'self'`, `img-src 'self' data:`), ook zolang de CSS-controle
   uit punt 8 er nog niet is. Voor de stijl is het alternatief "Logo en CSS inline houden als property"
   daarmee toch gekozen. Het logo valt buiten deze wijziging.
+- **Punt 8 is aangepast: eerst een pagina, dan pas een validator (2026-12-18, #1325).** Het contrast van het
+  actieve thema wordt eerst zichtbaar gemaakt op de publieke pagina `/toegankelijkheid`. Die meet in de browser de
+  berekende stijlen van een vaste lijst kleurparen (tekst, link, knop, footer, focus), dus ook wat via `var()`-ketens
+  en `thema.stijl` binnenkomt, en toont ratio, vereiste ratio en resultaat (WCAG 2.2 AA, met de AAA-waarde ernaast).
+  De pagina rapporteert alleen en blokkeert niets: de gemeente besluit en verantwoordt zelf. Een validator die het
+  opstarten of de build laat falen op contrast blijft een open vervolgvraag; tot die er is, bewaakt alleen de pagina
+  (en voor het demothema `pinkroccade-theme.test.ts`) het contrast.
 
 De overige punten (config-files, thema als bestand, fail-fast, validatie, preview, reikwijdte look & feel)
 gelden ongewijzigd, maar per tenant: de waarden staan in het tenantbestand.

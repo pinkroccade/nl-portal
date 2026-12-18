@@ -111,6 +111,16 @@ Het thema voldoet aan WCAG 2.2 niveau AA: tekst haalt minstens 4,5:1, onderdelen
 
 Donkerblauw haalt op wit 8,8:1, dus witte tekst op knoppen en in de footer is ruim leesbaar. De test `pinkroccade-theme.test.ts` rekent deze contrasten na en faalt zodra een wijziging in het palet onder de grens komt.
 
+## Contrast controleren
+
+De portal heeft de publieke pagina `/toegankelijkheid`, zonder inloggen bereikbaar. Ze meet in de browser het kleurcontrast van het actieve thema, dus ook wat via `thema.stijl` of eigen CSS is ingesteld. Ze meet vijf kleurparen: tekst, link, knop, footer en focusrand. Per paar toont ze de gemeten ratio, de vereiste ratio (4,5:1 voor gewone tekst, 3:1 voor onderdelen van de interface), het resultaat en de AAA-waarde (7:1 voor tekst, 4,5:1 voor onderdelen). Bovenaan staan het thema en de datum van meting; de pagina is geschikt om te printen of als PDF op te slaan.
+
+De pagina rapporteert alleen en blokkeert niets. Een falend paar betekent dat de kleuren onder de WCAG-norm blijven. De gemeente beslist zelf of en hoe ze dat oplost, en verantwoordt die keuze.
+
+Wat de pagina niet dekt: achtergrondafbeeldingen en verlopen, hover- en actieve staten, andere pagina's en alle andere WCAG-eisen, zoals toetsenbordbediening, labels en structuur. De pagina is geen toegankelijkheidsverklaring. Overheidsinstanties publiceren volgens het Besluit digitale toegankelijkheid overheid een eigen toegankelijkheidsverklaring; verwijs daarvoor naar de footerlink `toegankelijkheid` (`thema.footer.toegankelijkheid`).
+
+Kleuren komen uit de design tokens van het [NL Design System](https://nldesignsystem.nl/). Pas je tokens aan en controleer daarna op `/toegankelijkheid` of de gekozen kleuren nog voldoen.
+
 ## Design tokens vinden
 
 De makkelijkste manier om te achterhalen met welk design token je een bepaald component kunt instellen is door in de [developer toolbar](https://developer.chrome.com/docs/devtools/overview) met de inspector te kijken.
