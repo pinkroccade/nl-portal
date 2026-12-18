@@ -66,10 +66,15 @@ export default class RapportReporter implements Reporter {
       omgeving: test.parent.project()?.name ?? "",
       verwachting,
       waargenomen,
-      // Een test die als verwachte mislukking is gemarkeerd (test.fail) en ook mislukte, is een bekende beperking en geen groene uitkomst.
+      // Een test die als verwachte mislukking is gemarkeerd (test.fail) en ook mislukte, is een bekende beperking en geen groene
+      // uitkomst. Slaagt zo'n test onverwacht, dan is dat "mislukt": Playwright laat de run dan ook falen.
       uitkomst:
-        test.expectedStatus === "failed" && result.status === "passed"
-          ? "bekende beperking"
+        test.expectedStatus === "failed"
+          ? result.status === "passed"
+            ? "mislukt"
+            : result.status === "failed" || result.status === "timedOut"
+              ? "bekende beperking"
+              : UITKOMST[result.status]
           : UITKOMST[result.status],
       fout: result.error?.message?.split("\n")[0],
     };

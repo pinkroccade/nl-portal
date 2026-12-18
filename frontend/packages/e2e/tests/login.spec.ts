@@ -83,7 +83,11 @@ for (const tenant of TENANTS) {
 
     // Het overzicht van de tenant. "Mijn gegevens" hoort bij de kern en staat bij elke tenant in het menu; een module-item zoals
     // "Mijn taken" verdwijnt bij een tenant zonder die module (#666, getoetst in tenants.spec.ts).
-    await expect(page.getByRole("heading", { name: "Welkom" })).toBeVisible();
+    // WebKit faalt hier verwacht (zie test.fail hierboven): de callback eindigt in /?inloggen=mislukt en "Welkom" komt nooit.
+    // Een korte wachttijd houdt de verwachte mislukking snel; slaagt hij toch, dan meldt Playwright "unexpectedly passed".
+    await expect(page.getByRole("heading", { name: "Welkom" })).toBeVisible({
+      timeout: browserName === "webkit" ? 5_000 : undefined,
+    });
     await expect(
       page.getByRole("link", { name: "Mijn gegevens" }).first(),
     ).toBeVisible();
