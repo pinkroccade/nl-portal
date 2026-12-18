@@ -137,7 +137,7 @@ Volg één functie van scherm tot bron:
    blijft staan. De bronnen en hun instellingen komen uit `modules.zaken` (`ZakenConfiguratie` in `.../client/ZakenConfiguratie.kt`).
 5. **Aanvullende velden:** velden als `status`, `documenten`, `zaaktype`, `resultaat`, `statussen` en `besluiten` zijn
    `@SchemaMapping`-methoden op `ZaakQuery` die pas draaien als de frontend ze opvraagt. Ze gaan naar de bron van de
-   ouder-zaak (`zaakBronnen.vanBron(zaak.bron)`). Het veld `bron` geeft de sleutel en het bronlabel in de taal van de
+   ouder-zaak (`zaakBronnen.vanBron(zaak)`). Het veld `bron` geeft de sleutel en het bronlabel in de taal van de
    aanvraag, nooit de systeemnaam. Catalogusobjecten gaan via `CatalogusCache` (`.../service/CatalogusCache.kt`).
 6. **Detail en download:** `getZaak(id, bron)` en de route `/zakenapi/zaakdocument/<bron>/<id>/content` lossen de bron op
    via `ZaakBronnen.bron`; zonder bron geldt de hoofdbron. Een onbekende bronsleutel en een zaak zonder toegang geven

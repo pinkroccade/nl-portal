@@ -19,6 +19,7 @@ import kotlinx.coroutines.runBlocking
 import nl.nlportal.besluiten.service.BesluitenService
 import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
+import nl.nlportal.zakenapi.domain.BronSleutel
 import nl.nlportal.zakenapi.client.ZaakBronConfiguratie
 import nl.nlportal.zakenapi.client.ZaakBronKoppelingen
 import nl.nlportal.zakenapi.domain.Zaak
@@ -56,7 +57,7 @@ class ZaakQueryTest {
             startdatum = LocalDate.of(2026, 1, 1),
             einddatum = null,
             status = null,
-            bron = bron,
+            bron = BronSleutel(bron),
         )
 
     private fun bron(
@@ -66,7 +67,7 @@ class ZaakQueryTest {
     ): ZaakBron {
         val bron: ZaakBron = mock()
         runBlocking {
-            whenever(bron.sleutel).thenReturn(sleutel)
+            whenever(bron.sleutel).thenReturn(BronSleutel(sleutel))
             whenever(bron.isHoofdbron()).thenReturn(hoofdbron)
             whenever(bron.configuratie()).thenReturn(
                 ZaakBronConfiguratie(
@@ -75,7 +76,7 @@ class ZaakQueryTest {
                     zgwVersie = "1.5",
                 ),
             )
-            whenever(zaakBronnen.vanBron(sleutel)).thenReturn(bron)
+            whenever(zaakBronnen.vanBron(any())).thenReturn(bron)
         }
         return bron
     }
@@ -84,29 +85,29 @@ class ZaakQueryTest {
     fun `getZaak met bronsleutel vraagt de zaak bij die bron`() {
         val lees = bron("lees", hoofdbron = false)
         runBlocking {
-            whenever(zaakBronnen.bron("lees")).thenReturn(lees)
+            whenever(zaakBronnen.bronOfHoofdbron(BronSleutel("lees"))).thenReturn(lees)
             whenever(lees.zaak(id, authentication)).thenReturn(zaak("lees"))
         }
 
         val zaak = runBlocking { query.getZaak(id, "lees", authentication) }
 
-        assertEquals("lees", zaak.bron)
+        assertEquals(BronSleutel("lees"), zaak.bron)
     }
 
     @Test
     fun `getZaak zonder bron geeft de hoofdbron`() {
         val hoofd = bron("zaken", hoofdbron = true)
         runBlocking {
-            whenever(zaakBronnen.bron(null)).thenReturn(hoofd)
+            whenever(zaakBronnen.bronOfHoofdbron(null)).thenReturn(hoofd)
             whenever(hoofd.zaak(id, authentication)).thenReturn(zaak("zaken"))
         }
 
-        assertEquals("zaken", runBlocking { query.getZaak(id, null, authentication) }.bron)
+        assertEquals(BronSleutel("zaken"), runBlocking { query.getZaak(id, null, authentication) }.bron)
     }
 
     @Test
     fun `getZaak met een onbekende bronsleutel weigert`() {
-        runBlocking { whenever(zaakBronnen.bron("bestaat-niet")).thenThrow(GeenToegangException()) }
+        runBlocking { whenever(zaakBronnen.bronOfHoofdbron(BronSleutel("bestaat-niet"))).thenThrow(GeenToegangException()) }
 
         assertThrows<GeenToegangException> { runBlocking { query.getZaak(id, "bestaat-niet", authentication) } }
     }

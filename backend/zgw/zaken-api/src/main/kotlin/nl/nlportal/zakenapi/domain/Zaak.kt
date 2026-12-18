@@ -35,12 +35,14 @@ data class Zaak(
      * De sleutel van de bron waaruit de zaak komt, door de bron zelf gezet na het lezen (ZB-Z3). Een antwoord van de bron kan dit veld
      * nooit zetten, ook niet met een veld van dezelfde naam.
      */
-    @field:JsonIgnore val bron: String? = null,
-) {
+    @field:JsonIgnore override val bron: BronSleutel? = null,
+) : BronGebonden<Zaak> {
+    override fun metBron(bron: BronSleutel): Zaak = copy(bron = bron)
+
     /** De verwijzing naar deze zaak; een zaak die niet door een bron is gelezen heeft er geen en dat is een fout. */
     @get:JsonIgnore
     val referentie: ZaakReferentie
-        get() = ZaakReferentie(checkNotNull(bron) { "Een zaak zonder bron" }, uuid)
+        get() = ZaakReferentie(vereisteBron, uuid)
 
     override fun toString(): String = "Zaak(uuid=$uuid, bron=$bron)"
 }

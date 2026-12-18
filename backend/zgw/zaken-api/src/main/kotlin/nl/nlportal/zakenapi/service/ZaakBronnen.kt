@@ -24,6 +24,8 @@ import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.zakenapi.client.ZakenApiClient
 import nl.nlportal.zakenapi.client.ZakenConfiguratie
+import nl.nlportal.zakenapi.domain.BronGebonden
+import nl.nlportal.zakenapi.domain.BronSleutel
 import nl.nlportal.zakenapi.domain.ZaakReferentie
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
 import java.util.UUID
@@ -41,28 +43,32 @@ class ZaakBronnen(
     private val documentenApiClient: DocumentenApiClient,
     private val objectenApiService: ObjectenApiService,
     private val machtigingsbereik: Machtigingsbereik,
-    /** Eén cache voor alle bronnen en tenants; de sleutel scheidt ze (ZB-C1). */
-    private val cache: CatalogusCache = CatalogusCache(),
+    /**
+     * De cache voor catalogusobjecten, door de aanroeper gegeven: er is er één, voor alle bronnen en tenants, en haar sleutel scheidt ze
+     * (tenant, bron, soort, URL; ZB-C1). Een default zou stil een tweede, ongedeelde cache kunnen opleveren (ADR 0017).
+     */
+    private val cache: CatalogusCache,
 ) {
     /** De bron voor een verwijzing zonder bron: `modules.zaken.hoofdbron`, anders de eerste bron. */
     suspend fun hoofdbron(): ZaakBron = bouw(directory.module<ZakenConfiguratie>().hoofdbronSleutel())
 
-    /** De bron met [sleutel]; `null` is de hoofdbron. Een sleutel die de tenant niet kent weigert. */
-    suspend fun bron(sleutel: String?): ZaakBron {
-        val configuratie = directory.module<ZakenConfiguratie>()
-        val gekozen = sleutel ?: configuratie.hoofdbronSleutel()
-        if (configuratie.bron(gekozen) == null) throw GeenToegangException()
-        return bouw(gekozen)
+    /** De bron met [sleutel]. Een sleutel die de tenant niet kent weigert. */
+    suspend fun bron(sleutel: BronSleutel): ZaakBron {
+        if (directory.module<ZakenConfiguratie>().bron(sleutel.waarde) == null) throw GeenToegangException()
+        return bouw(sleutel.waarde)
     }
 
-    /** De bron van een zaak, status of resultaat dat een bron heeft gelezen; een object zonder bron is een programmeerfout. */
-    suspend fun vanBron(sleutel: String?): ZaakBron = bron(checkNotNull(sleutel) { "Een object zonder bron" })
+    /** De bron van een ingang (route of GraphQL-argument) die de bron mag weglaten: `null` is dan de hoofdbron. */
+    suspend fun bronOfHoofdbron(sleutel: BronSleutel?): ZaakBron = if (sleutel == null) hoofdbron() else bron(sleutel)
+
+    /** De bron van een zaak, status of resultaat dat een bron heeft gelezen; een object zonder bron is een programmeerfout, nooit de hoofdbron. */
+    suspend fun vanBron(gelezen: BronGebonden<*>): ZaakBron = bron(gelezen.vereisteBron)
 
     /** De verwijzing naar de zaak [uuid] in [bron]; zonder bron geldt de hoofdbron. De sleutel wordt gecontroleerd. */
     suspend fun referentie(
-        bron: String?,
+        bron: BronSleutel?,
         uuid: UUID,
-    ): ZaakReferentie = ZaakReferentie(bron(bron).sleutel, uuid)
+    ): ZaakReferentie = ZaakReferentie(bronOfHoofdbron(bron).sleutel, uuid)
 
     /** De bron die [referentie] noemt. */
     suspend fun bron(referentie: ZaakReferentie): ZaakBron = bron(referentie.bron)

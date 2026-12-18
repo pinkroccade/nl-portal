@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.documentenapi.domain.Document
+import nl.nlportal.zakenapi.domain.BronSleutel
 import nl.nlportal.zakenapi.service.ZaakBron
 import nl.nlportal.zakenapi.service.ZaakBronnen
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -44,7 +45,7 @@ class ZaakDocumentResourceTest {
     private val resource = ZaakDocumentResource(zaakBronnen)
 
     init {
-        runBlocking { whenever(zaakBronnen.bron(null as String?)).thenReturn(hoofdbron) }
+        runBlocking { whenever(zaakBronnen.bronOfHoofdbron(null)).thenReturn(hoofdbron) }
     }
 
     @Test
@@ -94,7 +95,7 @@ class ZaakDocumentResourceTest {
     fun `de route met bronsleutel vraagt het document bij die bron`() {
         val leesbron: ZaakBron = mock()
         runBlocking {
-            whenever(zaakBronnen.bron("lees")).thenReturn(leesbron)
+            whenever(zaakBronnen.bronOfHoofdbron(BronSleutel("lees"))).thenReturn(leesbron)
             whenever(leesbron.documentInhoud("id", authentication)).thenReturn(null to null)
         }
 
@@ -108,7 +109,7 @@ class ZaakDocumentResourceTest {
 
     @Test
     fun `een onbekende bronsleutel weigert met dezelfde GeenToegangException als een document zonder toegang`() {
-        runBlocking { whenever(zaakBronnen.bron("bestaat-niet")).thenThrow(GeenToegangException()) }
+        runBlocking { whenever(zaakBronnen.bronOfHoofdbron(BronSleutel("bestaat-niet"))).thenThrow(GeenToegangException()) }
 
         assertThrows<GeenToegangException> { runBlocking { resource.getContentStreamingVanBron("bestaat-niet", "id", authentication) } }
     }

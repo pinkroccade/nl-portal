@@ -33,6 +33,8 @@ import nl.nlportal.zakenapi.client.ZaakBronConfiguratie
 import nl.nlportal.zakenapi.client.ZakenApiClient
 import nl.nlportal.zakenapi.client.ZakenTenantConfiguratie
 import nl.nlportal.zakenapi.client.request.SearchZaken
+import nl.nlportal.zakenapi.domain.BronGebonden
+import nl.nlportal.zakenapi.domain.BronSleutel
 import nl.nlportal.zakenapi.domain.Zaak
 import nl.nlportal.zakenapi.domain.ZaakDetails
 import nl.nlportal.zakenapi.domain.ZaakDetailsObject
@@ -62,9 +64,9 @@ class ZgwZaakBron(
     private val documentenApiClient: DocumentenApiClient,
     private val objectenApiService: ObjectenApiService,
     private val toegang: ZaakToegang,
-    private val cache: CatalogusCache = CatalogusCache(),
+    private val cache: CatalogusCache,
 ) : ZaakBron {
-    override val sleutel: String get() = zakenApiClient.sleutel
+    override val sleutel: BronSleutel get() = BronSleutel(zakenApiClient.sleutel)
 
     override suspend fun configuratie(): ZaakBronConfiguratie = zakenApiClient.configuratie()
 
@@ -84,7 +86,7 @@ class ZgwZaakBron(
         request.metFilters(vraag)
 
         val gefilterd = toegang.filter(request.retrieve(), authentication)
-        return ZaakPage.fromResultPage(vraag.page, vraag.pageSize ?: STANDAARD_PAGINAGROOTTE, gefilterd.copy(results = gefilterd.gebruikerPagineert().map { it.metBron() }))
+        return ZaakPage.fromResultPage(vraag.page, vraag.pageSize ?: STANDAARD_PAGINAGROOTTE, gefilterd.copy(results = gefilterd.gebruikerPagineert().map { it.stempel() }))
     }
 
     override suspend fun zakenTot(
@@ -114,7 +116,7 @@ class ZgwZaakBron(
                 val gefilterd = toegang.filter(pagina, authentication)
                 totaal = totaal ?: pagina.count
                 weggefilterd += pagina.count - gefilterd.count
-                gefilterd.copy(results = gefilterd.gebruikerPagineert().map { it.metBron() })
+                gefilterd.copy(results = gefilterd.gebruikerPagineert().map { it.stempel() })
             }
         // Uitgeput: de bron gaf minder dan gevraagd (geen `next` meer) of zijn count is niet groter dan gelezen. Dan is alles gelezen, sorteert de
         // lijst zelf en is het totaal exact, ook zonder count. Alleen een bron die mogelijk meer heeft kan de volgorde of het totaal onjuist maken.
@@ -138,15 +140,15 @@ class ZgwZaakBron(
         val request = toegang.lijst(authentication, zaakTypeUUIDs) ?: return emptyList()
         isOpen?.let { request.isOpen(it) }
         val alle = request.retrieveAll()
-        return toegang.filter(ResultPage(count = alle.size, results = alle), authentication).gebruikerPagineert().map { it.metBron() }
+        return toegang.filter(ResultPage(count = alle.size, results = alle), authentication).gebruikerPagineert().map { it.stempel() }
     }
 
     override suspend fun zaak(
         uuid: UUID,
         authentication: PortalAuthentication,
-    ): Zaak = toegang.zaak(uuid, authentication).metBron()
+    ): Zaak = toegang.zaak(uuid, authentication).stempel()
 
-    override suspend fun status(statusUrl: String): ZaakStatus = zakenApiClient.haalVanUrl<ZaakStatus>(statusUrl).copy(bron = sleutel)
+    override suspend fun status(statusUrl: String): ZaakStatus = zakenApiClient.haalVanUrl<ZaakStatus>(statusUrl).stempel()
 
     override suspend fun statusGeschiedenis(zaakId: UUID): List<ZaakStatus> =
         zakenApiClient
@@ -154,7 +156,7 @@ class ZgwZaakBron(
             .search()
             .forZaak(zaakId)
             .retrieveAll()
-            .map { it.copy(bron = sleutel) }
+            .map { it.stempel() }
 
     /**
      * Een bronfout (`KoppelingException`) gaat door naar de foutafhandelaar en bereikt de gebruiker als melding op het veld
@@ -208,7 +210,7 @@ class ZgwZaakBron(
         return documentenApiService.getDocumentVoorDownload(zaakDocument.informatieobject) ?: (null to null)
     }
 
-    override suspend fun resultaat(resultaatUrl: String): ZaakResultaat = zakenApiClient.haalVanUrl<ZaakResultaat>(resultaatUrl).copy(bron = sleutel)
+    override suspend fun resultaat(resultaatUrl: String): ZaakResultaat = zakenApiClient.haalVanUrl<ZaakResultaat>(resultaatUrl).stempel()
 
     override suspend fun details(zaakUrl: String): ZaakDetails {
         if (!isHoofdbron()) return ZaakDetails(zaakUrl, emptyList())
@@ -225,13 +227,13 @@ class ZgwZaakBron(
         return ZaakDetails(zaakUrl, zaakDetailsObjects)
     }
 
-    override suspend fun zaaktype(zaaktypeUrl: String): ZaakType = cache.zaaktype(sleutel, zaaktypeUrl, cacheTtl()) { zakenApiClient.catalogiApi().getZaakTypeVanUrl(zaaktypeUrl) }
+    override suspend fun zaaktype(zaaktypeUrl: String): ZaakType = cache.zaaktype(sleutel.waarde, zaaktypeUrl, cacheTtl()) { zakenApiClient.catalogiApi().getZaakTypeVanUrl(zaaktypeUrl) }
 
-    override suspend fun statustypen(zaaktypeUrl: String): List<StatusType> = cache.statustypen(sleutel, zaaktypeUrl, cacheTtl()) { zakenApiClient.catalogiApi().getStatusTypes(zaaktypeUrl).sortedBy { it.volgnummer } }
+    override suspend fun statustypen(zaaktypeUrl: String): List<StatusType> = cache.statustypen(sleutel.waarde, zaaktypeUrl, cacheTtl()) { zakenApiClient.catalogiApi().getStatusTypes(zaaktypeUrl).sortedBy { it.volgnummer } }
 
-    override suspend fun statustype(statustypeUrl: String): ZaakStatusType = cache.statustype(sleutel, statustypeUrl, cacheTtl()) { zakenApiClient.catalogiApi().getStatusTypeVanUrl(statustypeUrl) }
+    override suspend fun statustype(statustypeUrl: String): ZaakStatusType = cache.statustype(sleutel.waarde, statustypeUrl, cacheTtl()) { zakenApiClient.catalogiApi().getStatusTypeVanUrl(statustypeUrl) }
 
-    override suspend fun resultaattype(resultaattypeUrl: String): ResultaatType = cache.resultaattype(sleutel, resultaattypeUrl, cacheTtl()) { zakenApiClient.catalogiApi().getResultaatTypeVanUrl(resultaattypeUrl) }
+    override suspend fun resultaattype(resultaattypeUrl: String): ResultaatType = cache.resultaattype(sleutel.waarde, resultaattypeUrl, cacheTtl()) { zakenApiClient.catalogiApi().getResultaatTypeVanUrl(resultaattypeUrl) }
 
     private suspend fun cacheTtl() = configuratie().cacheTtl ?: ZakenTenantConfiguratie.STANDAARD_CACHE_TTL
 
@@ -266,7 +268,8 @@ class ZgwZaakBron(
         vraag.omschrijving?.let { ofOmschrijving(it) }
     }
 
-    private fun Zaak.metBron(): Zaak = copy(bron = sleutel)
+    /** Het enige stempel van de bron (ZB-Z3): alles wat deze bron aflevert en een bron draagt, gaat hier doorheen. */
+    private fun <T : BronGebonden<T>> T.stempel(): T = metBron(sleutel)
 
     private companion object {
         const val STANDAARD_PAGINAGROOTTE = 20

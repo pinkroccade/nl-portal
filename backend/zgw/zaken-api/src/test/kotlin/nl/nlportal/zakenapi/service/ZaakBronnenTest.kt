@@ -31,6 +31,7 @@ import nl.nlportal.machtigingsbereik.Bereik
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.test.JwtBuilder
+import nl.nlportal.zakenapi.domain.BronSleutel
 import nl.nlportal.zakenapi.ZakenTestConfiguratie
 import nl.nlportal.zakenapi.client.ZakenTenantConfiguratie
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
@@ -118,6 +119,7 @@ class ZaakBronnenTest {
             mock<DocumentenApiClient>(),
             mock<ObjectenApiService>(),
             Machtigingsbereik { bereik },
+            CatalogusCache(),
         )
     }
 
@@ -127,8 +129,8 @@ class ZaakBronnenTest {
             val bronnen = bronnen(Bereik.Onbeperkt)
 
             TestTenants.alsTenant(BOSRAND) {
-                assertThrows<GeenToegangException> { bronnen.bron("bestaat-niet") }
-                assertThrows<GeenToegangException> { bronnen.referentie("bestaat-niet", zaakId) }
+                assertThrows<GeenToegangException> { bronnen.bron(BronSleutel("bestaat-niet")) }
+                assertThrows<GeenToegangException> { bronnen.referentie(BronSleutel("bestaat-niet"), zaakId) }
             }
 
             assertThat(hoofd.requestCount + lees.requestCount + catalogi.requestCount).isZero()
@@ -140,10 +142,10 @@ class ZaakBronnenTest {
             val andere = TestTenants.tenant(TestTenants.WIJDE_VELD, modules = mapOf(ZakenTenantConfiguratie.NAAM to ZakenTestConfiguratie.enkeleBron()))
             val directory = TestTenants.directory(andere)
             val register = TestTenants.register(andere)
-            val vanAndere = ZaakBronnen(directory, register, CatalogiApiClient(register), mock(), mock(), mock(), Machtigingsbereik { Bereik.Onbeperkt })
+            val vanAndere = ZaakBronnen(directory, register, CatalogiApiClient(register), mock(), mock(), mock(), Machtigingsbereik { Bereik.Onbeperkt }, CatalogusCache())
 
             TestTenants.alsTenant(TestTenants.WIJDE_VELD) {
-                assertThrows<GeenToegangException> { vanAndere.bron("lees") }
+                assertThrows<GeenToegangException> { vanAndere.bron(BronSleutel("lees")) }
             }
         }
 
@@ -153,9 +155,9 @@ class ZaakBronnenTest {
             val bronnen = bronnen(Bereik.Onbeperkt)
 
             TestTenants.alsTenant(BOSRAND) {
-                assertThat(bronnen.referentie(null, zaakId).bron).isEqualTo(ZakenTestConfiguratie.HOOFDBRON)
-                assertThat(bronnen.hoofdbron().sleutel).isEqualTo(ZakenTestConfiguratie.HOOFDBRON)
-                assertThat(bronnen.alle().map { it.sleutel }).containsExactly(ZakenTestConfiguratie.HOOFDBRON, "lees")
+                assertThat(bronnen.referentie(null, zaakId).bron).isEqualTo(BronSleutel(ZakenTestConfiguratie.HOOFDBRON))
+                assertThat(bronnen.hoofdbron().sleutel).isEqualTo(BronSleutel(ZakenTestConfiguratie.HOOFDBRON))
+                assertThat(bronnen.alle().map { it.sleutel }).containsExactly(BronSleutel(ZakenTestConfiguratie.HOOFDBRON), BronSleutel("lees"))
             }
         }
 
@@ -165,7 +167,7 @@ class ZaakBronnenTest {
             lees.enqueue(pagina())
             val bronnen = bronnen(Bereik.Beperkt(zaaktypen = setOf(typeA), zaaktypenPerBron = mapOf("lees" to setOf(typeB))))
 
-            TestTenants.alsTenant(BOSRAND) { bronnen.bron("lees").zaken(bedrijf()) }
+            TestTenants.alsTenant(BOSRAND) { bronnen.bron(BronSleutel("lees")).zaken(bedrijf()) }
 
             val body = lees.takeRequest().body.readUtf8()
             assertThat(body).contains("$typeB").doesNotContain("$typeA")
@@ -177,7 +179,7 @@ class ZaakBronnenTest {
         runTest {
             val bronnen = bronnen(Bereik.Beperkt(zaaktypen = setOf(typeA)))
 
-            val pagina = TestTenants.alsTenant(BOSRAND) { bronnen.bron("lees").zaken(bedrijf()) }
+            val pagina = TestTenants.alsTenant(BOSRAND) { bronnen.bron(BronSleutel("lees")).zaken(bedrijf()) }
 
             assertThat(pagina.content).isEmpty()
             assertThat(lees.requestCount).isZero()
@@ -189,7 +191,7 @@ class ZaakBronnenTest {
             lees.enqueue(pagina(zaakJson(typeB), zaakJson(typeA)))
             val bronnen = bronnen(Bereik.Beperkt(zaaktypen = emptySet(), zaaktypenPerBron = mapOf("lees" to setOf(typeB))))
 
-            val pagina = TestTenants.alsTenant(BOSRAND) { bronnen.bron("lees").zaken(bedrijf()) }
+            val pagina = TestTenants.alsTenant(BOSRAND) { bronnen.bron(BronSleutel("lees")).zaken(bedrijf()) }
 
             assertThat(pagina.content.map { it.zaaktype }).allMatch { it.endsWith("$typeB") }
             assertThat(pagina.content).hasSize(1)
@@ -201,9 +203,9 @@ class ZaakBronnenTest {
             lees.enqueue(pagina(zaakJson(typeB)))
             val bronnen = bronnen(Bereik.Onbeperkt)
 
-            val pagina = TestTenants.alsTenant(BOSRAND) { bronnen.bron("lees").zaken(bedrijf()) }
+            val pagina = TestTenants.alsTenant(BOSRAND) { bronnen.bron(BronSleutel("lees")).zaken(bedrijf()) }
 
-            assertThat(pagina.content).singleElement().satisfies({ assertThat(it.bron).isEqualTo("lees") })
+            assertThat(pagina.content).singleElement().satisfies({ assertThat(it.bron).isEqualTo(BronSleutel("lees")) })
         }
 
     @Test
@@ -215,7 +217,7 @@ class ZaakBronnenTest {
 
             TestTenants.alsTenant(BOSRAND) {
                 assertThat(bronnen.hoofdbron().zaken(bedrijf()).content).isEmpty()
-                assertThat(bronnen.bron("lees").zaken(bedrijf()).content).hasSize(1)
+                assertThat(bronnen.bron(BronSleutel("lees")).zaken(bedrijf()).content).hasSize(1)
             }
         }
 
@@ -225,7 +227,7 @@ class ZaakBronnenTest {
             lees.enqueue(pagina(zaakJson(typeB, "123456782"), zaakJson(typeB, "999999999"), zaakJson(typeB)))
             val bronnen = bronnen(Bereik.Onbeperkt, leesBronorganisatie = "123456782")
 
-            val pagina = TestTenants.alsTenant(BOSRAND) { bronnen.bron("lees").zaken(bedrijf()) }
+            val pagina = TestTenants.alsTenant(BOSRAND) { bronnen.bron(BronSleutel("lees")).zaken(bedrijf()) }
 
             assertThat(pagina.content).hasSize(1)
             assertThat(pagina.content.single().bronorganisatie).isEqualTo("123456782")
@@ -238,7 +240,7 @@ class ZaakBronnenTest {
 
             val fout =
                 TestTenants.alsTenant(BOSRAND) {
-                    assertThrows<KoppelingException> { bronnen.bron("lees").status("http://aanvaller.example/zaken/api/v1/statussen/$zaakId") }
+                    assertThrows<KoppelingException> { bronnen.bron(BronSleutel("lees")).status("http://aanvaller.example/zaken/api/v1/statussen/$zaakId") }
                 }
 
             assertThat(fout.soort).isEqualTo(KoppelingFoutsoort.HOST_BINDING)
@@ -256,7 +258,7 @@ class ZaakBronnenTest {
             val bronnen = bronnen(Bereik.Onbeperkt)
 
             TestTenants.alsTenant(BOSRAND) {
-                assertThrows<KoppelingException> { bronnen.bron("lees").zaken(bedrijf()) }
+                assertThrows<KoppelingException> { bronnen.bron(BronSleutel("lees")).zaken(bedrijf()) }
                 assertThat(bronnen.hoofdbron().zaken(bedrijf()).content).isEmpty()
             }
         }
@@ -316,9 +318,9 @@ class ZaakBronnenTest {
 
             TestTenants.alsTenant(BOSRAND) {
                 bronnen.hoofdbron().zaaktype(url)
-                bronnen.bron("lees").zaaktype(url)
+                bronnen.bron(BronSleutel("lees")).zaaktype(url)
                 bronnen.hoofdbron().zaaktype(url)
-                bronnen.bron("lees").zaaktype(url)
+                bronnen.bron(BronSleutel("lees")).zaaktype(url)
             }
 
             assertThat(catalogi.requestCount).isEqualTo(2)
@@ -350,9 +352,9 @@ class ZaakBronnenTest {
             lees.enqueue(zoekAntwoord(zaakJson(typeB)))
             val bronnen = bronnen(Bereik.Onbeperkt)
 
-            val zaak = TestTenants.alsTenant(BOSRAND) { bronnen.bron("lees").zaak(zaakId, bedrijf()) }
+            val zaak = TestTenants.alsTenant(BOSRAND) { bronnen.bron(BronSleutel("lees")).zaak(zaakId, bedrijf()) }
 
-            assertThat(zaak.bron).isEqualTo("lees")
+            assertThat(zaak.bron).isEqualTo(BronSleutel("lees"))
             val aanvraag = lees.takeRequest()
             assertThat(aanvraag.method).isEqualTo("POST")
             assertThat(aanvraag.path).endsWith("/zaken/_zoek")
@@ -368,7 +370,7 @@ class ZaakBronnenTest {
             lees.enqueue(zoekAntwoord())
             val bronnen = bronnen(Bereik.Onbeperkt)
 
-            TestTenants.alsTenant(BOSRAND) { assertThrows<GeenToegangException> { bronnen.bron("lees").zaak(zaakId, bedrijf()) } }
+            TestTenants.alsTenant(BOSRAND) { assertThrows<GeenToegangException> { bronnen.bron(BronSleutel("lees")).zaak(zaakId, bedrijf()) } }
 
             assertThat(lees.requestCount).isEqualTo(1)
             assertThat(hoofd.requestCount).isZero()
@@ -381,7 +383,7 @@ class ZaakBronnenTest {
             lees.enqueue(zoekAntwoord(zaakJson(typeB).replace(zaakId.toString(), andere.toString())))
             val bronnen = bronnen(Bereik.Onbeperkt)
 
-            TestTenants.alsTenant(BOSRAND) { assertThrows<GeenToegangException> { bronnen.bron("lees").zaak(zaakId, bedrijf()) } }
+            TestTenants.alsTenant(BOSRAND) { assertThrows<GeenToegangException> { bronnen.bron(BronSleutel("lees")).zaak(zaakId, bedrijf()) } }
         }
 
     @Test
@@ -390,17 +392,17 @@ class ZaakBronnenTest {
             val weigeringen = mutableListOf<GeenToegangException>()
             // onbekende sleutel
             val bronnen = bronnen(Bereik.Onbeperkt, leesBronorganisatie = "123456782")
-            TestTenants.alsTenant(BOSRAND) { weigeringen += assertThrows<GeenToegangException> { bronnen.bron("bestaat-niet").zaak(zaakId, bedrijf()) } }
+            TestTenants.alsTenant(BOSRAND) { weigeringen += assertThrows<GeenToegangException> { bronnen.bron(BronSleutel("bestaat-niet")).zaak(zaakId, bedrijf()) } }
             // onbekende zaak (of geen passende rol): de bron geeft niets terug
             lees.enqueue(zoekAntwoord())
-            TestTenants.alsTenant(BOSRAND) { weigeringen += assertThrows<GeenToegangException> { bronnen.bron("lees").zaak(zaakId, bedrijf()) } }
+            TestTenants.alsTenant(BOSRAND) { weigeringen += assertThrows<GeenToegangException> { bronnen.bron(BronSleutel("lees")).zaak(zaakId, bedrijf()) } }
             // andere bronorganisatie
             lees.enqueue(zoekAntwoord(zaakJson(typeB, "999999999")))
-            TestTenants.alsTenant(BOSRAND) { weigeringen += assertThrows<GeenToegangException> { bronnen.bron("lees").zaak(zaakId, bedrijf()) } }
+            TestTenants.alsTenant(BOSRAND) { weigeringen += assertThrows<GeenToegangException> { bronnen.bron(BronSleutel("lees")).zaak(zaakId, bedrijf()) } }
             // zaaktype buiten het bereik van de leesbron
             lees.enqueue(zoekAntwoord(zaakJson(typeB, "123456782")))
             val beperkt = bronnen(Bereik.Beperkt(zaaktypen = setOf(typeA)), leesBronorganisatie = "123456782")
-            TestTenants.alsTenant(BOSRAND) { weigeringen += assertThrows<GeenToegangException> { beperkt.bron("lees").zaak(zaakId, bedrijf()) } }
+            TestTenants.alsTenant(BOSRAND) { weigeringen += assertThrows<GeenToegangException> { beperkt.bron(BronSleutel("lees")).zaak(zaakId, bedrijf()) } }
 
             assertThat(weigeringen).hasSize(4)
             assertThat(weigeringen.map { it.message }.toSet()).hasSize(1)

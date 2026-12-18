@@ -85,7 +85,7 @@ class ZaakToegangTest {
             )
         val register = TestTenants.register(tenant)
         val client = ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register), ZakenTestConfiguratie.HOOFDBRON)
-        return ZgwZaakBron(client, mock<DocumentenApiService>(), mock<DocumentenApiClient>(), mock<ObjectenApiService>(), StandaardZaakToegang(client, Machtigingsbereik { bereik }))
+        return ZgwZaakBron(client, mock<DocumentenApiService>(), mock<DocumentenApiClient>(), mock<ObjectenApiService>(), StandaardZaakToegang(client, Machtigingsbereik { bereik }), CatalogusCache())
     }
 
     private fun pagina() =

@@ -31,6 +31,7 @@ import nl.nlportal.core.testing.TestTenants.BOSRAND
 import nl.nlportal.core.testing.TestTenants.WIJDE_VELD
 import nl.nlportal.documentenapi.client.DocumentenApiClient
 import nl.nlportal.documentenapi.service.DocumentenApiService
+import nl.nlportal.zakenapi.service.CatalogusCache
 import nl.nlportal.zakenapi.ZakenTestConfiguratie
 import nl.nlportal.zakenapi.service.StandaardZaakToegang
 import nl.nlportal.zakenapi.service.ZgwZaakBron
@@ -82,7 +83,7 @@ class ZakenApiTenantTest {
         documenten: DocumentenApiService = mock<DocumentenApiService>(),
         objecten: ObjectenApiService = mock<ObjectenApiService>(),
         machtigingen: Machtigingsbereik,
-    ) = ZgwZaakBron(client, documenten, mock<DocumentenApiClient>(), objecten, StandaardZaakToegang(client, machtigingen))
+    ) = ZgwZaakBron(client, documenten, mock<DocumentenApiClient>(), objecten, StandaardZaakToegang(client, machtigingen), CatalogusCache())
 
     private fun url(server: MockWebServer) = server.url("/").toString().trimEnd('/')
 

@@ -15,6 +15,7 @@
  */
 package nl.nlportal.zakenapi.service
 
+import nl.nlportal.zakenapi.domain.BronSleutel
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.testing.TestTenants.BOSRAND
@@ -119,7 +120,7 @@ class ZaakBronnenTokenTest {
     fun `elke aanvraag van de leesbron draagt alleen het token van de koppeling van de component waar ze aankomt`() =
         runTest {
             val bronnen = opstelling.bronnen()
-            val lees = TestTenants.alsTenant(BOSRAND) { bronnen.bron("lees") }
+            val lees = TestTenants.alsTenant(BOSRAND) { bronnen.bron(BronSleutel("lees")) }
 
             TestTenants.alsTenant(BOSRAND) {
                 val zaak = lees.zaken(burger()).content.single()

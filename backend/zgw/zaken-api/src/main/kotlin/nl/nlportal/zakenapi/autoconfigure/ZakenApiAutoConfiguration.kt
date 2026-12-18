@@ -23,6 +23,7 @@ import nl.nlportal.documentenapi.service.DocumentenApiService
 import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.machtigingsbereik.MachtigingsbereikConfiguratie
 import nl.nlportal.zakenapi.client.controleerZaaktypenPerBron
+import nl.nlportal.zakenapi.service.CatalogusCache
 import nl.nlportal.zakenapi.service.ZaakBronnen
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
 import org.springframework.beans.factory.InitializingBean
@@ -51,6 +52,8 @@ class ZakenApiAutoConfiguration {
             documentenApiClient = documentenApiClient,
             objectenApiService = objectenApiService,
             machtigingsbereik = machtigingsbereik,
+            // Eén cache voor alle bronnen en tenants; haar sleutel scheidt ze (ZB-C1).
+            cache = CatalogusCache(),
         )
 
     /** Een bereik met `zaaktypenPerBron` voor een sleutel die geen bron van de tenant is weigert het opstarten, in plaats van stil leeg te blijven (ZB-M2). */

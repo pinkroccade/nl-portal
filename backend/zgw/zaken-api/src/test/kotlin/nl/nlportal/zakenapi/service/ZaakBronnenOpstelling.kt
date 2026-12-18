@@ -103,6 +103,7 @@ internal class ZaakBronnenOpstelling : AutoCloseable {
             documentenClient,
             mock<ObjectenApiService>(),
             Machtigingsbereik { bereik },
+            CatalogusCache(),
         )
     }
 

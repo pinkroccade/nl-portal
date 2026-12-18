@@ -15,6 +15,7 @@
  */
 package nl.nlportal.zakenapi.service
 
+import nl.nlportal.zakenapi.domain.BronSleutel
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.core.koppeling.GeenToegangException
 import nl.nlportal.core.util.ModuleNotConfiguredException
@@ -107,7 +108,7 @@ class ZaakBronnenDocumentenTest {
             leesbron(documentUrlLees())
             opstelling.documentenLees.enqueue(documentJson(opstelling.basis(opstelling.documentenLees)))
 
-            val (document, inhoud) = TestTenants.alsTenant(BOSRAND) { opstelling.bronnen().bron("lees").documentInhoud(zaakDocumentId, burger()) }
+            val (document, inhoud) = TestTenants.alsTenant(BOSRAND) { opstelling.bronnen().bron(BronSleutel("lees")).documentInhoud(zaakDocumentId, burger()) }
 
             assertThat(document).isNotNull()
             assertThat(inhoud).isNotNull()
@@ -120,7 +121,7 @@ class ZaakBronnenDocumentenTest {
             leesbron("http://aanvaller.example/documenten/api/v1/enkelvoudiginformatieobjecten/$documentId")
 
             TestTenants.alsTenant(BOSRAND) {
-                assertThrows<ModuleNotConfiguredException> { opstelling.bronnen().bron("lees").documentInhoud(zaakDocumentId, burger()) }
+                assertThrows<ModuleNotConfiguredException> { opstelling.bronnen().bron(BronSleutel("lees")).documentInhoud(zaakDocumentId, burger()) }
             }
 
             assertThat(opstelling.documentenLees.requestCount).isZero()
@@ -133,7 +134,7 @@ class ZaakBronnenDocumentenTest {
             leesbron("${opstelling.basis(opstelling.documentenHoofd)}/documenten/api/v1/enkelvoudiginformatieobjecten/$documentId")
 
             TestTenants.alsTenant(BOSRAND) {
-                assertThrows<ModuleNotConfiguredException> { opstelling.bronnen().bron("lees").documentInhoud(zaakDocumentId, burger()) }
+                assertThrows<ModuleNotConfiguredException> { opstelling.bronnen().bron(BronSleutel("lees")).documentInhoud(zaakDocumentId, burger()) }
             }
 
             assertThat(opstelling.documentenHoofd.requestCount).isZero()
@@ -147,7 +148,7 @@ class ZaakBronnenDocumentenTest {
             listOf("in_bewerking" to "openbaar", "definitief" to "geheim").forEach { (status, vertrouwelijkheid) ->
                 opstelling.documentenLees.enqueue(documentJson(basis, status, vertrouwelijkheid))
 
-                val uitkomst = TestTenants.alsTenant(BOSRAND) { opstelling.bronnen().bron("lees").documentInhoud(zaakDocumentId, burger()) }
+                val uitkomst = TestTenants.alsTenant(BOSRAND) { opstelling.bronnen().bron(BronSleutel("lees")).documentInhoud(zaakDocumentId, burger()) }
 
                 assertThat(uitkomst).isEqualTo(null to null)
             }
@@ -163,7 +164,7 @@ class ZaakBronnenDocumentenTest {
             leesbron(documentUrlLees(), zaakGevonden = false)
 
             TestTenants.alsTenant(BOSRAND) {
-                assertThrows<GeenToegangException> { opstelling.bronnen().bron("lees").documentInhoud(zaakDocumentId, burger()) }
+                assertThrows<GeenToegangException> { opstelling.bronnen().bron(BronSleutel("lees")).documentInhoud(zaakDocumentId, burger()) }
             }
 
             assertThat(opstelling.documentenLees.requestCount).isZero()
