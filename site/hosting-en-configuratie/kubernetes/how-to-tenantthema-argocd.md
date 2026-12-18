@@ -62,7 +62,7 @@ java -jar nl-portal-tenant-validator.jar nl-portal/tenants
 ```
 
 Exitcode 0 is geldig, 1 ongeldig en 2 verkeerd gebruik. Zet je modules aan die niet in de chart of de validator zitten, dan voeg je hun jars toe met `java -cp` (zie [de tenantbestand-pagina](../tenantbestand-flag-en-secret-store.md#validator-en-controles)).
-Met `--sleutelmap=<map>` controleert de validator ook de clientsleutels. Die staan niet in deze repository: zie [secrets via ESO](./how-to-secrets-eso.md).
+Met `--sleutelmap=<map>` controleert de validator ook de clientsleutels. Die staan niet in deze repository: zie [secrets via ESO](./how-to-secrets-eso.md). Met `--assetmap=<map>` controleert hij ook de logo- en faviconbestanden.
 
 ## 2. De ConfigMap
 
@@ -157,6 +157,49 @@ kubectl -n nl-portal exec deploy/nl-portal-backend -- ls /etc/nl-portal/tenants
 
 Een tenantbestand dat de validatie bij het opstarten niet haalt, laat de nieuwe pods niet ready worden. De oude pods blijven dan draaien. Een onvolledige tenant start dus niet, en de
 oude versie blijft actief tot de fout is hersteld.
+
+## Logo uit een ConfigMap
+
+Een logo of favicon kan een bestand uit een eigen ConfigMap zijn in plaats van een `data:`-URI in het tenantbestand (zie [Logo en favicon uit de assetmap](../../gebruik-en-inrichting/eigen-vormgeving.md#logo-en-favicon-uit-de-assetmap) voor de eisen). De chart heeft hiervoor geen eigen values; je gebruikt de bestaande `backend.extraEnv`, `backend.extraVolumes` en `backend.extraVolumeMounts`.
+
+Maak een ConfigMap per gemeente. Een SVG staat als tekst in `data`; een PNG, JPEG of WebP hoort in `binaryData` (base64). De ConfigMap is begrensd op 1 MiB; een logo van 17 KB past ruim.
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gemeente-portaal-assets   # de naam die je in backend.extraVolumes zet
+  namespace: nl-portal
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"   # eerst de ConfigMap, dan de release
+data:
+  logo.svg: |
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#03801f"/></svg>
+binaryData:
+  favicon.png: <base64 van favicon.png>
+```
+
+Zet in het tenantbestand `thema.logo: /api/public/tenant-assets/logo.svg` (en eventueel `thema.favicon` naar `favicon.png`). Koppel de ConfigMap in de Helm-values, met de assetmap als omgevingsvariabele en één mount per tenant, met de OIN in het pad:
+
+```yaml
+backend:
+  extraEnv:
+    - name: NL_PORTAL_ASSETMAP
+      value: /etc/nl-portal/assets
+  extraVolumes:
+    - name: tenant-assets
+      configMap:
+        name: gemeente-portaal-assets
+  extraVolumeMounts:
+    - name: tenant-assets
+      mountPath: /etc/nl-portal/assets/00000099000000000001   # <assetmap>/<oin>
+      readOnly: true
+```
+
+Let op:
+
+- De ConfigMap moet er zijn voordat de backend start. Een ontbrekend bestand (`ASSET_ONTBREEKT`) of een ongeldig of te groot bestand (`ASSET_ONGELDIG`) weigert het opstarten. Controleer vooraf met de validator: `java -jar nl-portal-tenant-validator.jar nl-portal/tenants --assetmap=<map>`.
+- Een nieuwe inhoud onder dezelfde bestandsnaam is na de synchronisatie van de ConfigMap direct zichtbaar, omdat de backend het bestand per verzoek leest. Een andere bestandsnaam in het tenantbestand is een wijziging van het tenantbestand en vraagt daarom een herstart; zet dan de versie-annotatie uit stap 5 op.
 
 ## Wat de chart wel en niet controleert
 

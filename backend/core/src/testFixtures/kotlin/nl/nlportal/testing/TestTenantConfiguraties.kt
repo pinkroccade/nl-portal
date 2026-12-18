@@ -19,6 +19,8 @@ import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.core.testing.VasteTenantWebFilter
 
 import nl.nlportal.core.tenancy.GeheimenBron
+import nl.nlportal.core.tenancy.Oin
+import nl.nlportal.core.tenancy.TenantAsset
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.TenantWebFilter
 import nl.nlportal.core.tenancy.Thema
@@ -75,5 +77,33 @@ open class TweeTenantsConfiguratie {
     companion object {
         const val BOSRAND_HOST = "bosrand.example"
         const val WIJDE_VELD_HOST = "wijdeveld.example"
+    }
+}
+
+/**
+ * Drie tenants op hun eigen host met een thema dat naar tenant-assets verwijst (`/api/public/tenant-assets/<naam>`), voor de test van het assetendpoint:
+ * Bosrand noemt `logo.svg` en `fav.png`, Wijde Veld `script.svg` en `groot.png`, de derde `nep.png`. Zet `nl-portal.test.eigen-tenants=true` en importeer deze configuratie.
+ */
+@Configuration(proxyBeanMethods = false)
+open class TenantAssetsConfiguratie {
+    @Bean
+    open fun tenantDirectory(): TenantDirectory =
+        TestTenants.directory(
+            TestTenants.tenant(TestTenants.BOSRAND, domeinen = listOf(BOSRAND_HOST), thema = Thema("Bosrand", "${TenantAsset.PAD}logo.svg", "${TenantAsset.PAD}fav.png")),
+            TestTenants.tenant(TestTenants.WIJDE_VELD, domeinen = listOf(WIJDE_VELD_HOST), thema = Thema("Wijde Veld", "${TenantAsset.PAD}script.svg", "${TenantAsset.PAD}groot.png")),
+            TestTenants.tenant(DERDE, domeinen = listOf(DERDE_HOST), thema = Thema("Derde", "${TenantAsset.PAD}nep.png", "data:image/png;base64,AAAA")),
+        )
+
+    @Bean
+    open fun tenantWebFilter(directory: TenantDirectory) = TenantWebFilter(directory, TrustedProxies(emptyList()))
+
+    @Bean
+    open fun geheimenBron(): GeheimenBron = TestTenants.ALLE_GEHEIMEN
+
+    companion object {
+        val DERDE = Oin("00000099000000000003")
+        const val BOSRAND_HOST = "bosrand.example"
+        const val WIJDE_VELD_HOST = "wijdeveld.example"
+        const val DERDE_HOST = "derde.example"
     }
 }

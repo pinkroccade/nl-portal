@@ -65,8 +65,8 @@ omgevingstype: ontwikkeling   # productie | acceptatie | test | ontwikkeling (ma
 domeinen: [localhost]
 thema:
     titel: Mijn De Bosrand
-    logo: "data:image/svg+xml;base64,PHN2Zy8+"      # optioneel; voorlopig een data:-URI; als theme.logo naar de frontend
-    favicon: /tenant-assets/bosrand/favicon.ico   # optioneel; als theme.favicon
+    logo: /api/public/tenant-assets/logo.svg      # optioneel; een bestand uit de assetmap, of een data:-URI; als theme.logo naar de frontend
+    favicon: /api/public/tenant-assets/favicon.png   # optioneel; een bestand uit de assetmap; als theme.favicon
     stijl: ":root { --nlportal-header-bar-background-color: #03801f; }"   # optioneel; CSS met design tokens, als theme.style
     footer:                   # optioneel; vaste sleutels, alleen een URL per sleutel, als theme.footer
         privacy: https://gemeente.example/privacy
@@ -81,6 +81,18 @@ sessie:
 `thema.footer` heeft de sleutels `privacy`, `voorwaarden`, `proclaimer`, `toegankelijkheid`, `cookies`, `vacatures`, `pers`, `telefoon` en `contactformulier`.
 Elke juridische link is een `https://`-URL zonder spaties; `telefoon` is een `tel:`-link. Een andere waarde weigert het laden van het tenantbestand (code `ONGELDIGE_WAARDE`, pad `thema.footer.<sleutel>`).
 Een niet ingestelde sleutel wordt niet getoond. Het label komt uit de vertalingen van de frontend. Zie [Eigen vormgeving](../gebruik-en-inrichting/eigen-vormgeving.md#footerlinks) voor de volledige lijst en de respons.
+
+### Assetmap
+
+`nl-portal.assetmap` (`NL_PORTAL_ASSETMAP`, optioneel) is een vaste basismap met per tenant een submap met de OIN als naam, net als de sleutelmap. `thema.logo` en `thema.favicon` verwijzen naar een bestand daarin met `/api/public/tenant-assets/<bestandsnaam>`, bijvoorbeeld `<assetmap>/<oin>/logo.svg`. Een `data:`-URI of een andere waarde blijft werken zoals voorheen. Leeg betekent: geen assets.
+
+Toegestaan zijn PNG, JPEG (`.jpg`, `.jpeg`), WebP en SVG, tot 256 KiB (262144 bytes). De bestandsnaam is `[A-Za-z0-9][A-Za-z0-9._-]*`, zonder `..` en zonder padscheiders. De inhoud moet bij de extensie passen. Het echte pad (symlinks opgelost) moet onder de map van de eigen tenant liggen; een symlink binnen die map mag, zoals een ConfigMap-mount die gebruikt.
+
+Een SVG wordt alleen toegelaten als hij goed gevormde XML is, zonder DOCTYPE, entiteiten of processing instructions, met een SVG-wortel en alleen SVG-elementen. Scripts, `foreignObject`, `iframe`, `embed`, `object`, event handlers (`on*`), `javascript:`, `@import`, CSS-escapes in stijlen en animatie van `href` worden geweigerd. `href`, `xlink:href` en `url()` mogen alleen naar `#id` in hetzelfde bestand verwijzen.
+
+Bij het opstarten controleert de loader elk bestand dat `thema.logo` of `thema.favicon` noemt. Een ontbrekend bestand geeft de foutcode `ASSET_ONTBREEKT`; een ongeldig of te groot bestand geeft `ASSET_ONGELDIG`. De backend start dan niet. De melding noemt de OIN en het veld, nooit het pad. Zonder assetmap (bijvoorbeeld de validator zonder `--assetmap`) toetst de loader alleen naam en type.
+
+Het endpoint `GET /api/public/tenant-assets/{naam}` kiest de tenant uit de `Host` en serveert alleen het bestand dat het thema van die tenant noemt. Elk ander bestand, ook een bestand van een andere tenant, geeft een 404 zonder reden. Het bestand wordt per verzoek gelezen met dezelfde controle: een gewijzigde inhoud geldt direct na de synchronisatie van de ConfigMap. Een andere bestandsnaam in `thema.logo` is een wijziging in het tenantbestand en vraagt een rolling restart. De response heeft het juiste content-type, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`, een ETag en `Cache-Control: no-cache`. Voor de risico's en bewijzen zie het [threat model tenant-assets](../architectuur/integraties/tenant-assets-threat-model.md).
 
 **Wat het omgevingstype verplicht.** `acceptatie` en `productie` stellen dezelfde eisen; `test` en `ontwikkeling` niet. De runtime
 weigert te starten (of het tenantbestand te laden) als een tenant ze niet haalt. Een tenant in `base.yaml` telt mee voor elke tenant
@@ -424,11 +436,11 @@ die van de Kotlin-lezer.
 De validator is dezelfde code als de opstartvalidatie (`TenantFileLoader`), als losse CLI. Bouw hem met `mise run backend:tenant-validator` en draai hem op een map met tenantbestanden:
 
 ```shell
-java -jar backend/core/build/libs/nl-portal-tenant-validator.jar <map met tenantbestanden> [--sleutelmap=<map>]
+java -jar backend/core/build/libs/nl-portal-tenant-validator.jar <map met tenantbestanden> [--sleutelmap=<map>] [--assetmap=<map>]
 java -jar backend/core/build/libs/nl-portal-tenant-validator.jar --schema   # JSON-schema op stdout
 ```
 
-Exitcode 0 is geldig, 1 ongeldig (de meldingen noemen de OIN en het veld, nooit een geheim) en 2 verkeerd gebruik. Met `--sleutelmap` controleert hij ook dat het sleutelbestand van elke tenant bestaat, onder de eigen OIN-map ligt en een bruikbare sleutel is; zonder die optie toetst hij alleen het pad. De validator kent alleen de modules op zijn klassenpad: voor `modules.<naam>` zet je de module-jars erbij met `java -cp` (zie hierboven). Het JSON-schema `backend/schema/tenant.schema.json` wordt gegenereerd met `mise run backend:tenant-schema`.
+Exitcode 0 is geldig, 1 ongeldig (de meldingen noemen de OIN en het veld, nooit een geheim) en 2 verkeerd gebruik. Met `--sleutelmap` controleert hij ook dat het sleutelbestand van elke tenant bestaat, onder de eigen OIN-map ligt en een bruikbare sleutel is; zonder die optie toetst hij alleen het pad. Met `--assetmap=<map>` controleert hij ook de logo- en faviconbestanden van elke tenant (zie [Assetmap](#assetmap)); zonder die optie alleen naam en type. De validator kent alleen de modules op zijn klassenpad: voor `modules.<naam>` zet je de module-jars erbij met `java -cp` (zie hierboven). Het JSON-schema `backend/schema/tenant.schema.json` wordt gegenereerd met `mise run backend:tenant-schema`.
 
 - **In CI:** elk tenantbestand wordt tegen een schema gevalideerd (onder andere gequote OIN's), domeinen en
   `keyId`'s moeten over alle tenants uniek zijn, en een overzicht voegt tenantbestanden en flags samen tot een

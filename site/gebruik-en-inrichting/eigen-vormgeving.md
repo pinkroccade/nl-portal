@@ -9,14 +9,40 @@ NL Portal is opgebouwd met componenten gebaseerd op het [NL design system](https
 De eenvoudigste manier om de huisstijl aan te passen is het onderdeel `thema` van het tenantbestand, zonder code aan te passen. Elke gemeente (tenant) heeft zijn eigen thema; de backend levert het aan de frontend via `GET /api/public/frontend` (`theme`):
 
 * **Titel** — `thema.titel` (verplicht), als `theme.title`.
-* **Logo** — `thema.logo` vervangt het standaard logo door je eigen organisatielogo, als `theme.logo`. Voorlopig is het logo een `data:`-URI: de afbeelding staat dan inline in het tenantbestand.
-* **Favicon** — `thema.favicon`, als `theme.favicon`.
+* **Logo** — `thema.logo` vervangt het standaard logo door je eigen organisatielogo, als `theme.logo`. Het logo is een bestand uit de assetmap (zie [Logo en favicon uit de assetmap](#logo-en-favicon-uit-de-assetmap)) of een `data:`-URI, waarbij de afbeelding inline in het tenantbestand staat.
+* **Favicon** — `thema.favicon`, als `theme.favicon`, op dezelfde manier als het logo.
 * **Design tokens** — `thema.stijl` bevat CSS waarin je design tokens toevoegt of overschrijft, als `theme.style`.
 * **Footerlinks** — `thema.footer` met vaste sleutels voor de links onderaan de portal, als `theme.footer`. Zie [Footerlinks](#footerlinks).
 
 `titel` en `favicon` staan al in de backendrespons, maar de frontend past ze nog niet toe: de titel, het favicon en het manifest in `index.html` zijn statisch (vervolg: #835).
 
 Het thema staat per tenant in het tenantbestand (`thema`: titel, logo, favicon, stijl en footer). Zie [Tenantbestand, flag en secret store](../hosting-en-configuratie/tenantbestand-flag-en-secret-store.md) voor de opbouw van het bestand.
+
+### Logo en favicon uit de assetmap
+
+Het logo of de favicon kan een bestand zijn dat de beheerder in de assetmap van de omgeving zet, bijvoorbeeld een ConfigMap. In het tenantbestand verwijs je naar de bestandsnaam:
+
+```yaml
+thema:
+    logo: /api/public/tenant-assets/logo.svg
+    favicon: /api/public/tenant-assets/favicon.png
+```
+
+Het bestand staat dan in de map van de gemeente: `<assetmap>/<oin>/logo.svg`. Voor de inrichting op Kubernetes zie [Logo uit een ConfigMap](../hosting-en-configuratie/kubernetes/how-to-tenantthema-argocd.md#logo-uit-een-configmap).
+
+Eisen aan het bestand:
+
+* Het formaat is PNG, JPEG (`.jpg` of `.jpeg`), WebP of SVG.
+* Het bestand is hoogstens 256 KiB.
+* De naam bestaat uit letters, cijfers, `.`, `_` en `-`, begint met een letter of cijfer, en bevat geen `..` en geen schuine strepen.
+* De inhoud moet bij de extensie passen; de extensie alleen telt niet.
+* Een SVG bevat geen scripts, geen DOCTYPE en geen verwijzingen naar andere bestanden of websites. Een verwijzing binnen het bestand zelf (`#id`) mag.
+
+Begrenzing:
+
+* Een ontbrekend, ongeldig of te groot bestand weigert het opstarten van de backend. De melding noemt de OIN, niet het pad. Controleer het vooraf met de validator: `--assetmap=<map>`.
+* Een nieuwe inhoud onder dezelfde bestandsnaam is na de synchronisatie van de ConfigMap direct zichtbaar. Een andere bestandsnaam in het tenantbestand vraagt een rolling restart.
+* Een bestand wordt niet door een virusscanner gehaald. De controle is alleen het formaat, de grootte en, bij een SVG, de inhoud.
 
 ### Footerlinks
 
