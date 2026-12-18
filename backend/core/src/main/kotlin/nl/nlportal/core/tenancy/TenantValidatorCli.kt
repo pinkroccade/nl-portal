@@ -39,13 +39,16 @@ object TenantValidatorCli {
             return 0
         }
         val sleutelmap = args.firstOrNull { it.startsWith(SLEUTELMAP) }?.removePrefix(SLEUTELMAP)
-        val opties = args.filter { it.startsWith("--") && !it.startsWith(SLEUTELMAP) }
+        val assetmap = args.firstOrNull { it.startsWith(ASSETMAP) }?.removePrefix(ASSETMAP)
+        val opties = args.filter { it.startsWith("--") && !it.startsWith(SLEUTELMAP) && !it.startsWith(ASSETMAP) }
         val paden = args.filterNot { it.startsWith("--") }
-        if (paden.size != 1 || opties.isNotEmpty() || args.count { it.startsWith(SLEUTELMAP) } > 1 || sleutelmap?.isBlank() == true) {
-            err.println("Gebruik: nl-portal-tenant-validator <map met tenantbestanden> [--sleutelmap=<map>] | --schema (modules: zet hun jars op het klassenpad met java -cp)")
+        if (paden.size != 1 || opties.isNotEmpty() || args.count { it.startsWith(SLEUTELMAP) } > 1 || args.count { it.startsWith(ASSETMAP) } > 1 ||
+            sleutelmap?.isBlank() == true || assetmap?.isBlank() == true
+        ) {
+            err.println("Gebruik: nl-portal-tenant-validator <map met tenantbestanden> [--sleutelmap=<map>] [--assetmap=<map>] | --schema (modules: zet hun jars op het klassenpad met java -cp)")
             return 2
         }
-        val result = TenantFileLoader(sleutelmap = sleutelmap?.let { Path.of(it) }).load(Path.of(paden.single()))
+        val result = TenantFileLoader(sleutelmap = sleutelmap?.let { Path.of(it) }, assetmap = assetmap?.let { Path.of(it) }).load(Path.of(paden.single()))
         if (result.violations.isEmpty()) {
             out.println("OK: ${result.tenants.size} tenant(s): ${result.tenants.joinToString { it.oin.value }}")
             return 0
@@ -55,6 +58,7 @@ object TenantValidatorCli {
     }
 
     private const val SLEUTELMAP = "--sleutelmap="
+    private const val ASSETMAP = "--assetmap="
 
     @JvmStatic
     fun main(args: Array<String>): Unit = exitProcess(run(args.toList(), System.out, System.err))

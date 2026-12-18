@@ -32,6 +32,8 @@ import java.nio.file.Path
 
 private val logger = KotlinLogging.logger {}
 
+private fun Environment.pad(eigenschap: String): Path? = getProperty(eigenschap)?.takeIf { it.isNotBlank() }?.let { Path.of(it) }
+
 /** De vaste basismap van de clientsleutels; per tenant een map met de OIN als naam (zie [ClientSleutelBestand]). */
 const val SLEUTELMAP = "nl-portal.sleutelmap"
 
@@ -63,7 +65,7 @@ class TenancyAutoConfiguration {
         environment: Environment,
     ): TenantDirectory {
         val directory = requireNotNull(properties.directory?.takeIf { it.isNotBlank() }) { "nl-portal.tenancy.directory is leeg; noem de map met de tenantbestanden" }
-        val tenants = TenantFileLoader(modules = modules, sleutelmap = environment.getProperty(SLEUTELMAP)?.takeIf { it.isNotBlank() }?.let { Path.of(it) }).load(Path.of(directory)).orThrow()
+        val tenants = TenantFileLoader(modules = modules, sleutelmap = environment.pad(SLEUTELMAP), assetmap = environment.pad(TenantAsset.ASSETMAP)).load(Path.of(directory)).orThrow()
         logger.info { "Tenants geladen: ${tenants.joinToString { "${it.oin} (${it.domeinen.joinToString()})" }}" }
         return TenantDirectory(tenants)
     }
