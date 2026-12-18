@@ -22,7 +22,8 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.Flow
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.documentenapi.util.FilenameSanitizer
-import nl.nlportal.zakenapi.service.ZakenApiService
+import nl.nlportal.zakenapi.domain.BronSleutel
+import nl.nlportal.zakenapi.service.ZaakBronnen
 import org.springframework.core.io.buffer.DataBuffer
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
@@ -36,18 +37,35 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @RequestMapping(value = ["/api"])
 class ZaakDocumentResource(
-    private val zakenApiService: ZakenApiService,
+    private val zaakBronnen: ZaakBronnen,
 ) : RestFaalbeleid() {
     override val foutContext = "een zaakdocument"
 
+    /** De route zonder bron is de hoofdbron. */
     @GetMapping(value = ["/zakenapi/zaakdocument/{zaakDocumentId}/content"])
     suspend fun getContentStreaming(
         @PathVariable zaakDocumentId: String,
         authentication: PortalAuthentication,
+    ): ResponseEntity<Flow<DataBuffer>> = inhoud(null, zaakDocumentId, authentication)
+
+    /** De route met bronsleutel: dezelfde toegangsbeslissing als het detail, bij die bron (ZB-Z2, ZB-Z7). */
+    @GetMapping(value = ["/zakenapi/zaakdocument/{bron}/{zaakDocumentId}/content"])
+    suspend fun getContentStreamingVanBron(
+        @PathVariable bron: String,
+        @PathVariable zaakDocumentId: String,
+        authentication: PortalAuthentication,
+    ): ResponseEntity<Flow<DataBuffer>> = inhoud(bron, zaakDocumentId, authentication)
+
+    private suspend fun inhoud(
+        bron: String?,
+        zaakDocumentId: String,
+        authentication: PortalAuthentication,
     ): ResponseEntity<Flow<DataBuffer>> {
+        // Een onbekende sleutel weigert zonder aanroep met dezelfde GeenToegangException als een document zonder toegang.
         val (document, content) =
-            zakenApiService
-                .getZaakDocumentContent(
+            zaakBronnen
+                .bronOfHoofdbron(bron?.let(::BronSleutel))
+                .documentInhoud(
                     zaakDocumentId = zaakDocumentId,
                     authentication = authentication,
                 )

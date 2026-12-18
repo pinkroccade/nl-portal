@@ -15,6 +15,7 @@
  */
 package nl.nlportal.openproduct.service
 
+import com.jayway.jsonpath.InvalidPathException
 import kotlinx.coroutines.test.runTest
 import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.KoppelingFoutsoort
@@ -208,6 +209,35 @@ class OpenProductDmnServiceTest {
                 verzoek.firstValue.mapping.variables
                     .isEmpty(),
             )
+        }
+
+    @Test
+    fun `een ongeldige expressie voor een productvariabele laat het verzoek falen en roept de bron niet aan`() =
+        runTest {
+            val actie =
+                OpenProductActie(
+                    uuid = UUID.randomUUID(),
+                    naam = "test-actie",
+                    url = "http://localhost/dmn",
+                    mapping =
+                        mapOf(
+                            OpenProductDmnService.ACTIE_MAPPING_KEY_PRODUCT to
+                                listOf(
+                                    OpenProductActieMappingVariable(
+                                        name = "kapot",
+                                        classType = OpenProductDmnVariableType.STRING,
+                                        regex = "\$[",
+                                        value = null,
+                                    ),
+                                ),
+                        ),
+                )
+
+            assertFailsWith<InvalidPathException> {
+                openProductDmnService.getDecision(testProduct(), actie)
+            }
+
+            verifyNoInteractions(openProductDmnClient)
         }
 
     @Test

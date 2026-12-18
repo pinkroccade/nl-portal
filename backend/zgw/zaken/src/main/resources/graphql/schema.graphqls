@@ -1,6 +1,7 @@
 extend type Query {
-    # Gets a zaak by id
-    getZaak(id: UUID!): Zaak!
+    # Gets a zaak by id. `bron` is the key of the zaakbron (see Zaak.bron.sleutel); without it the main source applies.
+    # An unknown key, an unknown zaak and a zaak the user may not see give the same GEEN_TOEGANG error.
+    getZaak(id: UUID!, bron: String): Zaak!
 
     #
     #         Gets all zaken for the user
@@ -23,6 +24,8 @@ extend type Query {
 
 type Zaak {
     einddatum: Date
+    # De bron van de zaak: sleutel voor de route en het label voor de inwoner (nooit de systeemnaam)
+    bron: ZaakBronVerwijzing!
     identificatie: String!
     omschrijving: String!
     startdatum: Date!
@@ -36,6 +39,15 @@ type Zaak {
     statussen: [StatusType!]!
     zaakdetails: ZaakDetails!
     zaaktype: ZaakType!
+}
+
+# De bron van een zaak voor de inwoner
+type ZaakBronVerwijzing {
+    # Technische sleutel, voor de route /zaken/<sleutel>/<uuid>
+    sleutel: String!
+
+    # De naam van de bron voor de inwoner, in de taal van de aanvraag
+    label: String!
 }
 
 type ZaakDetails {
@@ -66,6 +78,32 @@ type ZaakPage {
 
     # The total number of available pages
     totalPages: Int!
+
+    # Bronnen die niet antwoordden. Leeg = de lijst is volledig. Niet leeg = de lijst is mogelijk onvolledig en een lege content
+    # betekent dan niet "geen zaken".
+    ontbrekendeBronnen: [OntbrekendeBron!]!
+
+    # De bronnen hebben (mogelijk) meer zaken dan hier te tonen zijn: het totaal komt boven de limiet van de gemeente, of een bron geeft niet te
+    # bewijzen dat dit alles is. Wat getoond wordt klopt, maar het is niet de volledige lijst; totalElements is dan begrensd op die limiet.
+    afgekapt: Boolean!
+}
+
+# Een zaakbron die bij deze aanvraag niet antwoordde; nooit de systeemnaam of een foutdetail van de bron.
+type OntbrekendeBron {
+    # De naam van de bron voor de inwoner, in de taal van de aanvraag
+    bronlabel: String!
+
+    # Referentie voor de helpdesk; staat ook in de logregel
+    correlatieId: String!
+
+    reden: OntbrekendeBronReden!
+}
+
+enum OntbrekendeBronReden {
+    NIET_BEREIKBAAR
+    TE_TRAAG
+    GEWEIGERD
+    TE_GROOT
 }
 
 type ZaakResultaat {

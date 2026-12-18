@@ -31,6 +31,7 @@ class BesluitenService(
         identificatie: String? = null,
         verantwoordelijkeOrganisatie: String? = null,
         zaak: String? = null,
+        koppeling: String? = null,
     ): List<Besluit> {
         val besluiten =
             besluitenApiClient.getBesluiten(
@@ -38,21 +39,27 @@ class BesluitenService(
                 identificatie = identificatie,
                 verantwoordelijkeOrganisatie = verantwoordelijkeOrganisatie,
                 zaak = zaak,
+                koppeling = koppeling,
             )
 
         return besluiten
     }
 
-    suspend fun getBesluitAuditTrails(besluitId: UUID): List<BesluitAuditTrail> = besluitenApiClient.getBesluitAuditTrails(besluitId).sortedBy { it.aanmaakdatum }
+    suspend fun getBesluitAuditTrails(
+        besluitId: UUID,
+        koppeling: String? = null,
+    ): List<BesluitAuditTrail> = besluitenApiClient.getBesluitAuditTrails(besluitId, koppeling).sortedBy { it.aanmaakdatum }
 
     suspend fun getBesluitDocumenten(
         besluit: String,
         informatieobject: String? = null,
+        koppeling: String? = null,
     ): List<Document> {
         val besluitDocuments =
             besluitenApiClient.getBesluitDocumenten(
                 besluit = besluit,
                 informatieobject = informatieobject,
+                koppeling = koppeling,
             )
         return documentenApiService.filterDocuments(
             besluitDocuments.map {

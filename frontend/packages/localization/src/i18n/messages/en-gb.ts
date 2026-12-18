@@ -84,6 +84,8 @@ export const EN_GB_MESSAGES: Messages = {
       "What you see below is correct, but it may not be complete. We could not retrieve the cases from the {bron} right now. Please try again later.",
     "zaken.onvolledig.text.meer":
       "What you see below is correct, but it may not be complete. We could not retrieve the cases from {bronnen} right now. Please try again later.",
+    "zaken.onvolledig.text.afgekapt":
+      "What you see below is correct, but it is not the full list: there may be more cases than we can show here. Contact the municipality if you are missing a case.",
     "zaken.opnieuw": "Try again",
     "zaken.fout.referentienummer": "Reference number: {referentienummer}",
     "menu.authorized-login-label": "Logged in on behalf of",
@@ -135,6 +137,7 @@ export const EN_GB_MESSAGES: Messages = {
     "tasksList.title": "My action items",
     "casesList.title": "My procedures",
     "casesList.viewAll": "View all procedures ({total})",
+    "casesList.viewAllZonderAantal": "View all procedures",
     "casesList.empty": "There are no procedures.",
     "casesList.noClosedCases": "There are no procedures.",
     "casesList.fetchError": "Something went wrong, please try again later.",
@@ -154,6 +157,7 @@ export const EN_GB_MESSAGES: Messages = {
     "caseDetails.resultAlert.afgebroken": "The application has been stopped",
     "caseDetails.resultAlert.ingetrokken": "The application has been withdrawn",
     "caseDetails.caseNumber": "Procedure number",
+    "caseDetails.bron": "Obtained from",
     "caseDetails.description": "Description",
     "caseDetails.resultaat": "Result",
     "caseDetails.resultaatToelichting": "Result explanation",

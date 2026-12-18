@@ -55,6 +55,11 @@ class TenantMachtigingsbereik(
             zaaktypen = bereiken.flatMap { it.zaaktypen }.mapTo(mutableSetOf(), UUID::fromString),
             taaktypen = bereiken.flatMapTo(mutableSetOf()) { it.taaktypen },
             producttypen = bereiken.flatMap { it.producttypen }.mapTo(mutableSetOf(), UUID::fromString),
+            zaaktypenPerBron =
+                bereiken
+                    .flatMap { it.zaaktypenPerBron.entries }
+                    .groupBy({ it.key }, { it.value })
+                    .mapValues { (_, lijsten) -> lijsten.flatten().mapTo(mutableSetOf(), UUID::fromString) },
         )
     }
 }

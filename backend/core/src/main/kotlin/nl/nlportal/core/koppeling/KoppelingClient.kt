@@ -71,9 +71,13 @@ class KoppelingClient internal constructor(
     private val eigenHeader: String? = null,
     private val status: ModuleStatusRegistry = ModuleStatusRegistry(),
     private val module: String = naam,
+    private val apiVersie: ApiVersieControle? = null,
 ) {
     /** Dezelfde client (zelfde verbinding, limiet en circuit breaker) die zijn status onder [module] vastlegt; het register zet dit per aanroep van `current`. */
-    internal fun voorModule(module: String) = KoppelingClient(naam, oin, basis, webClient, bewaker, eigenHeader, status, module)
+    internal fun voorModule(module: String) = KoppelingClient(naam, oin, basis, webClient, bewaker, eigenHeader, status, module, apiVersie)
+
+    /** Dezelfde client, die bij elk geslaagd antwoord de `API-version`-header toetst aan [controle] en een afwijking logt (het antwoord blijft ongewijzigd); `null` toetst niets. */
+    fun metApiVersie(controle: ApiVersieControle?) = KoppelingClient(naam, oin, basis, webClient, bewaker, eigenHeader, status, module, controle)
 
     internal fun bindMetrics(
         registry: io.micrometer.core.instrument.MeterRegistry,
@@ -123,6 +127,27 @@ class KoppelingClient internal constructor(
         maxPaginas: Int = MAX_PAGINAS,
         haal: suspend (nummer: Int, volgende: String?) -> Pagina<T>,
     ): BegrensdeLijst<T> = lees(maxPaginas) { nummer, volgende -> haal(nummer, volgende) } ?: throw fout(KoppelingFoutsoort.ANTWOORD_ONBRUIKBAAR, null)
+
+    /**
+     * De eerste [aantal] items van een gepagineerde zoekvraag (of alle als de bron er minder heeft): leest pagina's via [haal] (`nummer`
+     * vanaf 1) tot er genoeg items zijn of de bron geen volgende pagina meer geeft. Past dat niet binnen de paginagrens, dan volgt een
+     * [KoppelingException] van soort [KoppelingFoutsoort.PAGINA_LIMIET], nooit een stil kortere lijst. Het resultaat kan meer dan [aantal]
+     * items bevatten (een hele laatste pagina); de aanroeper kapt zelf af.
+     */
+    suspend fun <T : Any> pagesTotAantal(
+        aantal: Int,
+        haal: suspend (nummer: Int) -> ResultPage<T>,
+    ): List<T> {
+        var gelezen = 0
+        return volledigOfFout(
+            pagesTotGrens { nummer, _ ->
+                val pagina = haal(nummer)
+                gelezen += pagina.items.size
+                // Genoeg gelezen: de pager stopt zodra `next` ontbreekt.
+                if (gelezen >= aantal) pagina.copy(next = null) else pagina
+            },
+        )
+    }
 
     /**
      * Als [pagesTotGrens], maar een 404 van de bron op de eerste pagina of een `null` van [haal] op de eerste pagina geeft `null` (de bron
@@ -362,8 +387,14 @@ class KoppelingClient internal constructor(
                 // ondertekent (gcs-v1-hmac) tekent het content-type mee, en dat staat anders pas na het filter op het verzoek.
                 if (body != null && koppen.contentType == null) koppen.contentType = MediaType.APPLICATION_JSON
             }.let { if (body != null) it.bodyValue(body) else it }
-            .exchangeToMono { antwoord -> if (antwoord.statusCode().is2xxSuccessful) succes(antwoord) else foutAntwoord(antwoord) }
-            .timeout(bewaker.timeout)
+            .exchangeToMono { antwoord ->
+                if (antwoord.statusCode().is2xxSuccessful) {
+                    apiVersie?.controleer(naam, antwoord.headers().asHttpHeaders().getFirst(API_VERSION_HEADER))
+                    succes(antwoord)
+                } else {
+                    foutAntwoord(antwoord)
+                }
+            }.timeout(bewaker.timeout)
             .onErrorMap { zetOm(it) }
 
     /** De controles vooraf, gedeeld door elke aanroep: de tenant, de headers en de host-binding; geeft het doel. */
@@ -489,6 +520,8 @@ class KoppelingClient internal constructor(
 
         /** Brokken die tussen de bron en de afnemer mogen wachten; klein, want bij annuleren gaan ze verloren. */
         const val STROOM_BUFFER = 4
+
+        private const val API_VERSION_HEADER = "API-version"
 
         private val logger = KotlinLogging.logger {}
         private val MAPPER: JsonMapper = JsonMapper.builder().build()

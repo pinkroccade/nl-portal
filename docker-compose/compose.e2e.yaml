@@ -1,12 +1,17 @@
 # E2E (`mise run smoke:stack` met SMOKE_NA=e2e:test): de standaardopzet plus de BRP-mock van De Bosrand met de demo-personen
 # (imports/haalcentraal/), zodat de Playwright-suite kan inloggen als de testpersonen van de DigiD-simulator. De profielen
-# `brp-mock` en `afval` zet de smoke-taak via COMPOSE_PROFILES; hier staat alleen de extra mount.
+# `brp-mock`, `afval`, `openzaak` en `zaakbron` zet de smoke-taak via COMPOSE_PROFILES; hier staan de extra mount en de flagset.
 #
-#   COMPOSE_PROFILES=brp-mock,afval docker compose -p nlp-smoke -f compose.yaml -f compose.e2e.yaml up -d
+#   COMPOSE_PROFILES=brp-mock,afval,openzaak,zaakbron docker compose -p nlp-smoke -f compose.yaml -f compose.e2e.yaml up -d
 #
-# Zonder Open Zaak e.d. (zie compose.demo.yaml): de e2e toetst alleen login, tenants en Mijn afval tegen de Diftar-mock.
+# Met Open Zaak (de hoofdbron) en de zaakbron-mock, maar zonder Open Object en Open Klant: de e2e toetst login, tenants, Mijn afval en Mijn zaken met twee bronnen.
 
 services:
     nl-portal-haalcentraal-personen:
         volumes:
             - ./imports/haalcentraal/personen-test-data.json:/app/Data/test-data.json:ro
+
+    # De zakenmodule vereist de flag documentenapis; de demo-flags zetten die (en zaken) voor De Bosrand aan (zakenbronnen-e2e, #1103).
+    nl-portal-backend:
+        environment:
+            NLPORTAL_FEATUREFLAGS_FILE: /etc/nl-portal/flags/nl-portal.demo.flagd.json

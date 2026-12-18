@@ -26,7 +26,8 @@ import nl.nlportal.documentenapi.configuratie.DocumentenApiConfiguratie
 import nl.nlportal.machtigingsbereik.BereikConfiguratie
 import nl.nlportal.machtigingsbereik.MachtigingsbereikConfiguratie
 import nl.nlportal.machtigingsbereik.MachtigingsbereikTenantConfiguratie
-import nl.nlportal.zakenapi.client.ZakenApiConfiguratie
+import nl.nlportal.zakenapi.ZakenTestConfiguratie
+import nl.nlportal.zakenapi.client.ZakenTenantConfiguratie
 import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.context.annotation.Bean
 
@@ -74,7 +75,7 @@ fun zakenApiTestTenant(url: String) =
             ),
         modules =
             mapOf(
-                "zakenapi" to ZakenApiConfiguratie(uitgeslotenZaaktypen = UITGESLOTEN_ZAAKTYPEN),
+                ZakenTenantConfiguratie.NAAM to ZakenTestConfiguratie.enkeleBron(uitgeslotenZaaktypen = UITGESLOTEN_ZAAKTYPEN),
                 MachtigingsbereikTenantConfiguratie.NAAM to ZAKEN_TEST_MACHTIGINGSBEREIK,
                 "documenten-api" to
                     DocumentenApiConfiguratie(
@@ -87,9 +88,10 @@ fun zakenApiTestTenant(url: String) =
 /** Een IT zonder tenantresolutie: [url] is pas bij runtime bekend, dus de tenant wordt hier in een bean gebouwd. */
 open class ZakenTestTenantConfiguratie(
     private val url: () -> String,
+    private val tenant: (String) -> nl.nlportal.core.tenancy.TenantDefinition = ::zakenApiTestTenant,
 ) {
     @Bean
-    open fun tenantDirectory(): TenantDirectory = TenantDirectory(listOf(zakenApiTestTenant(url())))
+    open fun tenantDirectory(): TenantDirectory = TenantDirectory(listOf(tenant(url())))
 
     @Bean
     open fun vasteTenantWebFilter() = VasteTenantWebFilter()

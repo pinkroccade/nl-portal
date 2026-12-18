@@ -58,6 +58,16 @@ export const routes = [
           </ModuleGate>
         ),
       },
+      {
+        // Zaak uit een niet-hoofdbron: /zaken/<bronsleutel>/<uuid>. De statische route /zaken/zaak/:id wint van deze.
+        path: paths.case(":id", ":bron"),
+        handle: { label: "breadcrumb.cases.details" },
+        element: (
+          <ModuleGate module="zaken" fallback={<Navigate to={paths.noMatch} />}>
+            <CaseDetailsPage />
+          </ModuleGate>
+        ),
+      },
     ],
   },
   {

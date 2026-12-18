@@ -15,6 +15,10 @@ Bij `to-tickets` legt de grill-sessie drie dingen vast:
 - **Gedeelde basis eerst.** Wat meerdere tickets in core nodig hebben (een SPI, een configuratiehaakpunt, een gedeelde
   client) is één eigen ticket dat de rest blokkeert. Daarna wijzigt geen ander ticket diezelfde core-code; een ticket
   dat core-uitbreiding nodig blijkt te hebben, meldt dat aan de orchestrator in plaats van het zelf toe te voegen.
+- **Voorlopers uit de bestaande module.** Breidt de epic een bestaande module uit, begin dan met een analyse en refactoring
+  daarvan (stap 0 van [een volgende zaakbron aansluiten](./tweede-bron-op-bestaand-scherm.md#0-eerst-de-bestaande-module)).
+  Elke bevinding is een voorloperticket onder de epic of staat met een reden als geaccepteerd in de epic-body. De voorlopers
+  gaan vóór het patroonticket: dat start pas als ze gemerged zijn.
 - **Patroonticket.** Bij een reeks gelijksoortige tickets (migraties, modules met dezelfde vorm) is het eerste ticket
   het patroon: volledig gebouwd, gereviewd en gemerged vóór de rest start. De regels die de review oplevert gaan naar
   een **regelbestand** van de epic (zie §5); de volgende tickets lezen dat bestand in plaats van dezelfde bevindingen
@@ -120,4 +124,4 @@ een technical writer. Een ticket werkt alleen een ADR bij als het een besluit wi
 2. `code-review` op de hele integratiebranch; één fixer voor de bevindingen.
 3. Draft-PR naar `main` ready for review; worktrees opruimen met `mise run worktree:opruimen ../nl-portal-worktrees/<map>`.
 4. Retro: tokens per ticket en rol, rondes per ticket, wat in het regelbestand terechtkwam en een automatische check
-   had kunnen zijn.
+   had kunnen zijn. Een voorbeeld staat in de [retro van epic #1086](./retro-zaakbronnen-1086.md).

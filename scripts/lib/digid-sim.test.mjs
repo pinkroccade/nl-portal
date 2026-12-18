@@ -47,7 +47,7 @@ test("zonder clientgeheim geen simulator", () => {
 
 test("testgebruikers: BSN als nin zonder prefix en met geldige elfproef; alleen `ongeldig` heeft er bewust een die faalt", () => {
   const gebruikers = sim().users;
-  assert.deepEqual(gebruikers.map((u) => u.username), ["merel", "martin", "vera", "lieke", "stijn", "hugo", "pieter", "ongeldig"]);
+  assert.deepEqual(gebruikers.map((u) => u.username), ["merel", "martin", "vera", "lieke", "stijn", "hugo", "pieter", "ongeldig", "petra", "fenna", "tim", "leon"]);
   for (const u of gebruikers) {
     const [waarde] = u.attributes.nin;
     assert.match(waarde, /^[0-9]{9}$/, `${u.username}: Signicat levert het kale BSN`);

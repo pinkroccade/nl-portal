@@ -2,7 +2,7 @@
   "packages": {
     "api": {
       "dir": "packages/api/dist",
-      "maxGzipKb": 15
+      "maxGzipKb": 15.5
     },
     "authentication": {
       "dir": "packages/authentication/dist",

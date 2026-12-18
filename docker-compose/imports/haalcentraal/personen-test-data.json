@@ -958,5 +958,257 @@
     },
     "datumInschrijvingInGemeente": "20010215",
     "gezag": []
+  },
+  {
+    "aNummer": "9999966260",
+    "burgerservicenummer": "999994049",
+    "datumEersteInschrijvingGBA": "19940930",
+    "geslacht": {
+      "code": "V",
+      "omschrijving": "vrouw"
+    },
+    "naam": {
+      "aanduidingNaamgebruik": {
+        "code": "E",
+        "omschrijving": "eigen geslachtsnaam"
+      },
+      "voornamen": "Petra",
+      "geslachtsnaam": "Pronk"
+    },
+    "nationaliteiten": [
+      {
+        "datumIngangGeldigheid": "19820410",
+        "nationaliteit": {
+          "code": "0001",
+          "omschrijving": "Nederlandse"
+        },
+        "redenOpname": {
+          "code": "001",
+          "omschrijving": "Wet op het Nederlanderschap 1892, art.1, lid 1a"
+        }
+      }
+    ],
+    "geboorte": {
+      "land": {
+        "code": "6030",
+        "omschrijving": "Nederland"
+      },
+      "plaats": {
+        "code": "0545",
+        "omschrijving": "Leerdam"
+      },
+      "datum": "19820410"
+    },
+    "verblijfplaats": {
+      "functieAdres": {
+        "code": "W",
+        "omschrijving": "woonadres"
+      },
+      "adresseerbaarObjectIdentificatie": "0518010000210001",
+      "nummeraanduidingIdentificatie": "0518200000210001",
+      "datumIngangGeldigheid": "20150101",
+      "datumAanvangAdreshouding": "20150101",
+      "naamOpenbareRuimte": "Bergweg",
+      "straat": "Bergweg",
+      "huisnummer": "10",
+      "postcode": "1234AB",
+      "woonplaats": "'s-Gravenhage"
+    },
+    "immigratie": {},
+    "gemeenteVanInschrijving": {
+      "code": "0518",
+      "omschrijving": "'s-Gravenhage"
+    },
+    "datumInschrijvingInGemeente": "20010215",
+    "gezag": []
+  },
+  {
+    "aNummer": "9999966261",
+    "burgerservicenummer": "999994050",
+    "datumEersteInschrijvingGBA": "19940930",
+    "geslacht": {
+      "code": "V",
+      "omschrijving": "vrouw"
+    },
+    "naam": {
+      "aanduidingNaamgebruik": {
+        "code": "E",
+        "omschrijving": "eigen geslachtsnaam"
+      },
+      "voornamen": "Fenna",
+      "geslachtsnaam": "Falen"
+    },
+    "nationaliteiten": [
+      {
+        "datumIngangGeldigheid": "19820410",
+        "nationaliteit": {
+          "code": "0001",
+          "omschrijving": "Nederlandse"
+        },
+        "redenOpname": {
+          "code": "001",
+          "omschrijving": "Wet op het Nederlanderschap 1892, art.1, lid 1a"
+        }
+      }
+    ],
+    "geboorte": {
+      "land": {
+        "code": "6030",
+        "omschrijving": "Nederland"
+      },
+      "plaats": {
+        "code": "0545",
+        "omschrijving": "Leerdam"
+      },
+      "datum": "19820410"
+    },
+    "verblijfplaats": {
+      "functieAdres": {
+        "code": "W",
+        "omschrijving": "woonadres"
+      },
+      "adresseerbaarObjectIdentificatie": "0518010000210002",
+      "nummeraanduidingIdentificatie": "0518200000210002",
+      "datumIngangGeldigheid": "20150101",
+      "datumAanvangAdreshouding": "20150101",
+      "naamOpenbareRuimte": "Bergweg",
+      "straat": "Bergweg",
+      "huisnummer": "12",
+      "postcode": "1234AB",
+      "woonplaats": "'s-Gravenhage"
+    },
+    "immigratie": {},
+    "gemeenteVanInschrijving": {
+      "code": "0518",
+      "omschrijving": "'s-Gravenhage"
+    },
+    "datumInschrijvingInGemeente": "20010215",
+    "gezag": []
+  },
+  {
+    "aNummer": "9999966262",
+    "burgerservicenummer": "999994062",
+    "datumEersteInschrijvingGBA": "19940930",
+    "geslacht": {
+      "code": "V",
+      "omschrijving": "vrouw"
+    },
+    "naam": {
+      "aanduidingNaamgebruik": {
+        "code": "E",
+        "omschrijving": "eigen geslachtsnaam"
+      },
+      "voornamen": "Tim",
+      "geslachtsnaam": "Trager"
+    },
+    "nationaliteiten": [
+      {
+        "datumIngangGeldigheid": "19820410",
+        "nationaliteit": {
+          "code": "0001",
+          "omschrijving": "Nederlandse"
+        },
+        "redenOpname": {
+          "code": "001",
+          "omschrijving": "Wet op het Nederlanderschap 1892, art.1, lid 1a"
+        }
+      }
+    ],
+    "geboorte": {
+      "land": {
+        "code": "6030",
+        "omschrijving": "Nederland"
+      },
+      "plaats": {
+        "code": "0545",
+        "omschrijving": "Leerdam"
+      },
+      "datum": "19820410"
+    },
+    "verblijfplaats": {
+      "functieAdres": {
+        "code": "W",
+        "omschrijving": "woonadres"
+      },
+      "adresseerbaarObjectIdentificatie": "0518010000210003",
+      "nummeraanduidingIdentificatie": "0518200000210003",
+      "datumIngangGeldigheid": "20150101",
+      "datumAanvangAdreshouding": "20150101",
+      "naamOpenbareRuimte": "Bergweg",
+      "straat": "Bergweg",
+      "huisnummer": "14",
+      "postcode": "1234AB",
+      "woonplaats": "'s-Gravenhage"
+    },
+    "immigratie": {},
+    "gemeenteVanInschrijving": {
+      "code": "0518",
+      "omschrijving": "'s-Gravenhage"
+    },
+    "datumInschrijvingInGemeente": "20010215",
+    "gezag": []
+  },
+  {
+    "aNummer": "9999966263",
+    "burgerservicenummer": "999994074",
+    "datumEersteInschrijvingGBA": "19940930",
+    "geslacht": {
+      "code": "V",
+      "omschrijving": "vrouw"
+    },
+    "naam": {
+      "aanduidingNaamgebruik": {
+        "code": "E",
+        "omschrijving": "eigen geslachtsnaam"
+      },
+      "voornamen": "Leon",
+      "geslachtsnaam": "Leeg"
+    },
+    "nationaliteiten": [
+      {
+        "datumIngangGeldigheid": "19820410",
+        "nationaliteit": {
+          "code": "0001",
+          "omschrijving": "Nederlandse"
+        },
+        "redenOpname": {
+          "code": "001",
+          "omschrijving": "Wet op het Nederlanderschap 1892, art.1, lid 1a"
+        }
+      }
+    ],
+    "geboorte": {
+      "land": {
+        "code": "6030",
+        "omschrijving": "Nederland"
+      },
+      "plaats": {
+        "code": "0545",
+        "omschrijving": "Leerdam"
+      },
+      "datum": "19820410"
+    },
+    "verblijfplaats": {
+      "functieAdres": {
+        "code": "W",
+        "omschrijving": "woonadres"
+      },
+      "adresseerbaarObjectIdentificatie": "0518010000210004",
+      "nummeraanduidingIdentificatie": "0518200000210004",
+      "datumIngangGeldigheid": "20150101",
+      "datumAanvangAdreshouding": "20150101",
+      "naamOpenbareRuimte": "Bergweg",
+      "straat": "Bergweg",
+      "huisnummer": "16",
+      "postcode": "1234AB",
+      "woonplaats": "'s-Gravenhage"
+    },
+    "immigratie": {},
+    "gemeenteVanInschrijving": {
+      "code": "0518",
+      "omschrijving": "'s-Gravenhage"
+    },
+    "datumInschrijvingInGemeente": "20010215",
+    "gezag": []
   }
 ]

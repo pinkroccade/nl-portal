@@ -15,6 +15,7 @@
  */
 plugins {
     kotlin("jvm")
+    `java-test-fixtures`
 }
 
 val isLib = true
@@ -31,6 +32,7 @@ dependencies {
     implementation(Dependencies.springBootStarter)
     implementation(Dependencies.kotlinCoroutines)
     implementation(Dependencies.kotlinCoroutinesReactor)
+    implementation(Dependencies.caffeine)
     implementation("org.springframework.data:spring-data-commons")
 
     testImplementation(TestDependencies.kotlinTest)

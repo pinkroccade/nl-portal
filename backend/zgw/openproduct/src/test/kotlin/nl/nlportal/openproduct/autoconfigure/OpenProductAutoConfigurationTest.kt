@@ -27,8 +27,11 @@ import nl.nlportal.openproduct.client.OpenProductTypeClient
 import nl.nlportal.openproduct.openProductGeheimen
 import nl.nlportal.openproduct.openProductTestTenant
 import nl.nlportal.openproduct.service.OpenProductService
+import nl.nlportal.openproduct.openProductKoppelingen
 import nl.nlportal.openproduct.tenant.OpenProductConfiguratie
-import nl.nlportal.zakenapi.service.ZakenApiService
+import nl.nlportal.zakenapi.ZakenTestConfiguratie
+import nl.nlportal.zakenapi.client.ZakenTenantConfiguratie
+import nl.nlportal.zakenapi.service.ZaakBronnen
 import nl.nlportal.zgw.objectenapi.client.ObjectsApiClient
 import nl.nlportal.zgw.taak.service.TaakService
 import org.assertj.core.api.Assertions.assertThat
@@ -50,9 +53,11 @@ internal class OpenProductAutoConfigurationTest {
             .withUserConfiguration(AfhankelijkhedenConfiguration::class.java)
 
     private val metKoppeling = basis.withBean(TenantDirectory::class.java, { TestTenants.directory(openProductTestTenant(URL)) })
+    private val zonderZaken =
+        basis.withBean(TenantDirectory::class.java, { TestTenants.directory(TestTenants.tenant(modules = mapOf("openproduct" to OpenProductConfiguratie(formulierHosts = listOf("formulieren.example.nl"))), koppelingen = openProductKoppelingen(URL, TestTenants.BOSRAND))) })
     private val zonderConfiguratie = basis.withBean(TenantDirectory::class.java, { TestTenants.directory(TestTenants.tenant()) })
     private val zonderKoppeling =
-        basis.withBean(TenantDirectory::class.java, { TestTenants.directory(TestTenants.tenant(modules = mapOf("openproduct" to OpenProductConfiguratie(formulierHosts = listOf("formulieren.example.nl"))))) })
+        basis.withBean(TenantDirectory::class.java, { TestTenants.directory(TestTenants.tenant(modules = mapOf("openproduct" to OpenProductConfiguratie(formulierHosts = listOf("formulieren.example.nl")), ZakenTenantConfiguratie.NAAM to ZakenTestConfiguratie.enkeleBron()))) })
 
     @Test
     fun `clients en services zijn beschikbaar`() {
@@ -70,6 +75,14 @@ internal class OpenProductAutoConfigurationTest {
         zonderKoppeling.run { context ->
             assertThat(context).hasFailed()
             assertThat(melding(context.startupFailure)).contains("koppelingen.openproduct", TestTenants.BOSRAND.value)
+        }
+    }
+
+    @Test
+    fun `een tenant met modules openproduct zonder modules zaken weigert het opstarten`() {
+        zonderZaken.run { context ->
+            assertThat(context).hasFailed()
+            assertThat(melding(context.startupFailure)).contains("modules.zaken", TestTenants.BOSRAND.value)
         }
     }
 
@@ -98,7 +111,7 @@ internal class OpenProductAutoConfigurationTest {
         }
 
         @Bean
-        fun zakenApiService(): ZakenApiService = mock()
+        fun zaakBronnen(): ZaakBronnen = mock()
 
         @Bean
         fun taakService(): TaakService = mock()

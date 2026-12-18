@@ -16,7 +16,8 @@ export LOCAL_UID="${LOCAL_UID:-$(id -u)}" LOCAL_GID="${LOCAL_GID:-$(id -g)}"
 # De e2e (SMOKE_NA=e2e:test) logt in als de testpersonen van de DigiD-simulator en toetst Mijn afval tegen de Diftar-mock (#934):
 # daarvoor staan de BRP-mock en de Diftar-mock aan (profielen brp-mock en afval) en mount compose.e2e.yaml de demo-personen in de
 # BRP-mock van De Bosrand.
-export COMPOSE_PROFILES=brp-mock,afval
+# Voor de zakenbronnen-e2e (#1103) staan ook Open Zaak (de hoofdbron, met de demo-fixtures) en de zaakbron-mock (de bron vergunningen) aan.
+export COMPOSE_PROFILES=brp-mock,afval,openzaak,zaakbron
 COMPOSE=(docker compose -p "$PROJECT" -f compose.yaml -f compose.e2e.yaml)
 START=$SECONDS
 stap() { echo "[smoke +$((SECONDS - START))s] $*"; }
@@ -67,10 +68,23 @@ wacht_op_http() {
   echo "$naam antwoordde niet op $url" >&2
   return 1
 }
+wacht_op_import() {
+  local naam="$1" einde=$((SECONDS + 420)) status
+  while [ "$SECONDS" -lt "$einde" ]; do
+    status="$(docker inspect --format '{{.State.Status}} {{.State.ExitCode}}' "$naam" 2> /dev/null || echo onbekend)"
+    [ "$status" = "exited 0" ] && { stap "$naam klaar"; return 0; }
+    case "$status" in exited*) echo "$naam eindigde met $status" >&2; return 1 ;; esac
+    sleep 3
+  done
+  echo "$naam werd niet op tijd klaar (laatste status: $status)" >&2
+  return 1
+}
 wacht_op_health nl-portal-sessies
 wacht_op_health nl-portal-keycloak
 wacht_op_http nl-portal-backend http://127.0.0.1:8080/api/public/sessie
 wacht_op_http nl-portal-frontend http://127.0.0.1:3000/api/public/sessie
+# De zakenbronnen-e2e leest de demo-zaken van Merel uit Open Zaak: wacht tot de fixtures geladen zijn.
+wacht_op_import nl-portal-openzaak-import
 
 stap "controle: login als burger, GraphQL en de volledige BFF-login (#524 deel 2)"
 cd "$ROOT/keycloak/integratietest"

@@ -15,6 +15,7 @@
  */
 package nl.nlportal.zakenapi.domain
 
+import com.fasterxml.jackson.annotation.JsonIgnore
 import java.util.UUID
 import nl.nlportal.catalogiapi.domain.ResultaatType
 import nl.nlportal.catalogiapi.service.CatalogiApiService
@@ -25,7 +26,11 @@ data class ZaakResultaat(
     val zaak: String,
     val toelichting: String? = null,
     val resultaattype: String,
-) {
+    /** De sleutel van de bron waaruit het resultaat komt, door de bron zelf gezet (ZB-Z3); een antwoord kan het niet zetten. */
+    @field:JsonIgnore override val bron: BronSleutel? = null,
+) : BronGebonden<ZaakResultaat> {
+    override fun metBron(bron: BronSleutel): ZaakResultaat = copy(bron = bron)
+
     suspend fun resultaattype(
         catalogiApiService: CatalogiApiService,
     ): ResultaatType =

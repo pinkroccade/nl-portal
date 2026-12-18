@@ -32,9 +32,31 @@ describe("zaakPad", () => {
     );
   });
 
-  it("laat de route ongewijzigd met bron (route krijgt bron pas in #1102)", () => {
+  it("zet de bronsleutel in de route met bron", () => {
     expect(zaakPad({ uuid, bron: "zgw-b" })).toBe(
+      "/zaken/zgw-b/6f268986-17c2-4045-9340-94101bfad3ca",
+    );
+  });
+
+  it("leest de sleutel ook uit het GraphQL-veld Zaak.bron", () => {
+    expect(zaakPad({ uuid, bron: { sleutel: "zgw-b" } })).toBe(
+      "/zaken/zgw-b/6f268986-17c2-4045-9340-94101bfad3ca",
+    );
+  });
+
+  it("behandelt een lege bron als de hoofdbron", () => {
+    expect(zaakPad({ uuid, bron: null })).toBe(
       "/zaken/zaak/6f268986-17c2-4045-9340-94101bfad3ca",
+    );
+  });
+
+  it("laat een routeparameter voor de bron staan", () => {
+    expect(zaakPad({ uuid: ":id", bron: ":bron" })).toBe("/zaken/:bron/:id");
+  });
+
+  it("codeert een bronsleutel met speciale tekens", () => {
+    expect(zaakPad({ uuid, bron: "a/b" })).toBe(
+      "/zaken/a%2Fb/6f268986-17c2-4045-9340-94101bfad3ca",
     );
   });
 
@@ -77,9 +99,15 @@ describe("zaakDocumentPad", () => {
     );
   });
 
-  it("laat het pad ongewijzigd met bron (bron komt met #1099)", () => {
+  it("zet de bron in het contentpad met bron", () => {
     expect(zaakDocumentPad({ uuid, bron: "zgw-b" }, "DOC-1")).toBe(
-      "/zakenapi/zaakdocument/DOC-1/content",
+      "/zakenapi/zaakdocument/zgw-b/DOC-1/content",
+    );
+  });
+
+  it("leest de bron ook uit Zaak.bron", () => {
+    expect(zaakDocumentPad({ uuid, bron: { sleutel: "zgw-b" } }, "DOC-1")).toBe(
+      "/zakenapi/zaakdocument/zgw-b/DOC-1/content",
     );
   });
 });
@@ -90,5 +118,21 @@ describe("Apollo-cache", () => {
     expect(cache.identify({ __typename: "Zaak", uuid })).toBe(
       'Zaak:{"uuid":"6f268986-17c2-4045-9340-94101bfad3ca"}',
     );
+  });
+
+  it("houdt dezelfde uuid uit twee bronnen uit elkaar in de cache", () => {
+    const cache = new InMemoryCache(defaultInMemoryCacheOptions);
+    const a = cache.identify({
+      __typename: "Zaak",
+      uuid,
+      bron: { __typename: "ZaakBronVerwijzing", sleutel: "a", label: "A" },
+    });
+    const b = cache.identify({
+      __typename: "Zaak",
+      uuid,
+      bron: { __typename: "ZaakBronVerwijzing", sleutel: "b", label: "B" },
+    });
+    expect(a).toBe(`Zaak:{"bron":"a","uuid":"${uuid}"}`);
+    expect(a).not.toBe(b);
   });
 });

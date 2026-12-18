@@ -30,6 +30,11 @@ import {
   zaakLijstSleutel,
 } from "@nl-portal/nl-portal-api";
 import useModuleQuery from "../hooks/useModuleQuery";
+import {
+  ZAKEN_ONVOLLEDIG,
+  onvolledigUitZaken,
+} from "../utils/zaken-onvolledig";
+import { zakenMeerLink } from "../utils/zaken-meer-link";
 import PageGrid from "../components/PageGrid";
 import { Paragraph } from "@utrecht/component-library-react";
 import { ReactNode, useContext } from "react";
@@ -79,7 +84,10 @@ const OverviewPage = ({
     data: casesData,
     loading: casesLoading,
     fout: casesFout,
+    onvolledig: casesOnvolledig,
+    refetch: casesRefetch,
   } = useModuleQuery("zaken", GetZakenDocument, {
+    onvolledig: onvolledigUitZaken,
     variables: { pageSize: fetchCasesLength },
     skip: !fetchCasesLength,
   });
@@ -216,15 +224,19 @@ const OverviewPage = ({
             <ModuleList
               loading={loading}
               fout={casesFout}
+              onvolledig={casesOnvolledig}
+              onOpnieuw={() => casesRefetch()}
+              onvolledigBerichten={ZAKEN_ONVOLLEDIG}
               items={cases}
               renderItem={(cs) => (
                 <Case key={zaakLijstSleutel(cs)} cs={cs} listView={false} />
               )}
               title={intl.formatMessage({ id: "overviewpage.casesTitle" })}
-              subTitle={meerLink(
-                "casesList.viewAll",
+              subTitle={zakenMeerLink(
+                intl,
                 casesData?.getZaken.totalElements,
                 fetchCasesLength,
+                Boolean(casesOnvolledig),
               )}
               href={paths.cases}
               emptyMessage={intl.formatMessage({ id: "casesList.empty" })}

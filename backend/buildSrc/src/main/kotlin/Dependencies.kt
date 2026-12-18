@@ -21,6 +21,8 @@ object Dependencies {
     val clamAv by lazy { "xyz.capybara:clamav-client:${Versions.clamAvVersion}" }
     val tikaCore by lazy { "org.apache.tika:tika-core:${Versions.apacheTikaVersion}" }
 
+    // De versie komt uit de Spring Boot BOM.
+    val caffeine by lazy { "com.github.ben-manes.caffeine:caffeine" }
     val commonsIo by lazy { "commons-io:commons-io:${Versions.commonsIo}" }
     val commonsCodec by lazy { "commons-codec:commons-codec:${Versions.commonsCodec}" }
     val onlinePaymentsSdk by lazy { "com.worldline-solutions:onlinepayments-sdk-java:${Versions.onlinePaymentsSdk}" }

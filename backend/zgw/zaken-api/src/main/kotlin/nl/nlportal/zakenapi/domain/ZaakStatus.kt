@@ -15,6 +15,7 @@
  */
 package nl.nlportal.zakenapi.domain
 
+import com.fasterxml.jackson.annotation.JsonIgnore
 import java.util.UUID
 
 data class ZaakStatus(
@@ -23,4 +24,8 @@ data class ZaakStatus(
     val datumStatusGezet: String,
     val zaak: String,
     val statustype: String,
-)
+    /** De sleutel van de bron waaruit de status komt, door de bron zelf gezet (ZB-Z3); een antwoord kan het niet zetten. */
+    @field:JsonIgnore override val bron: BronSleutel? = null,
+) : BronGebonden<ZaakStatus> {
+    override fun metBron(bron: BronSleutel): ZaakStatus = copy(bron = bron)
+}

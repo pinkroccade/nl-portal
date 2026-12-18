@@ -60,6 +60,27 @@
         "secret": "00000099000000000001.zaken-secret"
       }
     },
+    "zaken-vergunningen": {
+      "url": "http://nl-portal-zaakbron-mock:1080",
+      "leverancier": "Zaakbron-mock",
+      "auth": {
+        "type": "geen"
+      }
+    },
+    "catalogi-vergunningen": {
+      "url": "http://nl-portal-zaakbron-mock:1080",
+      "leverancier": "Zaakbron-mock",
+      "auth": {
+        "type": "geen"
+      }
+    },
+    "documenten-vergunningen": {
+      "url": "http://nl-portal-zaakbron-mock:1080/documenten/api/v1",
+      "leverancier": "Zaakbron-mock",
+      "auth": {
+        "type": "geen"
+      }
+    },
     "catalogiapi": {
       "url": "http://nl-portal-openzaak.test:8001",
       "auth": {
@@ -128,6 +149,9 @@
         },
         "documenten-dummydoc": {
           "rsin": "051845623"
+        },
+        "documenten-vergunningen": {
+          "rsin": "051845623"
         }
       },
       "vertrouwelijkheidsaanduidingWitlijst": [
@@ -151,8 +175,35 @@
     "afval": {
       "contactUrl": "https://www.example.nl/contact"
     },
-    "zakenapi": {
-      "nnpKvkQueryIdentificatoren": false
+    "zaken": {
+      "hoofdbron": "zaken",
+      "bronnen": {
+        "zaken": {
+          "label": {
+            "nl": "Zaken"
+          },
+          "zgwVersie": "1.5",
+          "koppelingen": {
+            "zaken": "zakenapi",
+            "catalogi": "catalogiapi",
+            "documenten": "documenten-api"
+          },
+          "nnpKvkQueryIdentificatoren": false
+        },
+        "vergunningen": {
+          "label": {
+            "nl": "Vergunningen",
+            "en": "Permits"
+          },
+          "zgwVersie": "1.5",
+          "koppelingen": {
+            "zaken": "zaken-vergunningen",
+            "catalogi": "catalogi-vergunningen",
+            "documenten": "documenten-vergunningen"
+          },
+          "deadline": "PT5S"
+        }
+      }
     },
     "taak": {
       "objectTypeUrl": "http://nl-portal-open-object:8010/api/v2/objecttypes/b4a617af-6969-45e8-9afd-d51e170716d5",

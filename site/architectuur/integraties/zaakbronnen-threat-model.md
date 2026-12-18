@@ -13,14 +13,59 @@ staan, met bestand en regel. Wat niet in de code of documentatie te vinden was, 
 [Nog niet geverifieerd](#nog-niet-geverifieerd). Niets is uitgevoerd: de bevindingen over huidig gedrag komen uit het
 lezen van de code, niet uit een test.
 
+## Stand per eis {#stand}
+
+Stand op 2026-12-17, na alle PR's tot en met #1267. Gebouwd in epic #1086: de `ZaakBron`-seam en de configuratie
+`modules.zaken.bronnen` met `zaaktypenPerBron` (#1097), de versiematrix (#1098), het samenvoegen en de foutafhandeling
+(#1099), het detail met bronsleutel (#1100), de mock (#1101), de frontend (#1102), de e2e (#1103) en de catalogi-cache
+en het batchen (#1113). De eisen hieronder zijn niet gewijzigd; deze tabel zet de stand erbij.
+
+De "Aanwezig"-regels in de secties 1 tot en met 5 beschrijven de code van 2026-12-11, vóór de bouw, en zijn bewust
+niet bijgewerkt. `ZaakToegang`, `ZgwZaakBron` en `ZakenLijst` hebben die klassen vervangen; `ZakenApiService.kt` bestaat
+niet meer. Lees voor de huidige stand deze tabel en de genoemde tests.
+
+| Eis | Stand op 2026-12-17 | Bewaakt door (test) |
+|---|---|---|
+| ZB-M1 | gebouwd | `BereikTest` ("een leesbron valt nooit terug op de zaaktypen van de hoofdbron"); `ZaakBronnenTest` ("een leesbron krijgt alleen de zaaktypen van zaaktypenPerBron") |
+| ZB-M2 | gebouwd | `ZakenApiAutoConfigurationTest` (bereik voor een onbekende bron weigert het opstarten); `MachtigingsbereikTenantConfiguratieTest` (ongeldige UUID) |
+| ZB-M3 | gebouwd in de seam | `ZaakToegangTest` ("het bereik en de gevraagde zaaktypen worden doorsneden"); `ZaakBronnenTest` ("een zaak van een ander zaaktype valt weg"). Het bestaande gebrek op `main` is daarmee niet apart opgelost; zie restrisico 7 |
+| ZB-M4 | gebouwd (#1099): geen aanroep bij een leeg bereik en zo'n bron is geen ontbrekende bron | `ZaakBronnenTest` ("een leesbron zonder zaaktypen in het bereik geeft een lege pagina zonder aanroep"); `ZakenApiTenantTest` ("een bedrijf met een leeg bereik ... de bron wordt niet bevraagd"); `ZakenLijstTest` ("een bron zonder zaaktypen in het bereik wordt niet aangeroepen en is geen ontbrekende bron") |
+| ZB-M5 | gebouwd en bewaakt | uitsluiting per bron in `ZaakToegang` en `ZakenConfiguratie`; `ZaakBronnenTest` toetst met twee bronnen dat de uitsluiting alleen de eigen bron raakt |
+| ZB-O1 | gebouwd voor de status-URL | `ZaakBronnenTest` ("een URL uit een antwoord naar een andere host wordt niet gevolgd", HOST_BINDING zonder aanroep). Een zaaktype-URL op een andere host heeft geen eigen test |
+| ZB-O2 | gebouwd en bewaakt: een koppeling per ZGW-component, elk met eigen credentials | `ZaakBronnenTokenTest` ("elke aanvraag van de leesbron draagt alleen het token van de koppeling van de component waar ze aankomt": zes servers met elk een eigen `client_id`, zaken, catalogi en documenten van beide bronnen; geen aanvraag draagt de claim van een andere koppeling); `ZakenApiTenantTest` ("elke tenant gebruikt de credentials van zijn eigen koppeling") dekt de tenant |
+| ZB-O3 | gebouwd | `ZakenTenantConfiguratieTest` ("een bron die naar een niet-bestaande koppeling verwijst weigert het laden"; "een onbekende eigenschap, ook een credential, in de bron weigert het laden") |
+| ZB-Z1 | gebouwd in de code (`ZaakReferentie` zonder identiteit, geen tweede ingang) | de ArchUnit-regel `AuthenticatieParameterRegels` is voor de seam niet apart nagelopen |
+| ZB-Z2 | gebouwd (#1100): `getZaak(id, bron)` en de downloadroute `/zakenapi/zaakdocument/{bron}/{id}/content` lossen de sleutel op via `ZaakBronnen.bronOfHoofdbron` | `ZaakBronnenTest` ("een onbekende sleutel weigert zonder enige aanroep"; "een sleutel van een andere tenant geldt niet") |
+| ZB-Z3 | gebouwd (#1097, #1100): de vervolgresolvers in `ZaakQuery` nemen de bron van de ouder-zaak; het detail met bronsleutel gaat naar die bron | `ZaakBronnenTest` ("de bron van een zaak komt van de seam en kan niet door het antwoord worden vervalst"; "een URL ... naar een andere host ... HOST_BINDING") |
+| ZB-Z6 | gebouwd | `ZaakBronnenTest` ("een zaak van een andere bronorganisatie of zonder valt weg") |
+| ZB-D1 | gebouwd (#1099): deadline hoogstens 30 seconden, standaard 10 seconden; na de deadline wordt de aanroep geannuleerd en is de bron een ontbrekende bron met `TE_TRAAG`. De standaard van 10 seconden is een eerste waarde: de k6-meting tegen RX ontbreekt nog | validatie in `ZakenTenantConfiguratie`; `ZakenLijstTest` ("een leesbron die na de deadline antwoordt is een trage bron en de lijst wacht niet") |
+| ZB-D2 | gebouwd (#1099, #1291): `pageSize` ≤ 50 (anders `ZAKEN_PAGINERING_ONGELDIG`) en de gelezen selectie ≤ `maxAantal` (500), vóór elke aanroep; een pagina voorbij `maxAantal` is geen fout maar `afgekapt`, een pagina helemaal voorbij de grens vraagt geen bron | `ZakenLijstTest` (grenzen, geen aanvraag bij welke bron ook, hoofdbron zonder tweede bron voorbij `maxAantal`); `ZaakQueryIT` |
+| ZB-F1 | gebouwd (#1099, #1291): een mislukte bron staat in `ZaakPage.ontbrekendeBronnen`; een lijst die mogelijk meer heeft dan getoond kan worden (totaal boven `maxAantal`, of een volle selectie zonder bruikbare `count`) heeft `afgekapt`; alle bronnen falen is de `KoppelingException` van het bestaande `KOPPELING_FOUT`-pad | `ZakenLijstTest` (500, 401, beide falen, lege lijst met ontbrekende bron, enkele bron) |
+| ZB-F2 | gebouwd (#1099): label, `correlatieId` en een `reden` uit een gesloten opsomming (`NIET_BEREIKBAAR`, `TE_TRAAG`, `GEWEIGERD`, `TE_GROOT`); de log noemt bronsleutel, soort en `correlatieId` | `ZakenLijstTest` ("een 404 met een BSN in het detail komt nergens ...", logcapture) |
+| ZB-F5 | gebouwd (#1099): `ZAKEN_PAGINERING_ONGELDIG` staat in `foutcodes.snapshot` en in `fout-taxonomie.ts` | `FoutcodesTest` |
+| ZB-O5 | gebouwd (#1099): elke aanroep per bron logt bronsleutel, uitkomst en `correlatieId` | `ZakenLijstTest` (logcapture) |
+| ZB-C5 | gebouwd (#1099): de samengestelde lijst wordt niet server-side bewaard | code: `ZakenLijst` heeft geen toestand |
+| ZB-D4 | gebouwd: elke koppeling heeft eigen bulkhead en breaker | `ZaakBronnenTest` ("een falende leesbron laat de hoofdbron ongemoeid"); `ZaakBronnenBreakerTest` ("een open breaker van de leesbron geeft CIRCUIT_OPEN zonder aanvraag en de hoofdbron wordt gewoon bevraagd"; "in de samengestelde lijst is een leesbron met open breaker een ontbrekende bron en blijft de hoofdbron zichtbaar", reden `NIET_BEREIKBAAR`) |
+| ZB-Z4 | **Bewust niet (meer) gebouwd. Het rol-nafilter is gebouwd in [#1276](https://github.com/pinkroccade/nl-portal/pull/1276), verwijderd in [#1279](https://github.com/pinkroccade/nl-portal/pull/1279); besluit #1261 (2026-12-17): de bron is autorisator.** De zoekvraag van de lijst en het detail van een leesbron stuurt `rol__omschrijvingGeneriek=initiator` mee in de body (`StandaardZaakToegang`, `ZoekenImpl.withRolOmschrijvingGeneriek`). De seam toetst het antwoord daarna niet op een rol: `ZaakToegang.filter` en `controleerZaaktype` kijken alleen naar zaaktype en bronorganisatie. Een bron die het rolfilter negeert, levert de zaak dus zonder controle. `expand=rollen` wordt niet gebruikt. Of RX het filter toepast, is **niet geverifieerd**. Voorwaarde voor een leesbron in productie: bij de acceptatie bij RX (#1105) is aangetoond dat RX het rol- en identiteitsfilter toepast | geen (bewust); aan te tonen bij de acceptatie (#1105) |
+| ZB-D3 | gebouwd voor catalogusobjecten (#1113): zaaktype, statustype, statustypenlijst en resultaattype kosten per bron één aanroep per verschillende URL, onafhankelijk van het aantal zaken. De status en het resultaat zelf zijn per zaak een eigen resource zonder bulkfilter in ZGW 1.5 (`expand` bestaat alleen op `GET /zaken`, niet op `_zoek`) en blijven een aanroep per zaak, begrensd door `pageSize` (ZB-D2, #1099) en de bulkhead van de koppeling | `ZaakBronnenTest` ("twintig zaken van twee zaaktypen kosten per bron een vast aantal catalogusaanvragen") |
+| ZB-C1 t/m ZB-C4 | gebouwd (#1113): `CatalogusCache` (Caffeine, in-process, vluchtig volgens ADR 0017); sleutel (OIN, bronsleutel, soort, volledige URL), alleen de vier catalogussoorten, maximaal 5.000 entries, TTL uit `cacheTtl` (standaard 10 minuten, hoogstens een uur), geen foutcaching en geen lege lijst | `CatalogusCacheTest` (tenantisolatie, bronisolatie, TTL, begrenzing, fout niet onthouden), `ZaakBronnenTest` |
+| ZB-Z5 | gebouwd voor het detail en de download van een leesbron (#1100): rol en zaak in één `POST /zaken/_zoek` met `uuid__in`, identificatie in de body. De hoofdbron houdt de rollenaanvraag met het BSN als queryparameter (bestaand restrisico) | `ZaakBronnenTest` ("het detail van een leesbron zoekt met de identificatie in de body en nooit in een URL ...") |
+| ZB-Z7 | gebouwd (#1100), nagelopen in de code: `ZgwZaakBron.documentInhoud` roept eerst `ZaakToegang.zaak` aan (dezelfde toets als het detail: voor de hoofdbron controleert de seam de rol mét omschrijving zelf, voor een leesbron geldt het rolfilter alleen voor zover de bron het in `_zoek` toepast, zie ZB-Z4), dan `controleerDocumentApi` (host-binding op de documentenkoppeling van die bron), dan de witlijsten (`getDocumentVoorDownload`). De eerdere afwijking (download zonder `omschrijvingGeneriek`) is met #1100 verdwenen | `ZaakDocumentResourceTest` (route met bronsleutel vraagt bij die bron; onbekende sleutel weigert); `ZaakToegangTest` ("detail en download stellen dezelfde rolquery"; "weigeren hetzelfde zaaktype buiten het bereik"). `ZaakBronnenDocumentenTest` (leesbron: "een documenten-URL op een andere host dan de documentenkoppeling van de leesbron wordt geweigerd zonder aanroep"; "een documenten-URL op de documentenkoppeling van de hoofdbron geldt niet voor de leesbron"; "een document buiten de witlijsten van de tenant geeft geen inhoud en de inhoud wordt niet opgehaald"; "een inwoner zonder rol op de zaak van de leesbron krijgt geen document en de documentenkoppeling wordt niet aangeroepen"). Het laatste bewijst alleen dat wij het rolfilter vragen en een leeg antwoord weigeren, niet dat de bron filtert (ZB-Z4, #1261). De witlijst-test van de hoofdbron staat in `ZakenApiTenantTest`. **Niet getest** (en bij RX niet geverifieerd): dat een bron het rolfilter toepast; een inwoner met alleen een niet-initiator-rol; de rolweigering bij de hoofdbron in deze tests. Een document-URL op een andere host geeft `ModuleNotConfiguredException`, niet `GeenToegangException` |
+| ZB-F4 | gebouwd (#1100), nagelopen in de code: onbekende sleutel, onbekende zaak, (alleen hoofdbron) geen passende rol, zaaktype buiten het bereik, uitgesloten zaaktype en andere bronorganisatie geven dezelfde `GeenToegangException`. Een leesbron geeft "geen passende rol" nooit zelf: `leesbronZaak` controleert alleen uuid, zaaktype, uitgesloten zaaktypen en bronorganisatie, en de rol zit alleen in de vraag aan de bron (ZB-Z4). Er is geen `ResponseStatusException` in `zaken-api` of in `zaken` (grep op 2026-12-17). `GraphQLExceptionHandler` zet die op `GEEN_TOEGANG`; de code kiest dus de eerste optie van de eis | `ZaakBronnenTest` ("... geven dezelfde weigering (ZB-F4)"; toetst het exceptietype); `ZaakQueryIT` ("een onbekende bronsleutel geeft GEEN_TOEGANG"). `ZaakBronnenFoutcodesIT` (via GraphQL: "onbekende sleutel, geen rol bij de hoofdbron, onbekende zaak en uitgesloten zaaktype bij de leesbron geven dezelfde code en melding": `GEEN_TOEGANG` en "Geen toegang"; "een leesbron die faalt is KOPPELING_FOUT en geen weigering en geen ONBEKENDE_FOUT"). **Niet getest via GraphQL:** een zaaktype buiten het bereik en een andere bronorganisatie (die toetst `ZaakBronnenTest` op het exceptietype); in de mock zijn "geen rol" en "onbekende zaak" niet te onderscheiden (beide een lege pagina). Het geval "geen passende rol" bij een leesbron bestaat niet (zie ZB-Z4) en is dus ook niet getest |
+| ZB-F3 | deels gebouwd. Gebouwd: het bronlabel voor de inwoner komt uit `label` per taal (`ZaakBronVerwijzing`, `ZaakBronConfiguratie.labelVoor`) en is nooit de systeemnaam; de sleutel is functioneel (`vergunningen`). Nagelopen op 2026-12-17, handmatig: de compose-tenant (`docker-compose/imports/tenants/00000099000000000001.yaml`, bron `vergunningen`) en de zaakbron-mock (`docker-compose/imports/zaakbron-mock/expectations.json`) noemen in sleutels, paden, labels en koppelingsnamen geen productnaam; de productnaam staat alleen in beschrijvingen van de mock. **Open:** er is geen geautomatiseerde controle die voorbeeldbestanden op een productnaam toetst. De regel staat in de KDoc van `ZakenConfiguratie.kt` en in de documentatie | `ZaakQueryTest` (bronlabel per taal en terugval `nl`); `ZakenTenantConfiguratieTest` (label-validatie); `ZaakQueryIT > getZaak()`. Geen test op productnamen |
+| ZB-O4 | gebouwd voor de versiematrix (#1098): een niet-ondersteunde `zgwVersie` weigert het opstarten. **Niet nagelopen:** de tolerante lezer (open punt 7) en de log van de `API-version`-header | `ZgwVersieMatrixTest` (ondersteunde versies, een onbekende versie, componentversies) |
+
+Niet in #1097 maar later: ZB-Z7 en ZB-F4 (#1100), ZB-O4 (versiematrix, #1098), ZB-D2, ZB-F1, ZB-F2, ZB-F5, ZB-C5 en ZB-O5 (#1099), ZB-D3 en ZB-C1 t/m ZB-C4 (#1113).
+Zoekvragen halen pagina's op via het paginanummer en stoppen zodra er genoeg zaken zijn of de bron geen `next` meer geeft (#1099); de bron krijgt geen `pageSize` mee (`ZgwZaakBron.zakenTot`). **Niet geverifieerd en open (#1262):** of RX `ordering` op `_zoek` toepast en of RX de paginering op `_zoek` goed uitvoert. De samenvoeging sorteert zelf nogmaals. Een bron die `ordering` negeert (te zien aan pagina's die niet aflopend zijn) en meer zaken heeft dan gelezen zijn, wordt een ontbrekende bron met reden `TE_GROOT` in plaats van een stil afgekapte lijst (#1262).
+
 ## Integratie / wijziging
 
 - **Wat**: een tweede ZGW-zaakbron (eerste voorbeeld: het domeingerichte zaaksysteem van RX-Mission op OneGround,
   met ZRC, ZTC en DRC op eigen hosts en OAuth2 client credentials via een token-URL van een IDP). De zaken van alle
   bronnen komen in één lijst; het detail toont de bron via het bronlabel. Alleen lezen.
 - **Trust-boundary**: de bestaande pijl `nlPortal.backend -> openZaak` (`site/likec4/model.c4:77`) dekt de hoofdbron.
-  Nieuw zijn de pijlen `nlPortal.backend -> <leesbron>` en `nlPortal.backend -> <IDP van de leesbron>`; die staan nog niet
-  in het model (voor #1104). De pijl `burger -> nlPortal.frontend` (`model.c4:69`) is ongewijzigd.
+  Nieuw zijn de pijlen `nlPortal.backend -> <leesbron>` en `nlPortal.backend -> <IDP van de leesbron>`; die staan sinds
+  #1104 in het model (`site/likec4/model.c4`). De pijl `burger -> nlPortal.frontend` (`model.c4:69`) is ongewijzigd.
 - **Data die de boundary oversteekt**:
   - browser → BFF: `page`, `pageSize`, filters; voor het detail een zaakreferentie (bronsleutel en uuid). Nooit een
     BSN of KvK-nummer: dat komt uit de sessie.
@@ -65,7 +110,7 @@ anders `zaaktype__in` mee (`:96`); het detail toetst het zaaktype na het ophalen
 |---|---|---|
 | **E**levation of privilege | Dezelfde catalogus in twee systemen geeft dezelfde zaaktype-UUID's: een UUID in `zaaktypen` (bedoeld voor de hoofdbron) geeft dan ook toegang tot de zaken van dat type in de leesbron. | ZB-M1, ZB-M2 |
 | **E**levation of privilege | Een tweede `ofZaakTypes`-aanroep overschrijft het bereikfilter: `Criteria.put` vervangt `zaaktype__in` (`Criteria.kt:36`, `ZoekenImpl.kt:66-69`). `getZaken` roept het eerst aan met het bereik (`ZakenApiService.kt:96`) en daarna met `zaakTypeUUIDs` (`:103-105`). `OpenProductService` toetst alleen of **één** zaaktype is toegestaan (`OpenProductService.kt:844`) en geeft alle zaaktypen van het thema mee (`:854`). Een bedrijf ziet zo zaken van zaaktypen buiten zijn bereik. Geen test dekt dit. Bestaand gebrek, ook zonder tweede bron. | ZB-M3 |
-| **E**levation of privilege | De bron negeert een filter (onbekende parameter, afwijkende versie) en geeft alle zaaktypen terug; er is geen nafilter op het bereik, alleen op `uitgeslotenZaaktypen` (`ZakenApiService.kt:110`). | ZB-M3 |
+| **E**levation of privilege | De bron negeert een filter (onbekende parameter, afwijkende versie) en geeft alle zaaktypen terug; het bereik en `uitgeslotenZaaktypen` worden na afloop nogmaals op het antwoord getoetst (`ZaakToegang.filter`); een nafilter op de rol is er bewust niet (ZB-Z4). *(Eerdere versie van deze regel: "er is geen nafilter op het bereik", `ZakenApiService.kt:110`; verouderd sinds #1111.)* | ZB-M3 |
 | **I**nformation disclosure | Een bedrijf zonder regel voor een bron: het KvK-nummer gaat toch naar die bron als de seam eerst zoekt en daarna filtert. | ZB-M4 |
 
 Wat bij `zaaktypenPerBron` verandert: het bereik wordt een functie van de bron. `alleMachtigingenUuid` en de burger
@@ -95,7 +140,9 @@ een leesbron alleen `zaaktypenPerBron[<sleutel>]`; ontbreekt die sleutel, dan is
 
 ## 2. Zoeken op BSN in een tweede bron
 
-Aanwezig: de identiteit komt uit `PortalAuthentication` (`AuthenticationFilter.kt:32-35`); de query heeft geen argument
+*Historische beschrijving: dit is de stand vóór #1097 en #1100. Het detail en de download van een leesbron lopen sinds #1100 via `ZaakToegang` en `POST /zaken/_zoek` (ZB-Z5, ZB-Z7); alleen de hoofdbron gebruikt nog `GET /rollen`.*
+
+Aanwezig (toen): de identiteit komt uit `PortalAuthentication` (`AuthenticationFilter.kt:32-35`); de query heeft geen argument
 voor BSN of KvK (`ZaakQuery.kt:50-58`) en ArchUnit `AuthenticatieParameterRegels` dwingt de identiteitsparameter af. De
 lijst zoekt met `POST /zaken/_zoek`, BSN in de body (`ZoekenImpl.kt:40-43`, `:146`). Het detail controleert eerst of er
 een rol `initiator` voor de inwoner is (`ZakenApiService.kt:127-142`), maar doet dat met `GET /rollen` en het BSN als
@@ -129,12 +176,7 @@ en vragen die op bij de **hoofdbron**, ongeacht de host (`ZgwUrls.extractId`; `Z
   bron, op de volledige URL (`beheertUrl`/host-binding), nooit op de kale UUID. Tests: "status, zaaktype, resultaat en
   documenten van een leesbron-zaak gaan naar de hosts van de leesbron; de hoofdbron krijgt nul aanvragen"; "een
   zaaktype-URL van een leesbron-zaak die naar de host van de hoofdbron wijst, wordt geweigerd (`HOST_BINDING`)".
-- **ZB-Z4** (#1097 voor de leesbron; #1099) Verdediging in de diepte op de lijst en het detail: met `expand=rollen` (of
-  een gelijkwaardige rolaanvraag via POST) toont de seam een zaak alleen als minstens één rol tegelijk de identificatie
-  uit de sessie én de geconfigureerde rol-omschrijving draagt. Welke rol-omschrijving een bron voor de inwoner gebruikt,
-  is configuratie per bron (standaard `initiator`), geen aanname. Tests: "een bron die een zaak zonder passende rol
-  teruggeeft: de zaak komt niet in de lijst en het detail weigert"; "BSN en rol-omschrijving op twee verschillende rollen:
-  geen toegang".
+- **ZB-Z4** (#1097 voor de leesbron; #1099) Het rol-nafilter is gebouwd in [#1276](https://github.com/pinkroccade/nl-portal/pull/1276), verwijderd in [#1279](https://github.com/pinkroccade/nl-portal/pull/1279). Besluit (#1261, 2026-12-17): de bron is autorisator; de gemeentelijke applicaties geven bij een correcte vraag correcte antwoorden en een nafilter op rollen per zaak is te zwaar voor de load. De seam toetst het antwoord van een leesbron dus niet op een rol; wel stuurt ze `rol__omschrijvingGeneriek=initiator` en de identificatie uit de sessie mee in de zoekvraag. Voorwaarde voor het aanzetten van een leesbron in productie: bij de acceptatie bij RX (#1105) is aangetoond dat `POST /zaken/_zoek` met het BSN of KvK van een testpersoon geen zaak teruggeeft zonder initiatorrol voor die persoon.
 - **ZB-Z5** (#1097 leesbron, #1100 detail en download) Geen BSN, KvK- of vestigingsnummer in een URL naar een leesbron:
   de toegangscontrole van het detail en de download gebruikt POST met de identificatie in de body, of haalt de zaak met
   rollen op en vergelijkt in de backend. Test: "`MockWebServer` van de leesbron ziet in geen enkele request-URL het BSN
@@ -142,7 +184,7 @@ en vragen die op bij de **hoofdbron**, ongeacht de host (`ZgwUrls.extractId`; `Z
 - **ZB-Z6** (#1097) Voor een bron kan een `bronorganisatie` (RSIN) worden geconfigureerd; is die gezet, dan laat de seam
   elke zaak met een andere `bronorganisatie` weg. Of dit verplicht wordt voor RX, volgt uit de spike (#1096). Test: "een
   zaak met een andere `bronorganisatie` dan geconfigureerd komt niet in de lijst en het detail weigert".
-- **ZB-Z7** (#1100) Download per bron: dezelfde toegangsfunctie als het detail (rol mét omschrijving, bereik van die
+- **ZB-Z7** (#1100) Download per bron: dezelfde toegangsfunctie als het detail (voor de hoofdbron rol mét omschrijving; voor een leesbron alleen voor zover de bron het rolfilter toepast, ZB-Z4; bereik van die
   bron, uitgesloten zaaktypen van die bron), daarna de documentwitlijsten van de tenant via `DocumentenApiService`. De DRC
   van de leesbron is een `documentApis`-koppeling van de tenant; een document-URL op een andere host weigert. Tests:
   "een inwoner met alleen een niet-initiator-rol krijgt geen document, in hoofd- en leesbron"; "een document buiten de
@@ -174,7 +216,7 @@ browser (`GraphQLExceptionHandler.kt:56`), en daarmee de koppelingsnaam.
 - **ZB-F1** (#1099) Een bron die faalt (elke `KoppelingException`, deadline, open breaker, limiet, host-binding, een
   401/403/5xx van de bron, en, tot #1141, de `ResponseStatusException` die `ZakenApiClient.uitvoeren` van een 401 of 404 maakte)
   komt in `ontbrekendeBronnen` en nooit als lege lijst zonder melding. Alle bronnen falen: `KOPPELING_FOUT` met
-  `correlatieId`. `totalElements` telt alleen de bronnen die antwoordden. Tests: "leesbron 500: zaken van de hoofdbron en
+  `correlatieId`. `totalElements` telt alleen de bronnen die antwoordden en is een bovengrens, begrensd op `maxAantal` (#1291). Een bron die `ordering` negeert of waarvan niet te bewijzen is dat hij uitgeput is, wordt een ontbrekende bron (`TE_GROOT`) of zet `afgekapt`; alleen een uitgeputte bron (minder gegeven dan gevraagd, of `count` gelijk aan gelezen) is vrij van beide, ook zonder `count`. Tests: "leesbron 500: zaken van de hoofdbron en
   één ontbrekende bron"; "leesbron 401: idem, geen `ONBEKENDE_FOUT`"; "beide falen: `KOPPELING_FOUT`"; "lege lijst met
   ontbrekende bron: `content` leeg en `ontbrekendeBronnen` niet leeg".
 - **ZB-F2** (#1099) Een ontbrekende bron bevat alleen bronlabel, `correlatieId` en een `reden` uit een gesloten enum
@@ -196,8 +238,9 @@ browser (`GraphQLExceptionHandler.kt:56`), en daarmee de koppelingsnaam.
   vrij) en is de bron een ontbrekende bron met `TE_TRAAG`. Test: "leesbron antwoordt na deadline + 1 s: de lijst komt
   binnen deadline + marge met de hoofdbron en één ontbrekende bron".
 - **ZB-D2** (#1099) `pageSize` en `page × pageSize` zijn begrensd vóór elke aanroep (voorstel: `pageSize` ≤ 50 en
-  `page × pageSize` ≤ 500; de waarden volgen uit #1096). Daarboven een bekende fout met eigen code. Test: "`pageSize=1000`
-  geeft de code en geen aanvraag bij welke bron ook".
+  `page × pageSize` ≤ 500; de waarden volgen uit #1096). Een `pageSize` boven de grens geeft een bekende fout met eigen code; een pagina voorbij
+  `maxAantal` geeft sinds #1291 `afgekapt` in plaats van een fout (de inwoner hoort dat er meer is, P-17) en vraagt nooit meer dan `maxAantal`
+  zaken per bron. Test: "`pageSize=1000` geeft de code en geen aanvraag bij welke bron ook"; "een pagina helemaal voorbij `maxAantal` geeft zonder aanvraag een lege pagina met `afgekapt`".
 - **ZB-D3** (#1097) Status en zaaktype worden per bron gebatcht (besluit 9), niet per zaak opgehaald. Test: "een pagina
   van 20 zaken uit twee bronnen kost per bron een vast aantal aanvragen, onafhankelijk van 20" (telling in
   `MockWebServer`).
@@ -232,7 +275,7 @@ in-process cache bedient meerdere gemeenten.
 - **ZB-C4** (#1097) Geen foutcaching: een fout, een 404 of een onbruikbaar antwoord komt niet in de cache, ook niet als
   `null`. Test: "eerste aanvraag 500, tweede 200: de tweede aanvraag gaat naar de bron en het resultaat wordt getoond".
 - **ZB-C5** (#1099, #1102) Geen server-side cache van het overzicht of het detail (besluit 9). De sessiecache in de
-  browser (`fetchPolicy`) bewaart nooit een overzicht met een ontbrekende bron als volledig en wordt geleegd bij uitloggen
+  browser (Apollo `cache-first`; `useModuleQuery` zet geen `fetchPolicy`) bewaart een overzicht met een ontbrekende bron of `afgekapt` mét die velden en dus nooit als volledig; hij blijft staan tot "Opnieuw proberen" of herladen, ook als de bron weer antwoordt (te voorzichtig, nooit te stellig; zie `zaak.md`). De cache wordt geleegd bij uitloggen
   en bij het wisselen van vertegenwoordigde. Tests: "#1099: twee opeenvolgende `getZaken` geven twee aanvragen aan elke
   bron"; "#1102: na uitloggen staat er geen zakenlijst meer in de Apollo-cache".
 
@@ -270,20 +313,25 @@ in-process cache bedient meerdere gemeenten.
 
 | Ticket | Eisen |
 |---|---|
-| #1097 seam, `ZaakReferentie`, `modules.zaken.bronnen`, cache, `zaaktypenPerBron` | ZB-M1, ZB-M2, ZB-M3, ZB-M5, ZB-Z1, ZB-Z3, ZB-Z4 (leesbron), ZB-Z5 (lijst), ZB-Z6, ZB-F3, ZB-D1 (configuratie), ZB-D3, ZB-D4, ZB-C1 t/m ZB-C4, ZB-O1 t/m ZB-O3 |
+| #1097 seam, `ZaakReferentie`, `modules.zaken.bronnen`, `zaaktypenPerBron` | ZB-M1, ZB-M2, ZB-M3, ZB-M5, ZB-Z1, ZB-Z3, ZB-Z5 (lijst), ZB-Z6, ZB-F3, ZB-D1 (configuratie), ZB-D4, ZB-O1 t/m ZB-O3 |
 | #1099 samenvoegen, deadlines, `ontbrekendeBronnen`, foutcodes | ZB-M4, ZB-Z4, ZB-F1, ZB-F2, ZB-F5, ZB-D1 (gedrag), ZB-D2, ZB-C5 (server), ZB-O5 |
 | #1100 detail met bron | ZB-Z2, ZB-Z3, ZB-Z5 (detail en download), ZB-Z7, ZB-F4 |
 | #1101 mock en fixtures | scenario's voor ZB-F1 (500, 401, traag), ZB-Z4 (zaak zonder passende rol), ZB-M3 (zaak buiten filter) en ZB-Z6 (andere `bronorganisatie`); geen productnaam in sleutels (ZB-F3); alleen fictieve BSN's |
 | #1102 frontend | ZB-C5 (sessiecache): melding bij een ontbrekende bron, nooit "geen zaken" als `ontbrekendeBronnen` niet leeg is; het bronlabel en nooit de sleutel als tekst |
 | #1098 versies | ZB-O4 |
+| #1113 catalogi-cache en batchen | ZB-D3, ZB-C1 t/m ZB-C4 |
+| #1261 rol-nafilter (gebouwd in [#1276](https://github.com/pinkroccade/nl-portal/pull/1276), verwijderd in [#1279](https://github.com/pinkroccade/nl-portal/pull/1279); besluit: de bron is autorisator) | ZB-Z4 |
+| #1262 ordering en paginering bij RX (open) | ZB-D2 en de samenvoeging; zie [Nog niet geverifieerd](#nog-niet-geverifieerd), punt 3 |
+| #1105 acceptatie bij RX (open) | de punten onder [Nog niet geverifieerd](#nog-niet-geverifieerd) |
 
 ## Restrisico's
 
-1. **BSN in de URL bij de hoofdbron.** De detail- en downloadcontrole sturen het BSN als queryparameter naar
-   `/rollen` (`ZaakRollenImpl.kt:45`). Dit bestaat al en valt buiten deze epic, tenzij #1100 de controle voor alle bronnen
-   op dezelfde manier herbouwt (ZB-Z5); dan verdwijnt het vanzelf.
-2. **Bron als autorisator.** Welke zaken bij een BSN horen, bepaalt de bron. ZB-Z4 vangt een genegeerd filter af,
-   niet een bron die rollen verkeerd vastlegt.
+1. **BSN in de URL bij de hoofdbron.** Stand na #1100: de leesbronnen vragen de identificatie in de body van
+   `POST /zaken/_zoek` (ZB-Z5). De rolcontrole van de hoofdbron stuurt het BSN nog als queryparameter naar `GET /rollen`
+   (`ZaakRollenImpl.kt`, `StandaardZaakToegang.zaak`). Dat blijft open voor de hoofdbron.
+2. **Bron als autorisator.** Welke zaken bij een BSN horen, bepaalt de bron. Besluit #1261 (2026-12-17): de seam vangt een genegeerd
+   rol- of identiteitsfilter niet af; de gemeentelijke applicaties geven bij een correcte vraag correcte antwoorden, en een nafilter per
+   zaak is te zwaar. Het restrisico is een bron die het filter negeert; dat wordt bij de acceptatie bij RX (#1105) uitgesloten.
 3. **Gemachtigde burger.** Een burger die via machtiging handelt, krijgt `Bereik.Onbeperkt` (`Machtigingsbereik.kt:41`)
    en ziet dus ook de zaken van de vertegenwoordigde in de leesbron. Bestaand gedrag, niet gewijzigd.
 4. **Cache poisoning.** Een gecompromitteerde leesbron kan tot de TTL misleidende tekst in een zaaktype tonen aan
@@ -292,6 +340,11 @@ in-process cache bedient meerdere gemeenten.
 6. **Onvolledigheid die geen fout is.** Gebruikt RX een andere rol-omschrijving dan geconfigureerd, dan levert de bron
    nul zaken zonder fout. Alleen de acceptatie met een testpersoon (#1105) vangt dat.
 7. **Bestaand gebrek in het bereikfilter** (ZB-M3) blijft op `main` bestaan tot het daar apart is opgelost.
+8. **Ordering en paginering bij RX (#1262).** Niet geverifieerd. Negeert RX `ordering` of paginering op `_zoek`, dan kan de
+   samengestelde lijst zaken missen of dubbel tonen. Een bron die `ordering` negeert en meer zaken heeft dan gelezen zijn, wordt
+   nu herkend en gemeld als ontbrekende bron (`TE_GROOT`); een bron die paginering verkeerd uitvoert wordt daarmee niet herkend.
+9. **Acceptatie bij RX (#1105).** De punten onder [Nog niet geverifieerd](#nog-niet-geverifieerd) zijn niet met een
+   echte bron of testpersoon gemeten. De k6-meting voor de deadline (ZB-D1) en de begrenzingen (ZB-D2) ontbreekt ook.
 
 ## Besluit
 
@@ -307,7 +360,8 @@ in-process cache bedient meerdere gemeenten.
   - ZB-M3 is een bestaand autorisatiegebrek. Voorstel: een eigen issue en een fix naar `main` naast deze epic, omdat er
     nog niets in productie draait; de eigenaar beslist.
   - De eisen gaan letterlijk naar de werkpakketten van #1097 en #1099; #1100, #1101 en #1102 nemen hun regels over uit
-    de tabel hierboven. De nieuwe pijlen in `site/likec4` en de verwerkingsinvoer komen in #1104.
+    de tabel hierboven. De pijlen naar de leesbron en haar IDP staan sinds #1104 in `site/likec4`. De verwerkingsinvoer
+    in `site/compliance` is in #1104 niet bijgewerkt; dat blijft een open punt voor de eigenaar.
 
 ## Nog niet geverifieerd
 
@@ -327,12 +381,16 @@ in-process cache bedient meerdere gemeenten.
 7. **De tolerante lezer van de koppeling**: `Mapper.kt:54` zet `FAIL_ON_UNKNOWN_PROPERTIES` uit, maar
    `KoppelingWebClientFactory` gebruikt de standaardcodecs van Spring (`:62`); of daar dezelfde instelling geldt, is niet
    nagekeken.
-8. **De huidige `fetchPolicy` van `useModuleQuery`** en of de Apollo-cache bij uitloggen wordt geleegd (ZB-C5; ook als
-   open punt in de epic).
+8. **De `fetchPolicy` en het legen van de Apollo-cache bij uitloggen** (ZB-C5). Nagelopen op 2026-12-17: `useModuleQuery`
+   zet geen `fetchPolicy`, dus Apollo's standaard `cache-first`. Er is geen `clearStore` of `resetStore` in de frontend.
+   Uitloggen is een formulier-POST (`logoutViaFormulier`), dus een volledige navigatie; de Apollo-cache wordt niet
+   opgeslagen. Dat leegt de cache in de praktijk, maar het staat niet in een test. Of een wissel van vertegenwoordigde
+   de cache leegt, is niet nagekeken.
 9. **Of `Gebruiker.subject` een persoonsgegeven bevat**: `ZaakDocumentResource` logt het op debug (`:54`). Bij DigiD
    via Keycloak is het naar verwachting een Keycloak-id, niet het BSN; niet nagekeken.
-10. **Of de huidige detailweigering in de praktijk `ONBEKENDE_FOUT` geeft**: afgeleid uit de code
-    (`GraphQLExceptionHandler.kt:74` kent `ResponseStatusException` niet); er is geen test die het bevestigt of
-    weerlegt.
+10. **Of de detailweigering `ONBEKENDE_FOUT` geeft.** Beantwoord op 2026-12-17: de seam gooit alleen
+    `GeenToegangException`, en `GraphQLExceptionHandler` zet die op `GEEN_TOEGANG` (`GraphQLExceptionHandler.kt:62`).
+    `ZaakQueryIT` toetst dat voor een onbekende bronsleutel. De andere vier gevallen via GraphQL zijn niet getest.
 11. **Of de GraphQL-laag een limiet op velden of aliassen heeft**; die is niet gevonden (ook open punt 6 in het
     [threat model afval](./afval-threat-model.md)). Zonder limiet vermenigvuldigt een request met aliassen ZB-D2.
+12. **Of RX `uuid__in` toepast op `POST /zaken/_zoek`** (ZB-Z5, #1100): het detail van een leesbron zoekt de zaak zo, met de identificatie in de body. Negeert de bron het filter en staat de zaak niet op de eerste pagina, dan weigert het detail (fail closed, nooit een andere zaak); te meten bij de acceptatie bij RX.

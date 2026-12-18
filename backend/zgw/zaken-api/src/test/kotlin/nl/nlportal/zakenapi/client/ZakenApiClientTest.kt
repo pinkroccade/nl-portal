@@ -26,6 +26,7 @@ import nl.nlportal.core.modulestatus.Oorzaak
 import nl.nlportal.catalogiapi.client.CatalogiApiClient
 import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.testing.TestTenants
+import nl.nlportal.zakenapi.ZakenTestConfiguratie
 import nl.nlportal.zakenapi.client.request.ObjectType
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -58,14 +59,14 @@ class ZakenApiClientTest {
     }
 
     /** De Zaken API van tenant Bosrand: koppeling met ZGW-JWT naar de nepserver en de modulegegevens uit het tenantbestand. */
-    private fun bouwClient(configuratie: ZakenApiConfiguratie = ZakenApiConfiguratie()): ZakenApiClient {
+    private fun bouwClient(configuratie: ZakenConfiguratie = ZakenTestConfiguratie.enkeleBron()): ZakenApiClient {
         val tenant =
             TestTenants.tenant(
                 koppelingen = mapOf("zakenapi" to TestTenants.zgwKoppeling(host, "gzac", "zaken-secret")),
-                modules = mapOf("zakenapi" to configuratie),
+                modules = mapOf(ZakenTenantConfiguratie.NAAM to configuratie),
             )
         val register = TestTenants.register(tenant, status = moduleStatus)
-        return ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register))
+        return ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register), ZakenTestConfiguratie.HOOFDBRON)
     }
 
     /** Draait [blok] als tenant Bosrand, zoals de tenantresolutie dat voor een request doet. */
@@ -236,7 +237,7 @@ class ZakenApiClientTest {
 
     @Test
     fun `zoeken - een bedrijf met een vestiging wordt gezocht als niet-natuurlijk persoon als dat zo is ingesteld`() {
-        zakenApiClient = bouwClient(ZakenApiConfiguratie(nnpKvkQueryIdentificatoren = true))
+        zakenApiClient = bouwClient(ZakenTestConfiguratie.enkeleBron(nnpKvkQueryIdentificatoren = true))
         mockServer.enqueue(emptyZakenResponse())
 
         return tenantTest {

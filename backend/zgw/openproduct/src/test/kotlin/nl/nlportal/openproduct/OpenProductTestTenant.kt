@@ -15,6 +15,8 @@
  */
 package nl.nlportal.openproduct
 
+import nl.nlportal.zakenapi.ZakenTestConfiguratie
+import nl.nlportal.zakenapi.client.ZakenTenantConfiguratie
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantDefinition
@@ -60,7 +62,7 @@ fun openProductTestTenant(
     TestTenants.tenant(
         oin,
         koppelingen = openProductKoppelingen(url, oin),
-        modules = mapOf("openproduct" to configuratie),
+        modules = mapOf("openproduct" to configuratie, ZakenTenantConfiguratie.NAAM to ZakenTestConfiguratie.enkeleBron()),
     )
 
 /** De geheimen van [tenants]: het token van OpenProduct onder `<oin>.openproduct-token`. */

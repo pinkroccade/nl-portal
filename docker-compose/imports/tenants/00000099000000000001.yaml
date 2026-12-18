@@ -62,6 +62,23 @@ koppelingen:
             type: zgw-jwt
             clientId: nl-portal
             secret: 00000099000000000001.zaken-secret
+    # De tweede zaakbron (epic #1086): in de compose-stack de zaakbron-mock (profiel zaakbron), in productie het zaaksysteem van het vergunningsysteem.
+    # De drie ZGW-componenten staan op één host; auth `geen`: de mock vraagt er geen, in productie authenticeert de cloud gateway.
+    zaken-vergunningen:
+        url: http://nl-portal-zaakbron-mock:1080
+        leverancier: Zaakbron-mock
+        auth:
+            type: geen
+    catalogi-vergunningen:
+        url: http://nl-portal-zaakbron-mock:1080
+        leverancier: Zaakbron-mock
+        auth:
+            type: geen
+    documenten-vergunningen:
+        url: http://nl-portal-zaakbron-mock:1080/documenten/api/v1
+        leverancier: Zaakbron-mock
+        auth:
+            type: geen
     catalogiapi:
         url: http://nl-portal-openzaak.test:8001
         auth:
@@ -135,6 +152,8 @@ modules:
                 documentTypeUrl: http://nl-portal-openzaak.test:8001/catalogi/api/v1/informatieobjecttypen/36e40d95-e411-4884-b08f-e5864ec8167f
             documenten-dummydoc:
                 rsin: "051845623"
+            documenten-vergunningen:
+                rsin: "051845623"
         # toegestaneMimeTypes: [application/pdf, image/png, image/jpeg]
         vertrouwelijkheidsaanduidingWitlijst: [openbaar, beperkt_openbaar, intern, zaakvertrouwelijk, vertrouwelijk, confidentieel]
         statusWitlijst: [ter_vaststelling, in_bewerking, definitief, gearchiveerd]
@@ -145,8 +164,31 @@ modules:
         # Optioneel: de contactpagina van de gemeente waar de pagina Mijn afval naar linkt als het overzicht mogelijk onvolledig is.
         # Zonder deze waarde toont het portaal de melding zonder link.
         contactUrl: https://www.example.nl/contact
-    zakenapi:
-        nnpKvkQueryIdentificatoren: false
+    zaken:
+        # De sleutel van een bron is functioneel (nooit de productnaam). Bij meer dan een bron kiest `hoofdbron` de bron voor een verwijzing zonder bron.
+        hoofdbron: zaken
+        bronnen:
+            zaken:
+                label:
+                    nl: Zaken
+                zgwVersie: "1.5"
+                koppelingen:
+                    zaken: zakenapi
+                    catalogi: catalogiapi
+                    documenten: documenten-api
+                nnpKvkQueryIdentificatoren: false
+            # De tweede bron (zaakbron-mock): het label is wat de inwoner ziet, nooit de systeemnaam.
+            vergunningen:
+                label:
+                    nl: Vergunningen
+                    en: Permits
+                zgwVersie: "1.5"
+                koppelingen:
+                    zaken: zaken-vergunningen
+                    catalogi: catalogi-vergunningen
+                    documenten: documenten-vergunningen
+                # Een traag antwoord (testpersoon tim: 20 s) hoort de rest van het overzicht niet op te houden.
+                deadline: PT5S
     taak:
         # Het objecttype waarin de taken van deze gemeente staan (Open Object); de taken lopen via de koppeling objectenapi.
         objectTypeUrl: http://nl-portal-open-object:8010/api/v2/objecttypes/b4a617af-6969-45e8-9afd-d51e170716d5

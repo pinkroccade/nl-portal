@@ -176,6 +176,120 @@ koppelingen:
             waarde: 00000099000000000001.objectenapi-token   # geheim met de waarde "Token <token>"
 ```
 
+### Zaken (`zaken`)
+
+De zakenmodule leest zaken uit een of meer **zaakbronnen** (ZGW-zaaksystemen, bijvoorbeeld Open Zaak en het zaaksysteem van een
+vergunningsysteem). Elke zaakbron staat onder `modules.zaken.bronnen`, als map met de sleutel van de bron als naam. Een zaakbron heeft
+eigen koppelingen (URL en authenticatie onder `koppelingen`, nooit in de bron zelf), een eigen ZGW-versie en een eigen label voor de inwoner.
+Het blok `modules.zakenapi` bestaat niet meer; zie de breuk hieronder.
+
+```yaml
+koppelingen:
+    zakenapi:                     # de koppelingen (URL, auth en geheim) staan hier, zoals voorheen
+        url: https://openzaak.example.nl
+        auth:
+            type: zgw-jwt
+            clientId: bosrand
+            secret: 00000099000000000001.zakenapi-secret
+    catalogiapi:
+        # ...
+    documenten-api:
+        # ...
+    zaken-vergunningen:           # een tweede bron heeft ook eigen koppelingen
+        url: https://vergunningen.example.nl
+        auth:
+            type: geen
+modules:
+    zaken:
+        hoofdbron: zaken          # verplicht bij meer dan één bron
+        bronnen:
+            zaken:                # de sleutel: kleine letters, cijfers en streepjes, begint met een letter, hoogstens 40 tekens; `zaak` is gereserveerd
+                label:
+                    nl: Zaken
+                zgwVersie: "1.5"
+                koppelingen:
+                    zaken: zakenapi
+                    catalogi: catalogiapi
+                    documenten: documenten-api
+                nnpKvkQueryIdentificatoren: false
+            vergunningen:
+                label:
+                    nl: Vergunningen
+                    en: Permits
+                zgwVersie: "1.5"
+                koppelingen:
+                    zaken: zaken-vergunningen
+                    catalogi: catalogi-vergunningen
+                    documenten: documenten-vergunningen
+                deadline: PT5S
+```
+
+**Velden per bron**
+
+| Veld | Verplicht | Betekenis |
+|---|---|---|
+| `label` | ja, met `nl` | De naam van de bron voor de inwoner, per taal (`nl` of `en`). Een andere taal valt terug op `nl`. Nooit de systeemnaam. |
+| `koppelingen.zaken`, `koppelingen.catalogi`, `koppelingen.documenten` | ja | Namen van koppelingen onder `koppelingen`. Ze moeten bestaan en niet leeg zijn. |
+| `koppelingen.besluiten` | nee | Zonder deze koppeling heeft de bron geen besluiten. |
+| `zgwVersie` | ja | De ZGW-versie van de bron, zoals `"1.5"` (of `"1.5.0"`). Alleen versies uit de [ondersteuningsmatrix](../architectuur/integraties/ondersteunde-zgw-versies.md) starten. |
+| `uitgeslotenZaaktypen` | nee | Zaaktype-UUID's in kleine letters die nooit uit deze bron komen. Dezelfde UUID in een andere bron betekent niets. |
+| `nnpKvkQueryIdentificatoren` | nee | `false` (standaard): zoek een bedrijf op `annIdentificatie`. `true`: zoek als niet-natuurlijk persoon op `kvkNummer`. |
+| `bronorganisatie` | nee | Een RSIN van negen cijfers. Is het gezet, dan vallen zaken met een andere `bronorganisatie` weg. |
+| `deadline` | nee | Een ISO-duur, groter dan nul en hoogstens `PT30S`. Standaard `PT10S`. Antwoordt de bron later, dan is zij een ontbrekende bron (zie hieronder). |
+| `cacheTtl` | nee | Een ISO-duur, groter dan nul en hoogstens `PT1H`. Standaard `PT10M`. Hoe lang catalogusgegevens (zaaktype, statustype, resultaattype) in het geheugen blijven. De cache is vluchtig en per tenant en bron gescheiden. |
+
+**Gereserveerde sleutel.** De sleutel staat in de route `/zaken/<sleutel>/<uuid>`. De sleutel `zaak` is gereserveerd: `/zaken/zaak/<uuid>`
+is de route van de hoofdbron, dus een bron met die sleutel zou ermee botsen. Het laden van het tenantbestand weigert zo'n sleutel, net
+als een sleutel die niet aan het formaat voldoet. Kies een functionele naam, bijvoorbeeld `vergunningen`.
+
+Een onbekende eigenschap in een bron, ook een credential, weigert het laden. De koppelingsnamen zelf staan dus alleen onder
+`koppelingen`; de bron noemt ze alleen.
+
+**Hoofdbron.** `hoofdbron` (op `modules.zaken`) is de sleutel van de bron die geldt voor een verwijzing zonder bron, zoals een taak die
+alleen een zaaknummer kent, en voor het veld `zaaktypen` in het machtigingsbereik. Bij één bron mag hij ontbreken. Bij meer bronnen is de
+keuze uitdrukkelijk: de volgorde in het bestand beslist niet. `bronnen` en `hoofdbron` komen nooit uit `base.yaml`.
+
+**Limieten van de lijst.** `maxPaginagrootte` (standaard 50, 1 tot en met 200) en `maxAantal` (standaard 500, 1 tot en met 2000) op `modules.zaken` begrenzen `pageSize` en `page × pageSize` van de samengestelde zakenlijst; elke bron leest voor één pagina hoogstens `maxAantal` zaken. De standaardwaarden zijn beginwaarden zonder meting tegen een echte bron. Een waarde buiten het bereik weigert het opstarten. Ze komen nooit uit `base.yaml`.
+
+**Machtigingsbereik per bron.** Een bereik in `modules.machtigingsbereik.bereiken[]` geeft per leesbron de toegestane zaaktype-UUID's in
+`zaaktypenPerBron` (een map van bronsleutel naar lijst). De hoofdbron gebruikt het veld `zaaktypen`; een leesbron staat alleen in
+`zaaktypenPerBron`. Dat is deny-by-default: een bron zonder regel levert niets.
+
+**Ontbrekende bronnen.** Een zaakbron die niet antwoordt, is data en geen GraphQL-fout. De zakenlijst (`getZaken`) geeft dan de zaken van
+de bronnen die wel antwoordden, en in `ontbrekendeBronnen` per ontbrekende bron:
+
+- `bronlabel`: het label van de bron, in de taal van de aanvraag;
+- `correlatieId`: een referentie voor de helpdesk, die ook in de logregel van de mislukte aanroep staat;
+- `reden`: `NIET_BEREIKBAAR` (netwerk, storing, onbruikbaar antwoord, volle bulkhead of open breaker), `TE_TRAAG` (antwoord na de
+  deadline van de bron), `GEWEIGERD` (401 of 403, of een URL buiten de koppeling van de bron) of `TE_GROOT` (meer zaken of pagina's dan het
+  overzicht aankan).
+
+`ontbrekendeBronnen` leeg betekent dat de lijst volledig is. Niet leeg betekent dat de lijst mogelijk onvolledig is, en dan is een lege
+`content` nooit "geen zaken". Een ontbrekende bron toont nooit de sleutel, de koppelingsnaam, een URL of een foutdetail van de bron. Falen
+alle bronnen, dan volgt de fout van de eerste bron (de hoofdbron eerst), dus het bestaande `KOPPELING_FOUT` met een correlatieId.
+
+**Opstartweigeringen.** Deze controles staan in de code (`ZakenTenantConfiguratie` en `controleerZaaktypenPerBron`). De meldingen noemen
+het pad en de OIN, nooit de waarde van een veld of een geheim:
+
+- een `zgwVersie` die geen versie is, of een versie die niet in de matrix staat (de melding noemt de ondersteunde versies);
+- een `zaaktypenPerBron`-sleutel die geen leesbron is: de hoofdbron (die gebruikt `zaaktypen`) of een sleutel die niet in `bronnen` staat;
+- bij meer dan één bron een ontbrekende of onbekende `hoofdbron`;
+- geen bronnen, een ongeldige sleutel, een ontbrekend `label` voor `nl`, een taal anders dan `nl` of `en` in `label`;
+- een koppelingsnaam die niet bestaat onder `koppelingen`, of een lege koppelingsnaam;
+- een ongeldige `maxPaginagrootte` of `maxAantal`, `deadline`, `cacheTtl`, `uitgeslotenZaaktypen`-UUID of `bronorganisatie`;
+- een onbekende eigenschap in een bron.
+
+**Breuk: `modules.zakenapi` is vervallen.** Er is geen compatibiliteitslaag. Een tenant met `modules.zakenapi` start niet tot het blok is
+vervangen door `modules.zaken` met `bronnen`:
+
+- `uitgeslotenZaaktypen` en `nnpKvkQueryIdentificatoren` gaan naar `modules.zaken.bronnen.<sleutel>`;
+- `zgwVersie`, `label` en `koppelingen` komen erbij;
+- een tenant met één bron heeft geen `hoofdbron` nodig;
+- de koppelingsnamen (zoals `koppelingen.zakenapi`) blijven gelijk.
+
+De voorbeelden en de inrichtingsregels, waaronder de koppeling van de catalogi en de uitgesloten zaaktypen, staan in de
+[deployment guide](./deployment-guide.md#zaken-en-zaakbronnen).
+
 ### Taken (`taak`)
 
 De taakmodule is gemigreerd naar `modules.taak` (T18 #517). Per gemeente staan daar twee objecttypen: `objectTypeUrl` voor de taken en `formulierObjectTypeUrl` voor de formulierdefinities die bij een taak horen. Beide zijn verplicht en moeten een absolute http(s)-URL zijn. De taken lopen via de koppeling `objectenapi` van dezelfde tenant. Zonder die koppeling weigert het laden van het tenantbestand `modules.taak`.

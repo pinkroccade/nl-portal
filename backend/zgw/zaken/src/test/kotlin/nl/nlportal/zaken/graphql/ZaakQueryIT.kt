@@ -79,6 +79,17 @@ internal class ZaakQueryIT(
 
     @Test
     @WithBurgerUser("123")
+    fun `een onbekende bronsleutel geeft GEEN_TOEGANG zonder dat de zaak wordt opgehaald`() {
+        httpGraphQlTester
+            .document("""query { getZaak(id: "5d479908-fbb7-49c2-98c9-9afecf8de79a", bron: "bestaat-niet") { uuid } }""")
+            .execute()
+            .errors()
+            .expect { it.extensions["code"] == "GEEN_TOEGANG" }
+            .verify()
+    }
+
+    @Test
+    @WithBurgerUser("123")
     fun `besluiten of a zaak is not available when the besluiten flag is off`() {
         ZakenFlagFile.vlaggen.zet(BESLUITEN_MODULE, aan = false, gate = moduleGate)
 
@@ -180,6 +191,34 @@ internal class ZaakQueryIT(
         assertEquals("2021-09-16T14:00:00Z", responseBody.requiredAt("/content/0/statusGeschiedenis/0/datumStatusGezet")?.stringValue())
         assertEquals("Zaak afgerond", responseBody.requiredAt("/content/0/statusGeschiedenis/0/statustype/omschrijving")?.stringValue())
         assertEquals(true, responseBody.requiredAt("/content/0/statusGeschiedenis/0/statustype/isEindstatus")?.booleanValue())
+    }
+
+    @Test
+    @WithBurgerUser("123")
+    fun `een volledige lijst heeft geen ontbrekende bronnen`() {
+        httpGraphQlTester
+            .document("""query { getZaken(page: 1) { totalElements ontbrekendeBronnen { bronlabel correlatieId reden } } }""")
+            .execute()
+            .errors()
+            .verify()
+            .path("getZaken.ontbrekendeBronnen")
+            .entityList(JsonNode::class.java)
+            .hasSize(0)
+    }
+
+    @Test
+    @WithBurgerUser("123")
+    fun `een te grote pageSize geeft de bekende fout ZAKEN_PAGINERING_ONGELDIG zonder aanvraag bij de bron`() {
+        val aanvragenVoor = server!!.requestCount
+
+        httpGraphQlTester
+            .document("""query { getZaken(page: 1, pageSize: 1000) { totalElements } }""")
+            .execute()
+            .errors()
+            .expect { it.extensions["code"] == "ZAKEN_PAGINERING_ONGELDIG" && it.message == "Deze pagina of paginagrootte is niet toegestaan." }
+            .verify()
+
+        assertEquals(aanvragenVoor, server!!.requestCount)
     }
 
     @Test
@@ -626,6 +665,7 @@ internal class ZaakQueryIT(
             query {
                 getZaak(id: "5d479908-fbb7-49c2-98c9-9afecf8de79a") {
                     uuid,
+                    bron { sleutel label },
                     identificatie,
                     omschrijving,
                     zaaktype {
@@ -710,6 +750,8 @@ internal class ZaakQueryIT(
                 .get()
 
         assertEquals("5d479908-fbb7-49c2-98c9-9afecf8de79a", responseBody.get("uuid")?.stringValue())
+        assertEquals("zaken", responseBody.requiredAt("/bron/sleutel")?.stringValue())
+        assertEquals("Zaken", responseBody.requiredAt("/bron/label")?.stringValue())
         assertEquals("ZAAK-2021-0000000003", responseBody.get("identificatie")?.stringValue())
         assertEquals("Voorbeeld afgesloten zaak 1", responseBody.get("omschrijving")?.stringValue())
         assertEquals("2021-09-16", responseBody.get("startdatum")?.stringValue())
@@ -1036,7 +1078,7 @@ internal class ZaakQueryIT(
                         "bronorganisatie": "051845623",
                         "omschrijving": "Voorbeeld afgesloten zaak 1",
                         "toelichting": "",
-                        "zaaktype": "http://localhost:8000/catalogi/api/v1/zaaktypen/496f51fd-ccdb-406e-805a-e7602ae78a2b",
+                        "zaaktype": "${url.trimEnd('/')}/catalogi/api/v1/zaaktypen/496f51fd-ccdb-406e-805a-e7602ae78a2b",
                         "registratiedatum": "2021-09-16",
                         "verantwoordelijkeOrganisatie": "051845623",
                         "startdatum": "2021-09-16",
@@ -1064,7 +1106,7 @@ internal class ZaakQueryIT(
                         "deelzaken": [],
                         "relevanteAndereZaken": [],
                         "eigenschappen": [],
-                        "status": "http://localhost:8000/zaken/api/v1/statussen/0c019c8a-2274-4a7b-b381-2f35908500a6",
+                        "status": "${url.trimEnd('/')}/zaken/api/v1/statussen/0c019c8a-2274-4a7b-b381-2f35908500a6",
                         "kenmerken": [],
                         "archiefnominatie": null,
                         "archiefstatus": "nog_te_archiveren",
@@ -1093,7 +1135,7 @@ internal class ZaakQueryIT(
                         "bronorganisatie": "051845623",
                         "omschrijving": "Voorbeeld afgesloten zaak 1",
                         "toelichting": "",
-                        "zaaktype": "http://localhost:8000/catalogi/api/v1/zaaktypen/496f51fd-ccdb-406e-805a-e7602ae78a2b",
+                        "zaaktype": "${url.trimEnd('/')}/catalogi/api/v1/zaaktypen/496f51fd-ccdb-406e-805a-e7602ae78a2b",
                         "registratiedatum": "2021-09-16",
                         "verantwoordelijkeOrganisatie": "051845623",
                         "startdatum": "2021-09-16",
@@ -1121,7 +1163,7 @@ internal class ZaakQueryIT(
                         "deelzaken": [],
                         "relevanteAndereZaken": [],
                         "eigenschappen": [],
-                        "status": "http://localhost:8000/zaken/api/v1/statussen/0c019c8a-2274-4a7b-b381-2f35908500a6",
+                        "status": "${url.trimEnd('/')}/zaken/api/v1/statussen/0c019c8a-2274-4a7b-b381-2f35908500a6",
                         "kenmerken": [],
                         "archiefnominatie": null,
                         "archiefstatus": "nog_te_archiveren",
@@ -1145,7 +1187,7 @@ internal class ZaakQueryIT(
                 "bronorganisatie": "051845623",
                 "omschrijving": "Voorbeeld afgesloten zaak 1",
                 "toelichting": "",
-                "zaaktype": "http://localhost:8000/catalogi/api/v1/zaaktypen/496f51fd-ccdb-406e-805a-e7602ae78a2b",
+                "zaaktype": "${url.trimEnd('/')}/catalogi/api/v1/zaaktypen/496f51fd-ccdb-406e-805a-e7602ae78a2b",
                 "registratiedatum": "2021-09-16",
                 "verantwoordelijkeOrganisatie": "051845623",
                 "startdatum": "2021-09-16",
@@ -1173,7 +1215,7 @@ internal class ZaakQueryIT(
                 "deelzaken": [],
                 "relevanteAndereZaken": [],
                 "eigenschappen": [],
-                "status": "http://localhost:8000/zaken/api/v1/statussen/0c019c8a-2274-4a7b-b381-2f35908500a6",
+                "status": "${url.trimEnd('/')}/zaken/api/v1/statussen/0c019c8a-2274-4a7b-b381-2f35908500a6",
                 "kenmerken": [],
                 "archiefnominatie": null,
                 "archiefstatus": "nog_te_archiveren",
@@ -1194,10 +1236,10 @@ internal class ZaakQueryIT(
                 "previous": null,
                 "results": [
                     {
-                        "url": "http://localhost:8000/zaken/api/v1/statussen/7fd765f5-ce02-475c-8091-0203c531e41f",
+                        "url": "${url.trimEnd('/')}/zaken/api/v1/statussen/7fd765f5-ce02-475c-8091-0203c531e41f",
                         "uuid": "7fd765f5-ce02-475c-8091-0203c531e41f",
-                        "zaak": "http://localhost:8000/zaken/api/v1/zaken/e163caad-1ca4-4ad4-9ac3-6aeb6b8122ce",
-                        "statustype": "http://localhost:8000/catalogi/api/v1/statustypen/a4bd90f4-b80c-446b-9f68-62c5b39298ff",
+                        "zaak": "${url.trimEnd('/')}/zaken/api/v1/zaken/e163caad-1ca4-4ad4-9ac3-6aeb6b8122ce",
+                        "statustype": "${url.trimEnd('/')}/catalogi/api/v1/statustypen/a4bd90f4-b80c-446b-9f68-62c5b39298ff",
                         "datumStatusGezet": "2021-09-16T14:00:00Z",
                         "statustoelichting": ""
                     }
@@ -1212,10 +1254,10 @@ internal class ZaakQueryIT(
         val body =
             """
             {
-                "url": "http://localhost:8000/zaken/api/v1/statussen/7fd765f5-ce02-475c-8091-0203c531e41f",
+                "url": "${url.trimEnd('/')}/zaken/api/v1/statussen/7fd765f5-ce02-475c-8091-0203c531e41f",
                 "uuid": "7fd765f5-ce02-475c-8091-0203c531e41f",
-                "zaak": "http://localhost:8000/zaken/api/v1/zaken/e163caad-1ca4-4ad4-9ac3-6aeb6b8122ce",
-                "statustype": "http://localhost:8000/catalogi/api/v1/statustypen/a4bd90f4-b80c-446b-9f68-62c5b39298ff",
+                "zaak": "${url.trimEnd('/')}/zaken/api/v1/zaken/e163caad-1ca4-4ad4-9ac3-6aeb6b8122ce",
+                "statustype": "${url.trimEnd('/')}/catalogi/api/v1/statustypen/a4bd90f4-b80c-446b-9f68-62c5b39298ff",
                 "datumStatusGezet": "2021-09-16T14:00:00Z",
                 "statustoelichting": ""
             }
@@ -1229,32 +1271,32 @@ internal class ZaakQueryIT(
             """
             {
               "count": 1,
-              "next": "http://api.example.org/accounts/?page=4",
-              "previous": "http://api.example.org/accounts/?page=2",
+              "next": null,
+              "previous": null,
               "results": [
                 {
-                  "url": "http://localhost:8000/zaken/api/v1/statussen/e8b5fe34-be17-4e34-a2b8-81f8a4f96201",
+                  "url": "${url.trimEnd('/')}/zaken/api/v1/statussen/e8b5fe34-be17-4e34-a2b8-81f8a4f96201",
                   "uuid": "e8b5fe34-be17-4e34-a2b8-81f8a4f96201",
-                  "zaak": "http://localhost:8000/zaken/api/v1/zaken/e163caad-1ca4-4ad4-9ac3-6aeb6b8122ce",
-                  "status": "http://localhost:8000/zaken/api/v1/statussen/7fd765f5-ce02-475c-8091-0203c531e41f",
+                  "zaak": "${url.trimEnd('/')}/zaken/api/v1/zaken/e163caad-1ca4-4ad4-9ac3-6aeb6b8122ce",
+                  "status": "${url.trimEnd('/')}/zaken/api/v1/statussen/7fd765f5-ce02-475c-8091-0203c531e41f",
                   "omschrijving": "omschrijving substatus",
                   "tijdstip": "2019-08-24T14:15:22Z",
                   "doelgroep": "betrokkenen"
                 },
                 {
-                  "url": "http://localhost:8000/zaken/api/v1/statussen/e8b5fe34-be17-4e34-a2b8-81f8a4f96201",
+                  "url": "${url.trimEnd('/')}/zaken/api/v1/statussen/e8b5fe34-be17-4e34-a2b8-81f8a4f96201",
                   "uuid": "e8b5fe34-be17-4e34-a2b8-81f8a4f96201",
-                  "zaak": "http://localhost:8000/zaken/api/v1/zaken/e163caad-1ca4-4ad4-9ac3-6aeb6b8122ce",
-                  "status": "http://localhost:8000/zaken/api/v1/statussen/7fd765f5-ce02-475c-8091-0203c531e41f",
+                  "zaak": "${url.trimEnd('/')}/zaken/api/v1/zaken/e163caad-1ca4-4ad4-9ac3-6aeb6b8122ce",
+                  "status": "${url.trimEnd('/')}/zaken/api/v1/statussen/7fd765f5-ce02-475c-8091-0203c531e41f",
                   "omschrijving": "omschrijving substatus",
                   "tijdstip": "2019-07-24T14:15:22Z",
                   "doelgroep": "betrokkenen"
                 },
                 {
-                  "url": "http://localhost:8000/zaken/api/v1/statussen/e8b5fe34-be17-4e34-a2b8-81f8a4f96201",
+                  "url": "${url.trimEnd('/')}/zaken/api/v1/statussen/e8b5fe34-be17-4e34-a2b8-81f8a4f96201",
                   "uuid": "e8b5fe34-be17-4e34-a2b8-81f8a4f96201",
-                  "zaak": "http://localhost:8000/zaken/api/v1/zaken/e163caad-1ca4-4ad4-9ac3-6aeb6b8122ce",
-                  "status": "http://localhost:8000/zaken/api/v1/statussen/7fd765f5-ce02-475c-8091-0203c531e41f",
+                  "zaak": "${url.trimEnd('/')}/zaken/api/v1/zaken/e163caad-1ca4-4ad4-9ac3-6aeb6b8122ce",
+                  "status": "${url.trimEnd('/')}/zaken/api/v1/statussen/7fd765f5-ce02-475c-8091-0203c531e41f",
                   "omschrijving": "omschrijving substatus",
                   "tijdstip": "2019-06-24T14:15:22Z",
                   "doelgroep": "intern"
@@ -1270,11 +1312,11 @@ internal class ZaakQueryIT(
         val body =
             """
             {
-                "url": "http://localhost:8000/catalogi/api/v1/statustypen/3c8f06ab-1c69-4154-9850-31bdb649e376",
+                "url": "${url.trimEnd('/')}/catalogi/api/v1/statustypen/3c8f06ab-1c69-4154-9850-31bdb649e376",
                 "omschrijving": "Zaak afgerond",
                 "omschrijvingGeneriek": "Zaak afgerond",
                 "statustekst": "test",
-                "zaaktype": "http://localhost:8000/catalogi/api/v1/zaaktypen/496f51fd-ccdb-406e-805a-e7602ae78a2b",
+                "zaaktype": "${url.trimEnd('/')}/catalogi/api/v1/zaaktypen/496f51fd-ccdb-406e-805a-e7602ae78a2b",
                 "volgnummer": 7,
                 "isEindstatus": true,
                 "informeren": true
@@ -1288,7 +1330,7 @@ internal class ZaakQueryIT(
         val body =
             """
             {
-                "url": "http://localhost:8000/catalogi/api/v1/zaaktypen/496f51fd-ccdb-406e-805a-e7602ae78a2b",
+                "url": "${url.trimEnd('/')}/catalogi/api/v1/zaaktypen/496f51fd-ccdb-406e-805a-e7602ae78a2b",
                 "identificatie": "bezwaar-behandelen",
                 "omschrijving": "Bezwaar behandelen",
                 "omschrijvingGeneriek": "Bezwaar behandelen",
@@ -1320,21 +1362,21 @@ internal class ZaakQueryIT(
                     "naam": "Bezwaar behandelen",
                     "link": "http://www.gemmaonline.nl/index.php/Referentieproces_bezwaar_behandelen"
                 },
-                "catalogus": "http://localhost:8000/catalogi/api/v1/catalogussen/8225508a-6840-413e-acc9-6422af120db1",
+                "catalogus": "${url.trimEnd('/')}/catalogi/api/v1/catalogussen/8225508a-6840-413e-acc9-6422af120db1",
                 "statustypen": [
-                    "http://localhost:8000/catalogi/api/v1/statustypen/3c8f06ab-1c69-4154-9850-31bdb649e376",
-                    "http://localhost:8000/catalogi/api/v1/statustypen/578cd763-86f0-41fe-98ea-ac0edd4fa20a",
-                    "http://localhost:8000/catalogi/api/v1/statustypen/21bd8aab-9c58-4bde-9968-7fb0ab12378e",
-                    "http://localhost:8000/catalogi/api/v1/statustypen/996931e5-290f-45ca-8b72-c0e205491b19",
-                    "http://localhost:8000/catalogi/api/v1/statustypen/a4bd90f4-b80c-446b-9f68-62c5b39298ff",
-                    "http://localhost:8000/catalogi/api/v1/statustypen/70a9b5b8-6d06-47b1-bafc-d73934c4454e",
-                    "http://localhost:8000/catalogi/api/v1/statustypen/404b3e60-b70e-4366-a6e6-6ecc3a1a1c49"
+                    "${url.trimEnd('/')}/catalogi/api/v1/statustypen/3c8f06ab-1c69-4154-9850-31bdb649e376",
+                    "${url.trimEnd('/')}/catalogi/api/v1/statustypen/578cd763-86f0-41fe-98ea-ac0edd4fa20a",
+                    "${url.trimEnd('/')}/catalogi/api/v1/statustypen/21bd8aab-9c58-4bde-9968-7fb0ab12378e",
+                    "${url.trimEnd('/')}/catalogi/api/v1/statustypen/996931e5-290f-45ca-8b72-c0e205491b19",
+                    "${url.trimEnd('/')}/catalogi/api/v1/statustypen/a4bd90f4-b80c-446b-9f68-62c5b39298ff",
+                    "${url.trimEnd('/')}/catalogi/api/v1/statustypen/70a9b5b8-6d06-47b1-bafc-d73934c4454e",
+                    "${url.trimEnd('/')}/catalogi/api/v1/statustypen/404b3e60-b70e-4366-a6e6-6ecc3a1a1c49"
                 ],
                 "resultaattypen": [],
                 "eigenschappen": [],
                 "informatieobjecttypen": [],
                 "roltypen": [
-                    "http://localhost:8000/catalogi/api/v1/roltypen/1c359a1b-c38d-47b8-bed5-994db88ead61"
+                    "${url.trimEnd('/')}/catalogi/api/v1/roltypen/1c359a1b-c38d-47b8-bed5-994db88ead61"
                 ],
                 "besluittypen": [],
                 "deelzaaktypen": [],
@@ -1503,7 +1545,7 @@ internal class ZaakQueryIT(
                   "url": "${url.trimEnd('/')}/besluiten/api/v1/besluiten/496f51fd-ccdb-406e-805a-e7602ae78a2z",
                   "identificatie": "klantportaal",
                   "verantwoordelijkeOrganisatie": "klantportaal",
-                  "besluittype": "http://localhost:8000/catalogi/api/v1/besluittypen/496f51fd-ccdb-406e-805a-e7602ae78a2b",
+                  "besluittype": "${url.trimEnd('/')}/catalogi/api/v1/besluittypen/496f51fd-ccdb-406e-805a-e7602ae78a2b",
                   "zaak": "${url.trimEnd('/')}/zaken/api/v1/zaken/496f51fd-ccdb-406e-805a-e7602ae78a2x",
                   "datum": "2019-08-24",
                   "toelichting": "toelichting",

@@ -48,7 +48,7 @@ model {
         description 'Integratie met Open Zaak besluiten-API (formele besluiten binnen een zaak).'
       }
       component zakenApi 'zaken-api' {
-        description 'Integratie met Open Zaak zaken-API.'
+        description 'Integratie met de zaken-API van elke zaakbron van de tenant (hoofdbron en leesbronnen), met de ZaakBron-seam: toegang per bron (ZaakToegang), bronnen oplossen (ZaakBronnen) en samenvoegen (ZakenLijst). Catalogusobjecten gaan via CatalogusCache.'
       }
       component openproduct 'openproduct' {
         description 'Integratie met OpenProduct (productencatalogus).'
@@ -71,6 +71,8 @@ model {
       zakenApi -> catalogiApi 'Gebruikt'
       zakenApi -> documentenApi 'Gebruikt'
       zakenApi -> objectenapi 'Gebruikt'
+      zakenApi -> zaakbronLeesbron 'Haalt zaken, catalogi en documenten op van de leesbron' 'Eigen koppeling per ZGW-component; host-binding op de URL van de bron'
+      zakenApi -> zaakbronIdp 'Vraagt een token op bij' 'OAuth2 client credentials'
       openproduct -> zakenApi 'Gebruikt'
       openproduct -> taak 'Gebruikt'
       openproduct -> documentenApi 'Gebruikt'

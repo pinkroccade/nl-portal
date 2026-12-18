@@ -67,6 +67,10 @@ weigert het in elk ander omgevingstype.
 | `lieke` / `lieke` | Lieke Leegwater | 999994013 | Woont op een adres van de Diftar-mock zonder ledigingen of stortingen |
 | `stijn` / `stijn` | Stijn Storm | 999994025 | Woont op een adres van de Diftar-mock met alleen stortingen in een verzamelcontainer |
 | `hugo` / `hugo` | Hugo Hoekstra | 999994037 | Woont op een adres van de Diftar-mock met huisletter en toevoeging |
+| `petra` / `petra` | Petra Pronk | 999994049 | Twee zaken bij de zaakbron-mock (normaal) |
+| `fenna` / `fenna` | Fenna Falen | 999994050 | De zaakbron-mock geeft een fout (503) |
+| `tim` / `tim` | Tim Trager | 999994062 | De zaakbron-mock antwoordt na 20 seconden |
+| `leon` / `leon` | Leon Leeg | 999994074 | De zaakbron-mock heeft geen zaken voor deze persoon |
 | `pieter` / `pieter` | Pieter Veldkamp | 999993653 | De demo-burger van Het Wijde Veld |
 | `ongeldig` / `ongeldig` | Onno Ongeldig | 999990008 | BSN die de elfproef niet haalt: de BFF weigert de login (reden `BSN_ONGELDIG`); om de weigering te zien |
 
@@ -127,6 +131,36 @@ staat daar aan via `permission.afval.enabled` (`imports/flags/`).
 Deze BRP-testpersonen bestaan alleen in de demo-opzet: alleen `compose.demo.yaml` mount `imports/haalcentraal/personen-test-data.json`
 in de BRP-mock van De Bosrand. De bevraging zelf volgt in epic #616; zolang die er niet is, toont het portaal nog geen afvalgegevens.
 
+## Tweede zaakbron (zaakbron-mock)
+
+Epic #1086 laat het zakenscherm zaken uit meer dan één ZGW-bron samenvoegen. Lokaal staat de tweede bron als mock
+(`nl-portal-zaakbron-mock`, een MockServer met vaste verwachtingen in `imports/zaakbron-mock/expectations.json`): in de demo-opzet
+draait hij altijd, en bij `mise run dev:diensten` via het profiel `zaakbron`. Hij luistert op poort 1081 (`ZAAKBRON_MOCK_PORT`).
+In het tenantbestand van De Bosrand is hij de bron `vergunningen` naast de hoofdbron `zaken` (Open Zaak); de drie koppelingen heten
+`zaken-vergunningen`, `catalogi-vergunningen` en `documenten-vergunningen`.
+
+> **Niet geverifieerd tegen RX.**
+> De antwoorden zijn vastgelegd in de vorm die de publieke ZGW-specificatie (ZRC 1.5, ZTC 1.3) beschrijft, en niet overgenomen van een
+> echt RX-antwoord: er is nog geen toegang tot RX preprod (zie
+> [onderzoek RX-zaken-API](../site/development/research/rx-zaken-api-en-baseline.md)). Alle gegevens zijn verzonnen en elk antwoord draagt de header
+> `X-Fixture-Herkomst` met die waarschuwing. Ordering, paginagrootte en `expand` van RX zijn dus niet nagebootst. De mock geeft altijd één pagina
+> (`next: null`) en negeert `ordering`, `pageSize`, `expand` en het filter open of gesloten, en geeft bij elk zaaktype dezelfde drie statustypen; de rolcontrole (`/rollen`) beslist hij niet per BSN, de toegang volgt hier alleen uit het zoeken per BSN.
+
+Het scenario volgt uit de testpersoon, zodat je niet hoeft te herstarten:
+
+| Testpersoon (DigiD-simulator) | BSN | Scenario van de bron |
+|---|---|---|
+| Petra Pronk (`petra`) | 999994049 | Normaal: een open (bouw) en een afgeronde zaak (evenement, met resultaat) |
+| Merel Kooyman (`merel`) | 999993847 | Normaal: één open kapvergunning, naast haar zaken in Open Zaak (samengestelde lijst) |
+| Fenna Falen (`fenna`) | 999994050 | Fout: het zoeken geeft een 503 (`problem+json`) |
+| Tim Trager (`tim`) | 999994062 | Traag: het zoeken antwoordt na 20 seconden. De bron `vergunningen` heeft een deadline van 5 seconden (`deadline: PT5S`): na 5 seconden telt de bron als ontbrekend (reden `TE_TRAAG`) en wacht de lijst niet de volle 20 seconden. Dat gedrag staat in de backend-test `ZakenLijstTest`; de e2e-suite toetst dit scenario niet |
+| Leon Leeg (`leon`) | 999994074 | Leeg: de bron antwoordt zonder zaken |
+
+Een eigen scenario zet je tijdelijk bij een draaiende mock via de MockServer-API
+(`PUT http://localhost:1081/mockserver/expectation`, dashboard op `/mockserver/dashboard`); een herstart laadt weer het bestand. Voor een
+blijvend scenario pas je `expectations.json` aan. Deze BRP-testpersonen en gebruikers bestaan alleen in de demo-opzet
+(`imports/haalcentraal/personen-test-data.json`, `keycloak/realm-template/ontwikkeling/digid-sim.json`); `mise run dev:setup` genereert het realm opnieuw.
+
 ## Optionele profielen
 
 | Profiel | Start | Poort |
@@ -137,6 +171,7 @@ in de BRP-mock van De Bosrand. De bevraging zelf volgt in epic #616; zolang die 
 | `objecten` | Open Object en Open Notificaties met fixtures | 8010, 8012 |
 | `openklant` | Open Klant met fixtures | 8014 |
 | `openproduct` | Open Product met fixtures | 8015 |
+| `zaakbron` | Zaakbron-mock: de tweede zaakbron van De Bosrand (vergunningsysteem) | 1081 |
 | `clamav` | ClamAV-virusscanner | 3310 |
 
 Profielen combineer je vrij: `docker compose --profile openzaak --profile clamav up -d`. De koppelingen

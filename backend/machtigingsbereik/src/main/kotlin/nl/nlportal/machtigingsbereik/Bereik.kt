@@ -46,19 +46,43 @@ sealed interface Bereik {
 
     fun filterProducttypen(gevraagde: Collection<UUID>): List<UUID> = gevraagde.filter(::staatToeProducttype)
 
+    /**
+     * Het bereik zoals het voor één zaakbron geldt. Voor de hoofdbron gelden [zaaktypen]; voor een leesbron alleen de zaaktypen die
+     * voor die bron zijn genoemd in `zaaktypenPerBron`, en bij een bron zonder regel niets: een leesbron valt nooit terug op
+     * [zaaktypen] (ZB-M1). Een UUID die voor de ene bron is toegestaan, zegt niets over dezelfde UUID in een andere bron.
+     */
+    fun voorBron(
+        sleutel: String,
+        hoofdbron: Boolean,
+    ): Bereik
+
     /** Geen beperking: een burger die voor zichzelf handelt, of een bedrijf met het bereik dat alles toestaat. */
     data object Onbeperkt : Bereik {
         override val zaaktypen: Set<UUID>? = null
         override val taaktypen: Set<String>? = null
         override val producttypen: Set<UUID>? = null
+
+        override fun voorBron(
+            sleutel: String,
+            hoofdbron: Boolean,
+        ): Bereik = this
     }
 
-    /** Alleen de genoemde typen; zonder typen staat het niets toe (zie [GEEN]). */
+    /**
+     * Alleen de genoemde typen; zonder typen staat het niets toe (zie [GEEN]). [zaaktypenPerBron] geeft per sleutel van een leesbron
+     * de toegestane zaaktypen; [zaaktypen] geldt alleen voor de hoofdbron.
+     */
     data class Beperkt(
         override val zaaktypen: Set<UUID> = emptySet(),
         override val taaktypen: Set<String> = emptySet(),
         override val producttypen: Set<UUID> = emptySet(),
-    ) : Bereik
+        val zaaktypenPerBron: Map<String, Set<UUID>> = emptyMap(),
+    ) : Bereik {
+        override fun voorBron(
+            sleutel: String,
+            hoofdbron: Boolean,
+        ): Bereik = if (hoofdbron) this else copy(zaaktypen = zaaktypenPerBron[sleutel].orEmpty())
+    }
 
     companion object {
         /** Niets toegestaan: het bereik van een bedrijf zonder (geconfigureerd) machtigingsbereik. */

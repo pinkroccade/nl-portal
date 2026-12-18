@@ -150,6 +150,32 @@ class ObjectsApiGedragTest {
     }
 
     @Test
+    fun `getAlleObjects leest alle pagina's met type en volgorde`() {
+        bron.enqueue(json(200, """{"count":2,"next":"https://bron.example/api/v2/objects?page=2","results":[$objectJson]}"""))
+        bron.enqueue(json(200, """{"count":2,"next":null,"results":[$objectJson]}"""))
+
+        val alle = alsBosrand { client.getAlleObjects<Map<String, Any>>(emptyList(), "https://types/1", "-record__startAt") }
+
+        assertThat(alle).hasSize(2)
+        assertThat(bron.takeRequest().path)
+            .contains("page=1")
+            .contains("pageSize=100")
+            .contains("type=")
+            .contains("ordering=")
+        assertThat(bron.takeRequest().path).contains("page=2")
+    }
+
+    @Test
+    fun `getAlleObjects faalt met PAGINA_LIMIET in plaats van een kortere lijst als de bron blijft doorverwijzen`() {
+        repeat(100) { bron.enqueue(json(200, """{"count":1000,"next":"https://bron.example/api/v2/objects?page=2","results":[$objectJson]}""")) }
+
+        val fout = alsBosrand { runCatching { client.getAlleObjects<Map<String, Any>>(emptyList()) }.exceptionOrNull() }
+
+        assertThat(fout).isInstanceOf(KoppelingException::class.java)
+        assertThat((fout as KoppelingException).soort).isEqualTo(KoppelingFoutsoort.PAGINA_LIMIET)
+    }
+
+    @Test
     fun `de client zoekt met een volgorde`() {
         bron.enqueue(json(200, """{"count":0,"results":[]}"""))
 

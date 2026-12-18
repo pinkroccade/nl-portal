@@ -51,6 +51,27 @@ export const MockOverviewPage = () => (
   ></TestProvider>
 );
 
+/** Het overzicht met een bron die niet antwoordde en geen enkele zaak van de andere bron. */
+export const MockOverviewPageOntbrekendeBron = () => (
+  <TestProvider
+    mocks={[
+      getZaken({
+        pageSize: 4,
+        content: [],
+        ontbrekendeBronnen: [
+          {
+            bronlabel: "vergunningsysteem",
+            correlatieId: "corr-9",
+            reden: "NIET_BEREIKBAAR",
+          },
+        ],
+      }),
+      getTaken({ pageSize: 5 }),
+    ]}
+    routes={route}
+  ></TestProvider>
+);
+
 export const MockOverviewPageLessTasks = () => (
   <TestProvider
     mocks={[getZaken({ pageSize: 4 }), getTaken({ pageSize: 2 })]}

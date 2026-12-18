@@ -25,6 +25,7 @@ import nl.nlportal.core.koppeling.getAllPages
 import nl.nlportal.core.koppeling.getPage
 import nl.nlportal.core.koppeling.post
 import nl.nlportal.core.tenancy.TenantDirectory
+import nl.nlportal.core.util.requireConfigured
 import nl.nlportal.zakenapi.client.request.ZaakInformatieobjecten
 import nl.nlportal.zakenapi.client.request.ZaakObjecten
 import nl.nlportal.zakenapi.client.request.ZaakObjectenImpl
@@ -44,23 +45,37 @@ import nl.nlportal.zakenapi.client.request.ZoekenImpl
 import java.util.UUID
 
 /**
- * De Zaken API van de huidige tenant. De bron (URL en authenticatie) komt per aanroep uit het [KoppelingRegister] en de
- * modulegegevens uit het tenantbestand ([ZakenApiConfiguratie]); beide volgen de tenant uit de context, dus een aanroep
- * gaat nooit naar de bron van een andere tenant. Er wordt niets per tenant bewaard.
+ * De Zaken API van één zaakbron van de huidige tenant. De bron (URL en authenticatie) komt per aanroep uit het [KoppelingRegister]
+ * onder de koppelingsnaam van die bron en de modulegegevens uit het tenantbestand ([ZaakBronConfiguratie]); beide volgen de tenant uit
+ * de context, dus een aanroep gaat nooit naar de bron van een andere tenant of een andere bron. Er wordt niets per tenant bewaard.
+ *
+ * @property sleutel de sleutel van de bron in `modules.zaken.bronnen`; een sleutel die de tenant niet kent weigert elke aanroep.
  */
 class ZakenApiClient(
     private val register: KoppelingRegister,
     private val directory: TenantDirectory,
     private val catalogi: CatalogiApiClient,
+    val sleutel: String,
 ) {
-    /** De modulegegevens van de huidige tenant. */
-    suspend fun configuratie(): ZakenApiConfiguratie = directory.module()
+    private suspend fun zakenConfiguratie(): ZakenConfiguratie = directory.module()
+
+    /** De modulegegevens van deze bron bij de huidige tenant. */
+    suspend fun configuratie(): ZaakBronConfiguratie = zakenConfiguratie().bron(sleutel).requireConfigured(MODULE, "bron `$sleutel`")
+
+    /** Of deze bron de hoofdbron van de huidige tenant is: de bron voor een verwijzing zonder bron en voor `Bereik.zaaktypen`. */
+    suspend fun isHoofdbron(): Boolean = zakenConfiguratie().hoofdbronSleutel() == sleutel
+
+    /** De Catalogi API van deze bron. */
+    suspend fun catalogiApi(): CatalogiApiClient {
+        val configuratie = configuratie()
+        return catalogi.voorKoppeling(configuratie.koppelingen.catalogi, ZgwVersieMatrix.apiVersieControle(configuratie.zgwVersie, ZgwComponent.ZTC))
+    }
 
     /** De URL van een zaak in de Zaken API van de huidige tenant, voor een filter in een volgende aanroep. */
     suspend fun getZaakUrl(zaakId: UUID): String = koppeling().url("$ZAKEN_PAD/zaken/$zaakId")
 
     /** De URL van een zaaktype in de Catalogi API van de huidige tenant, voor een filterwaarde (`zaaktype__in`, `zaaktype__not_in`). */
-    suspend fun getZaakTypeUrl(zaakTypeId: UUID): String = catalogi.zaaktypeUrl(zaakTypeId)
+    suspend fun getZaakTypeUrl(zaakTypeId: UUID): String = catalogiApi().zaaktypeUrl(zaakTypeId)
 
     suspend inline fun <reified T : Any> haal(
         pad: String,
@@ -71,6 +86,12 @@ class ZakenApiClient(
         pad: String,
         query: Map<String, List<String>> = emptyMap(),
     ): ResultPage<T> = uitvoeren { it.getPage<T>(pad, query, CRS_HEADERS) }
+
+    /**
+     * Een resource op zijn volledige URL, zoals het antwoord van de bron die noemt. De URL moet onder de basis-URL van de koppeling
+     * van deze bron vallen (host-binding): een URL naar een andere host wordt geweigerd zonder aanroep en zonder token (ZB-Z3).
+     */
+    suspend inline fun <reified T : Any> haalVanUrl(url: String): T = uitvoeren { it.get<T>(url, emptyMap(), CRS_HEADERS) }
 
     /** Alle pagina's; de volgende pagina wordt alleen gevolgd onder de basis-URL van de koppeling. */
     suspend inline fun <reified T : Any> haalAlles(
@@ -92,6 +113,16 @@ class ZakenApiClient(
     suspend fun <T : Any> zoekAllePaginas(haal: suspend (nummer: Int) -> ResultPage<T>): List<T> = uitvoeren { it.volledigOfFout(it.pagesTotGrens { nummer, _ -> haal(nummer) }) }
 
     /**
+     * Pagina's van een zoekvraag (POST) tot [aantal] items zijn gelezen of de bron geen volgende pagina meer heeft: [haal] krijgt het
+     * paginanummer (vanaf 1). Past het niet binnen de paginagrens van core, dan volgt een [KoppelingException] van soort PAGINA_LIMIET,
+     * nooit een stil kortere lijst.
+     */
+    suspend fun <T : Any> zoekTotAantal(
+        aantal: Int,
+        haal: suspend (nummer: Int) -> ResultPage<T>,
+    ): List<T> = uitvoeren { it.pagesTotAantal(aantal, haal) }
+
+    /**
      * Voert [aanroep] uit op de koppeling van de huidige tenant. De modulestatus legt core vast (KoppelingClient en KoppelingRegister).
      * Elke bronfout is een [KoppelingException]. Een aanroeper die een 404 als "niet gevonden" wil, gebruikt `nietGevondenAlsNull`; een 401 of 403
      * van de bron (soort TOEGANG_GEWEIGERD) is voor de inwoner KOPPELING_FOUT en nooit een sessiefout (ADR 0030, besluit 5 en 6).
@@ -100,7 +131,11 @@ class ZakenApiClient(
     internal suspend fun <T> uitvoeren(aanroep: suspend (KoppelingClient) -> T): T = aanroep(koppeling())
 
     // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
-    private suspend fun koppeling(): KoppelingClient = register.current(MODULE)
+    private suspend fun koppeling(): KoppelingClient {
+        val configuratie = configuratie()
+        val koppeling = register.current(MODULE, configuratie.koppelingen.zaken)
+        return koppeling.metApiVersie(ZgwVersieMatrix.apiVersieControle(configuratie.zgwVersie, ZgwComponent.ZRC))
+    }
 
     fun zaken(): Zaken = ZakenImpl(this)
 
@@ -121,7 +156,10 @@ class ZakenApiClient(
     suspend fun useNnpKvkQueryIdentificators(): Boolean = configuratie().nnpKvkQueryIdentificatoren
 
     companion object {
-        /** Modulenaam = sleutel in `nl-portal.config` en naam van de koppeling in het tenantbestand. */
+        /**
+         * De modulenaam waaronder de koppelingen van zaakbronnen hun status vastleggen (`ModuleFlag.bronnen`). De koppeling zelf heet zoals
+         * de bron die kiest (`modules.zaken.bronnen[].koppelingen.zaken`).
+         */
         const val MODULE = "zakenapi"
 
         /** Wat de Zaken API vraagt voor de coördinaten van geometrie; stond voorheen als standaardheader op de client. */

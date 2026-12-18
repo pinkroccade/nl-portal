@@ -38,7 +38,7 @@ class BesluitenQuery(
     suspend fun auditTrails(
         authentication: PortalAuthentication,
         besluit: Besluit,
-    ): List<BesluitAuditTrail> = besluitenService.getBesluitAuditTrails(ZgwUrls.extractId(besluit.url))
+    ): List<BesluitAuditTrail> = besluitenService.getBesluitAuditTrails(ZgwUrls.extractId(besluit.url), besluit.koppeling)
 
     @SchemaMapping(typeName = "Besluit", field = "documenten")
     suspend fun documenten(
@@ -47,6 +47,7 @@ class BesluitenQuery(
     ): List<Document> =
         besluitenService.getBesluitDocumenten(
             besluit = besluit.url,
+            koppeling = besluit.koppeling,
         )
 
     @SchemaMapping(typeName = "Besluit", field = "besluittype")

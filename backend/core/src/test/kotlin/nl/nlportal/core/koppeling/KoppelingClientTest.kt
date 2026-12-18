@@ -160,6 +160,26 @@ class KoppelingClientTest {
     }
 
     @Test
+    fun `een client met een API-versiecontrole leest een afwijkend antwoord gewoon en logt de afwijking zonder de body`() {
+        val logger = org.slf4j.LoggerFactory.getLogger(ApiVersieControle::class.java) as ch.qos.logback.classic.Logger
+        val appender =
+            ch.qos.logback.core.read
+                .ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>()
+                .apply { start() }
+        logger.addAppender(appender)
+        try {
+            bron.enqueue(json("""{"id":"geheime-zaak"}""").setHeader("API-version", "9.9.0"))
+
+            val zaak = alsTenant(bosrand) { register().current("zaken").metApiVersie(ApiVersieControle("ZRC", setOf("1.5"))).get<Zaak>("/zaken/z-1") }
+
+            assertThat(zaak).isEqualTo(Zaak("geheime-zaak"))
+            assertThat(appender.list.map { it.formattedMessage }.single()).contains("zaken", "9.9.0", "ZRC").doesNotContain("geheime-zaak")
+        } finally {
+            logger.detachAppender(appender)
+        }
+    }
+
+    @Test
     fun `muteren stuurt de body mee en geeft het antwoord terug, verwijderen geeft niets`() {
         bron.enqueue(json("""{"id":"nieuw"}""", 201))
         bron.enqueue(MockResponse().setResponseCode(204))
@@ -427,6 +447,41 @@ class KoppelingClientTest {
         assertThat(nummers).containsExactly(1, 2)
         assertThat(bron.takeRequest().path).isEqualTo("/zaken/_zoek?page=1")
         assertThat(bron.takeRequest().path).isEqualTo("/zaken/_zoek?page=2")
+    }
+
+    @Test
+    fun `pagesTotAantal stopt zodra er genoeg items zijn, ook als de bron nog een volgende pagina heeft`() {
+        bron.enqueue(json("""{"count":9,"next":"volgt","results":[{"id":"1"},{"id":"2"}]}"""))
+        bron.enqueue(json("""{"count":9,"next":"volgt","results":[{"id":"3"},{"id":"4"}]}"""))
+
+        val items =
+            alsTenant(bosrand) {
+                val client = register().current("zaken")
+                client.pagesTotAantal<Zaak>(3) { nummer -> client.post<Map<String, String>, ResultPage<Zaak>>("/zaken/_zoek", mapOf("a" to "b"), query = mapOf("page" to listOf("$nummer"))) }
+            }
+
+        assertThat(items).containsExactly(Zaak("1"), Zaak("2"), Zaak("3"), Zaak("4"))
+        assertThat(bron.requestCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `pagesTotAantal geeft alles als de bron minder heeft en een fout als de paginagrens eerder komt`() {
+        bron.enqueue(json("""{"count":1,"next":null,"results":[{"id":"1"}]}"""))
+        val alles = alsTenant(bosrand) { register().current("zaken").pagesTotAantal<Zaak>(50) { _ -> register().current("zaken").getPage<Zaak>("/zaken") } }
+        assertThat(alles).containsExactly(Zaak("1"))
+
+        // Elke pagina één item en altijd een volgende: nooit genoeg, dus de grens van de pager wordt een PAGINA_LIMIET-fout.
+        bron.dispatcher =
+            object : okhttp3.mockwebserver.Dispatcher() {
+                override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest) = json("""{"count":1000000,"next":"meer","results":[{"id":"x"}]}""")
+            }
+        val e =
+            fout {
+                val client = register().current("zaken")
+                client.pagesTotAantal<Zaak>(1000) { _ -> client.getPage<Zaak>("/zaken") }
+            }
+
+        assertThat(e.soort).isEqualTo(KoppelingFoutsoort.PAGINA_LIMIET)
     }
 
     @Test

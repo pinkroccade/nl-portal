@@ -20,7 +20,9 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.documentenapi.domain.Document
-import nl.nlportal.zakenapi.service.ZakenApiService
+import nl.nlportal.zakenapi.domain.BronSleutel
+import nl.nlportal.zakenapi.service.ZaakBron
+import nl.nlportal.zakenapi.service.ZaakBronnen
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -30,13 +32,21 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.web.server.ResponseStatusException
 import nl.nlportal.portal.authentication.test.JwtBuilder
+import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 class ZaakDocumentResourceTest {
-    private val zakenApiService: ZakenApiService = mock()
+    private val hoofdbron: ZaakBron = mock()
+    private val zaakBronnen: ZaakBronnen = mock()
     private val authentication: PortalAuthentication = mock()
-    private val resource = ZaakDocumentResource(zakenApiService)
+    private val resource = ZaakDocumentResource(zaakBronnen)
+
+    init {
+        runBlocking { whenever(zaakBronnen.bronOfHoofdbron(null)).thenReturn(hoofdbron) }
+    }
 
     @Test
     fun `Content-Disposition header is safely encoded when filename contains CRLF`() {
@@ -53,7 +63,7 @@ class ZaakDocumentResourceTest {
                 vertrouwelijkheidaanduiding = null,
             )
         runBlocking {
-            whenever(zakenApiService.getZaakDocumentContent("id", authentication))
+            whenever(hoofdbron.documentInhoud("id", authentication))
                 .thenReturn(document to emptyFlow())
         }
 
@@ -73,12 +83,35 @@ class ZaakDocumentResourceTest {
     fun `a document the user may not see is refused with geen toegang`() {
         val echteAuthentication = JwtBuilder().vertegenwoordigdeBsn("123456782").buildAuthentication()
         runBlocking {
-            whenever(zakenApiService.getZaakDocumentContent("id", echteAuthentication)).thenReturn(null to null)
+            whenever(hoofdbron.documentInhoud("id", echteAuthentication)).thenReturn(null to null)
         }
 
         assertThrows<GeenToegangException> {
             runBlocking { resource.getContentStreaming("id", echteAuthentication) }
         }
+    }
+
+    @Test
+    fun `de route met bronsleutel vraagt het document bij die bron`() {
+        val leesbron: ZaakBron = mock()
+        runBlocking {
+            whenever(zaakBronnen.bronOfHoofdbron(BronSleutel("lees"))).thenReturn(leesbron)
+            whenever(leesbron.documentInhoud("id", authentication)).thenReturn(null to null)
+        }
+
+        assertThrows<GeenToegangException> { runBlocking { resource.getContentStreamingVanBron("lees", "id", authentication) } }
+
+        runBlocking {
+            verify(leesbron).documentInhoud("id", authentication)
+            verify(hoofdbron, never()).documentInhoud(any(), any())
+        }
+    }
+
+    @Test
+    fun `een onbekende bronsleutel weigert met dezelfde GeenToegangException als een document zonder toegang`() {
+        runBlocking { whenever(zaakBronnen.bronOfHoofdbron(BronSleutel("bestaat-niet"))).thenThrow(GeenToegangException()) }
+
+        assertThrows<GeenToegangException> { runBlocking { resource.getContentStreamingVanBron("bestaat-niet", "id", authentication) } }
     }
 
     @Test

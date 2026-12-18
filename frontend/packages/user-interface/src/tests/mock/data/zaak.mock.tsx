@@ -26,6 +26,11 @@ export const getZaak = {
     data: {
       getZaak: {
         uuid: "82cb13cf-d2f9-4e3e-ac07-751373035ecb",
+        bron: {
+          sleutel: "zaken",
+          label: "zaaksysteem",
+          __typename: "ZaakBronVerwijzing",
+        },
         url: "https://openzaakurl/zaken/api/v1/zaken/82cb13cf-d2f9-4e3e-ac07-751373035ecb",
         omschrijving: "",
         identificatie: "ZAAK-2023-0000007947",

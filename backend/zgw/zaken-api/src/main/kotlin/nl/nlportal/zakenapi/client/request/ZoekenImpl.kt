@@ -50,6 +50,11 @@ class SearchZoekenImpl(
         return this
     }
 
+    override fun sorteerOpStartdatumAflopend(): SearchZaken {
+        criteria.put("ordering", listOf("-startdatum"))
+        return this
+    }
+
     override fun isOpen(open: Boolean): SearchZaken {
         criteria.add("einddatum__isnull", open)
         return this
@@ -67,6 +72,11 @@ class SearchZoekenImpl(
 
     override fun notInZaakTypes(zaakTypeIds: List<UUID>): SearchZaken {
         criteria.later { it.put("zaaktype__not_in", zaakTypeIds.map { id -> zakenApiClient.getZaakTypeUrl(id) }) }
+        return this
+    }
+
+    override fun ofUuids(zaakIds: List<UUID>): SearchZaken {
+        criteria.put("uuid__in", zaakIds.map { it.toString() })
         return this
     }
 

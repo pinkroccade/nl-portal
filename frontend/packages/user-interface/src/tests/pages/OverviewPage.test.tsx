@@ -18,6 +18,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import {
   MockOverviewPage,
   MockOverviewPageLessTasks,
+  MockOverviewPageOntbrekendeBron,
   MockOverviewPagePagination,
 } from "../mock/pages/OverviewPage.mock";
 import { testPaths as paths } from "../../providers/TestProvider";
@@ -34,6 +35,15 @@ describe("OverviewPage", () => {
   const viewAllTasks = () => screen.queryByText("Bekijk alle taken");
   const viewAllCases = () => screen.queryByText("Bekijk alle zaken (20)");
 
+  it("meldt dat de zaken onvolledig zijn en toont niet dat er geen zaken zijn als een bron ontbreekt", async () => {
+    render(MockOverviewPageOntbrekendeBron());
+
+    const melding = await screen.findByRole("status");
+    expect(melding).toHaveTextContent("vergunningsysteem");
+    expect(melding).toHaveTextContent("Referentienummer: corr-9");
+    expect(screen.queryByText("Er zijn geen zaken.")).toBeNull();
+  });
+
   it("should show several active cases", async () => {
     render(MockOverviewPage());
 
@@ -47,7 +57,7 @@ describe("OverviewPage", () => {
       screen.getByRole("link", { name: "case.OPENZAAK1.title" }),
     ).toHaveAttribute(
       "href",
-      paths.case("6f268986-17c2-4045-9340-94101bfad3ca"),
+      paths.case("6f268986-17c2-4045-9340-94101bfad3ca", "zaken"),
     );
 
     expect(openZaak2()).toBeVisible();
@@ -56,7 +66,7 @@ describe("OverviewPage", () => {
       screen.getByRole("link", { name: "case.OPENZAAK2.title" }),
     ).toHaveAttribute(
       "href",
-      paths.case("009e2451-44b3-4969-91e3-205d8b261fe1"),
+      paths.case("009e2451-44b3-4969-91e3-205d8b261fe1", "zaken"),
     );
 
     expect(taskFetchError()).not.toBeInTheDocument();

@@ -17,7 +17,8 @@ export interface Paths {
   noMatch: string;
   overview: string;
   cases: string;
-  case: (id?: string | number) => string;
+  /** `bron` is de bronsleutel (`Zaak.bron.sleutel`); zonder bron is het de route van de hoofdbron. */
+  case: (id?: string | number, bron?: string) => string;
   tasks: string;
   task: (id?: string | number) => string;
   messages: string;

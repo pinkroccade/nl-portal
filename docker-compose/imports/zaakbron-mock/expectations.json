@@ -1,0 +1,1061 @@
+[
+  {
+    "httpRequest": {
+      "method": "POST",
+      "path": "/zaken/api/v1/zaken/_zoek",
+      "body": {
+        "type": "JSON",
+        "json": {
+          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": ["999994049"]
+        },
+        "matchType": "ONLY_MATCHING_FIELDS"
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "count": 2,
+        "next": null,
+        "previous": null,
+        "results": [
+          {
+            "uuid": "5a0b1c2d-0000-4000-8000-000000000401",
+            "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000401",
+            "identificatie": "ZAAK-2026-0001001",
+            "omschrijving": "Omgevingsvergunning bouwactiviteit (voorbeeldzaak)",
+            "zaaktype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/zaaktypen/5a0b1c2d-0000-4000-8000-000000000101",
+            "startdatum": "2026-09-14",
+            "einddatum": null,
+            "status": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000301",
+            "resultaat": null,
+            "bronorganisatie": "051845623"
+          },
+          {
+            "uuid": "5a0b1c2d-0000-4000-8000-000000000402",
+            "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000402",
+            "identificatie": "ZAAK-2026-0000412",
+            "omschrijving": "Evenementenvergunning (voorbeeldzaak)",
+            "zaaktype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/zaaktypen/5a0b1c2d-0000-4000-8000-000000000102",
+            "startdatum": "2026-03-02",
+            "einddatum": "2026-04-20",
+            "status": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000302",
+            "resultaat": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/resultaten/5a0b1c2d-0000-4000-8000-000000000601",
+            "bronorganisatie": "051845623"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "POST",
+      "path": "/zaken/api/v1/zaken/_zoek",
+      "body": {
+        "type": "JSON",
+        "json": {
+          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": ["999993847"]
+        },
+        "matchType": "ONLY_MATCHING_FIELDS"
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "count": 1,
+        "next": null,
+        "previous": null,
+        "results": [
+          {
+            "uuid": "5a0b1c2d-0000-4000-8000-000000000403",
+            "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000403",
+            "identificatie": "ZAAK-2026-0001102",
+            "omschrijving": "Kapvergunning (voorbeeldzaak)",
+            "zaaktype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/zaaktypen/5a0b1c2d-0000-4000-8000-000000000103",
+            "startdatum": "2026-10-05",
+            "einddatum": null,
+            "status": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000303",
+            "resultaat": null,
+            "bronorganisatie": "051845623"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "POST",
+      "path": "/zaken/api/v1/zaken/_zoek",
+      "body": {
+        "type": "JSON",
+        "json": {
+          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": ["999994074"]
+        },
+        "matchType": "ONLY_MATCHING_FIELDS"
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "count": 0,
+        "next": null,
+        "previous": null,
+        "results": []
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "POST",
+      "path": "/zaken/api/v1/zaken/_zoek",
+      "body": {
+        "type": "JSON",
+        "json": {
+          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": ["999994050"]
+        },
+        "matchType": "ONLY_MATCHING_FIELDS"
+      }
+    },
+    "httpResponse": {
+      "statusCode": 503,
+      "headers": {
+        "Content-Type": [
+          "application/problem+json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "type": "about:blank",
+        "title": "Service Unavailable",
+        "status": 503,
+        "detail": "Scenario fout: de bron is niet beschikbaar."
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "POST",
+      "path": "/zaken/api/v1/zaken/_zoek",
+      "body": {
+        "type": "JSON",
+        "json": {
+          "rol__betrokkeneIdentificatie__natuurlijkPersoon__inpBsn": ["999994062"]
+        },
+        "matchType": "ONLY_MATCHING_FIELDS"
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "count": 1,
+        "next": null,
+        "previous": null,
+        "results": [
+          {
+            "uuid": "5a0b1c2d-0000-4000-8000-000000000401",
+            "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000401",
+            "identificatie": "ZAAK-2026-0001001",
+            "omschrijving": "Omgevingsvergunning bouwactiviteit (voorbeeldzaak)",
+            "zaaktype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/zaaktypen/5a0b1c2d-0000-4000-8000-000000000101",
+            "startdatum": "2026-09-14",
+            "einddatum": null,
+            "status": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000301",
+            "resultaat": null,
+            "bronorganisatie": "051845623"
+          }
+        ]
+      },
+      "delay": {
+        "timeUnit": "SECONDS",
+        "value": 20
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000401"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "uuid": "5a0b1c2d-0000-4000-8000-000000000401",
+        "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000401",
+        "identificatie": "ZAAK-2026-0001001",
+        "omschrijving": "Omgevingsvergunning bouwactiviteit (voorbeeldzaak)",
+        "zaaktype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/zaaktypen/5a0b1c2d-0000-4000-8000-000000000101",
+        "startdatum": "2026-09-14",
+        "einddatum": null,
+        "status": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000301",
+        "resultaat": null,
+        "bronorganisatie": "051845623"
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/rollen",
+      "queryStringParameters": {
+        "zaak": [
+          "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000401"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "count": 1,
+        "next": null,
+        "previous": null,
+        "results": [
+          {
+            "uuid": "5a0b1c2d-0000-4000-8000-000000000501",
+            "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/rollen/5a0b1c2d-0000-4000-8000-000000000501",
+            "zaak": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000401"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/statussen",
+      "queryStringParameters": {
+        "zaak": [
+          "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000401"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "count": 1,
+        "next": null,
+        "previous": null,
+        "results": [
+          {
+            "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000301",
+            "uuid": "5a0b1c2d-0000-4000-8000-000000000301",
+            "zaak": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000401",
+            "statustype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000202",
+            "datumStatusGezet": "2026-09-20T09:30:00+02:00"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/zaakinformatieobjecten",
+      "queryStringParameters": {
+        "zaak": [
+          "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000401"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": []
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/substatussen",
+      "queryStringParameters": {
+        "zaak": [
+          "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000401"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "count": 0,
+        "next": null,
+        "previous": null,
+        "results": []
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000402"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "uuid": "5a0b1c2d-0000-4000-8000-000000000402",
+        "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000402",
+        "identificatie": "ZAAK-2026-0000412",
+        "omschrijving": "Evenementenvergunning (voorbeeldzaak)",
+        "zaaktype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/zaaktypen/5a0b1c2d-0000-4000-8000-000000000102",
+        "startdatum": "2026-03-02",
+        "einddatum": "2026-04-20",
+        "status": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000302",
+        "resultaat": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/resultaten/5a0b1c2d-0000-4000-8000-000000000601",
+        "bronorganisatie": "051845623"
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/rollen",
+      "queryStringParameters": {
+        "zaak": [
+          "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000402"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "count": 1,
+        "next": null,
+        "previous": null,
+        "results": [
+          {
+            "uuid": "5a0b1c2d-0000-4000-8000-000000000502",
+            "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/rollen/5a0b1c2d-0000-4000-8000-000000000502",
+            "zaak": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000402"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/statussen",
+      "queryStringParameters": {
+        "zaak": [
+          "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000402"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "count": 1,
+        "next": null,
+        "previous": null,
+        "results": [
+          {
+            "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000302",
+            "uuid": "5a0b1c2d-0000-4000-8000-000000000302",
+            "zaak": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000402",
+            "statustype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000203",
+            "datumStatusGezet": "2026-04-20T14:00:00+02:00"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/zaakinformatieobjecten",
+      "queryStringParameters": {
+        "zaak": [
+          "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000402"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": []
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/substatussen",
+      "queryStringParameters": {
+        "zaak": [
+          "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000402"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "count": 0,
+        "next": null,
+        "previous": null,
+        "results": []
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000403"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "uuid": "5a0b1c2d-0000-4000-8000-000000000403",
+        "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000403",
+        "identificatie": "ZAAK-2026-0001102",
+        "omschrijving": "Kapvergunning (voorbeeldzaak)",
+        "zaaktype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/zaaktypen/5a0b1c2d-0000-4000-8000-000000000103",
+        "startdatum": "2026-10-05",
+        "einddatum": null,
+        "status": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000303",
+        "resultaat": null,
+        "bronorganisatie": "051845623"
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/rollen",
+      "queryStringParameters": {
+        "zaak": [
+          "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000403"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "count": 1,
+        "next": null,
+        "previous": null,
+        "results": [
+          {
+            "uuid": "5a0b1c2d-0000-4000-8000-000000000503",
+            "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/rollen/5a0b1c2d-0000-4000-8000-000000000503",
+            "zaak": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000403"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/statussen",
+      "queryStringParameters": {
+        "zaak": [
+          "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000403"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "count": 1,
+        "next": null,
+        "previous": null,
+        "results": [
+          {
+            "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000303",
+            "uuid": "5a0b1c2d-0000-4000-8000-000000000303",
+            "zaak": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000403",
+            "statustype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000201",
+            "datumStatusGezet": "2026-10-05T10:15:00+02:00"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/zaakinformatieobjecten",
+      "queryStringParameters": {
+        "zaak": [
+          "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000403"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": []
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/substatussen",
+      "queryStringParameters": {
+        "zaak": [
+          "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000403"
+        ]
+      }
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "count": 0,
+        "next": null,
+        "previous": null,
+        "results": []
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000301"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000301",
+        "uuid": "5a0b1c2d-0000-4000-8000-000000000301",
+        "zaak": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000401",
+        "statustype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000202",
+        "datumStatusGezet": "2026-09-20T09:30:00+02:00"
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000302"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000302",
+        "uuid": "5a0b1c2d-0000-4000-8000-000000000302",
+        "zaak": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000402",
+        "statustype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000203",
+        "datumStatusGezet": "2026-04-20T14:00:00+02:00"
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000303"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/statussen/5a0b1c2d-0000-4000-8000-000000000303",
+        "uuid": "5a0b1c2d-0000-4000-8000-000000000303",
+        "zaak": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000403",
+        "statustype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000201",
+        "datumStatusGezet": "2026-10-05T10:15:00+02:00"
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/zaken/api/v1/resultaten/5a0b1c2d-0000-4000-8000-000000000601"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "uuid": "5a0b1c2d-0000-4000-8000-000000000601",
+        "url": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/resultaten/5a0b1c2d-0000-4000-8000-000000000601",
+        "zaak": "http://nl-portal-zaakbron-mock:1080/zaken/api/v1/zaken/5a0b1c2d-0000-4000-8000-000000000402",
+        "resultaattype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/resultaattypen/5a0b1c2d-0000-4000-8000-000000000701",
+        "toelichting": "Vergunning verleend (voorbeeld)"
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/catalogi/api/v1/zaaktypen/5a0b1c2d-0000-4000-8000-000000000101"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "url": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/zaaktypen/5a0b1c2d-0000-4000-8000-000000000101",
+        "identificatie": "VERGUNNING-BOUW",
+        "omschrijving": "Omgevingsvergunning bouwactiviteit",
+        "omschrijvingGeneriek": "Vergunning"
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/catalogi/api/v1/zaaktypen/5a0b1c2d-0000-4000-8000-000000000102"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "url": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/zaaktypen/5a0b1c2d-0000-4000-8000-000000000102",
+        "identificatie": "VERGUNNING-EVENEMENT",
+        "omschrijving": "Evenementenvergunning",
+        "omschrijvingGeneriek": "Vergunning"
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/catalogi/api/v1/zaaktypen/5a0b1c2d-0000-4000-8000-000000000103"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "url": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/zaaktypen/5a0b1c2d-0000-4000-8000-000000000103",
+        "identificatie": "VERGUNNING-KAP",
+        "omschrijving": "Kapvergunning",
+        "omschrijvingGeneriek": "Vergunning"
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000201"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "url": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000201",
+        "omschrijving": "Ontvangen",
+        "omschrijvingGeneriek": "Ontvangen",
+        "isEindstatus": false,
+        "volgnummer": 1
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000202"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "url": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000202",
+        "omschrijving": "In behandeling",
+        "omschrijvingGeneriek": "In behandeling",
+        "isEindstatus": false,
+        "volgnummer": 2
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000203"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "url": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000203",
+        "omschrijving": "Afgerond",
+        "omschrijvingGeneriek": "Afgerond",
+        "isEindstatus": true,
+        "volgnummer": 3
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/catalogi/api/v1/statustypen"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "count": 3,
+        "next": null,
+        "previous": null,
+        "results": [
+          {
+            "url": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000201",
+            "omschrijving": "Ontvangen",
+            "omschrijvingGeneriek": "Ontvangen",
+            "isEindstatus": false,
+            "volgnummer": 1
+          },
+          {
+            "url": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000202",
+            "omschrijving": "In behandeling",
+            "omschrijvingGeneriek": "In behandeling",
+            "isEindstatus": false,
+            "volgnummer": 2
+          },
+          {
+            "url": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/statustypen/5a0b1c2d-0000-4000-8000-000000000203",
+            "omschrijving": "Afgerond",
+            "omschrijvingGeneriek": "Afgerond",
+            "isEindstatus": true,
+            "volgnummer": 3
+          }
+        ]
+      }
+    }
+  },
+  {
+    "httpRequest": {
+      "method": "GET",
+      "path": "/catalogi/api/v1/resultaattypen/5a0b1c2d-0000-4000-8000-000000000701"
+    },
+    "httpResponse": {
+      "statusCode": 200,
+      "headers": {
+        "Content-Type": [
+          "application/json"
+        ],
+        "API-version": [
+          "1.5.0"
+        ],
+        "X-Fixture-Herkomst": [
+          "Vorm uit de publieke ZGW-spec (ZRC 1.5, ZTC 1.3); niet geverifieerd tegen RX. Verzonnen gegevens, geen echte personen."
+        ]
+      },
+      "body": {
+        "url": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/resultaattypen/5a0b1c2d-0000-4000-8000-000000000701",
+        "zaaktype": "http://nl-portal-zaakbron-mock:1080/catalogi/api/v1/zaaktypen/5a0b1c2d-0000-4000-8000-000000000102",
+        "omschrijving": "Verleend",
+        "omschrijvingGeneriek": "Verleend",
+        "resultaattypeomschrijving": "Vergunning verleend",
+        "selectielijstklasse": "https://example.invalid/selectielijst/voorbeeld",
+        "toelichting": null
+      }
+    }
+  }
+]

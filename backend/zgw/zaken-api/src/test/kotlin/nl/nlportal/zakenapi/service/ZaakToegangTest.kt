@@ -28,7 +28,9 @@ import nl.nlportal.machtigingsbereik.Machtigingsbereik
 import nl.nlportal.portal.authentication.domain.PortalAuthentication
 import nl.nlportal.portal.authentication.test.JwtBuilder
 import nl.nlportal.zakenapi.client.ZakenApiClient
-import nl.nlportal.zakenapi.client.ZakenApiConfiguratie
+import nl.nlportal.zakenapi.ZakenTestConfiguratie
+import nl.nlportal.zakenapi.client.ZakenTenantConfiguratie
+import nl.nlportal.documentenapi.client.DocumentenApiClient
 import nl.nlportal.zgw.objectenapi.service.ObjectenApiService
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -69,8 +71,8 @@ class ZaakToegangTest {
 
     private fun service(
         bereik: Bereik,
-        configuratie: ZakenApiConfiguratie = ZakenApiConfiguratie(),
-    ): ZakenApiService {
+        kvk: Boolean = false,
+    ): ZaakBron {
         val tenant: TenantDefinition =
             TestTenants.tenant(
                 BOSRAND,
@@ -79,11 +81,11 @@ class ZaakToegangTest {
                         "zakenapi" to TestTenants.zgwKoppeling(bron.url("/").toString().trimEnd('/'), "bosrand", "zaken-secret", oin = BOSRAND),
                         "catalogiapi" to TestTenants.zgwKoppeling("https://catalogi.example.nl", "bosrand", "catalogi-secret", oin = BOSRAND),
                     ),
-                modules = mapOf("zakenapi" to configuratie),
+                modules = mapOf(ZakenTenantConfiguratie.NAAM to ZakenTestConfiguratie.enkeleBron(nnpKvkQueryIdentificatoren = kvk)),
             )
         val register = TestTenants.register(tenant)
-        val client = ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register))
-        return ZakenApiService(client, mock<DocumentenApiService>(), mock<ObjectenApiService>(), Machtigingsbereik { bereik })
+        val client = ZakenApiClient(register, TestTenants.directory(tenant), CatalogiApiClient(register), ZakenTestConfiguratie.HOOFDBRON)
+        return ZgwZaakBron(client, mock<DocumentenApiService>(), mock<DocumentenApiClient>(), mock<ObjectenApiService>(), StandaardZaakToegang(client, Machtigingsbereik { bereik }), CatalogusCache())
     }
 
     private fun pagina() =
@@ -132,7 +134,7 @@ class ZaakToegangTest {
             bron.enqueue(pagina())
             val service = service(Bereik.Beperkt(zaaktypen = setOf(typeA, typeB)))
 
-            TestTenants.alsTenant(BOSRAND) { service.getZaken(1, authentication = bedrijf(), zaakTypeUUIDs = listOf(typeB, typeC)) }
+            TestTenants.alsTenant(BOSRAND) { service.zaken(bedrijf(), ZaakVraag(zaakTypeUUIDs = listOf(typeB, typeC))) }
 
             val body = bron.takeRequest().body.readUtf8()
             assertThat(body).contains("$typeB").doesNotContain("$typeA").doesNotContain("$typeC")
@@ -143,7 +145,7 @@ class ZaakToegangTest {
         runTest {
             val service = service(Bereik.Beperkt(zaaktypen = setOf(typeA)))
 
-            val pagina = TestTenants.alsTenant(BOSRAND) { service.getZaken(1, authentication = bedrijf(), zaakTypeUUIDs = listOf(typeB)) }
+            val pagina = TestTenants.alsTenant(BOSRAND) { service.zaken(bedrijf(), ZaakVraag(zaakTypeUUIDs = listOf(typeB))) }
 
             assertThat(pagina.content).isEmpty()
             assertThat(bron.requestCount).isZero()
@@ -155,7 +157,7 @@ class ZaakToegangTest {
             bron.enqueue(pagina())
             val service = service(Bereik.Onbeperkt)
 
-            TestTenants.alsTenant(BOSRAND) { service.getZaken(1, authentication = bedrijf(), zaakTypeUUIDs = listOf(typeB)) }
+            TestTenants.alsTenant(BOSRAND) { service.zaken(bedrijf(), ZaakVraag(zaakTypeUUIDs = listOf(typeB))) }
 
             assertThat(bron.takeRequest().body.readUtf8()).contains("$typeB")
         }
@@ -165,7 +167,7 @@ class ZaakToegangTest {
         runTest {
             val service = service(Bereik.Onbeperkt)
 
-            val pagina = TestTenants.alsTenant(BOSRAND) { service.getZaken(1, authentication = bedrijf(), zaakTypeUUIDs = emptyList()) }
+            val pagina = TestTenants.alsTenant(BOSRAND) { service.zaken(bedrijf(), ZaakVraag(zaakTypeUUIDs = emptyList())) }
 
             assertThat(pagina.content).isEmpty()
             assertThat(bron.requestCount).isZero()
@@ -178,8 +180,8 @@ class ZaakToegangTest {
             val service = service(Bereik.Onbeperkt)
 
             TestTenants.alsTenant(BOSRAND) {
-                service.getZaak(zaakId, bedrijf())
-                service.getZaakDocumentContent(zaakId.toString(), bedrijf())
+                service.zaak(zaakId, bedrijf())
+                service.documentInhoud(zaakId.toString(), bedrijf())
             }
 
             assertThat(rollen).hasSize(2)
@@ -194,8 +196,8 @@ class ZaakToegangTest {
             val service = service(Bereik.Beperkt(zaaktypen = setOf(typeA)))
 
             TestTenants.alsTenant(BOSRAND) {
-                assertThrows<GeenToegangException> { service.getZaak(zaakId, bedrijf()) }
-                assertThrows<GeenToegangException> { service.getZaakDocumentContent(zaakId.toString(), bedrijf()) }
+                assertThrows<GeenToegangException> { service.zaak(zaakId, bedrijf()) }
+                assertThrows<GeenToegangException> { service.documentInhoud(zaakId.toString(), bedrijf()) }
             }
         }
 
@@ -203,11 +205,11 @@ class ZaakToegangTest {
     fun `de KvK-vlag aan geeft in detail en download dezelfde rolquery op kvkNummer`() =
         runTest {
             dispatcher(typeA)
-            val service = service(Bereik.Onbeperkt, ZakenApiConfiguratie(nnpKvkQueryIdentificatoren = true))
+            val service = service(Bereik.Onbeperkt, kvk = true)
 
             TestTenants.alsTenant(BOSRAND) {
-                service.getZaak(zaakId, bedrijf())
-                service.getZaakDocumentContent(zaakId.toString(), bedrijf())
+                service.zaak(zaakId, bedrijf())
+                service.documentInhoud(zaakId.toString(), bedrijf())
             }
 
             assertThat(rollen).hasSize(2)
@@ -222,8 +224,8 @@ class ZaakToegangTest {
             val service = service(Bereik.Onbeperkt)
 
             TestTenants.alsTenant(BOSRAND) {
-                service.getZaak(zaakId, bedrijf())
-                service.getZaakDocumentContent(zaakId.toString(), bedrijf())
+                service.zaak(zaakId, bedrijf())
+                service.documentInhoud(zaakId.toString(), bedrijf())
             }
 
             assertThat(rollen[1]).isEqualTo(rollen[0])

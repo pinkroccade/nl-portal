@@ -18,6 +18,8 @@ package nl.nlportal.openproduct.autoconfigure
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.openproduct.tenant.OpenProductConfiguratie
 import nl.nlportal.openproduct.tenant.OpenProductTenantConfiguratie
+import nl.nlportal.zakenapi.client.ZakenConfiguratie
+import nl.nlportal.zakenapi.client.ZakenTenantConfiguratie
 import org.springframework.beans.factory.InitializingBean
 
 /**
@@ -30,6 +32,13 @@ class OpenProductKoppelingControle(
     override fun afterPropertiesSet() {
         val metOpenProduct = directory.tenants.filter { it.module(OpenProductConfiguratie::class) != null }
         metOpenProduct.forEach { tenant ->
+            // De zaken van een product komen uit de hoofdbron van `modules.zaken`.
+            if (tenant.module(ZakenConfiguratie::class) == null) {
+                error(
+                    "Tenant ${tenant.oin.value} heeft modules.${OpenProductTenantConfiguratie.NAAM}, maar niet modules.${ZakenTenantConfiguratie.NAAM}. " +
+                        "Voeg die toe aan het tenantbestand.",
+                )
+            }
             listOf(OpenProductTenantConfiguratie.KOPPELING, OpenProductTenantConfiguratie.KOPPELING_PRODUCTTYPEN)
                 .firstOrNull { it !in tenant.koppelingen }
                 ?.let {

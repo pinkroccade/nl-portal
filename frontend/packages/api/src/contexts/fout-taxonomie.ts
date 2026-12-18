@@ -65,6 +65,8 @@ export const FOUTCODE_UITKOMST: Record<string, FoutUitkomst> = {
   AFVAL_INSCHRIJFDATUM_ONTBREEKT: "onverwacht",
   AFVAL_NIET_BIJ_MACHTIGING: "onverwacht",
   AFVAL_PERIODE_ONGELDIG: "onverwacht",
+  // Een pagina of paginagrootte buiten de grenzen van de zakenlijst (#1099, ZB-D2): de frontend vraagt dat zelf nooit, dus "onverwacht".
+  ZAKEN_PAGINERING_ONGELDIG: "onverwacht",
 };
 
 // Volgorde bij meerdere GraphQL-fouten in één antwoord: de zwaarste uitkomst wint.

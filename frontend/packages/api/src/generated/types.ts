@@ -886,6 +886,20 @@ export enum OnderwerpObjectIndentificatorType {
   Zaak = 'ZAAK'
 }
 
+export type OntbrekendeBron = {
+  __typename?: 'OntbrekendeBron';
+  bronlabel: Scalars['String']['output'];
+  correlatieId: Scalars['String']['output'];
+  reden: OntbrekendeBronReden;
+};
+
+export enum OntbrekendeBronReden {
+  Geweigerd = 'GEWEIGERD',
+  NietBereikbaar = 'NIET_BEREIKBAAR',
+  TeGroot = 'TE_GROOT',
+  TeTraag = 'TE_TRAAG'
+}
+
 export type OpenKlant2Adres = {
   __typename?: 'OpenKlant2Adres';
   adresregel1?: Maybe<Scalars['String']['output']>;
@@ -2002,6 +2016,7 @@ export type QueryGetUserKlantContactenArgs = {
 
 
 export type QueryGetZaakArgs = {
+  bron?: InputMaybe<Scalars['String']['input']>;
   id: Scalars['UUID']['input'];
 };
 
@@ -2146,6 +2161,7 @@ export type Vestiging = {
 export type Zaak = {
   __typename?: 'Zaak';
   besluiten: Array<Besluit>;
+  bron: ZaakBronVerwijzing;
   documenten: Array<Document>;
   einddatum?: Maybe<Scalars['Date']['output']>;
   identificatie: Scalars['String']['output'];
@@ -2161,6 +2177,12 @@ export type Zaak = {
   zaaktype: ZaakType;
 };
 
+export type ZaakBronVerwijzing = {
+  __typename?: 'ZaakBronVerwijzing';
+  label: Scalars['String']['output'];
+  sleutel: Scalars['String']['output'];
+};
+
 export type ZaakDetails = {
   __typename?: 'ZaakDetails';
   data: Array<Scalars['JSON']['output']>;
@@ -2169,9 +2191,11 @@ export type ZaakDetails = {
 
 export type ZaakPage = {
   __typename?: 'ZaakPage';
+  afgekapt: Scalars['Boolean']['output'];
   content: Array<Zaak>;
   number: Scalars['Int']['output'];
   numberOfElements: Scalars['Int']['output'];
+  ontbrekendeBronnen: Array<OntbrekendeBron>;
   size: Scalars['Int']['output'];
   totalElements: Scalars['Int']['output'];
   totalPages: Scalars['Int']['output'];

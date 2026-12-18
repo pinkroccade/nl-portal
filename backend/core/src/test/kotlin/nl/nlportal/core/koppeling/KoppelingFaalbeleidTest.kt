@@ -15,11 +15,13 @@
  */
 package nl.nlportal.core.koppeling
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import java.time.Duration
 import java.util.concurrent.CancellationException
 
 class KoppelingFaalbeleidTest {
@@ -178,5 +180,54 @@ class KoppelingFaalbeleidTest {
     @Test
     fun `een GeenToegangException draagt een vaste melding zonder gegevens van de aanvraag`() {
         assertThat(GeenToegangException().message).isEqualTo("Geen toegang")
+    }
+
+    @Test
+    fun `een gelukte bron geeft de waarde`() {
+        val uitkomst = runBlocking { bronUitkomst("zaken", Duration.ofSeconds(5)) { "zaken" } }
+
+        assertThat((uitkomst as BronUitkomst.Gelukt).waarde).isEqualTo("zaken")
+    }
+
+    @Test
+    fun `een koppelingsfout is een mislukte bron met dezelfde fout`() {
+        val bronfout = fout(500)
+
+        val uitkomst = runBlocking { bronUitkomst<String>("zaken", Duration.ofSeconds(5)) { throw bronfout } }
+
+        assertThat((uitkomst as BronUitkomst.Mislukt).fout).isSameAs(bronfout)
+    }
+
+    @Test
+    fun `een bron die de deadline overschrijdt is een mislukte bron van soort TIMEOUT en wordt geannuleerd`() {
+        var geannuleerd = false
+        val uitkomst =
+            runBlocking {
+                bronUitkomst<String>("zaken", Duration.ofMillis(100)) {
+                    try {
+                        delay(10_000)
+                        "te laat"
+                    } finally {
+                        geannuleerd = true
+                    }
+                }
+            }
+
+        val fout = (uitkomst as BronUitkomst.Mislukt).fout
+        assertThat(fout.soort).isEqualTo(KoppelingFoutsoort.TIMEOUT)
+        assertThat(fout.koppeling).isEqualTo("zaken")
+        assertThat(geannuleerd).isTrue()
+    }
+
+    @Test
+    fun `een andere fout dan een koppelingsfout of de deadline gaat door bij een bron`() {
+        assertThatThrownBy { runBlocking { bronUitkomst<String>("zaken", Duration.ofSeconds(5)) { throw IllegalStateException("kapot") } } }
+            .isInstanceOf(IllegalStateException::class.java)
+    }
+
+    @Test
+    fun `een annulering van buiten gaat door bij een bron`() {
+        assertThatThrownBy { runBlocking { bronUitkomst<String>("zaken", Duration.ofSeconds(5)) { throw CancellationException("geannuleerd") } } }
+            .isInstanceOf(CancellationException::class.java)
     }
 }

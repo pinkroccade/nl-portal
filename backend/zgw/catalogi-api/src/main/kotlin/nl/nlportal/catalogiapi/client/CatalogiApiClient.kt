@@ -20,6 +20,7 @@ import nl.nlportal.catalogiapi.domain.ResultaatType
 import nl.nlportal.catalogiapi.domain.StatusType
 import nl.nlportal.catalogiapi.domain.ZaakStatusType
 import nl.nlportal.catalogiapi.domain.ZaakType
+import nl.nlportal.core.koppeling.ApiVersieControle
 import nl.nlportal.core.koppeling.KoppelingClient
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.koppeling.get
@@ -32,12 +33,34 @@ import java.util.UUID
  */
 class CatalogiApiClient(
     private val register: KoppelingRegister,
+    /** De naam van de koppeling in het tenantbestand; een zaakbron met een eigen Catalogi API kiest er een via [voorKoppeling]. */
+    private val koppelingNaam: String = MODULE,
+    /** Toetst de `API-version`-header van elk antwoord aan de ondersteunde versies; een afwijking wordt gelogd. */
+    private val apiVersie: ApiVersieControle? = null,
 ) {
+    /** Dezelfde client voor de Catalogi API van een andere koppeling; de status blijft onder [MODULE] staan, per koppeling. */
+    fun voorKoppeling(
+        naam: String,
+        apiVersie: ApiVersieControle? = null,
+    ): CatalogiApiClient = CatalogiApiClient(register, naam, apiVersie)
+
     suspend fun getStatusTypes(zaakType: String): List<StatusType> = haalLijst("statustypen", mapOf("zaaktype" to listOf(zaakType), "status" to listOf("definitief")))
 
     suspend fun getStatusType(statusTypeId: UUID): ZaakStatusType = haal("statustypen/$statusTypeId")
 
     suspend fun getZaakType(zaakTypeId: UUID): ZaakType = haal("zaaktypen/$zaakTypeId")
+
+    /**
+     * Het zaaktype op zijn volledige URL, zoals de zaak die noemt. De URL moet onder de basis-URL van deze koppeling vallen
+     * (host-binding): een URL naar een andere host wordt geweigerd zonder aanroep en zonder token, ook als de UUID bekend is (ZB-Z3).
+     */
+    suspend fun getZaakTypeVanUrl(zaakTypeUrl: String): ZaakType = koppeling().get<ZaakType>(zaakTypeUrl, emptyMap(), CRS_HEADERS)
+
+    /** Het statustype op zijn volledige URL, met dezelfde host-binding als [getZaakTypeVanUrl]. */
+    suspend fun getStatusTypeVanUrl(statusTypeUrl: String): ZaakStatusType = koppeling().get<ZaakStatusType>(statusTypeUrl, emptyMap(), CRS_HEADERS)
+
+    /** Het resultaattype op zijn volledige URL, met dezelfde host-binding als [getZaakTypeVanUrl]. */
+    suspend fun getResultaatTypeVanUrl(resultaatTypeUrl: String): ResultaatType = koppeling().get<ResultaatType>(resultaatTypeUrl, emptyMap(), CRS_HEADERS)
 
     suspend fun getBesluitTypes(zaakType: String): List<BesluitType> = haalLijst("besluittypen", mapOf("zaaktype" to listOf(zaakType)))
 
@@ -61,7 +84,7 @@ class CatalogiApiClient(
     ): List<T> = koppeling().getAllPages<T>("$PAD/$pad", query, CRS_HEADERS)
 
     // De client wordt per aanroep opgehaald en nooit bewaard: hij hoort bij één tenant.
-    private suspend fun koppeling(): KoppelingClient = register.current(MODULE)
+    private suspend fun koppeling(): KoppelingClient = register.current(MODULE, koppelingNaam).metApiVersie(apiVersie)
 
     companion object {
         /** Modulenaam = sleutel in `nl-portal.config` en naam van de koppeling in het tenantbestand. */

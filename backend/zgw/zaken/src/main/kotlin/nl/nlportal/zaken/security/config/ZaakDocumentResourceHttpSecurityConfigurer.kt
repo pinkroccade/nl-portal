@@ -25,6 +25,7 @@ class ZaakDocumentResourceHttpSecurityConfigurer : HttpSecurityConfigurer {
     override fun configure(http: ServerHttpSecurity) {
         http.authorizeExchange { authorize ->
             authorize.pathMatchers(GET, "/api/zakenapi/zaakdocument/{zaakDocumentId}/content").authenticated()
+            authorize.pathMatchers(GET, "/api/zakenapi/zaakdocument/{bron}/{zaakDocumentId}/content").authenticated()
         }
     }
 }

@@ -62,6 +62,10 @@ services:
     nl-portal-diftar-mock:
         profiles: !reset []
 
+    # De mock van de tweede zaakbron (vergunningsysteem) van De Bosrand.
+    nl-portal-zaakbron-mock:
+        profiles: !reset []
+
     # Landingspagina die de backoffice (bijvoorbeeld het Sociaal Portaal) voorstelt: de taak-link uit Open Object wijst hiernaartoe.
     # Zie voorbeelden/taak/taak-aanmaken.sh.
     nl-portal-sociaal-portaal-mock:
