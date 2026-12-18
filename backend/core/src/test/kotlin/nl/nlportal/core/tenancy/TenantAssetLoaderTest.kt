@@ -17,6 +17,7 @@ package nl.nlportal.core.tenancy
 
 import nl.nlportal.core.tenancy.TenantFileViolation.Code
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
@@ -125,5 +126,24 @@ class TenantAssetLoaderTest {
         tenantBestand("/api/public/tenant-assets/logo.png")
 
         assertThat(laad(metAssetmap = false).violations).isEmpty()
+    }
+
+    @Test
+    fun `de start weigert zonder assetmap als een thema naar een asset verwijst, met de OIN`() {
+        tenantBestand("/api/public/tenant-assets/logo.png")
+        val tenants = laad(metAssetmap = false).tenants
+
+        assertThatThrownBy { controleerAssetmapAanwezig(tenants, null) }
+            .isInstanceOf(IllegalStateException::class.java)
+            .hasMessageContaining(oin)
+            .hasMessageContaining("nl-portal.assetmap")
+        controleerAssetmapAanwezig(tenants, assets)
+    }
+
+    @Test
+    fun `zonder verwijzing naar een asset is een assetmap niet nodig`() {
+        tenantBestand("data:image/png;base64,AAAA")
+
+        controleerAssetmapAanwezig(laad(metAssetmap = false).tenants, null)
     }
 }

@@ -29,6 +29,11 @@ nagelopen; wat niet is nagegaan, staat bij de restrisico's.
 - **Foutafhandeling (verplicht)**: bij het opstarten geeft een ontbrekend bestand `ASSET_ONTBREEKT` en een ongeldig of te groot
   bestand `ASSET_ONGELDIG`, met de OIN en het veld maar zonder pad. Het endpoint geeft bij elke weigering een 404 zonder reden.
 
+## Standaarden
+
+- **ASVS 5.0**: V5 (bestandsverwerking: type, grootte, opslagpad, serveren met correcte headers), V3 (browserbeveiliging: `nosniff`, CSP) en V4 (API: alleen GET, geen verborgen functies).
+- **NLGov REST API Design Rules**: `GET /api/public/tenant-assets/{naam}` is een publieke, alleen-lezen resource onder het bestaande `/api/public`-pad met standaard HTTP-statuscodes (`200`, `304`, `404`).
+
 ## STRIDE
 
 | Categorie | Vraag | Van toepassing? | Mitigatie |

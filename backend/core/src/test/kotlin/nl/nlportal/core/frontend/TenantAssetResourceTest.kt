@@ -17,17 +17,11 @@ package nl.nlportal.core.frontend
 
 import nl.nlportal.core.tenancy.TenantAsset
 import nl.nlportal.core.testing.TestTenants
-import nl.nlportal.core.tenancy.Thema
-import nl.nlportal.core.tenancy.GeheimenBron
-import nl.nlportal.core.tenancy.TenantDirectory
-import nl.nlportal.core.tenancy.TenantWebFilter
-import nl.nlportal.core.tenancy.TrustedProxies
+import nl.nlportal.testing.TenantAssetsConfiguratie
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
-import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
@@ -41,26 +35,10 @@ import java.nio.file.Path
  */
 @SpringBootTest(properties = ["nl-portal.test.eigen-tenants=true"])
 @AutoConfigureWebTestClient(timeout = "36000")
-@Import(TenantAssetResourceTest.Tenants::class)
+@Import(TenantAssetsConfiguratie::class)
 class TenantAssetResourceTest(
     @Autowired private val client: WebTestClient,
 ) {
-    @TestConfiguration(proxyBeanMethods = false)
-    open class Tenants {
-        @Bean
-        open fun tenantDirectory(): TenantDirectory =
-            TestTenants.directory(
-                TestTenants.tenant(TestTenants.BOSRAND, domeinen = listOf(BOSRAND), thema = Thema("Bosrand", "${TenantAsset.PAD}logo.svg", "${TenantAsset.PAD}fav.png")),
-                TestTenants.tenant(TestTenants.WIJDE_VELD, domeinen = listOf(WIJDE_VELD), thema = Thema("Wijde Veld", "data:image/png;base64,AAAA")),
-            )
-
-        @Bean
-        open fun tenantWebFilter(directory: TenantDirectory) = TenantWebFilter(directory, TrustedProxies(emptyList()))
-
-        @Bean
-        open fun geheimenBron(): GeheimenBron = TestTenants.ALLE_GEHEIMEN
-    }
-
     private fun haal(
         host: String,
         naam: String,
@@ -119,6 +97,22 @@ class TenantAssetResourceTest(
     fun `een tenant krijgt nooit het bestand van een andere tenant`() {
         haal(WIJDE_VELD, "logo.svg").expectStatus().isNotFound
         haal(WIJDE_VELD, "fav.png").expectStatus().isNotFound
+        haal(BOSRAND, "script.svg").expectStatus().isNotFound
+    }
+
+    @Test
+    fun `een door het thema genoemde SVG met script wordt niet geserveerd`() {
+        haal(WIJDE_VELD, "script.svg").expectStatus().isNotFound
+    }
+
+    @Test
+    fun `een door het thema genoemd bestand boven de maximale grootte wordt niet geserveerd`() {
+        haal(WIJDE_VELD, "groot.png").expectStatus().isNotFound
+    }
+
+    @Test
+    fun `een door het thema genoemd bestand waarvan de inhoud niet bij het type past wordt niet geserveerd`() {
+        haal(DERDE, "nep.png").expectStatus().isNotFound
     }
 
     @Test
@@ -139,8 +133,9 @@ class TenantAssetResourceTest(
     }
 
     companion object {
-        private const val BOSRAND = "bosrand.example"
-        private const val WIJDE_VELD = "wijdeveld.example"
+        private const val BOSRAND = TenantAssetsConfiguratie.BOSRAND_HOST
+        private const val WIJDE_VELD = TenantAssetsConfiguratie.WIJDE_VELD_HOST
+        private const val DERDE = TenantAssetsConfiguratie.DERDE_HOST
         private const val SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"1\" height=\"1\"/></svg>"
         private val map: Path = Files.createTempDirectory("tenant-assets")
 
@@ -152,6 +147,10 @@ class TenantAssetResourceTest(
             Files.writeString(bosrand.resolve("script.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>1</script></svg>")
             val wijdeVeld = map.resolve(TestTenants.WIJDE_VELD.value).also { Files.createDirectories(it) }
             Files.writeString(wijdeVeld.resolve("logo.svg"), SVG)
+            Files.writeString(wijdeVeld.resolve("script.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>1</script></svg>")
+            Files.write(wijdeVeld.resolve("groot.png"), byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(TenantAsset.MAX_BYTES))
+            val derde = map.resolve(TenantAssetsConfiguratie.DERDE.value).also { Files.createDirectories(it) }
+            Files.writeString(derde.resolve("nep.png"), "<html>geen png</html>")
         }
 
         @JvmStatic
