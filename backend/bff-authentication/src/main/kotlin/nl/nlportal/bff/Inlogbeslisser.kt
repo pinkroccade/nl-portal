@@ -45,7 +45,7 @@ sealed interface Inlogbeslissing {
  *  - inlogmiddel uit een claim die een IdP-mapper zet (nooit uit de hint), en het middel staat aan voor de tenant;
  *  - digid-machtigen en eHerkenning worden geweigerd (eHerkenning is nog niet gebouwd);
  *  - geen BSN-claim (`nin`, `legal_subject`, `legal_subject_id`) in het ID-token: die horen alleen in de userinfo, anders weigert de login (vangnet);
- *  - geen vertegenwoordiging (`legal_subject` of `legal_subject_id`, uit de userinfo) en geen `kvk`-claim zolang machtigen en eHerkenning uit staan;
+ *  - geen vertegenwoordiging (`legal_subject` of `legal_subject_id`, uit de userinfo) en geen `kvk`-claim (ID-token of userinfo) zolang machtigen en eHerkenning uit staan;
  *  - per inlogmiddel de verplichte claims ([VERPLICHT]): `nin` en `nin_type` uit de userinfo, `acr` uit het ID-token;
  *  - `acr` is al genormaliseerd door Keycloak naar een van de vier niveaunamen ([Betrouwbaarheidsniveau]), minstens het minimum van de
  *    tenant; een onbekende of lege waarde geldt als afwezig en wordt geweigerd;
@@ -87,7 +87,8 @@ class Inlogbeslisser {
         // "geen LegalSubjectID" bewust een lege notitie (overschrijft een oude waarde bij SSO-hergebruik): leeg of blanco is dus geen
         // vertegenwoordiging; elke andere waarde weigert.
         if (isVertegenwoordiging(userInfo)) return weiger(Reden.VERTEGENWOORDIGING)
-        if (idToken.claims[CLAIM_KVK] != null) return weiger(Reden.KVK_IDENTITEIT)
+        // `kvk` is gereserveerd voor eHerkenning (ADR 0035) en hoort in de userinfo; weiger hem ook in het ID-token.
+        if (idToken.claims[CLAIM_KVK] != null || userInfo[CLAIM_KVK] != null) return weiger(Reden.KVK_IDENTITEIT)
 
         val acr = idToken.claims[CLAIM_ACR]
         if (acr == null || (acr as? String)?.isEmpty() == true) return weiger(Reden.NIVEAU_ONTBREEKT)
@@ -125,15 +126,15 @@ class Inlogbeslisser {
         const val CLAIM_INLOGMIDDEL = "inlogmiddel"
         const val CLAIM_ACR = "acr"
         const val CLAIM_NIN = "nin"
-        const val CLAIM_VERTEGENWOORDIGDE = "legal_subject_id"
-        const val CLAIM_VERTEGENWOORDIGDE_CONTRACT = "legal_subject"
+        const val CLAIM_LEGAL_SUBJECT_ID = "legal_subject_id"
+        const val CLAIM_LEGAL_SUBJECT = "legal_subject"
         const val CLAIM_KVK = "kvk"
         const val CLAIM_NIN_TYPE = "nin_type"
 
-        private val VERTEGENWOORDIGING_CLAIMS = listOf(CLAIM_VERTEGENWOORDIGDE_CONTRACT, CLAIM_VERTEGENWOORDIGDE)
+        private val VERTEGENWOORDIGING_CLAIMS = listOf(CLAIM_LEGAL_SUBJECT, CLAIM_LEGAL_SUBJECT_ID)
 
         /** Claims met een BSN: ze horen alleen in de userinfo, nooit in het ID-token (dat gaat als `id_token_hint` de browser in). */
-        private val BSN_CLAIMS = listOf(CLAIM_NIN, CLAIM_VERTEGENWOORDIGDE_CONTRACT, CLAIM_VERTEGENWOORDIGDE)
+        private val BSN_CLAIMS = listOf(CLAIM_NIN) + VERTEGENWOORDIGING_CLAIMS
 
         /**
          * De verplichte claims per inlogmiddel (ADR 0035): `nin` en `nin_type` uit de userinfo en `acr` uit het ID-token. Elk ondersteund

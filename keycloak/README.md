@@ -21,7 +21,7 @@ De client `nl-portal-backend` zet die notities in het contract van ADR 0035:
 
 | Claim | Waar | Betekenis |
 |---|---|---|
-| `inlogmiddel`, `acr` | ID-token | het inlogmiddel en het betrouwbaarheidsniveau (`basis`, `midden`, `substantieel`, `hoog`) |
+| `inlogmiddel`, `acr` | ID-token | het inlogmiddel en het betrouwbaarheidsniveau (`basis`, `midden`, `substantieel`, `hoog`; de simulator levert die namen, voor Signicat ontbreekt de mapping, #1285) |
 | `nin`, `nin_type` | userinfo | het nummer van de burger en het soort (`BSN`); nooit in het ID-token |
 
 De BFF is leidend. Hij weigert een login met een ontbrekende of onbekende `acr`, een ontbrekende `nin_type` of een `nin` dat
@@ -29,7 +29,7 @@ de elfproef niet haalt, met een vaste reden (`Inlogbeslisser`). Het BSN staat du
 `id_token_hint` de browser in gaat.
 
 **Vóór elke login beëindigt de BFF de Keycloak-sessie** (`SessieBeeindiger`, ADR 0034). Zonder die stap zou een tweede login
-zonder `acr` het niveau van de eerste houden.
+zonder `acr` het niveau van de eerste houden. De login gaat alleen door als Keycloak met 2xx bevestigt (gemeten in `integratietest/end-session.test.mjs`); een 4xx, 5xx of time-out geeft een 503.
 
 ## DigiD-simulator (alleen lokaal)
 
@@ -98,6 +98,6 @@ wordt niet door mise of CI aangeroepen. De map staat nog in de repository; oprui
 
 ## Nog niet bewezen
 
-- Het gedrag van de echte Signicat: welke `acr` en `nin` zij levert, en of de claims in het ID-token of in de userinfo staan (#1285).
+- Het gedrag van de echte Signicat: welke `acr` en `nin` zij levert, en of de claims in het ID-token of in de userinfo staan (#1285). De realm-template normaliseert de `acr` niet zelf; de mapping per echte waarde ontbreekt en blokkeert de livegang.
 - Een Signicat-specifiek realm-fragment en de BSN-kwalificatie (`nin_type`) tegen echt verkeer (#550). Dit blokkeert de livegang.
 - Echte DigiD en een echte wallet zijn niet getest. De simulator en de eigen IdP van de integratietest zijn dat niet.

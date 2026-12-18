@@ -103,6 +103,8 @@ data class TokenSpec(
     val legalSubjectId: String? = null,
     /** Claim `legal_subject` in de userinfo, de naam uit het claimcontract (ADR 0035). */
     val legalSubject: String? = null,
+    /** Claim `kvk` in de userinfo: gereserveerd (ADR 0035), de BFF moet hem weigeren. */
+    val kvk: String? = null,
     val extra: Map<String, Any> = emptyMap(),
     val metAuthTime: Boolean = true,
     /** Verschuiving van `auth_time` ten opzichte van de klok van de test. */
@@ -207,7 +209,11 @@ object BffTestOmgeving {
                         tokens.spec.legalSubject
                             ?.let { ",\"legal_subject\":\"$it\"" }
                             .orEmpty()
-                    val antwoord = "{\"sub\":\"${tokens.spec.subject}\"$bsn$kwalificatie$vertegenwoordigde$vertegenwoordigdeContract}".toByteArray()
+                    val kvk =
+                        tokens.spec.kvk
+                            ?.let { ",\"kvk\":\"$it\"" }
+                            .orEmpty()
+                    val antwoord = "{\"sub\":\"${tokens.spec.subject}\"$bsn$kwalificatie$vertegenwoordigde$vertegenwoordigdeContract$kvk}".toByteArray()
                     uitwisseling.responseHeaders.add("Content-Type", "application/json")
                     uitwisseling.sendResponseHeaders(200, antwoord.size.toLong())
                     uitwisseling.responseBody.use { it.write(antwoord) }
