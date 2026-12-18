@@ -95,11 +95,11 @@ async function seedKeycloak(config: Config, gebruikers: PlanGebruiker[]) {
       await fetch(`${admin}/users?username=${username}&exact=true`, { headers: kop }),
       `Gebruiker ${username} zoeken`,
     );
-    const attributen = { bsn: [bsn], authenticationMethod: ["digid"], inlogmiddel: ["gebruikersnaam"], acr: ["Basis"] };
+    const attributen = { bsn: [bsn], authenticationMethod: ["digid"], inlogmiddel: ["gebruikersnaam"], acr: ["basis"] };
     if (gevonden.length > 0) {
-      // Een eerdere seed kende inlogmiddel en acr nog niet; zonder die attributen weigert de BFF de login.
+      // Een eerdere seed kende inlogmiddel nog niet of gaf de acr als "Basis"; de BFF accepteert alleen de genormaliseerde "basis" (ADR 0035).
       const bestaand = gevonden[0];
-      if (!bestaand.attributes?.inlogmiddel) {
+      if (!bestaand.attributes?.inlogmiddel || bestaand.attributes?.acr?.[0] !== "basis") {
         await json(
           await fetch(`${admin}/users/${bestaand.id}`, {
             method: "PUT",

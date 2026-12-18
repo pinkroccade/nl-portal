@@ -39,13 +39,27 @@
           "protocolMapper": "oidc-usermodel-attribute-mapper",
           "config": {
             "user.attribute": "bsn",
-            "claim.name": "acting_subject_id",
+            "claim.name": "nin",
             "jsonType.label": "String",
             "id.token.claim": "false",
             "access.token.claim": "false",
             "userinfo.token.claim": "true",
             "introspection.token.claim": "false",
             "lightweight.claim": "false"
+          }
+        },
+        {
+          "name": "test-nin-type",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-hardcoded-claim-mapper",
+          "config": {
+            "claim.name": "nin_type",
+            "claim.value": "BSN",
+            "jsonType.label": "String",
+            "id.token.claim": "false",
+            "access.token.claim": "false",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "false"
           }
         }
       ]

@@ -1,0 +1,41 @@
+# Integratietest van de Keycloak-provider (#527): het eigen image (nl-portal-keycloak:dev, `mise run keycloak:image`) tegen
+# twee realms: `portal` (de gemeente-realm met `nl-portal-backend`) en `idp-sim` (simuleert DigiD via SAML en de wallet
+# via OIDC). Poort gelijk binnen en buiten de container, zodat de broker zichzelf bereikt zonder hostname-trucs.
+# Draaien: `mise run keycloak:integration-test`. De waarden hier zijn wegwerpwaarden voor deze test.
+name: nlp-keycloak-proef
+services:
+  database:
+    image: postgres:15@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: integratietest
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak"]
+      interval: 2s
+      retries: 30
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    depends_on:
+      database:
+        condition: service_healthy
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://database/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: integratietest
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: "18080"
+      KC_HOSTNAME: http://localhost:18080
+      # De BSN-opruimworkflow (#797, bsn-opruimen.test.mjs) draait in productie elke 12 uur; hier elke paar seconden, zodat de test snel is.
+      KC_SPI_EVENTS_LISTENER__WORKFLOW_EVENT_LISTENER__STEP_RUNNER_TASK_INTERVAL: 3s
+    # De back-channel-test (backchannel.test.mjs) laat Keycloak een luisteraar op de host aanroepen; op Linux bestaat die naam niet vanzelf.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "18080:18080"
+    volumes:
+      - ./realms:/opt/keycloak/data/import:ro

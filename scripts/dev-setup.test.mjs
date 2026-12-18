@@ -192,10 +192,11 @@ test("devSetup maakt per tenant een eigen realm, sleutelpaar en demo-burger: De 
   }
 });
 
-test("de DigiD-simulator (#492): het realm van een tenant koppelt aan het simulatorrealm, dat precies die realms als SAML-client kent", () => {
+test("de DigiD-simulator (#492): het realm van een tenant koppelt aan het simulatorrealm, dat precies die realms als OIDC-client kent", () => {
   const root = scratchRoot();
   try {
-    const uit = devSetup(root, generateSecrets());
+    const secrets = generateSecrets();
+    const uit = devSetup(root, secrets);
     const lees = (p) => JSON.parse(readFileSync(join(root, p), "utf8"));
     const sim = lees(DIGID_SIM_UITVOER);
     assert.ok(uit.includes(DIGID_SIM_UITVOER));
@@ -204,11 +205,13 @@ test("de DigiD-simulator (#492): het realm van een tenant koppelt aan het simula
       const realm = lees(REALM_UITVOER(oin));
       const digid = realm.identityProviders.find((i) => i.alias === "digid");
       assert.ok(digid, `${oin} heeft de koppeling digid`);
-      assert.equal(digid.config.singleSignOnServiceUrl, `${DEV_BROKER_URL}/realms/digid-sim/protocol/saml`);
-      assert.equal(digid.config.idpEntityId, `${DEV_BROKER_URL}/realms/digid-sim`);
+      assert.equal(digid.config.authorizationUrl, `${DEV_BROKER_URL}/realms/digid-sim/protocol/openid-connect/auth`);
+      assert.equal(digid.config.issuer, `${DEV_BROKER_URL}/realms/digid-sim`);
       assert.equal(digid.config.validateSignature, "true");
-      assert.equal(digid.config.signingCertificate, sim.components["org.keycloak.keys.KeyProvider"][0].config.certificate[0]);
-      assert.ok(sim.clients.some((c) => c.clientId === digid.config.entityId), `de simulator kent de service provider van ${realm.realm}`);
+      assert.equal(digid.config.clientSecret, "$(env:KEYCLOAK_DIGID_CLIENT_SECRET)");
+      const client = sim.clients.find((c) => c.clientId === digid.config.clientId);
+      assert.ok(client, `de simulator kent de client van ${realm.realm}`);
+      assert.equal(client.secret, secrets.KEYCLOAK_DIGID_CLIENT_SECRET, "simulator en .env delen het geheim");
     }
   } finally {
     rmSync(root, { recursive: true, force: true });

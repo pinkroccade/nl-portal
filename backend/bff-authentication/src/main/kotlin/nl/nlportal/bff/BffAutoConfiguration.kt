@@ -201,6 +201,14 @@ class BffAutoConfiguration {
         environment.getProperty("nl-portal.authentication.bff.logout-limiet.venster", Duration::class.java, LogoutLimiet.STANDAARD_VENSTER),
     )
 
+    /** De logout van de IdP-sessie vóór een login (ADR 0034); een test vervangt hem om een storing te nabootsen. */
+    @Bean
+    @ConditionalOnMissingBean(SessieBeeindiger::class)
+    fun sessieBeeindiger(
+        registraties: TenantClientRegistraties,
+        versleuteling: SessieVersleuteling,
+    ) = SessieBeeindiger(registraties, versleuteling)
+
     @Bean
     fun bffSecurityConfigurer(
         registraties: TenantClientRegistraties,
@@ -212,12 +220,13 @@ class BffAutoConfiguration {
         clock: Clock,
         gebeurtenissen: Beveiligingsgebeurtenissen,
         versleuteling: SessieVersleuteling,
+        beeindiger: SessieBeeindiger,
     ): HttpSecurityConfigurer {
         val uitlog = UitlogHandler(registraties, tenants, gebeurtenissen, versleuteling)
         return BffSecurityConfigurer(
             registraties = registraties,
             preAuth = preAuth,
-            startResolver = InlogStartResolver(registraties, tenants, clock, gebeurtenissen, limiet, herkomst),
+            startResolver = InlogStartResolver(registraties, tenants, clock, gebeurtenissen, limiet, herkomst, beeindiger),
             manager = BffAuthenticationManager.voor(registraties, tenants),
             contextRepository = contextRepository,
             succes = InlogSuccesHandler(gebeurtenissen),

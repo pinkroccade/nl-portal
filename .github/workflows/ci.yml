@@ -99,12 +99,14 @@ jobs:
                             - 'docker-compose/imports/frontend.env'
                         workflows:
                             - '.github/workflows/**'
-                        # Verplicht bij elke wijziging onder keycloak/, dus ook in elke Keycloak-bump-PR (#524): provider-tests, versiecontrole,
-                        # integratietest, image, SBOM en kwetsbaarhedenscan.
+                        # Verplicht bij elke wijziging onder keycloak/, dus ook in elke Keycloak-bump-PR (#524): realm-baseline, integratietest tegen het
+                        # standaardimage, SBOM en kwetsbaarhedenscan.
                         keycloak:
                             - 'keycloak/**'
                             - 'mise-tasks/keycloak/**'
-                            - 'scripts/check-keycloak-version*'
+                            # De versie en digest van het standaardimage staan in docker-compose/compose.yaml: elke Keycloak-bump raakt dat bestand.
+                            - 'docker-compose/compose.yaml'
+                            - 'scripts/keycloak-image-ref*'
                             - 'scripts/grype-allowlist-check*'
                             - 'scripts/check-realm-baseline*'
                             - 'scripts/lib/realm-baseline*'
@@ -116,7 +118,6 @@ jobs:
                             - 'scripts/lib/brp-demo.mjs'
                             - '.github/workflows/ci.yml'
                             - '.github/workflows/_smoke-stack.yml'
-                            - '.github/workflows/_stage-kc.yml'
                             - '.github/workflows/_image-build.yml'
                         # De smoke-stack (quickstart-compose met de images van deze PR, BFF-login en GraphQL; #524 deel 1 en 2).
                         stack:
@@ -135,7 +136,6 @@ jobs:
                             - 'scripts/lib/brp-demo.mjs'
                             - '.github/workflows/ci.yml'
                             - '.github/workflows/_smoke-stack.yml'
-                            - '.github/workflows/_stage-kc.yml'
                             - '.github/workflows/_image-build.yml'
                         # De perf-stack (compose.perf.yaml bovenop de demo-compose, perf-seed en k6-smoke; #1071): een wijziging die hem kan breken.
                         perf:
@@ -413,11 +413,10 @@ jobs:
                     KIND_FRONTEND_IMAGE: ${{ steps.images.outputs.frontend }}
                 run: mise run helm:kind-install
 
-    # Keycloak-keten (#524, verplicht bij elke wijziging onder keycloak/): unit-tests van de provider (mislukken ook als de Keycloak-API
-    # verandert), versie- en digestcontrole, de integratietest tegen het gebouwde image (de verplichte mappertest van elke
-    # Keycloak-bump, zie keycloak/README.md), en de SBOM en kwetsbaarhedenscan van dat image. De scan toetst ook de vervaldatum van
-    # de uitzonderingen in keycloak/.grype.yaml (guava 33.6.0-jre, uiterlijk 2027-01-31 herzien): een verlopen uitzondering laat de
-    # job falen. Ondertekenen en provenance gebeuren pas bij publicatie op main (build-once.yml: stage-kc, build-kc, image-kc), niet op een PR.
+    # Keycloak-keten (#524, verplicht bij elke wijziging onder keycloak/ en bij elke bump van het standaardimage in docker-compose/compose.yaml):
+    # realm-baseline, de integratietest tegen het standaard upstream-image (de verplichte test van elke Keycloak-bump, zie keycloak/README.md)
+    # en de SBOM en kwetsbaarhedenscan van dat image. De scan toetst ook de vervaldatum van de uitzonderingen in keycloak/.grype.yaml: een
+    # verlopen uitzondering laat de job falen. Er is geen eigen image of provider meer (ADR 0034): niets te bouwen, ondertekenen of te publiceren.
     keycloak:
         needs: changes
         if: ${{ needs.changes.outputs.keycloak == 'true' }}
@@ -431,21 +430,15 @@ jobs:
                 uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
                 with:
                     node-version: "26"
-            -   name: Set up mise (java uit mise.toml, voor de Keycloak-provider)
+            -   name: Set up mise
                 uses: ./.github/actions/setup-mise
                 with:
-                    install_args: "java"
-            -   name: Set up Gradle
-                uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
-            -   name: Unit tests of the provider
-                run: mise run keycloak:test
-            -   name: Check that the Dockerfile and the provider build use the same Keycloak version, base image on digest
-                run: mise run keycloak:check-version
+                    install: false # de taken hieronder installeren hun eigen tools
             -   name: Realm baseline (policy as code on the realms of the template and the demo tenants)
                 run: mise run keycloak:realm-baseline
-            -   name: Integration test (own image against a real Keycloak with simulated DigiD and wallet)
+            -   name: Integration test (standard Keycloak image with simulated DigiD and wallet)
                 run: mise run keycloak:integration-test
-            -   name: Scan the image for known vulnerabilities (SBOM, grype, expiry of the exceptions)
+            -   name: Scan the standard image for known vulnerabilities (SBOM, grype, expiry of the exceptions)
                 run: mise run security:keycloak-vuln-scan
             -   name: Upload the image SBOM
                 uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -454,7 +447,7 @@ jobs:
                     path: keycloak/sbom.cyclonedx.json
                     retention-days: 14
 
-    # De smoke-stack met de images van deze PR (backend en frontend uit helm-image-*-build, Keycloak in de job gebouwd): de BFF-login
+    # De smoke-stack met de images van deze PR (backend en frontend uit helm-image-*-build, Keycloak het standaard upstream-image): de BFF-login
     # als burger met GraphQL 200 en de volledige login-test van keycloak:bff-login-test (#524 deel 1 en 2). Dezelfde job als de
     # smoke-poort van build-once.yml (_smoke-stack.yml): geen tweede stackstart en geen tweede image-build.
     keycloak-stack:

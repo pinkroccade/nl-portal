@@ -50,7 +50,7 @@ authenticatiepaden documenteren, met de controles en de sterkte die overal gelij
 
 | Route | Stand | Hoe het loopt |
 |---|---|---|
-| DigiD | gebouwd | Keycloak is broker (SAML-koppeling met gecontroleerde handtekening; een OIDC-broker als Signicat kan ook, maar daar is nog geen realm-fragment voor). De mappers zetten niveau en BSN in de sessie; het BSN komt via de userinfo bij de backend, niet via het ID-token |
+| DigiD | gebouwd | Keycloak is broker: de OIDC-koppeling met Signicat (ADR 0034). De ingebouwde mappers zetten `acr` en `nin` in de sessie, en `nin_type` = `BSN`; het BSN komt via de userinfo bij de backend, niet via het ID-token (ADR 0035) |
 | Wallet (Yivi via Ver.iD) | alleen demo | OIDC-koppeling; het realm weigert hem buiten ontwikkeling; vast niveau Basis ([#529](https://github.com/pinkroccade/nl-portal/issues/529)) |
 | Gebruikersnaam en wachtwoord | alleen niet-productie | Standaardformulier van Keycloak, voor ontwikkeling en test |
 | DigiD Machtigen | niet gebouwd | De backend weigert een login met `LegalSubjectID` zolang machtigen voor de tenant uit staat |
@@ -78,7 +78,7 @@ Deze punten zijn bewust niet verstopt; elk heeft een issue. De volledige lijst m
 
 - BSN in de Keycloak-database: opgeruimd na een bewaartermijn ([#797](https://github.com/pinkroccade/nl-portal/issues/797), zie [Keycloak configuratie](../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database)); back-ups niet gedekt.
 - Login-limiet per IP deelt een teller achter de ingress bij lege `trusted-proxies` ([#795](https://github.com/pinkroccade/nl-portal/issues/795)).
-- DigiD-NameQualifier en Signicat-BSN niet getoetst tegen echt verkeer ([#550](https://github.com/pinkroccade/nl-portal/issues/550)).
+- Signicat-BSN (`nin`, `nin_type`) niet getoetst tegen echt verkeer ([#550](https://github.com/pinkroccade/nl-portal/issues/550)).
 - WebKit-login in de CI-stack niet bewezen ([#788](https://github.com/pinkroccade/nl-portal/issues/788)); Redis-geheugenalarm ontbreekt ([#785](https://github.com/pinkroccade/nl-portal/issues/785)).
 
 ## DigiD en eHerkenning kort uitgelegd
