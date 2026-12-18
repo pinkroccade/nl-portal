@@ -15,7 +15,7 @@ Geraadpleegd op: 2026-12-18. Onderzoek naar de rode `e2e-tenants / smoke` van PR
 |---|---|
 | CI-log job 155434441669 (run 50380656255, `merge_group`, PR #1328, gefaald) | Volledig gelezen rond de Playwright-uitvoer |
 | CI-log job 155107674702 (run 50286596228, `merge_group`, PR #1087, geslaagd) | Vergelijking van de webkit-regels |
-| [playwright.config.ts](../../../frontend/packages/e2e/playwright.config.ts), [login.spec.ts](../../../frontend/packages/e2e/tests/login.spec.ts), [rapport-reporter.ts](../../../frontend/packages/e2e/support/rapport-reporter.ts), [mise-tasks/e2e/run](../../../mise-tasks/e2e/run) | Gelezen |
+| `frontend/packages/e2e/playwright.config.ts`, `frontend/packages/e2e/tests/login.spec.ts`, `frontend/packages/e2e/support/rapport-reporter.ts`, `mise-tasks/e2e/run` | Gelezen |
 | `git log -S"test.fail(" -- tests/login.spec.ts` | De markering staat er sinds de eerste commit van de suite (`05a6f6da5`, #781) |
 
 Niet gedaan: lokaal reproduceren (geen Docker-stack gestart; `node_modules` van de e2e-package was niet geïnstalleerd) en de claim in de testcommentaar dat WebKit Secure-cookies niet over http verstuurt niet zelf nagemeten. Ik heb ook niet gecontroleerd of Playwright-bron de `✘`-weergave voor verwachte mislukkingen bevestigt; het bewijs is de vergelijking met de groene run.
@@ -86,7 +86,7 @@ Opmerkelijk: de voorafgaande `toHaveURL(/\/zaken\/vergunningen\/<uuid>$/)` op re
 Kies A voor de queue en B voor de opruiming. Branch vanaf `main`, bijvoorbeeld `fix/e2e-webkit-verwachte-mislukking`.
 
 1. **Zaakbronnen** (los ticket, door de zustersessie): niet hier.
-2. **Webkit sneller laten falen** in [login.spec.ts](../../../frontend/packages/e2e/tests/login.spec.ts): na `test.fail(…)` voor webkit alleen de eerste controle (`Welkom`, regel 86) met `{ timeout: 5_000 }` uitvoeren, andere browsers houden de standaardtimeout. Houd de rest van de test ongewijzigd.
+2. **Webkit sneller laten falen** in `frontend/packages/e2e/tests/login.spec.ts`: na `test.fail(…)` voor webkit alleen de eerste controle (`Welkom`, regel 86) met `{ timeout: 5_000 }` uitvoeren, andere browsers houden de standaardtimeout. Houd de rest van de test ongewijzigd.
 3. **Herkenbaar in CI**: laat `rapport-reporter.ts` (regel 56-58) de uitkomst "bekende beperking" ook geven wanneer `test.expectedStatus === "failed"` en `result.status === "failed"` (nu alleen bij `passed`, dus de logica lijkt omgekeerd: een verwachte mislukking die faalt hoort als beperking te staan, niet als "mislukt"). Controleer dit eerst met een lokale run en schrijf er een unit-test voor als de reporter er een heeft; zo niet, laat dit achterwege.
 4. Draai `mise run e2e:test` (Docker nodig) en `mise run lint`.
 
