@@ -26,13 +26,13 @@ De mappers zetten de gegevens van het inlogmiddel in het **ID-token** of, voor d
 
 | Claim | Betekenis |
 | --- | --- |
-| `acr` | het betrouwbaarheidsniveau van de login, al door Keycloak genormaliseerd naar `basis`, `midden`, `substantieel` of `hoog` (hoofdlettergevoelig); zie [arc42 8.1](../architectuur/arc42/08-dwarsdoorsnede-concepten.md) |
+| `acr` | het betrouwbaarheidsniveau van de login: de BFF verwacht `basis`, `midden`, `substantieel` of `hoog` (hoofdlettergevoelig). De realm-template normaliseert niet zelf: de Signicat-mapping is open punt #1285 en blokkeert livegang; tot dan geeft een echte `acr` `NIVEAU_ONBEKEND`. Zie [arc42 8.1](../architectuur/arc42/08-dwarsdoorsnede-concepten.md) |
 | `inlogmiddel` | `digid`, `digid-machtigen`, `yivi`, `eherkenning` of (niet in productie) `gebruikersnaam` |
 | `nin` | alleen in userinfo; het nummer van de ingelogde persoon, kaal of als `<sectorcode>:<nummer>` (`s00000000:` bij een BSN); de backend strip de sectorcode en toetst de elfproef |
 | `nin_type` | alleen in userinfo; het soort nummer, nu `BSN`; verplicht voor elk inlogmiddel |
 | `legal_subject`, `legal_subject_id` | het identificerende nummer van de vertegenwoordigde; alleen in userinfo (nooit in het ID-token, dat is `id_token_hint`); geweigerd zolang machtigen voor de tenant uit staat |
 
-Een onbekende of lege `acr` wordt door de backend geweigerd, ook als Keycloak de login toestond: Keycloak laat een lager niveau door,
+Een onbekende of lege `acr` (dus ook elke ruwe `acr` van een echte Signicat, zolang de mapping ontbreekt) wordt door de backend geweigerd, ook als Keycloak de login toestond: Keycloak laat een lager niveau door,
 dus de backend toetst altijd zelf en vergelijkt het met het minimumniveau van de tenant. Het image is het standaard upstream-image
 van Keycloak ([ADR 0034](../development/adr/0034-upstream-keycloak-zonder-eigen-image.md)); de claims komen uit de ingebouwde mappers
 van het realm en het contract staat in [ADR 0035](../development/adr/0035-claimcontract-tussen-keycloak-en-de-bff.md).
@@ -124,7 +124,7 @@ ingebouwde mappers leunt (ADR 0035). De procedure:
 De BSN's en niveaus komen van de koppeling met de inlogmiddelen, niet uit gebruikersattributen die je met de hand zet. DigiD loopt via
 de broker Signicat over OIDC ([ADR 0034](../development/adr/0034-upstream-keycloak-zonder-eigen-image.md)). De koppeling `digid`
 (`keycloak/realm-template/inlogmiddel/digid.json`) zet met de ingebouwde mapper `oidc-user-session-note-idp-mapper` de claims `acr` en `nin`
-in de sessie, en met een vaste waarde `nin_type` = `BSN`. De BFF toetst de kwalificatie van het BSN zelf; het realm-fragment voor Signicat is
+in de sessie, en met een vaste waarde `nin_type` = `BSN`. De `acr` gaat ongewijzigd door; de vertaling van de Signicat-waarden naar de vier niveaunamen ontbreekt (#1285). De BFF toetst de kwalificatie van het BSN zelf; het realm-fragment voor Signicat is
 nog niet tegen echt verkeer geverifieerd (#550). Zie [keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md)
 voor het realm en de tests.
 

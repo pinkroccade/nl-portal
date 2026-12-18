@@ -31,7 +31,7 @@ een Keycloak-uitbreiding (refresh-token of admin-API).
    | `acr` | ID-token | bereikt betrouwbaarheidsniveau, al genormaliseerd door Keycloak naar `basis`, `midden`, `substantieel` of `hoog` (hoofdlettergevoelig) |
    | `nin` | userinfo | nummer van de burger; kan een `<sectorcode>:<nummer>` zijn |
    | `nin_type` | userinfo | soort nummer: `BSN` (zoals Signicat het levert), later andere soorten |
-   | `kvk`, `legal_subject` | userinfo | gereserveerd; de BFF blijft ze weigeren tot eHerkenning en DigiD Machtigen gebouwd zijn |
+   | `kvk`, `legal_subject` | userinfo | gereserveerd; de BFF blijft ze weigeren tot eHerkenning en DigiD Machtigen gebouwd zijn (`kvk` ook in het ID-token, `legal_subject` daar als BSN-claim) |
 
    Elke koppeling schrijft hiervoor dezelfde sessienotities (ingebouwde mappers uit ADR 0034), die een client-mapper per claim in het ID-token of in
    de userinfo zet.
@@ -43,8 +43,9 @@ een Keycloak-uitbreiding (refresh-token of admin-API).
    controleert dat die bij `nin_type` past (`s00000000` hoort bij `BSN`; een andere code wordt geweigerd). Daarna volgt de elfproef. Een schoon
    `nin` (zonder sectorcode, zoals een OIDC-bron het levert) blijft zoals het is. Een onbekend of ontbrekend `nin_type`, een
    sectorcode die niet bij het type past, een lege of dubbele sectorcode en een foutieve elfproef weigeren. De BFF kent het formaat uit de
-   Logius-standaard, niet het begrip "DigiD". De `acr` is geen BFF-vertaling meer: Keycloak levert hem al in de vier niveaunamen
-   (de `NIVEAUS`-tabel met SAML-URN's en eIDAS-URI's is uit de BFF); een andere waarde is onbekend. Dit is de invulling van de kwalificatietoets uit ADR 0034 en #550.
+   Logius-standaard, niet het begrip "DigiD". De `acr` is geen BFF-vertaling meer: de BFF verwacht de vier niveaunamen
+   (de `NIVEAUS`-tabel met SAML-URN's en eIDAS-URI's is uit de BFF); een andere waarde is onbekend (`NIVEAU_ONBEKEND`, fail closed).
+   **Open punt (#1285, blokkeert livegang):** de realm-template zet die vier namen zelf niet; de mapper `sessienotitie` van `digid.json` kopieert de `acr` van Signicat ongewijzigd. Alleen de simulator levert al `basis|midden|substantieel|hoog`. De Signicat-mapping (per echte `acr`-waarde naar een niveaunaam) is pas te leggen als die waarden zijn vastgesteld; daar is geen gokvertaling voor. Tot dan geeft een echte `acr` `NIVEAU_ONBEKEND` en mislukt elke echte DigiD-login, wat veilig is maar niet bruikbaar. Dit is de invulling van de kwalificatietoets uit ADR 0034 en #550.
 5. **DigiD via directe SAML valt buiten deze repo.** Een eigen jar daarvoor regelt zijn eigen `AuthnContextClassRef` en `NameQualifier`
    en moet hetzelfde contract leveren. De `NameQualifier`-toets van #550 verdwijnt uit de BFF.
 

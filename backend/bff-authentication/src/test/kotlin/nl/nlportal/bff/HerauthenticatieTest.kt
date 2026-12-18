@@ -17,6 +17,8 @@ package nl.nlportal.bff
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.net.URLDecoder
 import java.util.concurrent.TimeUnit
 
@@ -73,15 +75,21 @@ class HerauthenticatieTest : BffTestBasis() {
         return browser
     }
 
-    @Test
-    fun `een IdP die de hint weigert (4xx, bijvoorbeeld een verlopen of al beeindigde sessie) houdt de login niet tegen`() {
+    @ParameterizedTest
+    @ValueSource(ints = [400, 401, 403, 404])
+    fun `een IdP die de hint weigert (4xx) laat de login niet starten, want de sessie is dan niet aantoonbaar beeindigd`(status: Int) {
+        // Gemeten tegen Keycloak 26.8.2 (keycloak/integratietest/end-session.test.mjs): een 400 komt bij een rommelhint, een hint met
+        // een ongeldige handtekening en een hint met een andere client_id, en beeindigt de sessie dan niet. Een verlopen hint, een hint
+        // van een al beeindigde sessie en een geldige hint geven 200.
         val browser = metSessie()
-        BffTestOmgeving.endSessionStoring.set(400)
+        BffTestOmgeving.endSessionStoring.set(status)
 
         val start = get(browser, "${BffNamen.INLOGPAD}${bosrand.oin}?inlogmiddel=digid")
 
-        assertThat(start.status.value()).isEqualTo(302)
-        assertThat(BffTestOmgeving.gebeurtenissen.map { it.type }).doesNotContain(GebeurtenisType.LOGIN_START_GEWEIGERD)
+        assertThat(start.status.value()).isEqualTo(503)
+        val gebeurtenis = BffTestOmgeving.gebeurtenissen.single { it.type == GebeurtenisType.LOGIN_START_GEWEIGERD }
+        assertThat(gebeurtenis.reden).isEqualTo(Reden.END_SESSION)
+        assertThat(logregels).noneMatch { it.contains("eyJ") }
     }
 
     @Test

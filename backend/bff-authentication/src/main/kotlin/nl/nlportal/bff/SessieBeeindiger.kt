@@ -35,12 +35,11 @@ enum class BeeindigUitkomst {
     BEEINDIGD,
 
     /**
-     * De IdP weigerde de hint (4xx, bijvoorbeeld een onbekende of al beëindigde sessie, of een verlopen token dat hij niet meer
-     * aanvaardt). De IdP kent de sessie dan niet meer; de login gaat door.
+     * Het beeindigen is niet bewezen: de IdP was niet bereikbaar, te traag, gaf een 5xx, of weigerde de hint (4xx). Keycloak 26.8.2 geeft een
+     * 400 bij een hint die niet klopt (rommel, ongeldige handtekening, andere client) zonder de sessie te beeindigen; de sessie kan dan
+     * nog bestaan en het oude niveau of BSN laten staan. De login mag niet doorgaan (fail closed). Een verlopen hint en een al beeindigde
+     * sessie geven wel 200.
      */
-    AFGEWEZEN,
-
-    /** De IdP was niet bereikbaar, te traag of gaf een 5xx: de IdP-sessie kan nog bestaan. De login mag niet doorgaan (fail closed). */
     MISLUKT,
 }
 
@@ -98,7 +97,6 @@ class SessieBeeindiger(
     private fun uitkomst(status: Int) =
         when (status) {
             in 200..399 -> BeeindigUitkomst.BEEINDIGD
-            in 400..499 -> BeeindigUitkomst.AFGEWEZEN
             else -> BeeindigUitkomst.MISLUKT
         }
 
