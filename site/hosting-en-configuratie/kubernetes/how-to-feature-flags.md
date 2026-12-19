@@ -49,7 +49,7 @@ De controle zit bewust in de render en niet in de readiness: een readiness die f
 bewaakt `mise run flags:check` met dezelfde regels. De chart en die controle weigeren ook een onbekende sleutel bij een flag (de typefout `targetting` valt dan niet stil weg) en een onbekende topsleutel.
 
 `defaultVariant: null` weigert de chart bewust, hoewel flagd het toestaat (de code-default bepaalt dan het resultaat): we willen per flag een expliciete variant, zodat het flagbestand zelf zegt wat de flag doet.
-Dat kan nog: tot de eerste productierelease mogen breaking changes ([ADR 0012](../../development/adr/0012-breaking-changes-tot-eerste-productie-release.md)).
+Dat kan nog zonder overgangsperiode, tot en met de release van 1.0.0. Daarna geldt voor de Helm-values de deprecation-periode van [ADR 0036](../../development/adr/0036-compatibiliteitsbelofte-vanaf-1-0.md).
 
 ::: warning Zet `on` en `off` als variantnaam tussen quotes
 YAML 1.1 leest een kale `on` of `off` als boolean. Schrijf `variants: { "on": true, "off": false }` en `defaultVariant: "on"`, zoals in het voorbeeld hierboven; anders wordt de sleutel `true` en vindt de chart de `defaultVariant` niet in `variants`.

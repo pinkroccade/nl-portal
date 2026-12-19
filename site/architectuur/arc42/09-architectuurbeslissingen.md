@@ -38,9 +38,13 @@ legt vast *dat* en *hoe* beslissingen worden vastgelegd.
   Mutation testing met pitest op `backend/core`: ratchet op de gemeten baseline voor het totaal,
   80% voor nieuwe en gewijzigde klassen, in CI op PR's (gewijzigde klassen) en nachtelijk.
 
-- [`0012-breaking-changes-tot-eerste-productie-release.md`](../../development/adr/0012-breaking-changes-tot-eerste-productie-release.md) — **geaccepteerd**.
-  Tot de eerste productie-release (1.0.0) mogen breaking changes zonder deprecation-periode; alle
-  0.x-versies zijn experimenteel. De versie is teruggezet van 4.1.0 (upstream) naar 0.1.0.
+- [`0012-breaking-changes-tot-eerste-productie-release.md`](../../development/adr/0012-breaking-changes-tot-eerste-productie-release.md) — **vervangen door ADR 0036**.
+  Tot en met de release van 1.0.0 mochten breaking changes zonder deprecation-periode; de 0.x-versies zijn historie.
+  De versie is teruggezet van 4.1.0 (upstream) naar 0.1.0.
+
+- [`0036-compatibiliteitsbelofte-vanaf-1-0.md`](../../development/adr/0036-compatibiliteitsbelofte-vanaf-1-0.md) — **voorgesteld**.
+  Vanaf 1.0.0 zuivere SemVer met een deprecation-periode van minimaal één minor-release voor de Helm-values en de
+  REST-API; securityscans dagelijks; 1.0.0 is een bewuste handmatige versie-invoer.
 
 - [`0013-stateless-backend-zonder-database.md`](../../development/adr/0013-stateless-backend-zonder-database.md) — **geaccepteerd**.
   De backend heeft geen eigen database meer (geen JPA, Liquibase of Postgres); module `data` is

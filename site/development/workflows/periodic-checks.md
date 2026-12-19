@@ -7,15 +7,15 @@ iets Critical/High vindt. Dit document dupliceert [`security.md`](./security.md)
 en voegt de twee lagen toe die daar nog ontbraken: een afgedwongen maandelijkse cadans, en directe
 escalatie bij een productie-relevante vondst.
 
-## 1. Wat al continu/wekelijks draait (ongewijzigd)
+## 1. Wat al continu, dagelijks of wekelijks draait
 
 | Check | Cadans | Workflow |
 |---|---|---|
 | SAST frontend | Elke push naar `main` + elke PR | [`sonarcloud.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/sonarcloud.yml) |
 | SAST backend | Elke push naar `main` (in de build-once-run) + elke PR (in de CI-build); hergebruikt de testresultaten van die run, geen aparte testrun | [`build-once.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/build-once.yml), [`_validate-build.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/_validate-build.yml) |
 | Secret-scanning | Elke push naar `main` + elke PR | [`secret-scan.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/secret-scan.yml) |
-| Backend dependency-kwetsbaarheden | Wekelijks, zo 18:00 UTC | [`dependency-check.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/dependency-check.yml) |
-| Frontend dependency-kwetsbaarheden | Wekelijks, zo 19:00 UTC | [`frontend-vulnerability-scan.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/frontend-vulnerability-scan.yml) |
+| Backend dependency-kwetsbaarheden | Dagelijks, 04:00 Europe/Amsterdam | [`dependency-check.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/dependency-check.yml) |
+| Frontend dependency-kwetsbaarheden | Dagelijks, 04:00 Europe/Amsterdam | [`frontend-vulnerability-scan.yml`](https://github.com/pinkroccade/nl-portal/blob/main/.github/workflows/frontend-vulnerability-scan.yml) |
 | Dependency-updates (minor/patch) | Wekelijks, zo 18-23 UTC | Renovate (`.github/renovate.json`) |
 
 Dit is niets nieuws - zie [`security.md`](./security.md)'s "Repeat"-sectie. Deze tabel bestaat hier
@@ -54,7 +54,7 @@ node scripts/periodic-maintenance.mjs   # vereist gh CLI + GH_TOKEN, post naar h
 
 ## 3. Escalatie: direct handelen bij Critical/High
 
-Vier van de al-bestaande, continue/wekelijkse workflows krijgen een extra stap die bij een
+Vier van de al-bestaande, continue, dagelijkse of wekelijkse workflows krijgen een extra stap die bij een
 Critical/High-bevinding automatisch een eigen GitHub-issue aanmaakt (label `security` +
 `severity:critical`/`severity:high`), in plaats van te wachten op de maandelijkse batch hierboven.
 Dit is de reden waarom een vondst na livegang niet onopgemerkt in een rode CI-run kan blijven
@@ -75,15 +75,15 @@ Gedeelde logica in [`scripts/escalate-findings.mjs`](https://github.com/pinkrocc
   `grpc-netty-shaded-1.84.1.jar` en `grpc-netty-shaded-1.85.1.jar` tellen als één artefact, zodat
   een versiebump geen nieuwe reeks issues oplevert. Voor SonarCloud en gitleaks blijft de
   Sonar-issue-key of gitleaks-fingerprint in de titel de sleutel. Bestaat er een open issue met
-  dezelfde sleutel, dan gebeurt er niets - zo spamt een aanhoudende wekelijkse bevinding niet elke
-  week een nieuw issue.
+  dezelfde sleutel, dan gebeurt er niets - zo spamt een aanhoudende bevinding in een dagelijkse run niet elke
+  dag een nieuw issue.
 - **Gesloten issue: heropenen met comment**: is het issue met dezelfde sleutel in de afgelopen 90
   dagen gesloten, dan wordt geen nieuw issue aangemaakt maar het bestaande heropend, met een
   comment die de nieuw gemelde versie noemt. Bij meerdere treffers wint een als *completed*
   gesloten issue van een *not planned* (bijvoorbeeld een gesloten duplicaat), daarna het meest
   recent gesloten. Gekozen voor heropenen in plaats van alleen een comment: de scanner meldt de
   bevinding nog, dus ze is niet opgelost, en na heropenen is de volgende run weer een no-op in
-  plaats van een wekelijks herhaalde comment. Een geaccepteerd risico leg je daarom vast als
+  plaats van een dagelijks herhaalde comment. Een geaccepteerd risico leg je daarom vast als
   suppressie in de scanner (dependency-check-suppressie of grype-ignore), niet door het issue te
   sluiten. Een issue dat langer dan 90 dagen dicht is, telt niet meer mee; dan volgt een nieuw
   issue.
