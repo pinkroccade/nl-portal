@@ -270,28 +270,30 @@ const ToegankelijkheidPage = () => {
                                 id={`toegankelijkheid.paar.${paar.id}`}
                               />
                             </th>
-                            <td className={styles.kleuren}>
-                              <Voorbeeld meting={meting} />
-                              {voorgrond && achtergrond && (
-                                <span className={styles.waarden}>
-                                  <span>
-                                    <FormattedMessage
-                                      id={
-                                        paar.eigenschap === "outlineColor"
-                                          ? "toegankelijkheid.kleur.focusrand"
-                                          : "toegankelijkheid.kleur.voorgrond"
-                                      }
-                                    />
-                                    {": "}
-                                    <code>{voorgrond}</code>
+                            <td>
+                              <div className={styles.kleuren}>
+                                <Voorbeeld meting={meting} />
+                                {voorgrond && achtergrond && (
+                                  <span className={styles.waarden}>
+                                    <span>
+                                      <FormattedMessage
+                                        id={
+                                          paar.eigenschap === "outlineColor"
+                                            ? "toegankelijkheid.kleur.focusrand"
+                                            : "toegankelijkheid.kleur.voorgrond"
+                                        }
+                                      />
+                                      {": "}
+                                      <code>{voorgrond}</code>
+                                    </span>
+                                    <span>
+                                      <FormattedMessage id="toegankelijkheid.kleur.achtergrond" />
+                                      {": "}
+                                      <code>{achtergrond}</code>
+                                    </span>
                                   </span>
-                                  <span>
-                                    <FormattedMessage id="toegankelijkheid.kleur.achtergrond" />
-                                    {": "}
-                                    <code>{achtergrond}</code>
-                                  </span>
-                                </span>
-                              )}
+                                )}
+                              </div>
                             </td>
                             {uitkomst ? (
                               <>
