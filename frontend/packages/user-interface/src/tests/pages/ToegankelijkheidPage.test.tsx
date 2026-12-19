@@ -44,7 +44,7 @@ const ONVOLDOENDE: Kleuren = {
 };
 
 /** De browser meet berekende stijlen; jsdom kent die niet, dus levert de test ze per kleurpaar. */
-const meetKleuren = (kleuren: Kleuren) => {
+const meetKleuren = (kleuren: Kleuren, zonderFocusRand = false) => {
   const echt = window.getComputedStyle.bind(window);
   vi.spyOn(window, "getComputedStyle").mockImplementation((element) => {
     const paar = element.closest("[data-paar]")?.getAttribute("data-paar");
@@ -52,6 +52,8 @@ const meetKleuren = (kleuren: Kleuren) => {
     const waarden: Record<string, string> = {
       color: kleur?.color ?? "rgb(0, 0, 0)",
       outlineColor: kleur?.color ?? "rgb(0, 0, 0)",
+      outlineStyle: zonderFocusRand && paar === "focus" ? "none" : "dashed",
+      outlineWidth: zonderFocusRand && paar === "focus" ? "0px" : "3px",
       backgroundColor: kleur?.background ?? "rgba(0, 0, 0, 0)",
       backgroundImage: "none",
     };
@@ -119,6 +121,26 @@ describe("ToegankelijkheidPage", () => {
     expect(
       screen.getByRole("heading", { name: /wat deze pagina niet dekt/i }),
     ).toBeVisible();
+  });
+
+  it("meet de focusrand op de echte linkcomponent met zijn eigen focusstijl, niet op een eigen inline-token", async () => {
+    renderPagina();
+    await screen.findByRole("table");
+
+    const probe = document.querySelector('[data-paar="focus"] a');
+    expect(probe).toHaveClass("denhaag-link", "denhaag-link--focus");
+    expect(probe?.getAttribute("style") ?? "").not.toMatch(/outline/);
+  });
+
+  it("toont de focusrand als niet te meten wanneer het thema geen zichtbare omtrek geeft", async () => {
+    vi.restoreAllMocks();
+    meetKleuren(GESLAAGD, true);
+    renderPagina();
+
+    const tabel = await screen.findByRole("table");
+    const rij = within(tabel).getByRole("row", { name: /focusrand/i });
+    expect(within(rij).getByText(/niet te meten/i)).toBeInTheDocument();
+    expect(screen.getByText(/niet alle kleurparen voldoen/i)).toBeVisible();
   });
 
   it("legt de norm, de meetmethode en de begrenzing uit en verwijst naar de eigen verklaring", async () => {

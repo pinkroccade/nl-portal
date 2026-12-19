@@ -59,6 +59,14 @@ const effectieveAchtergrond = (element: Element): Rgb | undefined => {
 };
 
 /**
+ * Een `outline-color` zonder zichtbare omtrek is geen focusrand: bij `outline-style: none` of breedte 0 berekent de browser
+ * de kleur toch (standaard `currentcolor`) en zou de meting een rand tonen die de inwoner niet ziet.
+ */
+const heeftZichtbareOmtrek = (stijl: CSSStyleDeclaration): boolean =>
+  !["", "none", "hidden"].includes(stijl.outlineStyle) &&
+  parseFloat(stijl.outlineWidth) > 0;
+
+/**
  * Meet een kleurpaar zoals de inwoner het ziet: de berekende voorgrondkleur (`color` of `outline-color`, dus met `var()`-ketens
  * en `thema.stijl` al opgelost) over de effectieve achtergrond. `undefined` als het paar niet te meten is.
  */
@@ -67,7 +75,10 @@ export const meetKleurpaar = (
   eigenschap: "color" | "outlineColor",
 ): { voorgrond: string; achtergrond: string } | undefined => {
   const achtergrond = effectieveAchtergrond(element);
-  const voorgrond = lees(window.getComputedStyle(element)[eigenschap]);
+  const stijl = window.getComputedStyle(element);
+  if (eigenschap === "outlineColor" && !heeftZichtbareOmtrek(stijl))
+    return undefined;
+  const voorgrond = lees(stijl[eigenschap]);
   if (!achtergrond || !voorgrond) return undefined;
   return {
     voorgrond: formatRgb(meng(voorgrond, achtergrond)),

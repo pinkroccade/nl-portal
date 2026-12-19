@@ -83,4 +83,24 @@ describe("meetKleurpaar", () => {
 
     expect(meetKleurpaar(element, "color")).toBeUndefined();
   });
+
+  it("meldt een focusrand zonder zichtbare omtrek als niet te meten", () => {
+    const geen = bouw(["outline: none; outline-color: rgb(0, 0, 0)"]);
+    expect(meetKleurpaar(geen, "outlineColor")).toBeUndefined();
+
+    const nul = bouw(["outline: 0px solid rgb(0, 0, 0)"]);
+    expect(meetKleurpaar(nul, "outlineColor")).toBeUndefined();
+  });
+
+  it("meet de focusrand van een zichtbare omtrek over de achtergrond", () => {
+    const element = bouw([
+      "background-color: rgb(255, 255, 255)",
+      "outline: 3px dashed rgb(0, 0, 255)",
+    ]);
+
+    expect(meetKleurpaar(element, "outlineColor")).toEqual({
+      voorgrond: "rgb(0, 0, 255)",
+      achtergrond: "rgb(255, 255, 255)",
+    });
+  });
 });
