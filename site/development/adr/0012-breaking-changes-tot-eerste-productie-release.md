@@ -2,7 +2,7 @@
 
 ## Status
 
-Geaccepteerd
+Vervangen door [ADR 0036](./0036-compatibiliteitsbelofte-vanaf-1-0.md) (2026-12-19)
 
 ## Context
 

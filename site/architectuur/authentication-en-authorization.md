@@ -38,8 +38,9 @@ het *browser-based client*-patroon en raadt het af voor toepassingen met persoon
 voldoen aan ASVS 10.4.16 (L3). Voor een portaal met BSN's in een gedeelde runtime voor meerdere gemeenten is het BFF-patroon gekozen.
 De overwogen alternatieven (token-mediating backend, een aparte gateway) staan in ADR 0022.
 
-Wie een eigen app op de frontend-bibliotheek bouwt en zelf tokens gebruikte, moet mee veranderen: dit is een breaking change onder
-[ADR 0012](../development/adr/0012-breaking-changes-tot-eerste-productie-release.md).
+Wie een eigen app op de frontend-bibliotheek bouwt en zelf tokens gebruikte, moet mee veranderen. Dit is een breaking change:
+vanaf 1.0.0 vraagt die een major-versie, en de compatibiliteitsbelofte van [ADR 0036](../development/adr/0036-compatibiliteitsbelofte-vanaf-1-0.md)
+geldt voor de Helm-values en de REST-API, niet voor de frontendpackages.
 
 ## Inlogroutes
 

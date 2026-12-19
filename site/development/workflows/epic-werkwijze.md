@@ -72,9 +72,11 @@ Bevindingen:
 
 - **Hoog en midden** los je in het ticket zelf op.
 - **Laag** gaat naar één verzamelissue "rework na livegang" van de epic, niet naar een fixer.
-- **Bestaande securityfouten** (al vóór de epic in de code): eigen issue. Zolang NL Portal niet in productie draait
-  (versie 0.x) als sub-issue van de epic; vanaf 1.0 bij hoog of midden een fix-branch vanaf `main` met eigen PR, en
-  de epic neemt de fix mee bij de volgende merge van de tip.
+- **Bestaande securityfouten** (al vóór de epic in de code): vanaf 1.0.0 krijgt zo'n fout een eigen issue en een
+  fix-branch vanaf `main` met eigen PR; de epic neemt de fix mee bij de volgende merge van de tip.
+- **Hoog en kritiek bundelen.** Bevindingen van hoog of kritiek die als issue worden vastgelegd (bestaande
+  securityfouten, scanbevindingen) bundel je logisch, per module of per oorzaak, in plaats van een los issue per
+  bevinding. Zo voorkom je issuevervuiling (ADR 0036).
 
 Documentatie (arc42, likec4, gebruikersdocs) bundel je in één docs-ticket aan het eind van de epic, uitgevoerd door
 een technical writer. Een ticket werkt alleen een ADR bij als het een besluit wijzigt.

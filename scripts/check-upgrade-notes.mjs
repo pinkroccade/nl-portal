@@ -3,7 +3,7 @@
 // Regel 1: wijzigt een PR helm/nl-portal/values.yaml of values.schema.json, dan heeft de sectie van de chartversie in
 // helm/nl-portal/CHANGELOG.md de labels **Toevoegen:**, **Wijzigen:** en **Opruimen:** ("niets" is een geldig antwoord).
 // Regel 2: wijzigt een PR een release-notes.md van een app-versie, dan noemt die `requiredChartVersion`.
-// Tot chart 1.0.0 waarschuwt de check (exit 0); vanaf 1.0.0, of met UPGRADE_NOTES_STRICT=true, faalt hij (exit 1).
+// Een ontbrekende notitie laat de check falen (exit 1); ADR 0029: vanaf 1.0.0 is er geen waarschuwingsmodus meer.
 // Principe P-15 (CODING_STANDARDS.md): dit bewaakt dat het cloud team weet wat het moet toevoegen en opruimen.
 // Gebruik: `mise run helm:upgrade-notes-check` (bestandenlijst via git diff tegen DOCS_BASE_REF, of op stdin).
 import { existsSync, readFileSync } from "node:fs";
@@ -30,11 +30,6 @@ export function sectieVan(changelog, versie) {
 }
 
 /** Pure controle; `problemen` is leeg als alles klopt. */
-/** Vanaf chart 1.0.0 (eerste productie, ADR 0012) of met de override faalt de check. */
-export function isStrikt(chartVersion, override) {
-  return override === "true" || Number.parseInt(chartVersion.split(".")[0], 10) >= 1;
-}
-
 export function controleer({ files, changelog, chartVersion, releaseNotes }) {
   const problemen = [];
 
@@ -79,10 +74,8 @@ function main() {
     console.log("De upgrade-notities zijn compleet (of er is niets te controleren).");
     return;
   }
-  const strikt = isStrikt(chartVersion, process.env.UPGRADE_NOTES_STRICT);
-  for (const p of problemen) console.error(`${strikt ? "Fout" : "Waarschuwing"}: ${p}`);
-  if (strikt) process.exit(1);
-  console.error("Waarschuwing-modus (tot chart 1.0.0): de build blijft groen. Zet UPGRADE_NOTES_STRICT=true om te laten falen.");
+  for (const p of problemen) console.error(`Fout: ${p}`);
+  process.exit(1);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
