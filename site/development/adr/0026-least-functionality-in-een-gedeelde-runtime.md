@@ -9,7 +9,9 @@ P-07 en P-08 uit het [principeregister](../../architectuur/principes.md) uit
 ADR 0014 en 0020 volgen uit dit ticket en vervallen als de architect deze ADR afwijst. Vult
 [ADR 0014](./0014-feature-flags-via-openfeature.md) en
 [ADR 0020](./0020-levenscyclus-feature-flags-en-privacy-evaluatiecontext.md) aan. De eisen voor de centrale
-modulegate (T22, [#521](https://github.com/pinkroccade/nl-portal/issues/521)) staan onder "Eisen aan #521".
+modulegate (T22, [#521](https://github.com/pinkroccade/nl-portal/issues/521)) staan onder "Eisen aan #521"; die is
+gebouwd en gesloten (stand per eis daar). De routeindeling en het gedrag bij onbekende paden (#1315, epic
+[#1311](https://github.com/pinkroccade/nl-portal/issues/1311)) staan onder besluit 8.
 
 ## Context
 
@@ -49,10 +51,19 @@ Daarbij:
    dat elk module-endpoint (GraphQL-controller, REST-resource) bij de gate hoort.
 6. **GraphQL-introspectie staat uit in productie.** Zo is het schema van uitgeschakelde modules niet te
    ontdekken. Dat is al zo in `:app`; de dev-omgeving (`:app` met `backend/app/.env.properties`, voorheen `:app-dev`) zet introspectie aan omdat de frontend-codegen het volledige
-   schema nodig heeft. Een test die dit voor `:app` borgt, bestaat nog niet en volgt bij T22.
+   schema nodig heeft. `ModuleGateEindpuntenIT` borgt dit voor `:app`.
 7. **Removability fitness function.** Een module kan uit de Gradle-build zonder dat de kern of een andere module
    breekt. Dit is een codetest en geen productvariant: er is geen tweede image. De test draait periodiek en
    niet bij elke PR, omdat hij per module een build kost.
+8. **Elke route is publiek, sessie of beheer.** Publiek is wat de securityketen zonder sessie doorlaat
+   (`/api/public/**`, `/graphql`, `/graphiql`, de health-probes); sessie is al het overige onder `/api/**`;
+   beheer staat op de managementpoort en nooit op de applicatiepoort. `RestEndpointAuthorizationIT` ontdekt de
+   routes uit de context en faalt bij een route zonder indeling of bij een beheerroute op de applicatiepoort. Een
+   onbekend pad zonder sessie geeft op de applicatiepoort hetzelfde antwoord als een bestaand beschermd pad (401, zelfde
+   body en headers), dus het antwoord verraadt niet of het pad bestaat. Dat volgt uit `anyExchange().authenticated()`
+   als laatste regel van de keten; een aparte 404 vóór authenticatie is daarom niet nodig en zou het 401-gedrag voor
+   de SPA bij beschermde paden juist verstoren. Onder het publieke deel (`/api/public/**`) is een onbekend pad
+   een 404; dat is bedoeld.
 
 ## Overwogen alternatieven
 
@@ -69,14 +80,14 @@ Daarbij:
 
 T22 moet halen, en is pas klaar als de volgende punten controleerbaar zijn:
 
-- [ ] Eén centrale gate beslist per request en per tenant op `permission.<module>.enabled`; geen `require`-aanroep per resolver meer.
-- [ ] Deny by default: een module-endpoint zonder registratie bij de gate weigert (test op de applicatiegrens).
-- [ ] ArchUnit-regel: elke GraphQL-controller en REST-resource van een module is bij de gate geregistreerd.
-- [ ] De tenant komt uit de `TenantContext`; de gate beslist per tenant (getest met twee tenants in de testconfiguratie).
-- [ ] Afhankelijkheden tussen modules (`ModuleFlag.requires`) blijven gelden; een uitgeschakelde afhankelijkheid sluit de module fail-closed.
-- [ ] Een module is alleen aan wanneer flag én koppelingsconfiguratie van de tenant aanwezig zijn (ADR 0021, beide); flag zonder configuratie wordt gesignaleerd.
-- [ ] Een test borgt dat GraphQL-introspectie in `:app` uit staat.
-- [ ] Het [module-gate-patroon](../workflows/module-gate-patroon.md) en de flag-referentie zijn bijgewerkt.
+- [x] Eén centrale gate beslist per request en per tenant op `permission.<module>.enabled`; geen `require`-aanroep per resolver meer.
+- [x] Deny by default: een module-endpoint zonder registratie bij de gate weigert (test op de applicatiegrens: `ModuleGateHttpTest`).
+- [x] ArchUnit-regel: elke GraphQL-controller en REST-resource van een module is bij de gate geregistreerd.
+- [x] De tenant komt uit de `TenantContext`; de gate beslist per tenant (getest met twee tenants in de testconfiguratie).
+- [x] Afhankelijkheden tussen modules (`ModuleFlag.requires`) blijven gelden; een uitgeschakelde afhankelijkheid sluit de module fail-closed.
+- [x] Een module is alleen aan wanneer flag én koppelingsconfiguratie van de tenant aanwezig zijn (ADR 0021, beide); flag zonder configuratie wordt gesignaleerd.
+- [x] Een test borgt dat GraphQL-introspectie in `:app` uit staat (`ModuleGateEindpuntenIT`).
+- [x] Het [module-gate-patroon](../workflows/module-gate-patroon.md) en de flag-referentie zijn bijgewerkt.
 
 ## Gevolgen
 
