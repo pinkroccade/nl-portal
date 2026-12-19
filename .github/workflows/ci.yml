@@ -515,19 +515,25 @@ jobs:
                 if: always()
                 run: mise run perf:stack-down
 
-    # De login-limiet achter een echte ingress-nginx op kind (#811): twee clients met een eigen IP krijgen met trusted-proxies twee tellers.
+    # De login-limiet achter een echte ingresscontroller op kind (#811): twee clients met een eigen IP krijgen met trusted-proxies twee tellers, achter ingress-nginx en achter Istio (Gateway API).
     ingress-limiet:
         needs: changes
         if: ${{ needs.changes.outputs.ingress == 'true' }}
         runs-on: ubuntu-latest
-        timeout-minutes: 20
+        timeout-minutes: 25
+        strategy:
+            fail-fast: false
+            matrix:
+                variant: [nginx, istio]
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
                 with:
                     persist-credentials: false
             -   name: Set up mise (java uit mise.toml; kind en kubectl installeert de taak zelf)
                 uses: ./.github/actions/setup-mise
-            -   name: Toets de login-limiet achter ingress-nginx
+            -   name: Toets de login-limiet achter ${{ matrix.variant }}
+                env:
+                    INGRESS_VARIANT: ${{ matrix.variant }}
                 run: mise run bff:ingress-limiet
 
     java-version-consistent:

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-#MISE description="Toets de herkomst-IP van de login-limiet (HerkomstIp, InlogStartLimiet) achter een echte ingress-nginx op kind (#811): twee clients met een verschillend IP krijgen met trusted-proxies gezet twee aparte tellers. Vereist Docker; KIND_KEEP=1 laat het cluster staan"
-#MISE tools={ kind = "{{vars.kind}}", kubectl = "{{vars.kubectl}}" }
+#MISE description="Toets de herkomst-IP van de login-limiet (HerkomstIp, InlogStartLimiet) achter een echte ingresscontroller op kind (#811; INGRESS_VARIANT=nginx (standaard) of istio, Gateway API): twee clients met een verschillend IP krijgen met trusted-proxies gezet twee aparte tellers. Vereist Docker; KIND_KEEP=1 laat het cluster staan"
+#MISE tools={ kind = "{{vars.kind}}", kubectl = "{{vars.kubectl}}", istioctl = "{{vars.istioctl}}" }
 set -euo pipefail
 
 # Opzet: kind met een echte ingress-nginx en een echo-upstream (whoami) erachter. Twee client-pods (elk een eigen pod-IP) roepen de ingress
@@ -11,7 +11,7 @@ set -euo pipefail
 # toont dan overal hetzelfde bron-IP, dus twee clients zouden samenvallen. Pod-naar-Service-verkeer houdt het bron-IP. Wordt het toch
 # gemaskeerd, dan faalt deze taak hieronder expliciet in plaats van een schijnbewijs te leveren.
 cd "$(dirname "$0")/../.."
-CLUSTER="${KIND_CLUSTER:-nl-portal-ingress}"
+CLUSTER="${KIND_CLUSTER:-nl-portal-ingress-${INGRESS_VARIANT:-nginx}}"
 NS=ingress-test
 WORK="$(mktemp -d)"
 CREATED=0
@@ -20,6 +20,9 @@ trap 'rm -rf "$WORK"; { [ "${KIND_KEEP:-0}" = 1 ] || [ "$CREATED" = 0 ]; } || ki
 # Vastgepind (zelfde node-image als helm:kind-install); de versie van de ingress zit in de URL.
 KIND_NODE_IMAGE="${KIND_NODE_IMAGE:-kindest/node:v1.37.0}"
 INGRESS_NGINX_VERSIE="${INGRESS_NGINX_VERSIE:-controller-v1.12.1}"
+GATEWAY_API_VERSIE="${GATEWAY_API_VERSIE:-v1.7.1}"
+VARIANT="${INGRESS_VARIANT:-nginx}"
+case "$VARIANT" in nginx|istio) ;; *) echo "INGRESS_VARIANT moet nginx of istio zijn, kreeg $VARIANT" >&2; exit 1 ;; esac
 WHOAMI_IMAGE="${WHOAMI_IMAGE:-traefik/whoami:v1.10.3}"
 CURL_IMAGE="${CURL_IMAGE:-curlimages/curl:8.11.1}"
 
@@ -28,17 +31,8 @@ if ! kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
     CREATED=1
 fi
 kubectl config use-context "kind-$CLUSTER" >/dev/null
-# De kind-variant van ingress-nginx kiest de node met dit label (normaal via een kind-config met extraPortMappings, die hier niet nodig is).
-kubectl label node --all ingress-ready=true --overwrite >/dev/null
-
-kubectl apply -f "https://raw.githubusercontent.com/kubernetes/ingress-nginx/${INGRESS_NGINX_VERSIE}/deploy/static/provider/kind/deploy.yaml"
-kubectl -n ingress-nginx wait --for=condition=complete job --all --timeout=180s
-kubectl -n ingress-nginx wait --for=condition=ready pod -l app.kubernetes.io/component=controller --timeout=180s
-
 kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
-# De admission webhook van de ingress kan even nodig hebben na "ready"; probeer de Ingress een paar keer aan te maken.
-for poging in $(seq 1 15); do
-    if cat <<YAML | kubectl -n "$NS" apply -f -
+cat <<YAML | kubectl -n "$NS" apply -f -
 apiVersion: v1
 kind: Pod
 metadata: { name: echo, labels: { app: echo } }
@@ -52,7 +46,18 @@ metadata: { name: echo }
 spec:
   selector: { app: echo }
   ports: [{ port: 80, targetPort: 80 }]
----
+YAML
+
+case "$VARIANT" in
+    nginx)
+        # De kind-variant van ingress-nginx kiest de node met dit label (normaal via een kind-config met extraPortMappings, die hier niet nodig is).
+        kubectl label node --all ingress-ready=true --overwrite >/dev/null
+        kubectl apply -f "https://raw.githubusercontent.com/kubernetes/ingress-nginx/${INGRESS_NGINX_VERSIE}/deploy/static/provider/kind/deploy.yaml"
+        kubectl -n ingress-nginx wait --for=condition=complete job --all --timeout=180s
+        kubectl -n ingress-nginx wait --for=condition=ready pod -l app.kubernetes.io/component=controller --timeout=180s
+        # De admission webhook van de ingress kan even nodig hebben na "ready"; probeer de Ingress een paar keer aan te maken.
+        for poging in $(seq 1 15); do
+            if cat <<YAML | kubectl -n "$NS" apply -f -
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata: { name: echo }
@@ -63,15 +68,45 @@ spec:
       http:
         paths: [{ path: /, pathType: Prefix, backend: { service: { name: echo, port: { number: 80 } } } }]
 YAML
-    then break; fi
-    sleep 2
-done
+            then break; fi
+            sleep 2
+        done
+        INGRESS_URL=http://ingress-nginx-controller.ingress-nginx.svc.cluster.local
+        ;;
+    istio)
+        # Gateway API (de CRD's zijn geen onderdeel van kind) met Istio als implementatie: istiod met het minimale profiel; Istio maakt het
+        # gatewaydeployment en de Service (type LoadBalancer, op kind zonder extern adres: de Gateway wordt daarom niet Programmed) zelf bij de Gateway.
+        kubectl apply -f "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSIE}/standard-install.yaml"
+        istioctl install --set profile=minimal -y
+        kubectl -n istio-system wait --for=condition=available deployment/istiod --timeout=180s
+        cat <<YAML | kubectl -n "$NS" apply -f -
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata: { name: portal }
+spec:
+  gatewayClassName: istio
+  listeners:
+    - { name: http, port: 80, protocol: HTTP, allowedRoutes: { namespaces: { from: Same } } }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata: { name: echo }
+spec:
+  parentRefs: [{ name: portal }]
+  hostnames: [portal.test]
+  rules:
+    - backendRefs: [{ name: echo, port: 80 }]
+YAML
+        kubectl -n "$NS" wait --for=condition=accepted gateway/portal --timeout=180s
+        kubectl -n "$NS" wait --for=condition=available deployment/portal-istio --timeout=180s
+        INGRESS_URL="http://portal-istio.$NS.svc.cluster.local"
+        ;;
+esac
 for client in client-a client-b; do
     kubectl -n "$NS" get pod "$client" >/dev/null 2>&1 || kubectl -n "$NS" run "$client" --image="$CURL_IMAGE" --restart=Never --command -- sleep 600 >/dev/null
 done
 kubectl -n "$NS" wait --for=condition=ready pod echo client-a client-b --timeout=180s
 
-INGRESS_URL=http://ingress-nginx-controller.ingress-nginx.svc.cluster.local
 vraag() { # <pod> [extra curl-argumenten]  -> uitvoer van whoami
     local pod="$1"; shift
     kubectl -n "$NS" exec "$pod" -- curl -fsS --max-time 10 -H 'Host: portal.test' "$@" "$INGRESS_URL/"

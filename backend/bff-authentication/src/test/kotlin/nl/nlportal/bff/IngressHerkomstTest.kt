@@ -81,7 +81,7 @@ class IngressHerkomstTest {
     }
 
     @Test
-    fun `een X-Forwarded-For die de client zelf meestuurt wordt door de ingress overschreven en telt dus niet`() {
+    fun `een X-Forwarded-For die de client zelf meestuurt telt niet, want de ingress overschrijft hem of voegt het echte adres rechts toe`() {
         val herkomst = metVertrouwdeIngress()
 
         assertThat(herkomst.van(verzoek(waarnemingen.getProperty("vervalst.xff")))).isEqualTo(waarnemingen.getProperty("clientA.ip"))

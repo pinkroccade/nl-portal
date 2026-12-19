@@ -36,6 +36,9 @@ helm_unittest = "1.3.0"
 chart_testing = "3.15.0"
 kind = "0.33.0"
 kubectl = "1.37.3"
+# Installeert Istio op kind voor de Gateway API-variant van `mise run bff:ingress-limiet` (INGRESS_VARIANT=istio, #811).
+# istioctl komt van aqua:istio/istio/istioctl.
+istioctl = "1.32.2"
 # Codeeragent die uitvoerend werk doet tegen de T-Systems LLM Hub; `mise run agent:uitbesteden` (#909).
 # opencode komt van aqua:anomalyco/opencode.
 opencode = "2.4.4"
