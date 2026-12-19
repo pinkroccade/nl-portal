@@ -19,7 +19,8 @@ services:
     depends_on:
       database:
         condition: service_healthy
-    command: ["start", "--import-realm"]
+    # Gebruikerssessies alleen in het geheugen (#1317): de persistente sessie zou het BSN uit de sessienotitie en het broker-token in de database zetten.
+    command: ["start", "--import-realm", "--features-disabled=persistent-user-sessions"]
     environment:
       KC_DB: postgres
       KC_HEALTH_ENABLED: "true"

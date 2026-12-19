@@ -31,7 +31,7 @@ in het ID-token (het staat alleen in userinfo).
 Per realm staat de workflow `bsn-opruimen` (Keycloak-functie *workflows*, standaard aan in 26.8): na een login verwijdert de workflow het
 burgeraccount, en daarmee de koppeling, na de bewaartermijn (ISO-8601-duur, standaard `PT24H`, minimaal de absolute sessieduur; per realm in te stellen via `KEYCLOAK_BEWAARTERMIJN` bij `mise run keycloak:workflows`, niet in het tenantbestand). De
 workflow wordt per realm gezet met `mise run keycloak:workflows` (zie [Keycloak configuratie](../../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database)).
-Persistente gebruikerssessies blijven aan; het sessie-BSN verdwijnt bij uitloggen of verlopen.
+In productie staan persistente gebruikerssessies uit (`--features-disabled=persistent-user-sessions`, [#1317](https://github.com/pinkroccade/nl-portal/issues/1317)): het sessie-BSN staat dan alleen in het geheugen van Keycloak en niet in de database; de rij `offline_user_session` in de tabel hierboven bestaat dan niet. Acceptatie mag persistente sessies aan houden; de tabel hierboven geldt dan daar. Bij de OIDC-koppeling (Signicat, ADR 0034) bewaart `federated_identity` de `sub` van de broker en niet het BSN; of die `sub` bij echt Signicat-verkeer het BSN is, is niet vastgesteld ([#550](https://github.com/pinkroccade/nl-portal/issues/550)).
 
 ## Invoer voor het verwerkingsregister
 
