@@ -143,6 +143,46 @@ describe("ToegankelijkheidPage", () => {
     expect(screen.getByText(/niet alle kleurparen voldoen/i)).toBeVisible();
   });
 
+  it("toont per paar een voorbeeld met de gemeten kleuren en dezelfde waarden als tekst", async () => {
+    renderPagina();
+    const tabel = await screen.findByRole("table");
+
+    const linkRij = within(tabel).getByRole("row", {
+      name: /link op de achtergrond/i,
+    });
+    // Link: #004a91 op wit, als tekst in de cel (kleur is nooit het enige kanaal).
+    expect(within(linkRij).getByText("#004a91")).toBeInTheDocument();
+    expect(within(linkRij).getByText("#ffffff")).toBeInTheDocument();
+    const voorbeeld = linkRij.querySelector(
+      "[aria-hidden='true']",
+    ) as HTMLElement;
+    expect(voorbeeld.style.color).toBe("rgb(0, 74, 145)");
+    expect(voorbeeld.style.backgroundColor).toBe("rgb(255, 255, 255)");
+
+    const focusRij = within(tabel).getByRole("row", {
+      name: /focusrand op de achtergrond/i,
+    });
+    const focus = focusRij.querySelector("[aria-hidden='true']") as HTMLElement;
+    expect(focus.style.outline).toContain("rgb(0, 74, 145)");
+    expect(focus.style.backgroundColor).toBe("rgb(255, 255, 255)");
+    expect(within(focusRij).getByText(/Focusrand:/)).toBeInTheDocument();
+  });
+
+  it("toont voor een niet te meten paar een neutrale placeholder zonder verzonnen kleuren", async () => {
+    vi.restoreAllMocks();
+    meetKleuren(GESLAAGD, true);
+    renderPagina();
+
+    const tabel = await screen.findByRole("table");
+    const rij = within(tabel).getByRole("row", { name: /focusrand/i });
+    const placeholder = rij.querySelector(
+      "[aria-hidden='true']",
+    ) as HTMLElement;
+    expect(placeholder).toBeInTheDocument();
+    expect(placeholder.getAttribute("style")).toBeNull();
+    expect(within(rij).queryByText(/^#[0-9a-f]{6}$/)).not.toBeInTheDocument();
+  });
+
   it("legt de norm, de meetmethode en de begrenzing uit en verwijst naar de eigen verklaring", async () => {
     renderPagina();
     await screen.findByRole("table");
