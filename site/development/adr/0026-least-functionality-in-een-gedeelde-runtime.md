@@ -2,10 +2,10 @@
 
 ## Status
 
-Voorgesteld (#532, onderdeel van epic [#530](https://github.com/pinkroccade/nl-portal/issues/530)). De architect
-zet deze ADR op *Geaccepteerd* na beoordeling, en weegt daarbij het CISO-perspectief mee. Werkt principe
+Geaccepteerd op 2026-12-20 (#532, onderdeel van epic [#530](https://github.com/pinkroccade/nl-portal/issues/530)). De
+architect heeft de ADR beoordeeld met het CISO-perspectief. Werkt principe
 P-07 en P-08 uit het [principeregister](../../architectuur/principes.md) uit
-([ADR 0023](./0023-architectuurprincipes-en-toetsing.md), nog voorgesteld). De aanvullingen bij
+([ADR 0023](./0023-architectuurprincipes-en-toetsing.md), geaccepteerd). De aanvullingen bij
 ADR 0014 en 0020 volgen uit dit ticket en vervallen als de architect deze ADR afwijst. Vult
 [ADR 0014](./0014-feature-flags-via-openfeature.md) en
 [ADR 0020](./0020-levenscyclus-feature-flags-en-privacy-evaluatiecontext.md) aan. De eisen voor de centrale

@@ -2,8 +2,8 @@
 
 Register van de architectuurprincipes waaraan we de code, de structuur, de architectuur en de documentatie van
 NL Portal toetsen. Het besluit en de werkwijze staan in
-[ADR 0023](../development/adr/0023-architectuurprincipes-en-toetsing.md); de status is *Voorgesteld* tot de
-architect het register heeft beoordeeld.
+[ADR 0023](../development/adr/0023-architectuurprincipes-en-toetsing.md); de ADR is op 2026-12-20 door de
+architect geaccepteerd.
 
 Elk principe volgt het TOGAF-format **Name** (de kop), **Statement**, **Rationale** en **Implications**,
 aangevuld met:

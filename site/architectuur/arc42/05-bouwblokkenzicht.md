@@ -433,7 +433,7 @@ architectuurprincipes, waarbij de microservices-architectuur een basis vormt.
 
 Dit hoofdstuk legt de bouwstenen van NL Portal vast in TOGAF-terminologie; arc42 blijft de documentstructuur. De
 indeling volgt [principe P-12](../principes.md#p-12-herkenbaar-in-common-ground-en-gemma) en het besluit in
-[ADR 0023](../../development/adr/0023-architectuurprincipes-en-toetsing.md) (voorgesteld):
+[ADR 0023](../../development/adr/0023-architectuurprincipes-en-toetsing.md) (geaccepteerd):
 
 - **Architecture building block (ABB):** een herbruikbare, oplossingsonafhankelijke bouwsteen. De ABB's volgen de lagen
   van het [Common Ground-5-lagenmodel](./04-oplossingsstrategie.md) en de rollen die GEMMA onderscheidt. Elk ABB verwijst

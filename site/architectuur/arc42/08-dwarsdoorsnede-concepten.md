@@ -348,7 +348,7 @@ samengestelde lijst. Dit concept beschrijft de beslissingen; de eisen en hun sta
 ## 8.11 Patronencatalogus
 
 De architectuurpatronen van NL Portal, elk met het besluit waar het vandaan komt. `BouwstenenFitnessTest` faalt op
-een patroon zonder ADR of met een ADR die niet bestaat. Sommige ADR's hebben nog de status *voorgesteld* (0026, 0034); de catalogus beschrijft het voorgestelde besluit tot de architect het accepteert. De bouwstenen die de patronen invullen staan in
+een patroon zonder ADR of met een ADR die niet bestaat. De bouwstenen die de patronen invullen staan in
 [5.7](./05-bouwblokkenzicht.md#57-bouwstenen-in-togaf-termen).
 
 <!-- BEGIN patronen -->
