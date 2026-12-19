@@ -510,6 +510,13 @@ export const NL_NL_MESSAGES: Messages = {
       "Niet alle kleurparen voldoen aan WCAG 2.2 niveau AA. Deze pagina meldt dit alleen; het portaal blijft werken.",
     "toegankelijkheid.tabel.caption": "Gemeten contrast per kleurpaar",
     "toegankelijkheid.tabel.paar": "Kleurpaar",
+    "toegankelijkheid.tabel.voorbeeld": "Voorbeeld en gemeten kleuren",
+    "toegankelijkheid.voorbeeld.toelichting":
+      "Per kleurpaar ziet u hoe het eruitziet met de gemeten kleuren, en staan de kleuren ook als hexcode genoteerd.",
+    "toegankelijkheid.voorbeeld.tekst": "Voorbeeld",
+    "toegankelijkheid.kleur.voorgrond": "Voorgrond",
+    "toegankelijkheid.kleur.focusrand": "Focusrand",
+    "toegankelijkheid.kleur.achtergrond": "Achtergrond",
     "toegankelijkheid.tabel.gemeten": "Gemeten ratio",
     "toegankelijkheid.tabel.vereist": "Vereist (AA)",
     "toegankelijkheid.tabel.aaa": "AAA-waarde",

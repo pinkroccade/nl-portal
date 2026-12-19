@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { formatRgb, parse, rgb, type Rgb } from "culori";
+import { formatHex, formatRgb, parse, rgb, type Rgb } from "culori";
 
 const WIT: Rgb = { mode: "rgb", r: 1, g: 1, b: 1 };
 
@@ -84,4 +84,10 @@ export const meetKleurpaar = (
     voorgrond: formatRgb(meng(voorgrond, achtergrond)),
     achtergrond: formatRgb(achtergrond),
   };
+};
+
+/** Een gemeten kleur (zoals `meetKleurpaar` die teruggeeft) als hexcode, voor weergave als tekst; `undefined` als het geen kleur is. */
+export const naarHex = (kleur: string): string | undefined => {
+  const gelezen = lees(kleur);
+  return gelezen ? formatHex(gelezen) : undefined;
 };
