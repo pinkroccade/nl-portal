@@ -77,14 +77,12 @@ const PAREN: Paar[] = [
     soort: "ui",
     selector: "a",
     eigenschap: "outlineColor",
+    // Dezelfde Link als in de portal, met de focusklasse van het design system: die past exact de regel van `:focus-visible` toe
+    // (`--denhaag-link-focus-outline-*`). Een pseudo-klasse is niet te meten, de klasse wel; zo volgt de meting het thema.
     probe: (
-      <a
-        href="/"
-        tabIndex={-1}
-        style={{ outline: "var(--denhaag-focus-border)" }}
-      >
+      <Link href="#" tabIndex={-1} className="denhaag-link denhaag-link--focus">
         {VOORBEELD}
-      </a>
+      </Link>
     ),
   },
 ];
