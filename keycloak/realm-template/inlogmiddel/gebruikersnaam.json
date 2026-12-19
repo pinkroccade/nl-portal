@@ -4,7 +4,7 @@
       "clientId": "nl-portal-backend",
       "protocolMappers": [
         {
-          "name": "test-inlogmiddel",
+          "name": "inlogmiddel-uit-gebruikersattribuut",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usermodel-attribute-mapper",
           "config": {
@@ -19,7 +19,7 @@
           }
         },
         {
-          "name": "test-acr",
+          "name": "acr-uit-gebruikersattribuut",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usermodel-attribute-mapper",
           "config": {
@@ -34,7 +34,7 @@
           }
         },
         {
-          "name": "test-bsn",
+          "name": "nin-uit-gebruikersattribuut",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-usermodel-attribute-mapper",
           "config": {
@@ -49,7 +49,7 @@
           }
         },
         {
-          "name": "test-nin-type",
+          "name": "nin-type-vast",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-hardcoded-claim-mapper",
           "config": {
