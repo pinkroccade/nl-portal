@@ -41,6 +41,15 @@ tasks.named<Test>("test") {
     val tenancyBaseline = rootProject.projectDir.parentFile.resolve("docs/tenancy-baseline.yaml")
     inputs.file(tenancyBaseline)
     systemProperty("tenancy.baseline.file", tenancyBaseline.absolutePath)
+    // De bouwstenen (SBB's) in arc42 hoofdstuk 5.7 worden getoetst aan de modules, de frontendpakketten en het principeregister (#533).
+    val repoRoot = rootProject.projectDir.parentFile
+    inputs.file(repoRoot.resolve("site/architectuur/arc42/05-bouwblokkenzicht.md"))
+    inputs.file(repoRoot.resolve("site/architectuur/principes.md"))
+    inputs.file(repoRoot.resolve("site/architectuur/arc42/08-dwarsdoorsnede-concepten.md"))
+    inputs.file(repoRoot.resolve("GLOSSARY.md"))
+    inputs.dir(repoRoot.resolve("site/development/adr"))
+    inputs.property("frontendPackages", repoRoot.resolve("frontend/packages").list()?.sorted() ?: emptyList<String>())
+    systemProperty("bouwstenen.root", repoRoot.absolutePath)
     systemProperty(
         "architecture.diagram.file",
         rootProject.projectDir.parentFile

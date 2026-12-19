@@ -97,6 +97,10 @@ staat; voeg een nieuwe term toe zodra een module ernaar vernoemd wordt (zie de
   configuratie in plaats van uit de code. Vier typen: *ops* (runtime-gedrag), *permission* (toegang;
   bij twijfel geweigerd), *experiment* en *release* (kortlevend). NL Portal werkt ook zonder
   aparte flag-voorziening (zie issue #143).
+- **Bouwsteen** — een herbruikbaar onderdeel van de architectuur in TOGAF-termen: een *architecture building block* (ABB,
+  oplossingsonafhankelijk, bijvoorbeeld "Zaakgericht werken"), een *solution building block* (SBB, de concrete module,
+  het frontendpakket of de chart die een ABB realiseert) of een *information building block* (IBB, een domeinterm uit dit
+  glossarium met het informatiemodel van de bron). Zie arc42 hoofdstuk 5.7. _Vermijd_: component (te onbepaald).
 - **Module** — een afgebakend, aan of uit te zetten onderdeel van NL Portal dat een koppeling of
   functie levert, bijvoorbeeld Open Product of Zaken. Een module staat per tenant aan of uit.
 - **Bruikbare module** — een module die een tenant kan gebruiken: de tenant heeft de configuratie die de

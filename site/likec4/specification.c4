@@ -8,6 +8,10 @@ specification {
   element container
   element component
 
+  // TOGAF-tags (arc42 5.7): een component met #sbb is een solution building block, elk SBB realiseert een ABB.
+  tag sbb
+  tag abb
+
   relationship uses
   relationship calls
 }

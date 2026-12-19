@@ -428,3 +428,112 @@ Twee belangrijke uitgangspunten binnen deze architectuur zijn:
 
 Deze architectuur is niet specifiek voor de Nederlandse gemeentes, maar gebaseerd op universele
 architectuurprincipes, waarbij de microservices-architectuur een basis vormt.
+
+## 5.7 Bouwstenen in TOGAF-termen
+
+Dit hoofdstuk legt de bouwstenen van NL Portal vast in TOGAF-terminologie; arc42 blijft de documentstructuur. De
+indeling volgt [principe P-12](../principes.md#p-12-herkenbaar-in-common-ground-en-gemma) en het besluit in
+[ADR 0023](../../development/adr/0023-architectuurprincipes-en-toetsing.md) (voorgesteld):
+
+- **Architecture building block (ABB):** een herbruikbare, oplossingsonafhankelijke bouwsteen. De ABB's volgen de lagen
+  van het [Common Ground-5-lagenmodel](./04-oplossingsstrategie.md) en de rollen die GEMMA onderscheidt. Elk ABB verwijst
+  naar de principes uit het [register](../principes.md) die hem sturen.
+- **Solution building block (SBB):** de concrete realisatie: een Gradle-module, een frontendpakket, het Keycloak-realmtemplate
+  of de Helm-chart. Elk SBB realiseert minstens één ABB.
+- **Information building block (IBB):** een domeinobject uit [`GLOSSARY.md`](https://github.com/pinkroccade/nl-portal/blob/main/GLOSSARY.md),
+  gekoppeld aan het informatiemodel van de bron.
+- **Architecture pattern:** de [patronencatalogus](./08-dwarsdoorsnede-concepten.md#811-patronencatalogus) in hoofdstuk 8;
+  elk patroon verwijst naar zijn ADR.
+
+`BouwstenenFitnessTest` (`backend/architecture-test`) toetst de tabellen hieronder aan de code. Hij faalt op een
+SBB zonder ABB, een ABB zonder principe uit het register, een ABB zonder SBB, een informatiebouwsteen waarvan de term niet
+in het glossarium staat, en op een Gradle-module of frontendpakket dat niet als SBB is vermeld. Een nieuwe module
+krijgt dus in dezelfde PR een regel in de SBB-tabel, in het LikeC4-model (de tag `sbb`) en in `ModuleLayers`.
+
+De lagen volgen de nummering van [hoofdstuk 4](./04-oplossingsstrategie.md): laag 5 interactie, laag 4 business logica,
+laag 3 communicatie, laag 1/2 data. NL Portal vult zelf laag 5 en een deel van laag 3 in. De ABB's op laag 4 en laag 3 (zaken, klantinteracties, basisregistraties) worden door externe
+componenten geleverd (zie 5.6); de `backend/zgw/*`-, `kvk`- en `haalcentraal-brp`-modules zijn de clients en de orkestratie van NL Portal
+richting die componenten. "Realiseert" betekent bij die modules: ontsluit aan de frontend, niet: levert de functie zelf.
+De koppeling van een ABB aan een principe is een voorstel voor de architect; de test controleert dat het principe bestaat, niet of het inhoudelijk past.
+
+<!-- BEGIN bouwstenen -->
+### 5.7.1 Architecture building blocks
+
+| ID | Architecture building block | Laag | Principes |
+|---|---|---|---|
+| ABB-01 | Presentatie en interactie voor de inwoner en het bedrijf | 5 | P-11, P-12, P-17 |
+| ABB-02 | Authenticatie en portaalsessie (BFF en ID-broker) | 5 | P-01, P-02, P-18 |
+| ABB-03 | Identiteit en machtigingsbereik | 4 | P-01, P-05 |
+| ABB-04 | Gegevensontsluiting aan de frontend (GraphQL-contract) | 3 | P-10, P-12, P-17 |
+| ABB-05 | Zaakgericht werken (zaken, besluiten, documenten, catalogi) | 4 | P-06, P-09, P-12 |
+| ABB-06 | Klantinteracties | 4 | P-05, P-06, P-09 |
+| ABB-07 | Taken, berichten en objecten | 4 | P-06, P-09 |
+| ABB-08 | Producten en diensten | 4 | P-06, P-09 |
+| ABB-09 | Basisregistraties en gemeentelijke bronnen (BRP, handelsregister, afval) | 3 | P-05, P-06, P-12 |
+| ABB-10 | Betalen | 4 | P-01, P-02, P-05 |
+| ABB-11 | Formulieren | 4 | P-05, P-12 |
+| ABB-12 | Tenantconfiguratie, modulegate en feature flags (de kern) | 3 | P-07, P-08 |
+| ABB-13 | Koppeling met bronsystemen (KoppelingClient) | 3 | P-07, P-16, P-17 |
+| ABB-14 | Uitrol en hosting (Helm, configuratie, secrets) | 3 | P-03, P-04, P-07 |
+| ABB-15 | Kwaliteitsborging (fitness tests, licenties, end-to-end-tests) | 3 | P-13, P-15 |
+
+### 5.7.2 Solution building blocks
+
+| SBB | Realiseert | Soort |
+|---|---|---|
+| `backend/app` | ABB-12, ABB-04 | module (assemblage) |
+| `backend/core` | ABB-12, ABB-13 | module |
+| `backend/graphql` | ABB-04 | module |
+| `backend/portal-authentication` | ABB-03 | module |
+| `backend/machtigingsbereik` | ABB-03 | module |
+| `backend/bff-authentication` | ABB-02 | module |
+| `backend/bff-authentication-test` | ABB-15 | testbibliotheek |
+| `backend/portal-authentication-test` | ABB-15 | testbibliotheek |
+| `backend/form` | ABB-11 | module |
+| `backend/kvk` | ABB-09 | module |
+| `backend/haalcentraal-brp` | ABB-09 | module |
+| `backend/afval` | ABB-09 | module |
+| `backend/payment-direct` | ABB-10 | module |
+| `backend/zgw/objectenapi` | ABB-07 | clientmodule |
+| `backend/zgw/catalogi-api` | ABB-05 | clientmodule |
+| `backend/zgw/openklant` | ABB-06 | module |
+| `backend/zgw/taak` | ABB-07 | module |
+| `backend/zgw/documenten-api` | ABB-05, ABB-07 | clientmodule |
+| `backend/zgw/berichten` | ABB-07 | module |
+| `backend/zgw/besluiten` | ABB-05 | module |
+| `backend/zgw/zaken-api` | ABB-05 | clientmodule |
+| `backend/zgw/zaken` | ABB-05 | module |
+| `backend/zgw/openproduct` | ABB-08 | module |
+| `backend/zgw/verificatie` | ABB-06, ABB-03 | module |
+| `backend/gradle/license-report` | ABB-15 | buildgereedschap |
+| `backend/architecture-test` | ABB-15 | testmodule |
+| `frontend/packages/app` | ABB-01 | pakket |
+| `frontend/packages/user-interface` | ABB-01 | pakket |
+| `frontend/packages/localization` | ABB-01 | pakket |
+| `frontend/packages/api` | ABB-01, ABB-04 | pakket |
+| `frontend/packages/authentication` | ABB-01, ABB-02 | pakket |
+| `frontend/packages/e2e` | ABB-15 | pakket (testen) |
+| `keycloak/realm-template` | ABB-02 | configuratie (upstream Keycloak, [ADR 0034](../../development/adr/0034-upstream-keycloak-zonder-eigen-image.md)) |
+| `helm/nl-portal` | ABB-14 | Helm-chart |
+
+### 5.7.3 Information building blocks
+
+| ID | Term in GLOSSARY.md | Informatiemodel |
+|---|---|---|
+| IBB-01 | Zaak | ZGW Zaken API (VNG) |
+| IBB-02 | Besluit | ZGW Besluiten API (VNG) |
+| IBB-03 | Externe taak | Objecten API met het objecttype voor taken |
+| IBB-04 | Verzoek | Objecten API; verzoeken worden getoond, niet ingediend |
+| IBB-05 | BRP | Haal Centraal BRP Bevragen (VNG) |
+| IBB-06 | Burger | Haal Centraal BRP Bevragen: de ingeschreven persoon |
+| IBB-07 | Bedrijf | KvK Handelsregister: basisprofiel |
+| IBB-08 | Machtiging | Machtigingsregister van het afsprakenstelsel; NL Portal kent de machtiging zelf niet |
+| IBB-09 | Zaakbron | Eigen model: `modules.zaken.bronnen` in het tenantbestand |
+| IBB-10 | Tenant | Eigen model: het tenantbestand (ADR 0021) |
+| IBB-11 | Afvalverbruik | Diftar-API (leveranciersspecifiek, geen standaard) |
+<!-- END bouwstenen -->
+
+De GEMMA-verwijzingen zijn gegeven als rol, niet als GEMMA-componentnaam: de bron staat in de
+[normatieve bronnen](../../compliance/normatieve-bronnen.md) als niet zelf gelezen (`N-GEMMA-2`). Het koppelen van elk
+ABB aan een GEMMA-referentiecomponent is een vervolgstap voor de architect. In het LikeC4-model dragen de componenten de tag
+`sbb`; de tag `abb` is gereserveerd. Een toets die de tag `sbb` met de SBB-tabel vergelijkt, ontbreekt nog.
