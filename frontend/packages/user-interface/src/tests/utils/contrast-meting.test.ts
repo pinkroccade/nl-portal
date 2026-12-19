@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { meetKleurpaar } from "../../utils/contrast-meting";
+import { meetKleurpaar, naarHex } from "../../utils/contrast-meting";
 
 /** Bouwt een boom met inline stijlen; jsdom berekent ze zoals een browser dat voor inline stijl doet. */
 const bouw = (stijlen: string[]) => {
@@ -102,5 +102,21 @@ describe("meetKleurpaar", () => {
       voorgrond: "rgb(0, 0, 255)",
       achtergrond: "rgb(255, 255, 255)",
     });
+  });
+});
+
+describe("naarHex", () => {
+  it("geeft een gemeten rgb-kleur als hexcode in kleine letters", () => {
+    expect(naarHex("rgb(0, 74, 145)")).toBe("#004a91");
+    expect(naarHex("rgb(255, 255, 255)")).toBe("#ffffff");
+  });
+
+  it("rondt een gemengde kleur af naar het dichtstbijzijnde kanaal", () => {
+    expect(naarHex("rgb(127.5, 127.5, 127.5)")).toBe("#808080");
+  });
+
+  it("geeft undefined voor tekst die geen kleur is, in plaats van een verzonnen waarde", () => {
+    expect(naarHex("niet-een-kleur")).toBeUndefined();
+    expect(naarHex("")).toBeUndefined();
   });
 });

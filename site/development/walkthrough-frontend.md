@@ -99,7 +99,7 @@ Uitzondering: de publieke route `/toegankelijkheid` (`paths.toegankelijkheid`) s
 `SessionProvider` en de ingelogde layout, zodat ze zonder inloggen bereikbaar is. Die tak houdt alleen
 `LocalizationProvider` en `FrontendConfigProvider` over, voor thema en vertalingen. De pagina
 (`ToegankelijkheidPage.tsx`) meet het kleurcontrast met de module `user-interface/src/utils/contrast.ts` (de
-WCAG-berekening, bibliotheek `culori`) en `contrast-meting.ts` (het lezen van de berekende browserstijlen).
+WCAG-berekening, bibliotheek `culori`) en `contrast-meting.ts` (het lezen van de berekende browserstijlen). De pagina staat in dezelfde gecentreerde container van het design system (`ResponsiveContent`, `denhaag-page-content`) als de ingelogde pagina's.
 
 ## 5. Authenticatie in de frontend
 
