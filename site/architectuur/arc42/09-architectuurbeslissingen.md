@@ -75,7 +75,7 @@ legt vast *dat* en *hoe* beslissingen worden vastgelegd.
   De backend is per tenant de vertrouwelijke OIDC-client `nl-portal-backend` (BFF, RFC 10017); tokens blijven op
   de server, de browser heeft een sessiecookie; token exchange en `nl-portal-m2m` vervallen; `private_key_jwt`.
 
-- [`0023-architectuurprincipes-en-toetsing.md`](../../development/adr/0023-architectuurprincipes-en-toetsing.md) — **voorgesteld** (#531).
+- [`0023-architectuurprincipes-en-toetsing.md`](../../development/adr/0023-architectuurprincipes-en-toetsing.md) — **geaccepteerd** (2026-12-20; #531, #1320).
   Principeregister in TOGAF-vorm met per principe een bron en een toetsing, afgedwongen door
   `compliance:check`; een bron telt ook als gedekt via een getoetst principe.
 
@@ -86,7 +86,7 @@ legt vast *dat* en *hoe* beslissingen worden vastgelegd.
 - [`0025-helm-chart-in-app-repo-als-generieke-child-chart.md`](../../development/adr/0025-helm-chart-in-app-repo-als-generieke-child-chart.md) — **geaccepteerd** (2026-11-25; epic #191).
   Chart in de app-repo, OCI op ghcr met cosign; geen secrets in de chart (één `existingSecret` per component, gevuld via ESO); contract met de base-chart; eigen SemVer.
 
-- [`0026-least-functionality-in-een-gedeelde-runtime.md`](../../development/adr/0026-least-functionality-in-een-gedeelde-runtime.md) — **voorgesteld** (#532).
+- [`0026-least-functionality-in-een-gedeelde-runtime.md`](../../development/adr/0026-least-functionality-in-een-gedeelde-runtime.md) — **geaccepteerd** (2026-12-20; #532, #1320).
   Least functionality in één image in vier lagen (product, tenant, koppelingen en secrets, dependencies); één centrale
   gate, deny by default; introspectie uit in productie; removability fitness function; eisen aan #521.
 
