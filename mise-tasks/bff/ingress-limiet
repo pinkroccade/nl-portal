@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+#MISE description="Toets de herkomst-IP van de login-limiet (HerkomstIp, InlogStartLimiet) achter een echte ingress-nginx op kind (#811): twee clients met een verschillend IP krijgen met trusted-proxies gezet twee aparte tellers. Vereist Docker; KIND_KEEP=1 laat het cluster staan"
+#MISE tools={ kind = "{{vars.kind}}", kubectl = "{{vars.kubectl}}" }
+set -euo pipefail
+
+# Opzet: kind met een echte ingress-nginx en een echo-upstream (whoami) erachter. Twee client-pods (elk een eigen pod-IP) roepen de ingress
+# aan; de upstream legt vast wat de ingress doorgeeft (verbindingsadres en X-Forwarded-For). Dat gaat als waarneming naar
+# IngressHerkomstTest, die er de echte HerkomstIp en InlogStartLimiet op loslaat met het ingress-IP als vertrouwde proxy.
+#
+# Waarom clients in het cluster en niet vanaf de host: een client buiten kind komt via de node-NAT (docker-bridge, kube-proxy) binnen en
+# toont dan overal hetzelfde bron-IP, dus twee clients zouden samenvallen. Pod-naar-Service-verkeer houdt het bron-IP. Wordt het toch
+# gemaskeerd, dan faalt deze taak hieronder expliciet in plaats van een schijnbewijs te leveren.
+cd "$(dirname "$0")/../.."
+CLUSTER="${KIND_CLUSTER:-nl-portal-ingress}"
+NS=ingress-test
+WORK="$(mktemp -d)"
+CREATED=0
+trap 'rm -rf "$WORK"; { [ "${KIND_KEEP:-0}" = 1 ] || [ "$CREATED" = 0 ]; } || kind delete cluster --name "$CLUSTER" >/dev/null 2>&1 || true' EXIT
+
+# Vastgepind (zelfde node-image als helm:kind-install); de versie van de ingress zit in de URL.
+KIND_NODE_IMAGE="${KIND_NODE_IMAGE:-kindest/node:v1.37.0}"
+INGRESS_NGINX_VERSIE="${INGRESS_NGINX_VERSIE:-controller-v1.12.1}"
+WHOAMI_IMAGE="${WHOAMI_IMAGE:-traefik/whoami:v1.10.3}"
+CURL_IMAGE="${CURL_IMAGE:-curlimages/curl:8.11.1}"
+
+if ! kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; then
+    kind create cluster --name "$CLUSTER" --image "$KIND_NODE_IMAGE" --wait 120s
+    CREATED=1
+fi
+kubectl config use-context "kind-$CLUSTER" >/dev/null
+# De kind-variant van ingress-nginx kiest de node met dit label (normaal via een kind-config met extraPortMappings, die hier niet nodig is).
+kubectl label node --all ingress-ready=true --overwrite >/dev/null
+
+kubectl apply -f "https://raw.githubusercontent.com/kubernetes/ingress-nginx/${INGRESS_NGINX_VERSIE}/deploy/static/provider/kind/deploy.yaml"
+kubectl -n ingress-nginx wait --for=condition=complete job --all --timeout=180s
+kubectl -n ingress-nginx wait --for=condition=ready pod -l app.kubernetes.io/component=controller --timeout=180s
+
+kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
+# De admission webhook van de ingress kan even nodig hebben na "ready"; probeer de Ingress een paar keer aan te maken.
+for poging in $(seq 1 15); do
+    if cat <<YAML | kubectl -n "$NS" apply -f -
+apiVersion: v1
+kind: Pod
+metadata: { name: echo, labels: { app: echo } }
+spec:
+  containers:
+    - { name: whoami, image: "$WHOAMI_IMAGE", ports: [{ containerPort: 80 }] }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: echo }
+spec:
+  selector: { app: echo }
+  ports: [{ port: 80, targetPort: 80 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: { name: echo }
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: portal.test
+      http:
+        paths: [{ path: /, pathType: Prefix, backend: { service: { name: echo, port: { number: 80 } } } }]
+YAML
+    then break; fi
+    sleep 2
+done
+for client in client-a client-b; do
+    kubectl -n "$NS" get pod "$client" >/dev/null 2>&1 || kubectl -n "$NS" run "$client" --image="$CURL_IMAGE" --restart=Never --command -- sleep 600 >/dev/null
+done
+kubectl -n "$NS" wait --for=condition=ready pod echo client-a client-b --timeout=180s
+
+INGRESS_URL=http://ingress-nginx-controller.ingress-nginx.svc.cluster.local
+vraag() { # <pod> [extra curl-argumenten]  -> uitvoer van whoami
+    local pod="$1"; shift
+    kubectl -n "$NS" exec "$pod" -- curl -fsS --max-time 10 -H 'Host: portal.test' "$@" "$INGRESS_URL/"
+}
+# De routes van de ingress hebben even nodig; probeer tot de echo antwoordt.
+for poging in $(seq 1 30); do
+    if vraag client-a >/dev/null 2>&1; then break; fi
+    sleep 2
+done
+
+veld() { # <whoami-uitvoer> <kopnaam>: waarde van een regel "Naam: waarde"
+    printf '%s\n' "$1" | sed -n "s/^$2: //p" | head -1 | tr -d '\r'
+}
+ip_van() { kubectl -n "$NS" get pod "$1" -o jsonpath='{.status.podIP}'; }
+
+A_IP="$(ip_van client-a)"
+B_IP="$(ip_van client-b)"
+UIT_A="$(vraag client-a)"
+UIT_B="$(vraag client-b)"
+UIT_VERVALST="$(vraag client-a -H 'X-Forwarded-For: 203.0.113.99')"
+
+controleer() { # <naam> <whoami-uitvoer> <verwacht pod-IP>
+    local xff
+    xff="$(veld "$2" X-Forwarded-For)"
+    if [ "$xff" != "$3" ]; then
+        echo "FOUT: de ingress gaf $1 door met X-Forwarded-For='$xff', verwacht het pod-IP '$3'. Het bron-IP wordt dus gemaskeerd (node-NAT?); dan bewijst deze toets niets." >&2
+        exit 1
+    fi
+}
+controleer client-a "$UIT_A" "$A_IP"
+controleer client-b "$UIT_B" "$B_IP"
+
+# RemoteAddr van whoami is "ip:poort" van de verbinding, dus het adres van de ingress-pod.
+REMOTE="$(veld "$UIT_A" RemoteAddr)"
+{
+    echo "ingress=${REMOTE%:*}"
+    echo "clientA.ip=$A_IP"
+    echo "clientA.xff=$(veld "$UIT_A" X-Forwarded-For)"
+    echo "clientB.ip=$B_IP"
+    echo "clientB.xff=$(veld "$UIT_B" X-Forwarded-For)"
+    echo "vervalst.xff=$(veld "$UIT_VERVALST" X-Forwarded-For)"
+} > "$WORK/waarnemingen.properties"
+echo "ingress-limiet: waarnemingen"
+cat "$WORK/waarnemingen.properties"
+
+cd backend
+NLPORTAL_INGRESS_WAARNEMINGEN="$WORK/waarnemingen.properties" ./gradlew :bff-authentication:cleanTest :bff-authentication:test \
+    --tests 'nl.nlportal.bff.IngressHerkomstTest' --console=plain

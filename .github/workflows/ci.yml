@@ -35,6 +35,7 @@ jobs:
             keycloak: ${{ steps.filter.outputs.keycloak }}
             stack: ${{ steps.filter.outputs.stack }}
             perf: ${{ steps.filter.outputs.perf }}
+            ingress: ${{ steps.filter.outputs.ingress }}
             # e2e-tenants (#953): op de PR bij een stack- of backendwijziging (loopt parallel aan validate / build-be, kost hooguit ~1 min);
             # een wijziging in alleen frontendcode toetst de merge queue, zodat de PR-loop niet ~5 min langer wordt door het backendimage.
             e2e: ${{ steps.filter.outputs.stack == 'true' || steps.filter.outputs.backend == 'true' || (github.event_name == 'merge_group' && steps.filter.outputs.frontend == 'true') }}
@@ -137,6 +138,13 @@ jobs:
                             - '.github/workflows/ci.yml'
                             - '.github/workflows/_smoke-stack.yml'
                             - '.github/workflows/_image-build.yml'
+                        # De login-limiet achter een echte ingress (bff:ingress-limiet, #811): wat de herkomst-IP bepaalt of de toets zelf wijzigt.
+                        ingress:
+                            - 'backend/bff-authentication/**'
+                            - 'backend/core/src/main/kotlin/nl/nlportal/core/tenancy/**'
+                            - 'mise-tasks/bff/**'
+                            - 'mise.toml'
+                            - '.github/workflows/ci.yml'
                         # De perf-stack (compose.perf.yaml bovenop de demo-compose, perf-seed en k6-smoke; #1071): een wijziging die hem kan breken.
                         perf:
                             - 'performance/**'
@@ -507,6 +515,21 @@ jobs:
                 if: always()
                 run: mise run perf:stack-down
 
+    # De login-limiet achter een echte ingress-nginx op kind (#811): twee clients met een eigen IP krijgen met trusted-proxies twee tellers.
+    ingress-limiet:
+        needs: changes
+        if: ${{ needs.changes.outputs.ingress == 'true' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+            -   name: Set up mise (java uit mise.toml; kind en kubectl installeert de taak zelf)
+                uses: ./.github/actions/setup-mise
+            -   name: Toets de login-limiet achter ingress-nginx
+                run: mise run bff:ingress-limiet
+
     java-version-consistent:
         needs: changes
         if: ${{ needs.changes.outputs.backend == 'true' || needs.changes.outputs.workflows == 'true' || needs.changes.outputs.scripts == 'true' || needs.changes.outputs.docs == 'true' }}
@@ -727,7 +750,7 @@ jobs:
                 run: mise run helm:upgrade-notes-check
 
     ci-required:
-        needs: [changes, validate, test-scripts, java-version-consistent, mise-shell-consistent, copyright-headers, capabilities-docs-fresh, compliance-register-consistent, docs-site, workflows-lint, helm-chart, helm-chart-version, helm-image-be-build, helm-image-fe-build, helm-chart-install, chart-docs-touched, keycloak, keycloak-stack, e2e-tenants, perf-smoke]
+        needs: [changes, validate, test-scripts, java-version-consistent, mise-shell-consistent, copyright-headers, capabilities-docs-fresh, compliance-register-consistent, docs-site, workflows-lint, helm-chart, helm-chart-version, helm-image-be-build, helm-image-fe-build, helm-chart-install, chart-docs-touched, keycloak, keycloak-stack, e2e-tenants, perf-smoke, ingress-limiet]
         if: always()
         runs-on: ubuntu-latest
         steps:
@@ -753,6 +776,7 @@ jobs:
                     KEYCLOAK_STACK_RESULT: ${{ needs.keycloak-stack.result }}
                     E2E_TENANTS_RESULT: ${{ needs.e2e-tenants.result }}
                     PERF_SMOKE_RESULT: ${{ needs.perf-smoke.result }}
+                    INGRESS_LIMIET_RESULT: ${{ needs.ingress-limiet.result }}
                 run: |
                     echo "::notice::changes result = ${CHANGES_RESULT}"
                     echo "::notice::validate result = ${VALIDATE_RESULT}"
@@ -772,6 +796,7 @@ jobs:
                     echo "::notice::keycloak-stack result = ${KEYCLOAK_STACK_RESULT}"
                     echo "::notice::e2e-tenants result = ${E2E_TENANTS_RESULT}"
                     echo "::notice::perf-smoke result = ${PERF_SMOKE_RESULT}"
+                    echo "::notice::ingress-limiet result = ${INGRESS_LIMIET_RESULT}"
                     # Faalt changes (bijvoorbeeld het paths-filter in een queue-groep), dan worden alle jobs eronder overgeslagen en telt
                     # dat elders als groen: zonder deze controle merget de queue dan alles ongetest.
                     if [ "${CHANGES_RESULT}" != "success" ]; then
@@ -832,6 +857,9 @@ jobs:
                       exit 1
                     fi
                     if [ "${PERF_SMOKE_RESULT}" = "failure" ] || [ "${PERF_SMOKE_RESULT}" = "cancelled" ]; then
+                      exit 1
+                    fi
+                    if [ "${INGRESS_LIMIET_RESULT}" = "failure" ] || [ "${INGRESS_LIMIET_RESULT}" = "cancelled" ]; then
                       exit 1
                     fi
 

@@ -172,3 +172,18 @@ Lokaal: `mise run backend:meet` draait `./gradlew build --profile` en toont deze
 een build gedraaid, dan volstaat `mise run backend:meting`. Let op: de duren van taken overlappen
 (Gradle draait modules parallel), dus de som van de taken is geen wall-time. Lokaal meten op een machine met
 meer cores geeft een andere verdeling dan de CI-runner (4 cores); vergelijk daarom voor/na op dezelfde plek.
+
+## Login-limiet achter een echte ingress
+
+De CI-job `ingress-limiet` (`mise run bff:ingress-limiet`, [#811](https://github.com/pinkroccade/nl-portal/issues/811)) toetst de herkomst-IP van de
+login-limiet (`HerkomstIp`, `InlogStartLimiet`) achter een echte ingress-nginx op kind. Hij draait bij een wijziging in `backend/bff-authentication`,
+de tenancy-code van `backend/core` of de taak zelf. De taak zet een kind-cluster op met ingress-nginx en een echo-upstream, laat twee client-pods
+(elk een eigen pod-IP) de ingress aanroepen en legt vast wat de upstream ziet: het verbindingsadres van de ingress en de `X-Forwarded-For` per client.
+`IngressHerkomstTest` voert die waarnemingen door `HerkomstIp` en `InlogStartLimiet` met het ingress-IP als vertrouwde proxy (zoals `backend.trustedProxies`
+dat zet) en bewijst dat twee clients twee herkomsten en twee tellers krijgen, dat dezelfde clients zonder vertrouwde proxy op het ingress-IP samenvallen,
+en dat een door de client meegestuurde `X-Forwarded-For` door de ingress wordt overschreven.
+
+De clients zitten bewust in het cluster: een client buiten kind komt via de node-NAT (docker-bridge, kube-proxy) binnen en toont dan één bron-IP voor
+iedereen. Maskeert het cluster het bron-IP toch, dan faalt de taak met die melding in plaats van een schijnbewijs te leveren. Buiten de taak slaat
+`IngressHerkomstTest` zichzelf over (geen `NLPORTAL_INGRESS_WAARNEMINGEN`), dus `mise run backend:test` heeft er geen Docker voor nodig. De versies van
+ingress-nginx, `whoami` en `curl` staan als standaardwaarde in de taak en zijn met omgevingsvariabelen te overschrijven.
