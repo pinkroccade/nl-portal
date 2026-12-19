@@ -499,6 +499,13 @@ export const EN_GB_MESSAGES: Messages = {
       "Not all colour pairs meet WCAG 2.2 level AA. This page only reports this; the portal keeps working.",
     "toegankelijkheid.tabel.caption": "Measured contrast per colour pair",
     "toegankelijkheid.tabel.paar": "Colour pair",
+    "toegankelijkheid.tabel.voorbeeld": "Example and measured colours",
+    "toegankelijkheid.voorbeeld.toelichting":
+      "For each colour pair you can see how it looks with the measured colours, which are also written out as hex codes.",
+    "toegankelijkheid.voorbeeld.tekst": "Example",
+    "toegankelijkheid.kleur.voorgrond": "Foreground",
+    "toegankelijkheid.kleur.focusrand": "Focus outline",
+    "toegankelijkheid.kleur.achtergrond": "Background",
     "toegankelijkheid.tabel.gemeten": "Measured ratio",
     "toegankelijkheid.tabel.vereist": "Required (AA)",
     "toegankelijkheid.tabel.aaa": "AAA value",

@@ -50,7 +50,7 @@ bevatte op dat moment een **Critical**-kwetsbaarheid in `bcprov-jdk18on` (Bouncy
 GHSA-9pwp-9qqc-pr26, fix vanaf 1.85) — een cryptografiebibliotheek, dus hoog risico gezien de
 DigiD/eHerkenning-context — plus High-severity kwetsbaarheden in `jackson-databind`/`jackson-core`.
 Niet aangetroffen in `backend/cve-exclusions.xml` (dus niet bewust onderdrukt) en kennelijk nog niet
-gevangen door de wekelijkse `dependency-check.yml`-run. **Behandel dit als een directe actie**,
+gevangen door de dagelijkse `dependency-check.yml`-run. **Behandel dit als een directe actie**,
 separaat van deze documentatie-PR.
 
 Lokaal draaien, zonder op CI te wachten:
@@ -68,7 +68,7 @@ mise run security:strix-scan   # agentic DAST-scan (alleen lokaal, niet in CI); 
 De poort scant het **gepushte image op digest**, niet de bronnen: dat is wat uitgerold wordt, inclusief basisimage en OS-pakketten.
 Eén taak, `mise run security:image-scan -- <image@sha256:...>...` (`mise-tasks/security/image-scan`), doet het werk voor beide
 workflows; grype komt dus via mise, niet als kale binary. Ze vervangt `security:backend-vuln-scan`, die geen enkele workflow aanriep.
-De bronnen blijven gedekt door `dependency-check.yml` (backend) en `frontend-vulnerability-scan.yml` (frontend, wekelijks).
+De bronnen blijven gedekt door `dependency-check.yml` (backend) en `frontend-vulnerability-scan.yml` (frontend), elk dagelijks om 04:00 (Europe/Amsterdam).
 
 | Waar | Rol | Gedrag |
 |---|---|---|
@@ -187,8 +187,10 @@ Een periodieke run (planner of pipeline van de beheerder) is een omgevingskeuze 
 
 ### Repeat
 
-- Renovate (wekelijks) en de nieuwe `frontend-vulnerability-scan.yml` (wekelijks, zondag 19:00 UTC,
-  een uur na `dependency-check.yml`) herhalen de "Break"-stap automatisch.
+- `dependency-check.yml` en `frontend-vulnerability-scan.yml` draaien elke dag om 04:00 (Europe/Amsterdam) en herhalen de
+  "Break"-stap automatisch. Een bekende bevinding maakt geen nieuw issue: de dedupliceersleutel (CVE/GHSA-id voor hetzelfde
+  artefact) laat een dagelijkse run niets doen zolang het issue open is; zie
+  [periodieke checks](./periodic-checks.md) (§3). Renovate blijft wekelijks.
 - `secret-scan.yml` draait op elke push naar `main` en elke PR — geen wekelijkse cadans nodig, de
   kosten zijn verwaarloosbaar (< 2 seconden lokaal gemeten).
 - Een nieuwe externe integratie doorloopt opnieuw "Learn" (het threat-model-werkblad) vóórdat hij

@@ -20,6 +20,7 @@ alternatief serieus is overwogen.
 
 ## Voorgesteld
 
+- [ADR 0036: compatibiliteitsbelofte vanaf 1.0.0](./0036-compatibiliteitsbelofte-vanaf-1-0.md): zuivere SemVer, één minor deprecation-periode, verplichte upgrade-notes en dagelijkse securityscans; vervangt ADR 0012; wacht op beoordeling door de architect.
 - [ADR 0027: merge queue beschermt `main` tegen kruisende PR's](./0027-merge-queue-beschermt-main-tegen-kruisende-prs.md):
   merge queue op `main`, `ci.yml` voorbereid op `merge_group`, proef vóór het aanzetten; wacht op de beheerders (#764).
 - [ADR 0032: assume breach als aanvulling op ASVS](./0032-assume-breach-als-aanvulling-op-asvs.md):
