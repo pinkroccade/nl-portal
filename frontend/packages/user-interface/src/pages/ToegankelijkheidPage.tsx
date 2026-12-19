@@ -264,7 +264,24 @@ const ToegankelijkheidPage = () => {
                         const achtergrond =
                           kleuren && naarHex(kleuren.achtergrond);
                         return (
-                          <tr key={paar.id}>
+                          <tr
+                            key={paar.id}
+                            // De hele rij in de gemeten stijl van het paar; bij het focuspaar is de voorgrond de rand, geen tekst.
+                            style={
+                              kleuren
+                                ? paar.eigenschap === "outlineColor"
+                                  ? {
+                                      backgroundColor: kleuren.achtergrond,
+                                      outline: `3px solid ${kleuren.voorgrond}`,
+                                      outlineOffset: "-3px",
+                                    }
+                                  : {
+                                      backgroundColor: kleuren.achtergrond,
+                                      color: kleuren.voorgrond,
+                                    }
+                                : undefined
+                            }
+                          >
                             <th scope="row">
                               <FormattedMessage
                                 id={`toegankelijkheid.paar.${paar.id}`}

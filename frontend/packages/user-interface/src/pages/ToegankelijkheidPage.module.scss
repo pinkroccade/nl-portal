@@ -9,6 +9,11 @@
   border-collapse: collapse;
   inline-size: 100%;
 
+  /* Een tabel erft het lettertype niet van de pagina: het design system zet het per component, niet op body. */
+  font-family: var(--utrecht-document-font-family, inherit);
+  font-size: var(--utrecht-paragraph-font-size, 1rem);
+  line-height: var(--utrecht-paragraph-line-height, 1.5);
+
   caption {
     text-align: start;
     padding-block-end: var(--nlportal-space-block-md, 8px);
@@ -16,7 +21,8 @@
 
   th,
   td {
-    border: 1px solid currentColor;
+    /* Vaste randkleur: de rijen krijgen hun eigen tekstkleur, en een rand die die volgt (wit op de donkere rij) valt zichtbaar naar binnen. */
+    border: 1px solid var(--utrecht-document-color, CanvasText);
     padding: var(--nlportal-space-block-md, 8px);
     text-align: start;
   }
