@@ -1,0 +1,85 @@
+# Runbook: van foutcode naar oorzaak en eerste actie
+
+Voor beheerders die een melding van een gemeente of een logregel krijgen. Zoek de code op, lees de meest waarschijnlijke oorzaak en doe de eerste actie. De logmeldingen over koppelingen, modules en interne fouten verwijzen naar deze pagina.
+
+## Waar zie je wat
+
+| Plek | Wat je er ziet | Voor wie |
+|---|---|---|
+| Foutmelding in de browser | Een vaste code (`MODULE_NOT_AVAILABLE`, `KOPPELING_FOUT`, ...) en bij de meeste een `correlatieId`. Nooit de oorzaak, een URL of een geheim | de inwoner, en de gemeente die doorbelt |
+| Logregel | Dezelfde code of oorzaak, het `correlatieId` en het veld `oin`. Zoek op `correlatieId:"<id>"` of `oin:"<oin>"` ([zoeken op OIN en correlatie-ID](./beheer-modulestatus.md#zoeken-op-oin-en-correlatie-id)) | beheerder |
+| `GET /actuator/modulestatus` | Per module en tenant: `geconfigureerd`, `flag`, `bruikbaar`, `gezondheid` en `laatsteFout` met tijdstip ([beheerpoort](./beheer-modulestatus.md)) | beheerder |
+| `GET /api/public/frontend` | Per module alleen `enabled` en `status` (`up`, `degraded`, `unknown`) | frontend |
+| Metrics (`/actuator/metrics`) | Per koppeling `nlportal.koppeling.circuitbreaker.state` (0 gesloten, 1 half open, 2 open), failure rate en beschikbare aanroepen. Er is geen metric voor de modulestatus zelf | beheerder |
+
+## Stappen bij een melding
+
+1. Vraag de gemeente om de **OIN** en, als ze die hebben, het **`correlatieId`** uit de foutmelding.
+2. Lees op `/actuator/modulestatus` de module en kijk in `tenants[]` naar de rij van die OIN: `geconfigureerd`, `flag` en `gezondheid`.
+3. Zoek de code in de tabellen hieronder.
+4. Staat de bron niet in de modulestatus maar de fout bleef? Zoek in de log op het `correlatieId`: daar staat de fijne oorzaak.
+
+## Gezondheid in de modulematrix
+
+`gezondheid` per tenant en module combineert de laatste echte aanroep (passief) en de actieve controle (zie [de controle](#de-actieve-controle)).
+
+| Waarde | Betekenis | Eerste actie |
+|---|---|---|
+| `UP` | Bron antwoordt (laatste controle of echte aanroep geslaagd). `laatsteFout` kan nog een eerdere, herstelde storing tonen | geen |
+| `DEGRADED` | Drie opeenvolgende controles mislukten, of de laatste echte aanroep faalde. Zie `laatsteFout.oorzaak` | zie de oorzaakcodes hieronder |
+| `NOT_CONFIGURED` | De module staat in de gate, maar het tenantbestand mist de koppeling of moduleconfiguratie | zie `NOT_CONFIGURED` hieronder |
+| `DISABLED` | De flag `permission.<module>.enabled` staat uit voor deze tenant (geen storing) | zet de flag aan als de gemeente de module hoort te hebben ([feature flags](./feature-flags.md)) |
+| `UNKNOWN` | Aan, maar nog niets gemeten (net gestart: de eerste controle komt een interval na het opstarten; of de module heeft geen koppeling met controle) | wacht een controle-interval of kijk naar de echte aanroepen |
+
+Het `status` van de module zelf (bovenaan) is de samenvatting over alle tenants: `UP` zodra minstens één gemeente de module kan gebruiken. Een storing bij één gemeente staat dus alleen in haar eigen rij.
+
+## Oorzaakcodes (`laatsteFout.oorzaak` en `reden`)
+
+| Code | Betekenis | Meest waarschijnlijke oorzaak | Eerste actie |
+|---|---|---|---|
+| `UNREACHABLE` | De bron antwoordde niet goed: netwerkfout, time-out, 5xx, de limiet op gelijktijdige aanroepen of een open circuit breaker | De bron (bijvoorbeeld Open Klant, Open Zaak) draait niet of is overbelast; een netwerkregel of de cloud gateway blokkeert; de URL in het tenantbestand klopt niet meer | Open de basis-URL van de koppeling vanaf de pod of via de gateway. Herstart de bron of herstel de route. Is de URL fout, pas het tenantbestand aan en doe een rolling update |
+| `TOEGANG_GEWEIGERD` | De bron antwoordde 401 of 403 op de koppeling zelf | Het geheim of de client-id van de koppeling is verlopen, geroteerd of onjuist; de bron heeft de machine-identiteit ingetrokken | Controleer het geheim in de secret store en de rechten bij de bron. De logwaarschuwing noemt de statuscode en het `correlatieId`, nooit het geheim |
+| `NOT_CONFIGURED` | De koppeling of moduleconfiguratie staat niet in het tenantbestand | Flag staat aan zonder koppeling in het tenantbestand; typefout in de koppelingsnaam | Voeg de koppeling toe in het tenantbestand ([tenantbestand](./tenantbestand-flag-en-secret-store.md), [modulereferentie](./modulereferentie.md)) en doe een rolling update. Bij het opstarten waarschuwt de log voor elke tenant en module waar de flag aan staat en de configuratie ontbreekt |
+
+## Foutcodes in het antwoord aan de gebruiker
+
+| Code | Waar | Wat de gebruiker ziet | Meest waarschijnlijke oorzaak | Eerste actie |
+|---|---|---|---|---|
+| `MODULE_NOT_AVAILABLE` | GraphQL-extensie `code` (met `module`); REST: HTTP 503 | De module is niet beschikbaar | De flag staat uit voor deze tenant, of de configuratie ontbreekt (`bruikbaar: false`) | Kijk in de matrix naar `flag` en `geconfigureerd` voor die OIN en zet het ontbrekende goed |
+| `ENDPOINT_NIET_GEREGISTREERD` | GraphQL-extensie `code`; REST: HTTP 404 | Het onderdeel bestaat niet | Een endpoint zonder `@ModuleEndpoint`-registratie: een programmeerfout, geen configuratieprobleem (deny by default) | Meld het aan development met de naam uit de foutmelding |
+| `KOPPELING_FOUT` | GraphQL-extensie `code` met `correlatieId`; REST: HTTP 502 | "Tijdelijk niet beschikbaar" | De bron faalde, weigerde de toegang of gaf een onbruikbaar antwoord | Zoek het `correlatieId` in de log; kijk in de modulestatus naar `laatsteFout.oorzaak` en ga naar die code hierboven |
+| `MODULE_NIET_GECONFIGUREERD` | GraphQL-extensie `code` met `correlatieId`; REST: HTTP 500 | Een interne fout | De module is aangeroepen terwijl een instelling ontbreekt | Zoek het `correlatieId`: de logregel noemt de ontbrekende instelling. Vul het tenantbestand aan |
+| `TENANT_ONTBREEKT` | GraphQL-extensie `code`; REST: HTTP 404 | Niet geautoriseerd of onbekend | Het verzoek liep niet via de tenantresolutie: het domein hoort bij geen tenant, of een proxy zet de verkeerde host mee | Controleer het domein van de gemeente in het tenantbestand en de `Forwarded`-headers van de ingress |
+| `GEEN_TOEGANG` | GraphQL-extensie `code`; REST: HTTP 403 of 404 | Geen toegang | De ingelogde gebruiker mag het object niet zien, of het bestaat niet (bewust niet te onderscheiden), of de bron gaf een 404 of 403 | Meestal geen storing; vraag de gemeente om het geval als het onverwacht is |
+| `UNAUTHENTICATED` | GraphQL-extensie `code` | De sessie is verlopen | Geen of verlopen sessie van de inwoner | Opnieuw inloggen; geen beheeractie |
+| `ONBEKENDE_FOUT` | GraphQL-extensie `code` met `correlatieId`; REST: statuscode van de fout | "Er ging iets mis" | Een fout die nergens anders onder valt | Zoek het `correlatieId` in de log: daar staat de volledige fout. Meld bij development als hij blijft terugkomen |
+
+## De actieve controle
+
+Naast de laatste echte aanroep meet NL Portal zelf of een bron antwoordt, zodat een module zonder verkeer niet onbekend blijft:
+
+- Per koppeling van elke tenant gaat elke 30 seconden één `GET` op de basis-URL van de koppeling, met de authenticatie, de limiet en de circuit breaker van die koppeling. Een antwoord van de bron telt als bereikbaar, ook een 404; een 401 of 403 telt als `TOEGANG_GEWEIGERD`; geen antwoord binnen de time-out (5 seconden) telt als `UNREACHABLE`.
+- Een koppeling is `DEGRADED` na **drie opeenvolgende** mislukte controles (standaard dus na ruim anderhalve minuut) en herstelt na **één** geslaagde controle. De drempel voorkomt dat een enkele haperende aanroep de module verstoord meldt.
+- De controle hoort bij de tenant van de koppeling: een storing bij de ene gemeente raakt de status van de andere niet.
+- De controle logt alleen een waarschuwing op het moment dat de drempel wordt bereikt, met de OIN, de koppelingsnaam en de oorzaakcode. Nooit een URL, een foutmelding of een geheim, en geen persoonsgegevens.
+- Instellen met `nl-portal.gezondheidscontrole.*` (omgevingsvariabelen `NLPORTAL_GEZONDHEIDSCONTROLE_*`):
+
+| Instelling | Standaard | Betekenis |
+|---|---|---|
+| `enabled` | `true` | Uit: alleen de passieve stand (laatste echte aanroep) blijft |
+| `interval` | `30s` | Tijd tussen twee controles |
+| `timeout` | `5s` | Wachttijd per controle (korter dan de 30 seconden van een echte aanroep) |
+| `drempel` | `3` | Aantal opeenvolgende mislukkingen voor `DEGRADED` |
+
+Een module telt alleen mee voor de gezondheid van een tenant via de koppelingen die de `ModuleFlag` van de module noemt; een module zonder eigen koppelingen (zoals `documentenapis`, dat per documentenAPI een eigen koppeling heeft) valt terug op de passieve stand.
+
+## Voorbeeld: Open Klant draait niet
+
+Gemeente Bosrand meldt dat "contactmomenten niet laden".
+
+1. **Wat ziet de gebruiker?** De pagina met contactmomenten toont "tijdelijk niet beschikbaar". Technisch: een GraphQL-fout met `code: KOPPELING_FOUT` en een `correlatieId`. De rest van het portaal werkt.
+2. **Wat ziet de beheerder?** In `/actuator/modulestatus` bij module `openklant`, rij van de OIN van Bosrand: `gezondheid: DEGRADED` en `laatsteFout: { oorzaak: UNREACHABLE, tijdstip: ... }`. De rij van een andere gemeente blijft `UP`. In de log staat een waarschuwing "koppeling 'openklant' is na 3 mislukte controles verstoord (UNREACHABLE)" met een verwijzing naar deze pagina. `/api/public/frontend` toont voor Bosrand `modules.openklant.status: degraded`.
+3. **Eerste actie.** `UNREACHABLE` betekent dat de bron niet antwoordt: controleer of Open Klant draait en bereikbaar is vanaf de backendpod (of via de cloud gateway). Herstel je de bron, dan is de module na één geslaagde controle (binnen 30 seconden) weer `UP`; `laatsteFout` blijft staan als sporen voor achteraf.
+4. Meldt de status `TOEGANG_GEWEIGERD` in plaats van `UNREACHABLE`? Dan draait de bron wel, maar is het geheim van de koppeling verlopen: ga naar de secret store.
+
+Zie ook: [Beheerpoort: modulestatus](./beheer-modulestatus.md), [Feature flags](./feature-flags.md), [Connectiviteit](./connectiviteit.md).
