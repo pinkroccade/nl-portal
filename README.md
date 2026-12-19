@@ -46,8 +46,9 @@ flowchart LR
 
 NL Portal Pink Edition bouwt voort op NL Portal van Ritense, vanaf versie 4.1.0. Pink heeft een eigen lijn genomen
 om gemeenten te helpen versnellen met een MijnGemeente Inwonerportaal. Onze ambitie blijft één NL Portal voor alle
-overheden. Versies vanaf `1.0.0` volgen SemVer, met een deprecation-periode voor breuken
-([ADR 0012](./site/development/adr/0012-breaking-changes-tot-eerste-productie-release.md)).
+overheden. Vanaf `1.0.0` volgt NL Portal zuivere SemVer: een breaking change vraagt een major-versie, en een publiek
+onderdeel (de Helm-values en de REST-API) wordt eerst als deprecated gemarkeerd en verdwijnt pas na minstens één
+minor-release ([ADR 0036](./site/development/adr/0036-compatibiliteitsbelofte-vanaf-1-0.md)). De 0.x-versies zijn historie.
 
 ## Kwaliteit die je kunt nalopen
 

@@ -1,6 +1,4 @@
-.pagina {
-  padding-block: var(--nlportal-space-block-3xl, 40px);
-}
+/* De begrenzing (maximumbreedte, zijruimte, boven- en onderruimte) komt van ResponsiveContent en denhaag-page-content. */
 
 /* Reflow (WCAG 1.4.10): een brede tabel scrolt in zijn eigen gebied. */
 .scroll {
@@ -11,6 +9,11 @@
   border-collapse: collapse;
   inline-size: 100%;
 
+  /* Een tabel erft het lettertype niet van de pagina: het design system zet het per component, niet op body. */
+  font-family: var(--utrecht-document-font-family, inherit);
+  font-size: var(--utrecht-paragraph-font-size, 1rem);
+  line-height: var(--utrecht-paragraph-line-height, 1.5);
+
   caption {
     text-align: start;
     padding-block-end: var(--nlportal-space-block-md, 8px);
@@ -18,10 +21,42 @@
 
   th,
   td {
-    border: 1px solid currentColor;
+    /* Vaste randkleur: de rijen krijgen hun eigen tekstkleur, en een rand die die volgt (wit op de donkere rij) valt zichtbaar naar binnen. */
+    border: 1px solid var(--utrecht-document-color, CanvasText);
     padding: var(--nlportal-space-block-md, 8px);
     text-align: start;
   }
+}
+
+.kleuren {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nlportal-space-block-md, 8px);
+  min-inline-size: 14rem;
+}
+
+/* De kleuren komen inline uit de meting; hier staat alleen de vorm van het voorbeeld. */
+.voorbeeld,
+.placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  inline-size: 6rem;
+  block-size: 3rem;
+  padding: var(--nlportal-space-block-sm, 4px);
+  flex: none;
+}
+
+/* Neutraal en zonder kleur: er is niets gemeten, dus ook niets om te laten zien. */
+.placeholder {
+  border: 1px dashed currentColor;
+}
+
+.waarden {
+  display: flex;
+  flex-direction: column;
 }
 
 .voldoet,
@@ -35,11 +70,12 @@
 }
 
 @media print {
-  .pagina {
-    padding: 0;
-  }
-
   .tabel {
     break-inside: avoid;
+  }
+
+  /* Achtergronden worden bij print standaard weggelaten; het voorbeeld hoort zijn gemeten kleuren te houden. */
+  .voorbeeld {
+    print-color-adjust: exact;
   }
 }

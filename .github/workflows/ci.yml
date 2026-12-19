@@ -728,9 +728,9 @@ jobs:
                     export DOCS_NOT_NEEDED
                     mise run helm:docs-touched
 
-    # Waarschuwt (tot 1.0.0) als de upgrade-notities ontbreken: Toevoegen/Wijzigen/Opruimen in de chart-changelog en requiredChartVersion
+    # Faalt als de upgrade-notities ontbreken: Toevoegen/Wijzigen/Opruimen in de chart-changelog en requiredChartVersion
     # in de release-notes van een app-versie (#869, P-15: het cloud team weet wat het moet toevoegen en opruimen). Alleen op een PR die de chart of
-    # de docs raakt. Geen onderdeel van ci-required zolang hij waarschuwt; vanaf chart 1.0.0 faalt de check, voeg hem dan toe aan `needs` van ci-required.
+    # de docs raakt. Onderdeel van ci-required: vanaf 1.0.0 is een ontbrekende upgrade-notitie een falende check.
     upgrade-notes:
         needs: changes
         if: ${{ github.event_name == 'pull_request' && (needs.changes.outputs.helm == 'true' || needs.changes.outputs.docs == 'true') }}
@@ -750,7 +750,7 @@ jobs:
                 run: mise run helm:upgrade-notes-check
 
     ci-required:
-        needs: [changes, validate, test-scripts, java-version-consistent, mise-shell-consistent, copyright-headers, capabilities-docs-fresh, compliance-register-consistent, docs-site, workflows-lint, helm-chart, helm-chart-version, helm-image-be-build, helm-image-fe-build, helm-chart-install, chart-docs-touched, keycloak, keycloak-stack, e2e-tenants, perf-smoke, ingress-limiet]
+        needs: [changes, validate, test-scripts, java-version-consistent, mise-shell-consistent, copyright-headers, capabilities-docs-fresh, compliance-register-consistent, docs-site, workflows-lint, helm-chart, helm-chart-version, helm-image-be-build, helm-image-fe-build, helm-chart-install, chart-docs-touched, upgrade-notes, keycloak, keycloak-stack, e2e-tenants, perf-smoke, ingress-limiet]
         if: always()
         runs-on: ubuntu-latest
         steps:
@@ -777,6 +777,7 @@ jobs:
                     E2E_TENANTS_RESULT: ${{ needs.e2e-tenants.result }}
                     PERF_SMOKE_RESULT: ${{ needs.perf-smoke.result }}
                     INGRESS_LIMIET_RESULT: ${{ needs.ingress-limiet.result }}
+                    UPGRADE_NOTES_RESULT: ${{ needs.upgrade-notes.result }}
                 run: |
                     echo "::notice::changes result = ${CHANGES_RESULT}"
                     echo "::notice::validate result = ${VALIDATE_RESULT}"
@@ -797,9 +798,13 @@ jobs:
                     echo "::notice::e2e-tenants result = ${E2E_TENANTS_RESULT}"
                     echo "::notice::perf-smoke result = ${PERF_SMOKE_RESULT}"
                     echo "::notice::ingress-limiet result = ${INGRESS_LIMIET_RESULT}"
+                    echo "::notice::upgrade-notes result = ${UPGRADE_NOTES_RESULT}"
                     # Faalt changes (bijvoorbeeld het paths-filter in een queue-groep), dan worden alle jobs eronder overgeslagen en telt
                     # dat elders als groen: zonder deze controle merget de queue dan alles ongetest.
                     if [ "${CHANGES_RESULT}" != "success" ]; then
+                      exit 1
+                    fi
+                    if [ "${UPGRADE_NOTES_RESULT}" = "failure" ] || [ "${UPGRADE_NOTES_RESULT}" = "cancelled" ]; then
                       exit 1
                     fi
                     if [ "${VALIDATE_RESULT}" = "failure" ] || [ "${VALIDATE_RESULT}" = "cancelled" ]; then

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sectieVan, controleer, isStrikt } from "./check-upgrade-notes.mjs";
+import { sectieVan, controleer } from "./check-upgrade-notes.mjs";
 
 const changelog = [
   "# Changelog",
@@ -70,9 +70,3 @@ test("de placeholder uit het sjabloon telt niet als requiredChartVersion", () =>
   assert.match(problemen[0], /requiredChartVersion/);
 });
 
-test("de check faalt vanaf chart 1.0.0 of met de override, en waarschuwt daarvoor", () => {
-  assert.equal(isStrikt("0.10.1", undefined), false);
-  assert.equal(isStrikt("0.10.1", "true"), true);
-  assert.equal(isStrikt("1.0.0", undefined), true);
-  assert.equal(isStrikt("2.3.1", "false"), true);
-});
