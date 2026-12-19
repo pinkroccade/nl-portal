@@ -37,6 +37,7 @@ class ModuleGezondheidUitRegisterTest {
             ModuleFlag("documentenapis", bronnen = setOf("documenten-api")),
             ModuleFlag("openproduct", bronnen = setOf("openproduct")),
             ModuleFlag("zonderbronnen"),
+            ModuleFlag("kvk", koppelingen = setOf("kvk"), bronnen = setOf("kvk")),
         )
     private val gezondheid = ModuleGezondheid.uitRegister({ modules }) { registry }
 
@@ -123,5 +124,17 @@ class ModuleGezondheidUitRegisterTest {
         assertThat(status("zaken")).isEqualTo(ModuleGezondheidStatus.UP)
         assertThat(status("zonderbronnen")).isEqualTo(ModuleGezondheidStatus.UP)
         assertThat(status("onbekend")).isEqualTo(ModuleGezondheidStatus.UP)
+    }
+
+    @Test
+    fun `drie mislukte controles maken de module degraded en een succes herstelt, per tenant`() {
+        repeat(3) { registry.recordControle(TestTenants.BOSRAND, "kvk", Oorzaak.UNREACHABLE) }
+
+        assertThat(status("kvk")).isEqualTo(ModuleGezondheidStatus.DEGRADED)
+        assertThat(gezondheid.status("kvk", TestTenants.WIJDE_VELD)).isEqualTo(ModuleGezondheidStatus.UP)
+
+        registry.recordControle(TestTenants.BOSRAND, "kvk", null)
+
+        assertThat(status("kvk")).isEqualTo(ModuleGezondheidStatus.UP)
     }
 }

@@ -18,12 +18,12 @@ package nl.nlportal.core.frontend.service
 import nl.nlportal.core.frontend.domain.ModuleGezondheidStatus
 import nl.nlportal.core.modulegate.ModuleFlag
 import nl.nlportal.core.modulestatus.ModuleStatusRegistry
-import nl.nlportal.core.modulestatus.Oorzaak
+import nl.nlportal.core.modulestatus.ModuleState
 import nl.nlportal.core.tenancy.Oin
 
 /**
  * De gezondheid van een module die aan staat voor de tenant [Oin]: de naad voor een toekomstige gezondheidscontrole (#663).
- * Standaard komt hij uit het register van de laatste echte requests, via de bronnen van de module ([uitRegister]); een module die uit staat is altijd `unknown`.
+ * Standaard komt hij uit het register: de laatste echte requests via de bronnen van de module en de actieve controle van zijn koppelingen ([uitRegister]); een module die uit staat is altijd `unknown`.
  */
 fun interface ModuleGezondheid {
     fun status(
@@ -49,20 +49,10 @@ fun interface ModuleGezondheid {
             modules: () -> List<ModuleFlag>,
             registry: () -> ModuleStatusRegistry,
         ) = ModuleGezondheid { module, oin ->
-            val bronnen =
-                modules()
-                    .filter { it.module == module }
-                    .flatMap { it.bronnen }
-                    .toSet()
-            val verstoord =
-                bronnen.isNotEmpty() &&
-                    registry()
-                        .snapshot()
-                        .filter { it.module in bronnen }
-                        .flatMap { it.oins }
-                        .filter { it.oin == oin.value }
-                        .flatMap { it.apis }
-                        .any { !it.bereikbaar && it.laatsteFout?.oorzaak != Oorzaak.NOT_CONFIGURED }
+            val flags = modules().filter { it.module == module }
+            val bronnen = flags.flatMap { it.bronnen }.toSet()
+            val koppelingen = flags.flatMap { it.koppelingen }.toSet()
+            val verstoord = registry().gezondheid(oin, bronnen, koppelingen).status == ModuleState.DEGRADED
             if (verstoord) ModuleGezondheidStatus.DEGRADED else ModuleGezondheidStatus.UP
         }
     }

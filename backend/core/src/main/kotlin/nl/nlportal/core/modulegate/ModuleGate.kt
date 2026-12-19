@@ -113,6 +113,9 @@ class ModuleGate(
     /** Tenant and module pairs where the flag is on but the tenant lacks the configuration: the module is off and the operator should know. */
     fun flagZonderConfiguratie(): List<ModuleBeoordeling> = matrix().filter { it.flag && !it.geconfigureerd }
 
+    /** The registered flag of the module with [naam], or `null`. */
+    fun flag(naam: String): ModuleFlag? = modules.firstOrNull { it.module == naam }
+
     /** The matrix over all tenants and all registered modules: configured, flag and usable. */
     fun matrix(): List<ModuleBeoordeling> = directory.tenants.flatMap { tenant -> modules.map { beoordeel(it, tenant.oin) } }
 }
