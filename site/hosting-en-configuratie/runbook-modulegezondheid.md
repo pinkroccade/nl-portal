@@ -10,7 +10,7 @@ Voor beheerders die een melding van een gemeente of een logregel krijgen. Zoek d
 | Logregel | Dezelfde code of oorzaak, het `correlatieId` en het veld `oin`. Zoek op `correlatieId:"<id>"` of `oin:"<oin>"` ([zoeken op OIN en correlatie-ID](./beheer-modulestatus.md#zoeken-op-oin-en-correlatie-id)) | beheerder |
 | `GET /actuator/modulestatus` | Per module en tenant: `geconfigureerd`, `flag`, `bruikbaar`, `gezondheid` en `laatsteFout` met tijdstip ([beheerpoort](./beheer-modulestatus.md)) | beheerder |
 | `GET /api/public/frontend` | Per module alleen `enabled` en `status` (`up`, `degraded`, `unknown`) | frontend |
-| Metrics (`/actuator/metrics`) | Per koppeling `nlportal.koppeling.circuitbreaker.state` (0 gesloten, 1 half open, 2 open), failure rate en beschikbare aanroepen. Er is geen metric voor de modulestatus zelf | beheerder |
+| Metrics (`/actuator/metrics`, standaard uit: zie [voor DevOps](#voor-devops-endpoint-inrichten-en-bewaken)) | Per koppeling `nlportal.koppeling.circuitbreaker.state` (0 gesloten, 1 half open, 2 open), failure rate en beschikbare aanroepen. Er is geen metric voor de modulestatus zelf | beheerder |
 
 ## Stappen bij een melding
 
@@ -72,6 +72,33 @@ Naast de laatste echte aanroep meet NL Portal zelf of een bron antwoordt, zodat 
 | `drempel` | `3` | Aantal opeenvolgende mislukkingen voor `DEGRADED` |
 
 Een module telt alleen mee voor de gezondheid van een tenant via de koppelingen die de `ModuleFlag` van de module noemt; een module zonder eigen koppelingen (zoals `documentenapis`, dat per documentenAPI een eigen koppeling heeft) valt terug op de passieve stand.
+
+## Voor DevOps: endpoint inrichten en bewaken
+
+Alles wat je voor bewaking nodig hebt staat op de **beheerpoort**, niet op de applicatiepoort.
+
+| Onderdeel | Waarde |
+|---|---|
+| Poort | `8091` (`MANAGEMENT_SERVER_PORT`; Helm: `backend.management.port`). Nooit gelijk aan de applicatiepoort `8080` en nooit in de Service of de publieke ingress; de runtime start anders niet |
+| Gezondheid per tenant en module | `GET /actuator/modulestatus` met HTTP Basic (`NLPORTAL_BEHEER_GEBRUIKERSNAAM` en `NLPORTAL_BEHEER_WACHTWOORDHASH`, uit een secret). Zonder gebruiker antwoordt het endpoint altijd 401 |
+| Pod-gezondheid | `GET /actuator/health/liveness` en `/actuator/health/readiness`, zonder authenticatie. Dit zijn probes voor Kubernetes, geen modulegezondheid: een bronstoring zet een pod niet uit de Service |
+| Standaard zichtbaar | Alleen `health` en `modulestatus` (`management.endpoints.web.exposure.include`). Andere endpoints, ook `metrics`, staan uit en vragen een expliciete exposure én `management.endpoint.<naam>.access`. Een `*` weigert de runtime |
+
+**Inrichten**
+
+1. Geef de bewaking een eigen beheeraccount (Basic) met alleen leesrechten op de beheerpoort, en zet de wachtwoordhash als secret, nooit in de values.
+2. Laat een netwerkpolicy alleen de bewakingsomgeving naar poort `8091` toe. De applicatie heeft zelf geen throttling op dat endpoint.
+3. Laat de bewaking elke minuut `/actuator/modulestatus` lezen. Dat is vaker dan nodig is: de controle ververst per `interval` (standaard 30 seconden).
+4. Controleer na een uitrol dat de poort van de bewaking klopt: `curl -u "$BEHEER_GEBRUIKER:$BEHEER_WACHTWOORD" http://<pod>:8091/actuator/modulestatus`.
+
+**Alarmeren**
+
+- Per module, per rij in `tenants[]` (zie [beheerpoort](./beheer-modulestatus.md) voor de vorm): alarmeer op `gezondheid: DEGRADED` die langer dan vijf minuten duurt. Gebruik `oin` en de modulenaam als labels, zodat je per gemeente en bron kunt routeren.
+- `NOT_CONFIGURED` met `flag: true` is een inrichtingsfout, geen storing: meld die als ticket, niet als alarm.
+- `UNKNOWN` bij `enabled: false` of een module zonder koppeling is normaal en geen reden voor een alarm.
+- Alarmeer niet op `laatsteFout` alleen: die blijft na herstel staan.
+- Een logregel "is na 3 mislukte controles verstoord" met `oin` en koppelingsnaam komt precies één keer per overgang. Dat is een goed signaal voor een logalarm, naast de matrix.
+- Wil je circuit-breaker-metrics (`nlportal.koppeling.circuitbreaker.state`)? Zet `metrics` dan bewust aan op de beheerpoort, achter dezelfde netwerkpolicy.
 
 ## Voorbeeld: Open Klant draait niet
 
