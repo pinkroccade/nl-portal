@@ -20,6 +20,7 @@ alternatief serieus is overwogen.
 
 ## Voorgesteld
 
+- [ADR 0037: assume breach binnen een cel](./0037-assume-breach-binnen-een-cel.md): de celgrens is de scheiding tussen tenants; geen sessiesleutel of Redis-ACL per tenant, eigen cel bij hogere eisen; vult ADR 0021 aan; wacht op beoordeling door de architect.
 - [ADR 0036: compatibiliteitsbelofte vanaf 1.0.0](./0036-compatibiliteitsbelofte-vanaf-1-0.md): zuivere SemVer, één minor deprecation-periode, verplichte upgrade-notes en dagelijkse securityscans; vervangt ADR 0012; wacht op beoordeling door de architect.
 - [ADR 0023: architectuurprincipes en toetsing](./0023-architectuurprincipes-en-toetsing.md): principeregister
   in TOGAF-vorm, elk principe met een bron en een toetsing; wacht op beoordeling door de architect.

@@ -45,6 +45,8 @@ legt vast *dat* en *hoe* beslissingen worden vastgelegd.
 - [`0036-compatibiliteitsbelofte-vanaf-1-0.md`](../../development/adr/0036-compatibiliteitsbelofte-vanaf-1-0.md) — **voorgesteld**.
   Vanaf 1.0.0 zuivere SemVer met een deprecation-periode van minimaal één minor-release voor de Helm-values en de
   REST-API; securityscans dagelijks; 1.0.0 is een bewuste handmatige versie-invoer.
+- [`0037-assume-breach-binnen-een-cel.md`](../../development/adr/0037-assume-breach-binnen-een-cel.md) — **voorgesteld**.
+  De celgrens is de scheiding tussen tenants; geen sessiesleutel of Redis-ACL per tenant; vult ADR 0021 aan.
 
 - [`0013-stateless-backend-zonder-database.md`](../../development/adr/0013-stateless-backend-zonder-database.md) — **geaccepteerd**.
   De backend heeft geen eigen database meer (geen JPA, Liquibase of Postgres); module `data` is
