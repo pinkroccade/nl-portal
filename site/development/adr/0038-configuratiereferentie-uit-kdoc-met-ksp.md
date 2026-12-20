@@ -48,6 +48,6 @@ De betekenis van configuratievelden staat op twee plekken: als KDoc in de Kotlin
 ## Gevolgen
 
 - #1357 (processor) bouwt op `docString` van de property, `hasDefault` en `parameter.annotations`; het faalt de build bij een veld zonder KDoc pas als alle bestaande velden die hebben.
-- #1356 en #1358 hoeven geen `default` te verwachten; #1359 (doc-tabel) toont "heeft standaard: ja/nee" en laat de waarde uit de tabel, tenzij die in de KDoc staat.
+- #1358 en #1359 hoeven geen `default` te verwachten; #1362 (doc-tabel) toont "heeft standaard: ja/nee" en laat de waarde uit de tabel, tenzij die in de KDoc staat.
 - De modulenaam (`modules.<naam>`) is een `const val` in de registratieklasse (`TenantModuleConfiguratie.naam`); KSP rekent die niet door. Niet getest in de proef: #1357 beslist hoe het pad aan de klasse wordt gekoppeld (voorstel: de registratieklasse leest de naam als letterlijke string in de bron, of een annotatie met de naam).
 - Eén nieuwe buildtool (KSP) met vijf nieuwe verificatiegegevens; Renovate bumpt het plugin mee.
