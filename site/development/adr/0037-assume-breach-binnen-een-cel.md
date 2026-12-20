@@ -34,7 +34,7 @@ we beperken de cel in omvang, maken herstel snel en bewijzen dat herstel werkt.
 | Clientsleutels (`private_key_jwt`) | Bewust geaccepteerd binnen de cel | Idem; alle mappen van de cel zijn in de pod leesbaar |
 | Sessiesleutel (één per cel) | Bewust geaccepteerd; **geen sleutel per tenant** | Zie alternatief 1 |
 | Redis, sessie-identiteit | Bewust geaccepteerd: één ACL-gebruiker per cel; **geen ACL per tenant** | Zie alternatieven 2 en 3 |
-| Redis en cloud gateway tussen cellen | **Vereist**: nooit gedeeld tussen cellen. Nog niet vastgelegd en niet geverifieerd; de eis volgt in [#1316](https://github.com/pinkroccade/nl-portal/issues/1316) | De celgrens geldt alleen als zij haar niet doorbreken |
+| Redis en cloud gateway tussen cellen | **Vereist**: nooit gedeeld tussen cellen. Vastgelegd in de [productietopologie](../../hosting-en-configuratie/kubernetes/referentie-productietopologie.md) ([#1316](https://github.com/pinkroccade/nl-portal/issues/1316)); nog niet geverifieerd op een cluster | De celgrens geldt alleen als zij haar niet doorbreken |
 
 Een tenant met hogere eisen krijgt een **eigen cel** (een cel met één tenant, ADR 0021). Dat is het middel voor
 scheiding; er komt geen tweede mechanisme binnen de cel.
