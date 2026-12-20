@@ -41,6 +41,8 @@ pluginManagement {
         providers.gradleProperty("sonarqubeVersion").get()
     val dependencyLicenseVersion: String =
         providers.gradleProperty("dependencyLicenseVersion").get()
+    val kspVersion: String =
+        providers.gradleProperty("kspVersion").get()
     val pitestPluginVersion: String =
         providers.gradleProperty("pitestPluginVersion").get()
 
@@ -57,6 +59,7 @@ pluginManagement {
         id("org.sonarqube") version sonarqubeVersion apply false
         id("com.github.jk1.dependency-license-report") version dependencyLicenseVersion apply false
         id("info.solidsoft.pitest") version pitestPluginVersion apply false
+        id("com.google.devtools.ksp") version kspVersion apply false
     }
 }
 include(
@@ -85,5 +88,6 @@ include(
     "zgw:openproduct",
     "zgw:verificatie",
     "zgw:zaken",
+    "configuratie-referentie",
     "architecture-test",
 )

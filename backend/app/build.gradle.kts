@@ -123,3 +123,65 @@ tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
         }
     }
 }
+
+// Configuratiereferentie (ADR 0038, epic #1354): referentie.json uit de KDoc van de configuratieklassen van core en alle modules.
+// De generator is build-tooling in een eigen source set en gaat niet mee in de applicatie; de processoruitvoer van de modules
+// blijft in hun build-map (zie gradle/configuratie-referentie.gradle.kts). ConfiguratieReferentieAppTest en
+// `mise run backend:referentie-check` falen als het gecommitte bestand verouderd is; `mise run backend:referentie` werkt het bij.
+val tooling: SourceSet by sourceSets.creating
+configurations[tooling.implementationConfigurationName].extendsFrom(configurations.implementation.get())
+configurations[tooling.runtimeOnlyConfigurationName].extendsFrom(configurations.runtimeOnly.get())
+
+dependencies {
+    add(tooling.implementationConfigurationName, sourceSets.main.get().output)
+    add(tooling.implementationConfigurationName, project(":core"))
+    add(tooling.implementationConfigurationName, project(":configuratie-referentie"))
+    testImplementation(tooling.output)
+    testImplementation(project(":configuratie-referentie"))
+}
+
+/** De projecten met de KSP-processor (core en de modules met configuratieklassen), pas bepaald als alle projecten zijn ingericht. */
+fun referentieProjecten() = rootProject.subprojects.filter { it.pluginManager.hasPlugin("com.google.devtools.ksp") && it.path != ":configuratie-referentie" }
+
+fun referentieBronnen() =
+    referentieProjecten().map {
+        it.layout.buildDirectory
+            .file("generated/ksp/main/resources/META-INF/nl-portal/configuratie-klassen.json")
+            .get()
+            .asFile
+    }
+
+fun referentieTaak(
+    naam: String,
+    omschrijving: String,
+    extraArgs: List<String>,
+) = tasks.register<JavaExec>(naam) {
+    group = "tenancy"
+    description = omschrijving
+    classpath = tooling.runtimeClasspath
+    mainClass.set("nl.nlportal.app.tenancy.ConfiguratieReferentieGenerator")
+    dependsOn(Callable { referentieProjecten().map { "${it.path}:kspKotlin" } })
+    args(
+        listOf(
+            rootProject.layout.projectDirectory
+                .file("schema/referentie.json")
+                .asFile.absolutePath,
+        ) + extraArgs,
+    )
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf("-Dreferentie.bronnen=${referentieBronnen().joinToString(File.pathSeparator)}")
+        },
+    )
+}
+
+referentieTaak("generateConfiguratieReferentie", "Genereert backend/schema/referentie.json uit de KDoc van de configuratieklassen", emptyList())
+referentieTaak("controleerConfiguratieReferentie", "Faalt als backend/schema/referentie.json niet overeenkomt met de KDoc van de configuratieklassen", listOf("--check"))
+
+tasks.named<Test>("test") {
+    dependsOn(Callable { referentieProjecten().map { "${it.path}:kspKotlin" } })
+    inputs.files(Callable { referentieBronnen() }).withPropertyName("referentieBronnen")
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider { listOf("-Dreferentie.bronnen=${referentieBronnen().joinToString(File.pathSeparator)}") },
+    )
+}
