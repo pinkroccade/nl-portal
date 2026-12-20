@@ -2,7 +2,7 @@
 
 ## Status
 
-Voorgesteld (2026-12-20, epic [#1354](https://github.com/pinkroccade/nl-portal/issues/1354), proef [#1355](https://github.com/pinkroccade/nl-portal/issues/1355)). De architect zet deze ADR op *Geaccepteerd* na beoordeling.
+Geaccepteerd (2026-12-20, epic [#1354](https://github.com/pinkroccade/nl-portal/issues/1354), proef [#1355](https://github.com/pinkroccade/nl-portal/issues/1355)). Toelichting van de architect: het doel is dat zowel de documentatie als de referentie-API één bron van waarheid hebben voor standaardwaarden en configuratie-opties, zodat de documentatie niet uit de pas loopt met de opties in de codebase. Besluit 2 (geen standaardwaarden in `referentie.json`) dekt dat doel voor standaardwaarden nog niet: zie "Open punt" onder Gevolgen.
 
 ## Context
 
@@ -51,3 +51,4 @@ De betekenis van configuratievelden staat op twee plekken: als KDoc in de Kotlin
 - #1358 en #1359 hoeven geen `default` te verwachten; #1362 (doc-tabel) toont "heeft standaard: ja/nee" en laat de waarde uit de tabel, tenzij die in de KDoc staat.
 - De modulenaam (`modules.<naam>`) is een `const val` in de registratieklasse (`TenantModuleConfiguratie.naam`); KSP rekent die niet door. Niet getest in de proef: #1357 beslist hoe het pad aan de klasse wordt gekoppeld (voorstel: de registratieklasse leest de naam als letterlijke string in de bron, of een annotatie met de naam).
 - Eén nieuwe buildtool (KSP) met vijf nieuwe verificatiegegevens; Renovate bumpt het plugin mee.
+- **Open punt (standaardwaarden):** het doel is één bron voor opties én standaardwaarden. Met alleen `heeftStandaard` plus een waarde in de KDoc staat de standaard nog op twee plekken (code en KDoc). Het in besluit 2 genoemde alternatief, de standaard uit een runtime-instantie lezen (een test die de klasse met alleen de verplichte velden bouwt), is de route naar één bron en wordt vervolg-ticket van epic #1354; tot dan geldt besluit 2.

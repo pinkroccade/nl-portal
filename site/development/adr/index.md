@@ -20,7 +20,6 @@ alternatief serieus is overwogen.
 
 ## Voorgesteld
 
-- [ADR 0038: configuratiereferentie uit KDoc met KSP](./0038-configuratiereferentie-uit-kdoc-met-ksp.md): KDoc via KSP (geen annotatie), alleen `heeftStandaard` in plaats van standaardwaarden, een vlakke `referentie.json` per pad; wacht op beoordeling door de architect (#1355).
 - [ADR 0036: compatibiliteitsbelofte vanaf 1.0.0](./0036-compatibiliteitsbelofte-vanaf-1-0.md): zuivere SemVer, één minor deprecation-periode, verplichte upgrade-notes en dagelijkse securityscans; vervangt ADR 0012; wacht op beoordeling door de architect.
 - [ADR 0023: architectuurprincipes en toetsing](./0023-architectuurprincipes-en-toetsing.md): principeregister
   in TOGAF-vorm, elk principe met een bron en een toetsing; wacht op beoordeling door de architect.
@@ -40,6 +39,8 @@ alternatief serieus is overwogen.
 
 ## Recent geaccepteerd
 
+
+- [ADR 0038: configuratiereferentie uit KDoc met KSP](./0038-configuratiereferentie-uit-kdoc-met-ksp.md): KDoc via KSP (geen annotatie), alleen `heeftStandaard` in plaats van standaardwaarden, een vlakke `referentie.json` per pad; open punt: standaardwaarden uit runtime (#1354).
 - [ADR 0035: claimcontract tussen Keycloak en de BFF](./0035-claimcontract-tussen-keycloak-en-de-bff.md):
   `inlogmiddel` en een genormaliseerde `acr` in het ID-token, `nin` en `nin_type` in de userinfo, verplichte claims per inlogmiddel en één generieke
   normalisatie van `nin` in de BFF; vult ADR 0034 aan; geaccepteerd op 2026-12-18 (epic #1280, #1294).
