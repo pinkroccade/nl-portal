@@ -345,3 +345,25 @@ samengestelde lijst. Dit concept beschrijft de beslissingen; de eisen en hun sta
   ander ziet. De cache is vluchtig en begrensd: dat past bij [ADR 0017](../../development/adr/0017-vluchtige-state-toegestaan.md)
   en, omdat de runtime gedeeld is tussen tenants, bij [ADR 0021](../../development/adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md).
   Fouten worden niet bewaard. Er is geen server-side cache van het overzicht of het detail.
+
+## 8.11 Patronencatalogus
+
+De architectuurpatronen van NL Portal, elk met het besluit waar het vandaan komt. `BouwstenenFitnessTest` faalt op
+een patroon zonder ADR of met een ADR die niet bestaat. De bouwstenen die de patronen invullen staan in
+[5.7](./05-bouwblokkenzicht.md#57-bouwstenen-in-togaf-termen).
+
+<!-- BEGIN patronen -->
+| ID | Patroon | Probleem dat het oplost | Besluit |
+|---|---|---|---|
+| PAT-01 | Backend-for-frontend | De browser mag geen tokens of geheimen vasthouden; de backend is de enige OIDC-client en houdt de portaalsessie | [ADR 0022](../../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md) |
+| PAT-02 | Gedeelde multi-tenant runtime met cellen | Eén codebase en één image voor alle klanten, met tenantscheiding en begrensde impact per cel | [ADR 0021](../../development/adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md) |
+| PAT-03 | Centrale modulegate, deny by default | Een uitgeschakelde module antwoordt niet, ook niet als een resolver de controle vergeet | [ADR 0026](../../development/adr/0026-least-functionality-in-een-gedeelde-runtime.md) |
+| PAT-04 | Diepe koppelingsclient | Eén plek voor host-binding, limieten, foutafhandeling en circuit breaker richting een bronsysteem | [ADR 0030](../../development/adr/0030-koppelingen-een-implementatie-per-gedrag.md) |
+| PAT-05 | Feature flags via OpenFeature | Functionaliteit per tenant aan- en uitzetten zonder leverancierskoppeling en zonder persoonsgegevens in de context | [ADR 0014](../../development/adr/0014-feature-flags-via-openfeature.md) |
+| PAT-06 | Stateless backend met vluchtige state | Geen database in de backend; alleen vluchtige, begrensde state (sessie, cache) | [ADR 0013](../../development/adr/0013-stateless-backend-zonder-database.md) |
+| PAT-07 | REST-fouten als problem+json | Eén foutformaat voor REST, machineleesbaar en zonder interne details | [ADR 0031](../../development/adr/0031-rest-fouten-als-problem-json.md) |
+| PAT-08 | Upstream Keycloak als ID-broker met claimcontract | Inloggen via een standaardcomponent zonder eigen image; de BFF leest alleen vastgelegde claims | [ADR 0034](../../development/adr/0034-upstream-keycloak-zonder-eigen-image.md) |
+| PAT-09 | Generieke Helm-child-chart | Een gemeente rolt uit met een chart die de basis-chart verfijnt in plaats van kopieert | [ADR 0025](../../development/adr/0025-helm-chart-in-app-repo-als-generieke-child-chart.md) |
+| PAT-10 | Gedeelde datalaag en fouttaxonomie in de frontend | Eén manier om gegevens op te halen en fouten te tonen in alle schermen | [ADR 0028](../../development/adr/0028-gedeelde-datalaag-en-fouttaxonomie-voor-de-frontend.md) |
+| PAT-11 | Assume breach | Ontwerpen voor het geval één laag valt, naast de ASVS-eisen | [ADR 0032](../../development/adr/0032-assume-breach-als-aanvulling-op-asvs.md) |
+<!-- END patronen -->

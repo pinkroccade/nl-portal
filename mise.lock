@@ -164,6 +164,28 @@ url = "https://get.helm.sh/helm-v3.22.1-darwin-arm64.tar.gz"
 checksum = "sha256:23559ab483e52ede35710a03f7e1beaecad1609a5f493ed41ab94ab35a5b0928"
 url = "https://get.helm.sh/helm-v3.22.1-windows-amd64.tar.gz"
 
+[[tools.istioctl]]
+version = "1.32.2"
+backend = "aqua:istio/istio/istioctl"
+
+[tools.istioctl."platforms.linux-x64"]
+checksum = "sha256:c227513cc33f90c84c303d50642eee987c3a9081a1a07ed8a989625503abc9e1"
+checksum_source = "mise-versions"
+url = "https://github.com/istio/istio/releases/download/1.32.2/istioctl-1.32.2-linux-amd64.tar.gz"
+url_api = "https://api.github.com/repos/istio/istio/releases/assets/896270483"
+
+[tools.istioctl."platforms.macos-arm64"]
+checksum = "sha256:018e79f7fa9292a3e1e7b35e9234106e852ea1f7b461a41e0b584dad41c4cd3a"
+checksum_source = "mise-versions"
+url = "https://github.com/istio/istio/releases/download/1.32.2/istioctl-1.32.2-osx-arm64.tar.gz"
+url_api = "https://api.github.com/repos/istio/istio/releases/assets/896271388"
+
+[tools.istioctl."platforms.windows-x64"]
+checksum = "sha256:b57d524f597c811acae0c69d092e47e7f2c2fe99a89171a0cdd315904e3abd1d"
+checksum_source = "mise-versions"
+url = "https://github.com/istio/istio/releases/download/1.32.2/istioctl-1.32.2-win.zip"
+url_api = "https://api.github.com/repos/istio/istio/releases/assets/896271958"
+
 [[tools.java]]
 version = "temurin-25.0.5.1+2.0.LTS"
 backend = "core:java"

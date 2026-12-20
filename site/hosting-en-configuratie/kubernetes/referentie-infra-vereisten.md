@@ -16,6 +16,8 @@ en geen persistente state heeft, en dat klopt voor de pods: je kunt ze zonder ve
 staan echter vluchtig in Redis ([ADR 0017](../../development/adr/0017-vluchtige-state-toegestaan.md)). Redis is dus een harde runtimevereiste (niet meegebundeld) en een uitval van Redis betekent dat ingelogde burgers hun
 sessie kwijt zijn.
 
+Zones, poorten, de eisen aan Redis en de cloud gateway per cel en een voorbeeld-NetworkPolicy: [productietopologie](./referentie-productietopologie.md).
+
 ## Keycloak
 
 - Eén realm per tenant, met één client `nl-portal-backend`: vertrouwelijk, alleen standard flow, `private_key_jwt` (`PS256`), PKCE `S256` verplicht.

@@ -2,12 +2,11 @@
 
 ## Status
 
-Geaccepteerd op 2026-12-20 (#1320; voorgesteld in #532, onderdeel van epic [#530](https://github.com/pinkroccade/nl-portal/issues/530)).
-De beoordeling woog het CISO-perspectief mee. De centrale modulegate (T22, #521) is gebouwd; de removability fitness
-function en de VEX-triage zijn dat nog niet (zie "Gevolgen"). Werkt principe
+Geaccepteerd op 2026-12-20 (#532, onderdeel van epic [#530](https://github.com/pinkroccade/nl-portal/issues/530)). De
+architect heeft de ADR beoordeeld met het CISO-perspectief. Werkt principe
 P-07 en P-08 uit het [principeregister](../../architectuur/principes.md) uit
-([ADR 0023](./0023-architectuurprincipes-en-toetsing.md)). De aanvullingen bij
-ADR 0014 en 0020 volgen uit dit ticket. Vult
+([ADR 0023](./0023-architectuurprincipes-en-toetsing.md), geaccepteerd). De aanvullingen bij
+ADR 0014 en 0020 volgen uit dit ticket en vervallen als de architect deze ADR afwijst. Vult
 [ADR 0014](./0014-feature-flags-via-openfeature.md) en
 [ADR 0020](./0020-levenscyclus-feature-flags-en-privacy-evaluatiecontext.md) aan. De eisen voor de centrale
 modulegate (T22, [#521](https://github.com/pinkroccade/nl-portal/issues/521), gesloten) staan onder "Eisen aan #521". De routeindeling en het gedrag bij onbekende paden
