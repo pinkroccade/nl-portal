@@ -19,7 +19,7 @@ import { withMermaid } from "vitepress-plugin-mermaid";
 import llmstxt from "vitepress-plugin-llms";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { corrigeerLlmsTxt } from "./llmstxt-links";
+import { corrigeerLlmsTxt, controleerDescribedby } from "./llmstxt-links";
 import { nav } from "./sections";
 import { sidebar } from "./sidebar";
 
@@ -43,6 +43,7 @@ export default withMermaid(defineConfig({
     const bestand = join(siteConfig.outDir, "llms.txt");
     if (!existsSync(bestand)) throw new Error("llms.txt ontbreekt in de build-uitvoer");
     writeFileSync(bestand, corrigeerLlmsTxt(readFileSync(bestand, "utf8"), siteConfig.site.base));
+    controleerDescribedby(readFileSync(join(siteConfig.outDir, "index.html"), "utf8"), siteConfig.site.base);
   },
   vite: {
     plugins: [
