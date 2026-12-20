@@ -48,3 +48,10 @@ dependencies {
 ksp {
     arg("referentie.wortels", "nl.nlportal.configuratiereferentie.fixture.FixtureWortel")
 }
+// De processor draait in de KSP-compiler en niet in de testJVM, dus JaCoCo meet hem niet; ReferentieProcessorTest toetst hem wel
+// (kspTest op fixtureklassen). Zonder deze uitzondering telt Sonar hem als ongedekt.
+sonar {
+    properties {
+        property("sonar.coverage.exclusions", "**/ReferentieProcessor.kt")
+    }
+}
