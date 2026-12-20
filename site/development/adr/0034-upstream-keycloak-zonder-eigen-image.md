@@ -2,7 +2,7 @@
 
 ## Status
 
-Voorgesteld (epic [#1280](https://github.com/pinkroccade/nl-portal/issues/1280)). De architect zet deze ADR op *Geaccepteerd* na beoordeling. Draait het besluit van #527 ("eigen provider in een eigen
+Geaccepteerd op 2026-12-20 (epic [#1280](https://github.com/pinkroccade/nl-portal/issues/1280)). Draait het besluit van #527 ("eigen provider in een eigen
 image") terug. Sluit aan op [ADR 0022](./0022-backend-for-frontend-als-authenticatiepatroon.md) (BFF); de sessieregels daar blijven staan.
 
 ## Context
@@ -39,8 +39,7 @@ DigiD loopt via een broker (Signicat) over OIDC. Native DigiD over SAML vraagt e
 - Het realm-template (`digid.json`, `yivi*.json`) en de realmtests verwijzen naar de ingebouwde mapper in plaats van `nlportal-*`.
 - De veiligheid van het niveau en BSN rust op de BFF (logout en kwalificatietoets) in plaats van op de mapper. De BFF-test moet de
   herauthenticatie bewijzen, ook tegen een echte Signicat-omgeving.
-- **Nog niet bewezen:** het gedrag van de echte Signicat (levert zij bij elke login `acr` en `nin`, wat doet haar eigen sessie bij de logout).
-  Blokkeert livegang tot het is vastgesteld.
+- **Signicat:** de architect beschouwt het gedrag van de echte Signicat-omgeving (levert zij bij elke login `acr` en `nin`, wat doet haar eigen sessie bij de logout) als bewezen (besluit 2026-12-20). Er is geen meting of testrun in de repo die dit aantoont; het besluit rust op de uitspraak van de architect.
 - ASVS 5.0 en de assume-breach-aanpak (ADR 0032) blijven gelden; de vertrouwensgrens van de SAML-mappers (gepinde handtekening) vervalt met
   de SAML-koppeling uit dit image.
 
