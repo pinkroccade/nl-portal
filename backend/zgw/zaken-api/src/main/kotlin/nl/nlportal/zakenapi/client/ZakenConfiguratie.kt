@@ -33,17 +33,18 @@ import kotlin.reflect.KClass
  * gedraagt zich als voorheen met `modules.zakenapi`.
  *
  * Deze waarden horen bij de gemeente en komen nooit uit `base.yaml` ([NietErfbaar]).
- *
- * @property hoofdbron de sleutel van de bron die geldt voor een verwijzing zonder bron en voor `Machtigingsbereik.zaaktypen`; weglaten
- * mag alleen bij één bron, bij meer bronnen is de keuze uitdrukkelijk (de volgorde in een bestand beslist niet).
- * @property bronnen de bronnen van de tenant per sleutel, minstens één.
- * @property maxPaginagrootte het grootste `pageSize` van de zakenlijst; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_MAX_PAGINAGROOTTE]. Hoogstens [ZakenTenantConfiguratie.HARDE_MAX_PAGINAGROOTTE].
- * @property maxAantal het grootste `page × pageSize`: zoveel zaken leest elke bron voor één pagina; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_MAX_AANTAL]. Hoogstens [ZakenTenantConfiguratie.HARDE_MAX_AANTAL].
  */
 data class ZakenConfiguratie(
+    /**
+     * De sleutel van de bron die geldt voor een verwijzing zonder bron en voor `Machtigingsbereik.zaaktypen`; weglaten
+     * mag alleen bij één bron, bij meer bronnen is de keuze uitdrukkelijk (de volgorde in een bestand beslist niet).
+     */
     @NietErfbaar val hoofdbron: String? = null,
+    /** De bronnen van de tenant per sleutel, minstens één. */
     @NietErfbaar val bronnen: Map<String, ZaakBronConfiguratie>,
+    /** Het grootste `pageSize` van de zakenlijst; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_MAX_PAGINAGROOTTE]. Hoogstens [ZakenTenantConfiguratie.HARDE_MAX_PAGINAGROOTTE]. */
     @NietErfbaar val maxPaginagrootte: Int? = null,
+    /** Het grootste `page × pageSize`: zoveel zaken leest elke bron voor één pagina; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_MAX_AANTAL]. Hoogstens [ZakenTenantConfiguratie.HARDE_MAX_AANTAL]. */
     @NietErfbaar val maxAantal: Int? = null,
 ) {
     /** De sleutel van de hoofdbron: de gekozen, anders de eerste. De validatie bij het opstarten garandeert dat hij bestaat. */
@@ -55,25 +56,26 @@ data class ZakenConfiguratie(
 /**
  * Eén zaakbron; de sleutel (de naam onder `bronnen`) is technisch, komt in de URL en in de status en is functioneel, nooit de productnaam van
  * het systeem (ZB-F3).
- *
- * @property label de naam voor de inwoner per taal (`nl`, `en`); `nl` is verplicht en de terugval. Nooit de systeemnaam.
- * @property koppelingen de namen van de koppelingen onder `koppelingen` die bij deze bron horen.
- * @property zgwVersie de ZGW-standaardversie van de bron, bijvoorbeeld `1.5`; moet in de [ZgwVersieMatrix] staan, anders weigert het opstarten.
- * @property deadline hoe lang het ophalen van de zakenlijst bij deze bron mag duren; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_DEADLINE]. Daarna is de bron een ontbrekende bron (ZB-D1).
- * @property cacheTtl hoe lang catalogusgegevens van deze bron bewaard blijven; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_CACHE_TTL].
- * @property uitgeslotenZaaktypen UUID's van zaaktypen die nooit uit déze bron komen (ZB-M5); voor een andere bron betekent dezelfde UUID niets.
- * @property nnpKvkQueryIdentificatoren zoek een bedrijf als niet-natuurlijk persoon (`kvkNummer`) in plaats van op `annIdentificatie`.
- * @property bronorganisatie het RSIN dat de zaken van deze bron dragen; is het gezet, dan laat de bron elke zaak met een andere
- * `bronorganisatie` weg (ZB-Z6).
  */
 data class ZaakBronConfiguratie(
+    /** De naam voor de inwoner per taal (`nl`, `en`); `nl` is verplicht en de terugval. Nooit de systeemnaam. */
     val label: Map<String, String>,
+    /** De namen van de koppelingen onder `koppelingen` die bij deze bron horen. */
     val koppelingen: ZaakBronKoppelingen,
+    /** De ZGW-standaardversie van de bron, bijvoorbeeld `1.5`; moet in de [ZgwVersieMatrix] staan, anders weigert het opstarten. */
     val zgwVersie: String,
+    /** Hoe lang het ophalen van de zakenlijst bij deze bron mag duren; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_DEADLINE]. Daarna is de bron een ontbrekende bron (ZB-D1). */
     val deadline: Duration? = null,
+    /** Hoe lang catalogusgegevens van deze bron bewaard blijven; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_CACHE_TTL]. */
     val cacheTtl: Duration? = null,
+    /** UUID's van zaaktypen die nooit uit déze bron komen (ZB-M5); voor een andere bron betekent dezelfde UUID niets. */
     val uitgeslotenZaaktypen: List<String> = emptyList(),
+    /** Zoek een bedrijf als niet-natuurlijk persoon (`kvkNummer`) in plaats van op `annIdentificatie`. */
     val nnpKvkQueryIdentificatoren: Boolean = false,
+    /**
+     * Het RSIN dat de zaken van deze bron dragen; is het gezet, dan laat de bron elke zaak met een andere
+     * `bronorganisatie` weg (ZB-Z6).
+     */
     val bronorganisatie: String? = null,
 ) {
     /** De uitgesloten zaaktypen als UUID; de validatie bij het opstarten garandeert dat het UUID's zijn. */

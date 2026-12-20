@@ -26,12 +26,11 @@ import java.util.UUID
  * passend bereik ziet een bedrijf niets (deny-by-default); een burger die voor zichzelf handelt valt hier buiten.
  *
  * Alles hoort bij de gemeente en komt nooit uit `base.yaml` ([NietErfbaar]).
- *
- * @property alleMachtigingenUuid het bereik-UUID dat in het token betekent dat het bedrijf alles mag zien.
- * @property bereiken de bereiken die deze tenant kent.
  */
 data class MachtigingsbereikConfiguratie(
+    /** Het bereik-UUID dat in het token betekent dat het bedrijf alles mag zien. */
     @NietErfbaar val alleMachtigingenUuid: String? = null,
+    /** De bereiken die deze tenant kent. */
     @NietErfbaar val bereiken: List<BereikConfiguratie> = emptyList(),
 )
 
