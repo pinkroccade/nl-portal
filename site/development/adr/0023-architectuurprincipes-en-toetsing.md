@@ -2,9 +2,9 @@
 
 ## Status
 
-Voorgesteld (#531, onderdeel van epic [#530](https://github.com/pinkroccade/nl-portal/issues/530)). De architect
-zet deze ADR op *Geaccepteerd* na beoordeling, en weegt daarbij het CISO-perspectief mee: security by design,
-privacy by design, dataminimalisatie, overheidsstandaarden en BIO2.
+Geaccepteerd op 2026-12-20 (#531, onderdeel van epic [#530](https://github.com/pinkroccade/nl-portal/issues/530)). De
+architect heeft de ADR beoordeeld met het CISO-perspectief: security by design, privacy by design, dataminimalisatie,
+overheidsstandaarden en BIO2.
 
 ## Context
 

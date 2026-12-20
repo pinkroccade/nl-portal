@@ -21,11 +21,6 @@ alternatief serieus is overwogen.
 ## Voorgesteld
 
 - [ADR 0036: compatibiliteitsbelofte vanaf 1.0.0](./0036-compatibiliteitsbelofte-vanaf-1-0.md): zuivere SemVer, één minor deprecation-periode, verplichte upgrade-notes en dagelijkse securityscans; vervangt ADR 0012; wacht op beoordeling door de architect.
-- [ADR 0023: architectuurprincipes en toetsing](./0023-architectuurprincipes-en-toetsing.md): principeregister
-  in TOGAF-vorm, elk principe met een bron en een toetsing; wacht op beoordeling door de architect.
-- [ADR 0026: least functionality in een gedeelde runtime](./0026-least-functionality-in-een-gedeelde-runtime.md):
-  vier lagen, één centrale gate (deny by default), introspectie uit, removability fitness function en de
-  eisen aan #521; wacht op beoordeling door de architect.
 - [ADR 0027: merge queue beschermt `main` tegen kruisende PR's](./0027-merge-queue-beschermt-main-tegen-kruisende-prs.md):
   merge queue op `main`, `ci.yml` voorbereid op `merge_group`, proef vóór het aanzetten; wacht op de beheerders (#764).
 - [ADR 0032: assume breach als aanvulling op ASVS](./0032-assume-breach-als-aanvulling-op-asvs.md):
@@ -38,6 +33,14 @@ alternatief serieus is overwogen.
 
 
 ## Recent geaccepteerd
+
+- [ADR 0023: architectuurprincipes en toetsing](./0023-architectuurprincipes-en-toetsing.md): principeregister
+  in TOGAF-vorm, elk principe met een bron en een toetsing; geaccepteerd op 2026-12-20 (epic #530).
+- [ADR 0026: least functionality in een gedeelde runtime](./0026-least-functionality-in-een-gedeelde-runtime.md):
+  vier lagen, één centrale gate (deny by default), introspectie uit, removability fitness function en de
+  eisen aan #521; geaccepteerd op 2026-12-20 (epic #530).
+- [ADR 0034: upstream Keycloak zonder eigen image](./0034-upstream-keycloak-zonder-eigen-image.md): vaste upstream-versie,
+  ingebouwde mapper, de BFF beëindigt de Keycloak-sessie vóór elke login; geaccepteerd op 2026-12-20 (epic #1280).
 
 - [ADR 0035: claimcontract tussen Keycloak en de BFF](./0035-claimcontract-tussen-keycloak-en-de-bff.md):
   `inlogmiddel` en een genormaliseerde `acr` in het ID-token, `nin` en `nin_type` in de userinfo, verplichte claims per inlogmiddel en één generieke
