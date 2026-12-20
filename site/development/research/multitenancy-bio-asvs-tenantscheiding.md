@@ -63,6 +63,8 @@ Kolom "Scope" zegt of de eis een gedeelde runtime **uitsluit**, er een **voorwaa
 | ASVS 3.5.4 (L2) | Afzonderlijke applicaties op aparte hostnamen. | Voorwaarde (al voldaan in opzet) | Gemeentespecifiek domein per tenant past hierbij. |
 | ASVS 3.3.3 (L2) | Cookies met `__Host-`-prefix tenzij bewust gedeeld. | Voorwaarde | Voorkomt dat cookies tussen tenantdomeinen of subdomeinen lekken. |
 
+Netwerkscheiding (8.22.01) en de scheiding tussen cellen: eisen per cel in de [productietopologie](../../hosting-en-configuratie/kubernetes/referentie-productietopologie.md), bewijs in de [verificatiehandleiding](../../hosting-en-configuratie/kubernetes/how-to-netwerkscheiding-verifieren.md) (niet op een cluster beproefd).
+
 ### 3.2 Sleutels en secrets
 
 | Control | Eis (kort, bron) | Scope | Gevolg voor het ontwerp |
