@@ -15,6 +15,10 @@
  */
 package nl.nlportal.bff
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import nl.nlportal.core.tenancy.TenantDefinition
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.TenantFileLoader
@@ -24,6 +28,10 @@ import nl.nlportal.core.tenancy.TenantWebFilter
 import nl.nlportal.core.tenancy.TrustedProxies
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
+import org.slf4j.LoggerFactory
 import org.springframework.http.HttpCookie
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest
 import org.springframework.mock.web.server.MockServerWebExchange
@@ -220,6 +228,36 @@ class SessieEnUitlogUnitTest {
             SessieBewakingFilter(klok, TenantDirectory(listOf(tenant)), vastleggen, GeheugenOidcSessieRegister(klok), versleuteling).filter(exchange) { Mono.fromRunnable { doorgelaten = true } }
         }
         return doorgelaten && bestaat(sessie)
+    }
+
+    // --- uitval van de sessieopslag (#1318): zichtbaar en nooit stil genegeerd ---
+
+    @Test
+    fun `uitval van Redis bij de sessiebewaking laat het request niet door, geeft een fout en een logregel zonder sessie-ID of identiteit`() {
+        val sessie = sessie(demo).also { it.attributes[SessieAttributen.SID] = "sid-geheim-1" }
+        val register = mock<OidcSessieRegister>()
+        whenever(register.isBeeindigd(any(), any())).thenReturn(Mono.error(IllegalStateException("Redis weg")))
+        val logger = LoggerFactory.getLogger(SessieBewakingFilter::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().also { it.start() }
+        logger.addAppender(appender)
+        var doorgelaten = false
+        var fout: Throwable? = null
+        try {
+            metTenant(listOf(demo), demo.domeinen.first(), sessie) { exchange ->
+                SessieBewakingFilter(klok, TenantDirectory(listOf(demo)), vastleggen, register, versleuteling)
+                    .filter(exchange) { Mono.fromRunnable { doorgelaten = true } }
+                    .doOnError { fout = it }
+                    .onErrorResume { Mono.empty() }
+            }
+        } finally {
+            logger.detachAppender(appender)
+        }
+
+        assertThat(doorgelaten).describedAs("fail-closed: geen doorgelaten request bij uitval").isFalse()
+        assertThat(fout).isInstanceOf(IllegalStateException::class.java)
+        val regel = appender.list.single { it.level == Level.ERROR }.formattedMessage
+        assertThat(regel).contains("sessieopslag").contains("IllegalStateException")
+        assertThat(regel).doesNotContain(sessie.id).doesNotContain("sid-geheim-1").doesNotContain("999993653")
     }
 
     // --- sessietijden uit het echte demo-tenantbestand ---

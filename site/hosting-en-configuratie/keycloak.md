@@ -168,7 +168,7 @@ Aandachtspunten:
   eigenaar mounten. Verruim de rechten niet naar 0644: bij het opstarten toetst de runtime de rechten, numeriek op uid en gid (niet op naam, want een willekeurige uid heeft geen naam). Toegestaan zijn 0600 en 0400 voor het proces als eigenaar, en 0440 met root als eigenaar en een groep waar het proces lid van is: dat geeft een Kubernetes-secretmount met `fsGroup` (Helm-chart: `tenancy.keysDefaultMode` 288 = 0440, `fsGroup` 1001). Een root-eigen 0400-bestand is onleesbaar voor een proces dat geen root is; gebruik daar dus 0440. Wereld-rechten, groep-schrijf en een vreemde groep weigert de runtime altijd. Is het bestand te ruim, dan weigert de runtime het opstarten voor een tenant buiten de omgevingstype `ontwikkeling`; in ontwikkeling is het een waarschuwing. Op Windows (geen POSIX-rechten) slaat de controle over en zegt dat in de log.
 * **Rotatie.** Zie [Clientsleutel roteren](#clientsleutel-roteren).
 * **Gebruikersevents blijven uit** (`eventsEnabled: false`): de events bevatten naar verwachting het BSN en het IP-adres (niet getoetst). De backend logt zelf elke
-  inlogpoging als securityevent met OIN en actor, zonder BSN.
+  inlogpoging als securityevent met OIN en actor, zonder BSN. Zie de [loginventaris](../compliance/loginventaris.md) voor het besluit en de voorwaarden om ze aan te zetten.
 
 ## Clientsleutel roteren
 
