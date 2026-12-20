@@ -276,7 +276,7 @@ vermeld.
 
 | Eis | Status | Bewijs | Afwijking of bevinding |
 |---|---|---|---|
-| 16.1.1 (L2) loginventaris | Niet geverifieerd | Geen inventaris gevonden | Meegenomen in [#801](https://github.com/pinkroccade/nl-portal/issues/801) |
+| 16.1.1 (L2) loginventaris | Voldoet gedeeltelijk | [Loginventaris](loginventaris.md) per component; logbeleid van de afnemer niet vastgesteld | [#1318](https://github.com/pinkroccade/nl-portal/issues/1318) |
 | 16.2.1 (L2) genoeg metadata | Voldoet gedeeltelijk | Vaste velden type, OIN, actor, uitkomst, reden (`Beveiligingsgebeurtenis.kt:80-112`); OIN in MDC (`TenantWebFilter.kt:59`) | Correlatie-ID per event willekeurig: [#801](https://github.com/pinkroccade/nl-portal/issues/801) |
 | 16.2.5 (L2) gevoelige gegevens in logs | Voldoet | Nooit BSN of tokeninhoud in events; `InloggenTest` (geen BSN of token in de log) | - |
 | 16.3.1 (L2) elke authenticatiepoging loggen | Voldoet gedeeltelijk | Backend logt geslaagde en geweigerde logins (`BffAuthenticatie.kt:174-182,205-207`) | Keycloak-loginevents uit (`realm.json:32`): [#801](https://github.com/pinkroccade/nl-portal/issues/801) |

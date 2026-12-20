@@ -15,6 +15,7 @@
  */
 package nl.nlportal.bff
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.Omgevingstype
 import nl.nlportal.core.tenancy.TenantContext
@@ -240,7 +241,8 @@ class SessieBewakingFilter(
                 // mislukte verwijdering) eindigt hier alsnog. Eén `EXISTS` in Redis per request met een sessiecookie.
                 val sid = session.getAttribute<String>(SessieAttributen.SID)
                 val beeindigd = if (reden == null && sid != null) register.isBeeindigd(oin.value, sid) else Mono.just(false)
-                beeindigd.flatMap { uitgelogd -> beoordeel(exchange, chain, session, oin, uitgelogd, reden, nu) }
+                // Een storing in de sessieopslag laat het request niet door (fail-closed) en staat als ERROR in de log; zonder sessie-ID, sid of identiteit.
+                beeindigd.doOnError { logger.error { "De sessieopslag (Redis) is niet bereikbaar bij de sessiebewaking (${it.javaClass.simpleName}); het request is niet verwerkt" } }.flatMap { uitgelogd -> beoordeel(exchange, chain, session, oin, uitgelogd, reden, nu) }
             }
         }
     }
@@ -274,5 +276,9 @@ class SessieBewakingFilter(
             session.attributes.clear()
             session.invalidate().then(chain.filter(exchange))
         }
+    }
+
+    private companion object {
+        private val logger = KotlinLogging.logger {}
     }
 }
