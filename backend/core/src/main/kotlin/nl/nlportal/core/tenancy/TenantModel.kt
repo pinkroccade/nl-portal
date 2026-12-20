@@ -145,16 +145,15 @@ data class Sessie(
  * De client-registratie van de backend (de BFF) bij de Keycloak-realm van de tenant (ADR 0022). De private sleutel staat
  * niet in het tenantbestand maar in een bestand dat de secret store aanlevert (bestandsmount); alleen het pad staat hier.
  * Issuer, sleutelpad en interne basis-URL horen bij precies één tenant en komen nooit uit de gedeelde basis ([NietErfbaar]).
- *
- * @property issuer publieke issuer van de realm; komt terug in het ID-token en in de `iss`-parameter van de callback.
- * @property sleutelBestand pad naar de private JWK (RSA, PS256, met `kid`) voor `private_key_jwt`.
- * @property clientId de enige vertrouwelijke client van de tenant.
- * @property interneBasisUrl optioneel adres van de realm voor serververkeer (token- en JWKS-endpoint) als de publieke issuer intern niet bereikbaar is.
  */
 data class Authenticatie(
+    /** De publieke issuer van de realm; komt terug in het ID-token en in de `iss`-parameter van de callback. */
     @NietErfbaar val issuer: String,
+    /** Het pad naar de private JWK (RSA, PS256, met `kid`) voor `private_key_jwt`. */
     @NietErfbaar val sleutelBestand: String,
+    /** De enige vertrouwelijke client van de tenant; weglaten geeft [STANDAARD_CLIENT_ID]. */
     val clientId: String = STANDAARD_CLIENT_ID,
+    /** Optioneel adres van de realm voor serververkeer (token- en JWKS-endpoint) als de publieke issuer intern niet bereikbaar is. */
     @NietErfbaar val interneBasisUrl: String? = null,
 ) {
     companion object {

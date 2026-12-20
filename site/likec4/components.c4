@@ -1,62 +1,81 @@
 model {
   extend nlPortal.backend {
     component core 'Core' {
+      #sbb
       description 'Gedeelde domeinbegrippen, tenantmodel, configuratie en security-basis.'
 
       component tenancy 'Tenancy' {
+        #sbb
         description 'Tenantresolutie uit de host, tenantbestand met loader, schema en validator (ADR 0021).'
       }
       component koppeling 'Koppelingen' {
+        #sbb
         description 'Register van koppelingen per tenant en de KoppelingClient: de enige weg naar een bronsysteem, met host-binding, limieten en circuit breaker.'
       }
       component moduleGate 'Modulegate' {
+        #sbb
         description 'ModuleGate: beslist per request en per tenant of een module bruikbaar is (flag en configuratie), deny by default.'
       }
 
       component featureFlags 'Feature flags' {
+        #sbb
         description 'FeatureGate op OpenFeature met flagd-bestand als standaardprovider (ADR 0014).'
       }
     }
     component graphqlApi 'GraphQL API' {
+      #sbb
       description 'GraphQL schema en resolvers: het externe contract van de backend.'
     }
     component form 'Form' {
+      #sbb
       description 'Formulierinzendingen en -definities.'
     }
     component zgwIntegrations 'ZGW-integraties' {
+      #sbb
       description 'Eén module per ZGW-bron: openklant, taak, documenten-api, berichten, besluiten, zaken, zaken-api, verificatie, objectenapi, catalogi-api, openproduct. Huidige structuur (backend/settings.gradle.kts, zgw:*); zie ADR 0002 voor het geplande vervolg dat objectenapi/catalogi-api/zaken-api/documenten-api consolideert in zgw-client.'
 
       component objectenapi 'objectenapi' {
+        #sbb
         description 'Integratie met Open Object (objecten-API), o.a. voor taken.'
       }
       component catalogiApi 'catalogi-api' {
+        #sbb
         description 'Integratie met Open Zaak catalogi-API (zaaktypen, statustypen).'
       }
       component openklant 'openklant' {
+        #sbb
         description 'Integratie met OpenKlant 2 (klant- en contactmomentenregistratie).'
       }
       component taak 'taak' {
+        #sbb
         description 'Externe taken: verzoeken aan klant/ketenpartner tijdens zaakafhandeling.'
       }
       component documentenApi 'documenten-api' {
+        #sbb
         description 'Integratie met Open Zaak documenten-API.'
       }
       component berichten 'berichten' {
+        #sbb
         description 'Berichtenuitwisseling rond zaken, op basis van documenten en objecten.'
       }
       component besluiten 'besluiten' {
+        #sbb
         description 'Integratie met Open Zaak besluiten-API (formele besluiten binnen een zaak).'
       }
       component zakenApi 'zaken-api' {
+        #sbb
         description 'Integratie met de zaken-API van elke zaakbron van de tenant (hoofdbron en leesbronnen), met de ZaakBron-seam: toegang per bron (ZaakToegang), bronnen oplossen (ZaakBronnen) en samenvoegen (ZakenLijst). Catalogusobjecten gaan via CatalogusCache.'
       }
       component openproduct 'openproduct' {
+        #sbb
         description 'Integratie met OpenProduct (productencatalogus).'
       }
       component verificatie 'verificatie' {
+        #sbb
         description 'Verificatie van identiteit/machtiging bij ZGW-aanroepen.'
       }
       component zaken 'zaken' {
+        #sbb
         description 'Orkestratielaag boven zaken-API, besluiten, documenten en objecten voor zaakweergave; heeft zelf geen client.'
       }
 
@@ -82,31 +101,39 @@ model {
       zaken -> besluiten 'Gebruikt'
     }
     component haalCentraalIntegrations 'Haal Centraal-integraties' {
+      #sbb
       description 'haalcentraal-brp (BRP) en kvk (handelsregister). Huidige structuur (backend/settings.gradle.kts).'
 
       component haalcentraalBrp 'haalcentraal-brp' {
+        #sbb
         description 'Integratie met Haal Centraal BRP (persoonsgegevens).'
       }
       component kvk 'kvk' {
+        #sbb
         description 'Integratie met de KVK-API (handelsregister).'
       }
     }
     component afvalModule 'Afval' {
+      #sbb
       description 'Afvalverbruik van het eigen woonadres van de burger: woonadres uit de BRP, ledigingen en stortingen uit Diftar. Geen opslag en geen cache.'
     }
     component payment 'Payment' {
+      #sbb
       description 'payment-direct: betaalprovider-integratie.'
     }
     component product 'Product' {
       description 'Productinformatie voor de klant, gevoed door OpenProduct.'
     }
     component portalAuthentication 'Portal authentication' {
+      #sbb
       description 'Het identiteitsmodel (Gebruiker, Vertegenwoordigde, PortalAuthentication) dat alle modules via de sessie lezen. De login zelf zit in bffAuthentication; de afbakening van types per machtiging in machtigingsbereik.'
     }
     component bffAuthentication 'BFF-authenticatie' {
+      #sbb
       description 'Backend-for-frontend (ADR 0022): OIDC-login per tenant, portaalsessie in Redis, CSRF- en origin-filters en back-channel logout. De browser krijgt alleen een sessiecookie; geen module buiten app gebruikt de klassen.'
     }
     component machtigingsbereik 'Machtigingsbereik' {
+      #sbb
       description 'Configureerbare afbakening van de zaak-, product- en taaktypes die een gemachtigde namens een bedrijf mag zien. NL Portal kent de machtiging zelf niet.'
     }
 
@@ -148,15 +175,19 @@ model {
 
   extend nlPortal.frontend {
     component userInterface 'User interface' {
+      #sbb
       description 'Gedeelde React-componenten en paginas (@nl-portal/nl-portal-user-interface).'
     }
     component api 'Api client' {
+      #sbb
       description 'Gegenereerde GraphQL client + hooks (@nl-portal/nl-portal-api).'
     }
     component authentication 'Authentication' {
+      #sbb
       description 'Sessiestatus uit GET /api/public/sessie, inlogpagina, inactiviteitstimer en uitloggen (@nl-portal/nl-portal-authentication). Geen OIDC en geen tokens in de browser.'
     }
     component localization 'Localization' {
+      #sbb
       description 'Vertalingen en locale-afhandeling (@nl-portal/nl-portal-localization).'
     }
 

@@ -2,8 +2,8 @@
 
 Register van de architectuurprincipes waaraan we de code, de structuur, de architectuur en de documentatie van
 NL Portal toetsen. Het besluit en de werkwijze staan in
-[ADR 0023](../development/adr/0023-architectuurprincipes-en-toetsing.md); de status is *Voorgesteld* tot de
-architect het register heeft beoordeeld.
+[ADR 0023](../development/adr/0023-architectuurprincipes-en-toetsing.md); de ADR is op 2026-12-20 door de
+architect geaccepteerd.
 
 Elk principe volgt het TOGAF-format **Name** (de kop), **Statement**, **Rationale** en **Implications**,
 aangevuld met:
@@ -274,11 +274,12 @@ blocks, de modules zijn de solution building blocks.
 **Rationale:** Een gemeente vergelijkt leveranciers in GEMMA-termen. Een bouwsteen die niet te plaatsen is, is
 moeilijk af te nemen en moeilijk te vervangen.
 
-**Implications:** Een nieuwe module krijgt een plek in het architectuurmodel (LikeC4) en in het 5-lagenmodel.
+**Implications:** Een nieuwe module krijgt een plek in het architectuurmodel (LikeC4, tag `sbb`) en in het 5-lagenmodel, en een regel in de [bouwstenentabel](./arc42/05-bouwblokkenzicht.md#57-bouwstenen-in-togaf-termen) van arc42 hoofdstuk 5; de fitness test faalt zonder die regel. De koppeling van elk ABB aan een GEMMA-referentiecomponent is nog niet getoetst.
 
 **Bron:** `N-CG-5LAGEN`, `N-GEMMA-2`, `N-NORA-3.0`
 
-**Toetsing:** CI-controle: `mise run likec4:validate`;
+**Toetsing:** Fitness test: `BouwstenenFitnessTest` (elke module en elk frontendpakket is een SBB dat een ABB realiseert, elk ABB verwijst naar een principe, elke informatiebouwsteen naar een term in `GLOSSARY.md`, elk patroon naar een bestaande ADR);
+CI-controle: `mise run likec4:validate`;
 Reviewpunt: [Common Ground en GEMMA](https://github.com/pinkroccade/nl-portal/blob/main/CODING_STANDARDS.md#common-ground-en-gemma)
 
 ### P-13 Elke bewering in de documentatie is getest of gegenereerd
