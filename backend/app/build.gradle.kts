@@ -123,3 +123,30 @@ tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
         }
     }
 }
+// Configuratiereferentie (ADR 0038, epic #1354): referentie.json uit de KDoc van de configuratieklassen van core en alle modules.
+// ConfiguratieReferentieAppTest en `mise run backend:referentie-check` falen als het gecommitte bestand verouderd is;
+// `mise run backend:referentie` werkt het bij.
+tasks.register<JavaExec>("generateConfiguratieReferentie") {
+    group = "tenancy"
+    description = "Genereert backend/schema/referentie.json uit de KDoc van de configuratieklassen"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("nl.nlportal.core.tenancy.ConfiguratieReferentieGenerator")
+    args(
+        rootProject.layout.projectDirectory
+            .file("schema/referentie.json")
+            .asFile.absolutePath,
+    )
+}
+
+tasks.register<JavaExec>("controleerConfiguratieReferentie") {
+    group = "verification"
+    description = "Faalt als backend/schema/referentie.json niet overeenkomt met de KDoc van de configuratieklassen"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("nl.nlportal.core.tenancy.ConfiguratieReferentieGenerator")
+    args(
+        rootProject.layout.projectDirectory
+            .file("schema/referentie.json")
+            .asFile.absolutePath,
+        "--check",
+    )
+}

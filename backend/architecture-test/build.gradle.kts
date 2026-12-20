@@ -24,6 +24,9 @@ dependencies {
         .filter { it.path != project.path && !it.path.startsWith(":gradle") }
         .forEach { testImplementation(project(it.path)) }
 
+    // configuratie-referentie bevat een KSP-processor die de API alleen compileOnly heeft; de scan laadt zijn klassen.
+    testRuntimeOnly("com.google.devtools.ksp:symbol-processing-api:${providers.gradleProperty("kspVersion").get()}")
+
     testImplementation(TestDependencies.springBootTest)
     testImplementation(TestDependencies.archUnitJunit5)
     testImplementation(TestDependencies.junitJupiterTest)

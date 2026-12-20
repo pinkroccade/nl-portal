@@ -15,6 +15,7 @@
  */
 plugins {
     kotlin("jvm")
+    id("com.google.devtools.ksp")
 }
 
 val isLib = true
@@ -54,3 +55,5 @@ val jar: Jar by tasks
 val bootJar: org.springframework.boot.gradle.tasks.bundling.BootJar by tasks
 bootJar.enabled = false
 jar.enabled = true
+
+apply(from = "${rootProject.projectDir}/gradle/configuratie-referentie.gradle.kts")

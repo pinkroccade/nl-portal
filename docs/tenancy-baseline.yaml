@@ -124,6 +124,11 @@ modules:
     risico: laag
     toelichting: Gemigreerd (T10 #509); de bron is de koppeling kvk van de tenant (url en sleutel in het tenantbestand), er is geen eigen moduleconfiguratie.
     signalen: {}
+  ":configuratie-referentie":
+    omvang: S
+    risico: laag
+    toelichting: Build-tooling (KSP-processor en samenvoeging) die alleen de beschrijving van configuratievelden bouwt; geen tenantgegevens en geen runtimegedrag.
+    signalen: {}
   ":afval":
     omvang: S
     risico: laag

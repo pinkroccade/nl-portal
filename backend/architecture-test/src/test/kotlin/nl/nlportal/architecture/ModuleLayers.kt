@@ -58,6 +58,12 @@ object ModuleLayers {
                 "de basis van het portaal: configuratie, beveiligingsregels en gedeelde bouwstenen voor alle andere modules",
             ),
             ModuleMapping(
+                ":configuratie-referentie",
+                "nl.nlportal.configuratiereferentie",
+                Layer.CORE,
+                "het samenstellen van de configuratiereferentie uit de beschrijvingen van de configuratievelden, voor beheerders en documentatie",
+            ),
+            ModuleMapping(
                 ":graphql",
                 "nl.nlportal.graphql",
                 Layer.SHARED_INFRA,
