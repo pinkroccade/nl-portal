@@ -1,3 +1,7 @@
+---
+description: Overzicht van de Helm-chart nl-portal, waar je de chart en images ophaalt en welke tutorial, how-to, referentie of uitleg-pagina bij je vraag past.
+---
+
 # Deployen op Kubernetes met Helm
 
 NL Portal heeft een eigen Helm-chart, `nl-portal`, in de map [`helm/nl-portal`](https://github.com/pinkroccade/nl-portal/tree/main/helm/nl-portal) van de repository

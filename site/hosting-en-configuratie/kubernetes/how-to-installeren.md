@@ -1,3 +1,7 @@
+---
+description: Stappen om NL Portal met helm install of als Argo CD-Application te installeren, met een minimale values-set en de bijbehorende tenantbestanden en sleutels.
+---
+
 # How-to: installeren met helm install of Argo CD
 
 *Diátaxis: how-to.* Een referentie-installatie. Voor productie neem je de chart op in een [base-chart](./how-to-base-chart.md).

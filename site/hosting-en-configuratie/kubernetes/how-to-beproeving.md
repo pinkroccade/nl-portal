@@ -1,3 +1,7 @@
+---
+description: Checklist van achttien aannames die de chart over je base-chart maakt, met per punt wat je beoordeelt en de stappen om de beproeving uit te voeren.
+---
+
 # How-to: de beproeving met de base-chart
 
 *Diátaxis: how-to.* Een checklist voor de DevOps-engineer die de chart voor het eerst in een eigen base-chart uitprobeert.

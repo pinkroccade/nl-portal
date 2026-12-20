@@ -1,3 +1,7 @@
+---
+description: Uitleg over wat de chart in het cluster neerzet, hoe verkeer via de ingresscontroller naar frontend en backend loopt en wat buiten de chart blijft.
+---
+
 # Uitleg: architectuur van de chart
 
 *Diátaxis: uitleg.* Wat de chart in het cluster neerzet, hoe verkeer loopt en wat buiten de chart blijft.

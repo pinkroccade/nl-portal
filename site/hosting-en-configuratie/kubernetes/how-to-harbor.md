@@ -1,3 +1,7 @@
+---
+description: Stappen om chart en images met behoud van de handtekening naar een Harbor-project te kopiëren en de release daarop te laten draaien, of via een proxy-cache.
+---
+
 # How-to: de chart en images via Harbor gebruiken
 
 *Diátaxis: how-to.* Voor een cluster dat alleen uit een eigen registry (Harbor) haalt.

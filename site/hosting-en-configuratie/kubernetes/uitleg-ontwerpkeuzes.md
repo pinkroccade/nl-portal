@@ -1,3 +1,7 @@
+---
+description: Tabel met de ontwerpkeuzes van de chart en de afgewezen alternatieven, zoals de eigen chart in deze repository, geen subcharts en geen Secrets in de chart.
+---
+
 # Uitleg: ontwerpkeuzes van de chart
 
 *Diátaxis: uitleg.* Welke keuzes zijn gemaakt, en welke alternatieven zijn afgewezen.

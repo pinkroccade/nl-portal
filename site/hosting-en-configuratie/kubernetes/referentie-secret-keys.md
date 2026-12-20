@@ -1,3 +1,7 @@
+---
+description: Tabel van de keys die de chart per Secret verwacht voor de backend, de clientsleutel per tenant en de frontend, met de standaardnamen en wanneer ze nodig zijn.
+---
+
 # Referentie: secret-keys
 
 *Diátaxis: referentie.* Welk Secret met welke keys de chart verwacht, per component.

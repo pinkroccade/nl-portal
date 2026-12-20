@@ -1,3 +1,7 @@
+---
+description: Startpunt voor ops en beheerders die NL Portal installeren en inrichten, met de pagina's over configuratie, modules, flags, koppelingen en foutcodes.
+---
+
 # Hosting & configuratie
 
 Voor ops en beheerders die NL Portal installeren en inrichten.

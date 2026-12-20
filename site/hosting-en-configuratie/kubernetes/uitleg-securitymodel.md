@@ -1,3 +1,7 @@
+---
+description: Uitleg over de beveiligingskeuzes van de chart, zoals geen geheimen in de values, Pod Security restricted en een actuator die niet publiek bereikbaar is.
+---
+
 # Uitleg: het securitymodel van de chart
 
 *Diátaxis: uitleg.* Welke beveiligingskeuzes de chart maakt en waarom.

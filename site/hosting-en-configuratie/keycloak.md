@@ -1,3 +1,7 @@
+---
+description: Inrichting van de Keycloak-realm per tenant met de client nl-portal-backend, de claims per inlogmiddel, de koppeling met de backend en sleutelrotatie.
+---
+
 # Keycloak configuratie
 
 NL Portal gebruikt Keycloak als OIDC-broker voor DigiD (en later eHerkenning en de wallet). De backend is de

@@ -1,3 +1,7 @@
+---
+description: Hoe je lokaal een tweede gemeente toevoegt, een eigen API of mock op het mijngemeente-netwerk aansluit en de virusscan of Yivi via Ver.iD test.
+---
+
 # Lokaal draaien met Compose
 
 Voor beheerders en ontwikkelaars die NL Portal lokaal opzetten en er eigen API's of mocks op aansluiten. Starten, inloggen, profielen en poorten staan in de [README van `docker-compose/`](https://github.com/pinkroccade/nl-portal/blob/main/docker-compose/README.md); deze pagina beschrijft wat daarna komt.

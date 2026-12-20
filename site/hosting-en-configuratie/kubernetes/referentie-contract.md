@@ -1,3 +1,7 @@
+---
+description: Naslag van wat de chart aanmaakt, met de labels, poorten, Ingress-routing en Pod Security waar een base-chart op kan bouwen.
+---
+
 # Referentie: het contract met de base-chart
 
 *Diátaxis: referentie.* Services, poorten, labels en routing waar een base-chart op kan bouwen.

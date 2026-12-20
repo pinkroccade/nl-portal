@@ -1,8 +1,7 @@
 ---
 description: >-
-  Configuratie bij het uitrollen van een bestaande release van de NL Portal
-  images naar je eigen omgeving (Azure, AWS of een Kubernetes-cluster). Het gaat
-  om de configuratie, niet om het maken van een release.
+  Hoe je een bestaande release van de NL Portal images configureert in je eigen
+  omgeving (Azure, AWS of Kubernetes), zonder zelf een release te maken.
 status: needs-review
 ---
 

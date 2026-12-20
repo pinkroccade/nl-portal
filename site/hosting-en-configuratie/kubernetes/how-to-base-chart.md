@@ -1,3 +1,7 @@
+---
+description: Stappen om NL Portal als child-chart in je eigen base-chart op te nemen, met de values onder de alias en de resources die je base-chart zelf moet regelen.
+---
+
 # How-to: de chart opnemen in een base-chart
 
 *Diátaxis: how-to.* Je hebt een eigen base-chart die de cluster-instellingen regelt (Argo CD, NetworkPolicy, ExternalSecret, ingress) en wilt NL Portal als
