@@ -108,8 +108,9 @@ Een gebruiker kan met een andere host dus alleen een andere tenant kiezen waarin
 **voldoet** de runtime aan 8.3.1 en 8.4.1 in deze lezing. Een auditor die eist dat de tenant uit het token *komt* in plaats
 van ertegen wordt *gecontroleerd*, krijgt hetzelfde resultaat: de sessie-identiteit komt uit een token waarvan `iss` aan
 de host-tenant gebonden is. Voorwaarde blijft dat de ingress `X-Forwarded-Host` en `Forwarded` overschrijft en dat
-`trustedProxies` alleen de ingress noemt; dat is een eis aan de uitrol en niet in een echte ingress getoetst (zie
-#795 voor hetzelfde gat bij het herkomst-IP).
+`trustedProxies` alleen de ingress noemt; dat is een eis aan de uitrol. Voor het herkomst-IP (zie #795, #811) is dit getoetst
+in een echte ingress: de CI-job `ingress-limiet` draait `IngressHerkomstTest` op kind achter ingress-nginx en achter Istio (Gateway API). De
+host-headers (`X-Forwarded-Host`, `Forwarded`) zitten niet in die toets.
 
 ## Vastgelegde afwijking: ASVS 6.3.3 (L3-deel)
 
@@ -157,7 +158,7 @@ vermeld.
 
 | Eis | Status | Bewijs | Afwijking of bevinding |
 |---|---|---|---|
-| 4.1.3 (L2) headers van tussenstations niet door de gebruiker te vervalsen | Voldoet gedeeltelijk | Forwarded-headers alleen van `trustedProxies` (`TenantWebFilter.kt:65-103`, `TrustedProxies.kt`); Spring verwerkt ze zelf niet (`ForwardedHeadersGuard.kt`); nginx overschrijft ze (`nginx.conf:35-39`); e2e: meegestuurde `X-Forwarded-Host` verandert de tenant niet | Gedrag van een echte ingresscontroller niet getoetst; voor `X-Forwarded-For` zie [#795](https://github.com/pinkroccade/nl-portal/issues/795); via de frontend-nginx leest `real-ip.sh` de client uit `X-Forwarded-For` van vertrouwde proxy's (`scripts/nginx-conf.test.mjs`, [#812](https://github.com/pinkroccade/nl-portal/issues/812)) |
+| 4.1.3 (L2) headers van tussenstations niet door de gebruiker te vervalsen | Voldoet gedeeltelijk | Forwarded-headers alleen van `trustedProxies` (`TenantWebFilter.kt:65-103`, `TrustedProxies.kt`); Spring verwerkt ze zelf niet (`ForwardedHeadersGuard.kt`); nginx overschrijft ze (`nginx.conf:35-39`); e2e: meegestuurde `X-Forwarded-Host` verandert de tenant niet | `X-Forwarded-For` is getoetst in een echte ingresscontroller op kind (ingress-nginx en Istio met Gateway API; CI-job `ingress-limiet`, `IngressHerkomstTest`, [#811](https://github.com/pinkroccade/nl-portal/issues/811), zie [#795](https://github.com/pinkroccade/nl-portal/issues/795)); `X-Forwarded-Host` en `Forwarded` niet; via de frontend-nginx leest `real-ip.sh` de client uit `X-Forwarded-For` van vertrouwde proxy's (`scripts/nginx-conf.test.mjs`, [#812](https://github.com/pinkroccade/nl-portal/issues/812)) |
 | 4.3.1 (L2) GraphQL-diepte of -kosten begrensd | Voldoet niet | Geen `MaxQueryDepthInstrumentation`, -complexiteit of allowlist in de code | Bestaand issue [#214](https://github.com/pinkroccade/nl-portal/issues/214) |
 | 4.3.2 (L2) introspectie uit in productie | Voldoet | `spring.graphql.schema.introspection.enabled: false`, GraphiQL uit (`backend/app/src/main/resources/config/application.yml:42-48`); `ModuleGateEindpuntenIT` (introspectie geweigerd) | `/graphiql` staat in de permitAll-lijst (`OauthSecurityAutoConfiguration.kt:81`), maar is uitgeschakeld |
 
