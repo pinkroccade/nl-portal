@@ -35,9 +35,17 @@ tasks.register<Test>("integrationTest") {
 tasks.withType<Test>().configureEach {
     // De flagd-provider start in elke testcontext; onder parallelle belasting is zijn standaard-deadline te krap (#562).
     systemProperty("nl-portal.feature-flags.init-timeout-ms", "30000")
-    // De actieve gezondheidscontrole (#667) belt elke 30 seconden de bronnen; in een lange testcontext zou ze de mockbronnen en hun
-    // circuit breaker raken en zo wachtrijen en uitkomsten van de test verstoren. De controle heeft eigen tests.
+    // De actieve gezondheidscontrole (#667) is een klokgestuurde achtergrondlus. In een testcontext is dat onvoorspelbaar verkeer naar
+    // de mockbronnen, dat alleen onder CI-vertraging een test kan raken. Tests sturen de controle zelf aan (KoppelingRegister.controleer);
+    // de lus heeft eigen tests. Eén plek voor alle modules, uit tenzij een test haar bewust aanzet.
     systemProperty("nl-portal.gezondheidscontrole.enabled", "false")
+    // Een rode test moet in de CI-log zijn echte melding tonen, niet alleen de regel van de assertion.
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showCauses = true
+        showStackTraces = false
+    }
 }
 
 // De integratietests leunen op externe containers (docker compose) en horen niet uit de build-cache te komen (#757).
