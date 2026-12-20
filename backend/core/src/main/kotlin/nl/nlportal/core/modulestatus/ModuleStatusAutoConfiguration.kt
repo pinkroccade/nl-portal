@@ -28,6 +28,7 @@ import org.springframework.core.annotation.Order
 import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.authentication.ReactiveAuthenticationManager
 import org.springframework.security.authentication.UserDetailsRepositoryReactiveAuthenticationManager
+import org.springframework.security.config.web.server.SecurityWebFiltersOrder
 import org.springframework.security.config.web.server.ServerHttpSecurity
 import org.springframework.security.core.userdetails.MapReactiveUserDetailsService
 import org.springframework.security.core.userdetails.User
@@ -78,13 +79,16 @@ class ModuleStatusAutoConfiguration {
 
         val manager = ReactiveAuthenticationManager { auth -> basisManager.authenticate(auth).doOnError { logger.warn { "Mislukte aanmelding op het beheerendpoint" } } }
 
-        return http
-            .securityMatcher(EndpointRequest.to(ModuleStatusEndpoint::class.java))
-            .csrf { it.disable() }
-            .authenticationManager(manager)
-            .httpBasic { }
-            .authorizeExchange { it.anyExchange().hasRole(BEHEER_ROL) }
-            .build()
+        val keten =
+            http
+                .securityMatcher(EndpointRequest.to(ModuleStatusEndpoint::class.java))
+                .csrf { it.disable() }
+                .authenticationManager(manager)
+                .httpBasic { }
+                .authorizeExchange { it.anyExchange().hasRole(BEHEER_ROL) }
+        // Het clientcertificaat is een extra eis náást Basic: eerst het certificaat, daarna de aanmelding.
+        if (properties.mtls) keten.addFilterAt(BeheerClientCertificaatFilter(), SecurityWebFiltersOrder.FIRST)
+        return keten.build()
     }
 
     private companion object {

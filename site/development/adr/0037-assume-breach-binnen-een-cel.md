@@ -46,6 +46,8 @@ De schade na een overname beperken en herstellen we met vervolgwerk:
 - Rotatieproef voor sessiesleutel en clientsleutel: [#1346](https://github.com/pinkroccade/nl-portal/issues/1346).
 - Eisen aan Redis en cloud gateway per cel: in de productietopologie van [#1316](https://github.com/pinkroccade/nl-portal/issues/1316).
 
+**Beheerpoort ([#1313](https://github.com/pinkroccade/nl-portal/issues/1313)).** De beheerpoort steunt op een eigen poort, netwerkscheiding en Basic met een statische credential. Een clientcertificaat (mTLS) is een optionele tweede laag (`nl-portal.beheer.mtls`, standaard uit). Zonder die laag blijft ASVS 8.4.2 (L3) een restrisico (niveau L2, L3 streef). Ook mét die laag is het een restrisico als de truststore te breed is: de applicatie eist een truststore, maar ziet niet of die alleen de client-CA bevat. Loopt het beheerverkeer via Istio-mTLS, dan hoeft de applicatie het niet dubbel te doen ([#1316](https://github.com/pinkroccade/nl-portal/issues/1316)).
+
 ## Threat model van de cel (aangenomen inbreuk: één backend-pod)
 
 Per geheim of opslag: wat de overgenomen pod bereikt, en wat beperkt, ontdekt en herstelt. Alleen eigenschappen, geen paden.

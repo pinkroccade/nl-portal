@@ -23,11 +23,11 @@ Ticket: T26 ([#525](https://github.com/pinkroccade/nl-portal/issues/525)).
 | Status | Aantal getoetste rijen |
 |---|---|
 | Voldoet | 66 |
-| Voldoet gedeeltelijk | 13 |
+| Voldoet gedeeltelijk | 14 |
 | Voldoet niet | 4 |
 | Niet van toepassing (waarvan 1 vastgelegde afwijking) | 10 |
 | Niet geverifieerd | 15 |
-| **Totaal** | **108** |
+| **Totaal** | **109** |
 
 Een rij is één eis, of een paar eisen met hetzelfde bewijs (bijvoorbeeld 9.2.3 en 9.2.4). De rij "Overige 13.4.x"
 verwijst naar het register en telt niet mee.
@@ -196,6 +196,7 @@ vermeld.
 | 8.2.2 (L1) toegang per gegeven (IDOR) | Niet geverifieerd | Buiten deze toets: de resolvers van de modules zijn niet per object nagelopen | Hoort bij de pentest (epic #618) |
 | 8.3.1 (L1) autorisatie op een vertrouwde laag | Voldoet | Zie "Lezing van ASVS 8.3.1" | - |
 | 8.4.1 (L2) cross-tenant-controles | Voldoet | Tenant per host, sessie en registratie (zie hierboven); koppelingen per tenant met host-binding; `TweeDemoTenantsAppTest`, `GraphQlSessieTest` (nul uitgaande aanroepen bij een vreemde sessie); e2e cross-tenant-scenario's | Het rapport bestaat alleen per PR: [#800](https://github.com/pinkroccade/nl-portal/issues/800) |
+| 8.4.2 (L3) beheerinterface niet alleen op netwerklocatie | Voldoet gedeeltelijk | Beheerpoort op eigen poort die de runtime afdwingt (`ManagementExposureGuard`), HTTP Basic met aparte beheerrol, zonder configuratie altijd 401 (`ModuleStatusManagementPortTest`); optioneel een clientcertificaat als tweede laag (`nl-portal.beheer.mtls`, `BeheerClientCertificaatFilterTest`, `ManagementExposureGuardTest`) | Restrisico (niveau L2 met L3 als streef): zonder mTLS (standaard uit) steunt de poort op netwerkscheiding en één statische credential uit dezelfde pod. mTLS is niet end-to-end getest met echte certificaten. De applicatie eist een truststore in de bundel, maar ziet niet of die alleen de client-CA bevat (anders geldt de JVM-standaard of een te brede CA). Bij Istio-mTLS vóór de poort hoeft de app het niet dubbel te doen; de topologie volgt in [#1316](https://github.com/pinkroccade/nl-portal/issues/1316) |
 
 ### V9 Zelfstandige tokens (ID-token en logout-token)
 
