@@ -48,6 +48,9 @@ class KoppelingRegister internal constructor(
     private val perTenant: Map<Oin, Map<String, KoppelingClient>>,
     private val status: ModuleStatusRegistry = ModuleStatusRegistry(),
 ) {
+    /** De modulestatus waarin dit register zijn uitkomsten vastlegt (zichtbaar voor tests). */
+    internal fun statusRegistry(): ModuleStatusRegistry = status
+
     /** De koppeling van de huidige tenant voor [module]: de gekozen koppeling, anders die met de modulenaam. */
     suspend fun current(
         module: String,

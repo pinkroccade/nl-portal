@@ -101,7 +101,7 @@ data class ModuleGezondheidStand(
 class ModuleStatusRegistry(
     private val clock: Clock = Clock.systemUTC(),
     /** Het aantal opeenvolgende mislukte controles waarna een koppeling `DEGRADED` is; één succes herstelt (drempel tegen flapperen). */
-    val drempel: Int = STANDAARD_DREMPEL,
+    val drempel: Int = GezondheidscontroleProperties.STANDAARD_DREMPEL,
 ) {
     private val apis = ConcurrentHashMap<Triple<String, String, String>, ApiStatus>()
     private val controles = ConcurrentHashMap<Pair<String, String>, ControleStand>()
@@ -212,9 +212,5 @@ class ModuleStatusRegistry(
                 else -> ModuleState.DEGRADED
             }
         return OinModuleStatus(oin, status, reden, lijst)
-    }
-
-    companion object {
-        const val STANDAARD_DREMPEL = 3
     }
 }

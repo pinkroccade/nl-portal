@@ -17,6 +17,11 @@ package nl.nlportal.core.koppeling
 
 import kotlinx.coroutines.runBlocking
 import nl.nlportal.core.tenancy.GeheimVerwijzing
+import nl.nlportal.core.modulestatus.GezondheidscontroleProperties
+import nl.nlportal.core.modulestatus.ModuleState
+import nl.nlportal.core.modulestatus.ModuleStatusRegistry
+import org.springframework.beans.factory.support.StaticListableBeanFactory
+import java.time.Duration
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.OmgevingGeheimenBron
@@ -278,6 +283,29 @@ class TenantKoppelingenTest {
                 TestTenants.metTenant(bosrand) { context.getBean(KoppelingRegister::class.java).current("zaken").get<Zaak>("/z") }
                 assertThat(bosrandBron.takeRequest().getHeader("X-Api-Key")).isEqualTo("uit-de-omgeving")
             }
+    }
+
+    @Test
+    fun `zonder eigen modulestatus gebruikt het register de ingestelde drempel van de gezondheidscontrole`() {
+        repeat(2) { bosrandBron.enqueue(MockResponse().setResponseCode(503)) }
+        val tenant = TestTenants.tenant(bosrand, koppelingen = mapOf("zaken" to TestTenants.koppeling(url(bosrandBron))))
+        val register =
+            KoppelingAutoConfiguration().koppelingRegister(
+                WebClient.builder(),
+                ZgwJwtGenerator(),
+                TestTenants.directory(tenant),
+                KoppelingResilienceInstellingen(),
+                StaticListableBeanFactory().getBeanProvider(GeheimenBron::class.java),
+                MockEnvironment().withProperty("nl-portal.geheimen.${bosrand.value}.test-sleutel", "uit-de-omgeving"),
+                StaticListableBeanFactory().getBeanProvider(ModuleStatusRegistry::class.java),
+                GezondheidscontroleProperties(drempel = 2),
+            )
+
+        repeat(2) { runBlocking { register.controleer(Duration.ofSeconds(2)) } }
+
+        // Met de standaarddrempel van drie zou dit nog UP zijn.
+        assertThat(register.statusRegistry().drempel).isEqualTo(2)
+        assertThat(register.statusRegistry().gezondheid(bosrand, emptySet(), setOf("zaken")).status).isEqualTo(ModuleState.DEGRADED)
     }
 
     @Test

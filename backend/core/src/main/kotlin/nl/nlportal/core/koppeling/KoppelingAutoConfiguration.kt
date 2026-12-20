@@ -56,6 +56,7 @@ class KoppelingAutoConfiguration {
         geheimenBron: ObjectProvider<GeheimenBron>,
         environment: Environment,
         moduleStatus: ObjectProvider<ModuleStatusRegistry>,
+        gezondheidscontrole: GezondheidscontroleProperties,
     ): KoppelingRegister =
         KoppelingRegister.bouwUitTenants(
             directory.tenants,
@@ -63,7 +64,7 @@ class KoppelingAutoConfiguration {
             webClientBuilder = webClientBuilder,
             resilience = resilience,
             zgwJwtGenerator = zgwJwtGenerator,
-            status = moduleStatus.getIfAvailable { ModuleStatusRegistry() },
+            status = moduleStatus.getIfAvailable { ModuleStatusRegistry(drempel = gezondheidscontrole.drempel) },
         )
 
     /** De actieve gezondheidscontrole (#667); uit te zetten met `nl-portal.gezondheidscontrole.enabled=false`. */

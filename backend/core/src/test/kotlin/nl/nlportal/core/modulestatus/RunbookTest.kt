@@ -36,17 +36,21 @@ class RunbookTest {
         val codes =
             Oorzaak.entries.map { it.name } +
                 ModuleState.entries.map { it.name } +
-                listOf(
-                    "MODULE_NOT_AVAILABLE",
-                    "ENDPOINT_NIET_GEREGISTREERD",
-                    "KOPPELING_FOUT",
-                    "MODULE_NIET_GECONFIGUREERD",
-                    "TENANT_ONTBREEKT",
-                    "GEEN_TOEGANG",
-                    "UNAUTHENTICATED",
-                    "ONBEKENDE_FOUT",
-                )
+                foutcodesUitContract()
 
         assertThat(codes.filterNot { it in tekst }).describedAs("codes die het runbook niet noemt").isEmpty()
+    }
+
+    /** Het foutcodecontract van de browser (snapshot van `FoutcodesTest`): een nieuwe code zonder runbookregel laat deze test falen. */
+    private fun foutcodesUitContract(): Set<String> {
+        val snapshot = Path.of("..", "architecture-test", "src", "test", "resources", "foutcodes.snapshot")
+        val codes =
+            Files
+                .readAllLines(snapshot)
+                .filterNot { it.isBlank() || it.startsWith("#") }
+                .map { it.substringAfter(": ").trim() }
+                .toSet()
+        assertThat(codes).describedAs("foutcodes uit $snapshot").isNotEmpty()
+        return codes
     }
 }

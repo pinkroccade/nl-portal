@@ -28,8 +28,13 @@ data class GezondheidscontroleProperties(
     val enabled: Boolean = true,
     val interval: Duration = Duration.ofSeconds(30),
     val timeout: Duration = Duration.ofSeconds(5),
-    val drempel: Int = ModuleStatusRegistry.STANDAARD_DREMPEL,
+    val drempel: Int = STANDAARD_DREMPEL,
 ) {
+    companion object {
+        /** De enige standaard van de drempel; [ModuleStatusRegistry] neemt hem over voor code die geen instelling meegeeft. */
+        const val STANDAARD_DREMPEL = 3
+    }
+
     init {
         require(!interval.isNegative && !interval.isZero) { "nl-portal.gezondheidscontrole.interval moet positief zijn" }
         require(!timeout.isNegative && !timeout.isZero) { "nl-portal.gezondheidscontrole.timeout moet positief zijn" }
