@@ -36,11 +36,11 @@ import org.springframework.boot.security.autoconfigure.actuate.web.reactive.Endp
 import reactor.core.publisher.Mono
 
 @AutoConfiguration
-@EnableConfigurationProperties(BeheerProperties::class)
+@EnableConfigurationProperties(BeheerProperties::class, GezondheidscontroleProperties::class)
 class ModuleStatusAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
-    fun moduleStatusRegistry() = ModuleStatusRegistry()
+    fun moduleStatusRegistry(gezondheidscontrole: GezondheidscontroleProperties) = ModuleStatusRegistry(drempel = gezondheidscontrole.drempel)
 
     @Bean
     @ConditionalOnAvailableEndpoint(endpoint = ModuleStatusEndpoint::class)

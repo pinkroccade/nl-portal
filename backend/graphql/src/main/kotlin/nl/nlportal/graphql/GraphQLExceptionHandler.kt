@@ -26,6 +26,7 @@ import nl.nlportal.core.koppeling.KoppelingException
 import nl.nlportal.core.koppeling.NietGevondenException
 import nl.nlportal.core.modulegate.EndpointNietGeregistreerdException
 import nl.nlportal.core.modulegate.ModuleNotAvailableException
+import nl.nlportal.core.modulestatus.Runbook
 import nl.nlportal.core.tenancy.CorrelatieMdc
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.util.ModuleNotConfiguredException
@@ -97,7 +98,7 @@ class GraphQLExceptionHandler : DataFetcherExceptionResolverAdapter() {
         code: String,
     ): Uitkomst {
         val correlatieId = UUID.randomUUID().toString()
-        CorrelatieMdc.metCorrelatieId(correlatieId) { log.warn { "Interne fout bij een GraphQL-aanroep ($code, ${ex::class.simpleName}: ${ex.message}), referentie $correlatieId" } }
+        CorrelatieMdc.metCorrelatieId(correlatieId) { log.warn { "Interne fout bij een GraphQL-aanroep ($code, ${ex::class.simpleName}: ${ex.message}), referentie $correlatieId. ${Runbook.VERWIJZING}" } }
         return Uitkomst(melding, mapOf("code" to code, "correlatieId" to correlatieId))
     }
 

@@ -15,6 +15,7 @@
  */
 package nl.nlportal.core.modulestatus
 
+import nl.nlportal.core.modulegate.ModuleBeoordeling
 import nl.nlportal.core.modulegate.ModuleGate
 import org.springframework.boot.actuate.endpoint.annotation.Endpoint
 import org.springframework.boot.actuate.endpoint.annotation.ReadOperation
@@ -34,7 +35,35 @@ class ModuleStatusEndpoint(
         val matrix = moduleGate.matrix().groupBy { it.module }
         val aan = matrix.mapValues { (_, rijen) -> rijen.any { it.bruikbaar } }
         return registry.snapshot(aan).map { status ->
-            status.copy(tenants = matrix[status.module].orEmpty().map { TenantModuleStatus(it.oin.value, it.geconfigureerd, it.flag, it.bruikbaar) })
+            val rijen = matrix[status.module].orEmpty().map { rij(it) }
+            status.copy(status = samenvatting(status, rijen), tenants = rijen)
+        }
+    }
+
+    /** One matrix row: configured, flag, usable, and for a usable module its health and last error (active check and real calls together). */
+    private fun rij(beoordeling: ModuleBeoordeling): TenantModuleStatus {
+        val stand =
+            moduleGate.flag(beoordeling.module)?.takeIf { beoordeling.bruikbaar }?.let { registry.gezondheid(beoordeling.oin, it.bronnen, it.koppelingen) }
+        val gezondheid =
+            when {
+                !beoordeling.geconfigureerd -> ModuleState.NOT_CONFIGURED
+                !beoordeling.flag -> ModuleState.DISABLED
+                else -> stand?.status ?: ModuleState.UNKNOWN
+            }
+        return TenantModuleStatus(beoordeling.oin.value, beoordeling.geconfigureerd, beoordeling.flag, beoordeling.bruikbaar, gezondheid, stand?.laatsteFout)
+    }
+
+    /** A module without traffic is no longer unknown once the active check measured it: up when a usable tenant is up, degraded when all measured ones are not. */
+    private fun samenvatting(
+        status: ModuleStatus,
+        rijen: List<TenantModuleStatus>,
+    ): ModuleState {
+        if (status.status != ModuleState.UNKNOWN) return status.status
+        val gemeten = rijen.filter { it.bruikbaar && it.gezondheid != ModuleState.UNKNOWN }
+        return when {
+            gemeten.any { it.gezondheid == ModuleState.UP } -> ModuleState.UP
+            gemeten.isNotEmpty() -> ModuleState.DEGRADED
+            else -> ModuleState.UNKNOWN
         }
     }
 }

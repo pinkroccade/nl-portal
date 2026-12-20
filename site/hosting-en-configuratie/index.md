@@ -11,6 +11,7 @@ Voor ops en beheerders die NL Portal installeren en inrichten.
 - [Lokaal draaien met Compose](./lokaal-draaien-met-compose.md): netwerk, eigen API of mock aansluiten, modulestatus lokaal
 - [Connectiviteit](./connectiviteit.md)
 - [Beheerpoort: modulestatus](./beheer-modulestatus.md)
+- [Runbook: van foutcode naar oorzaak en eerste actie](./runbook-modulegezondheid.md): wat een foutcode of status betekent, waar je hem ziet en wat je als eerste doet
 - [Keycloak](./keycloak.md)
 - [Document filtering](./document-filtering.md)
 - [Tenantbestand, flag en secret store](./tenantbestand-flag-en-secret-store.md) — voorgesteld: waar je wat instelt bij een gedeelde runtime
