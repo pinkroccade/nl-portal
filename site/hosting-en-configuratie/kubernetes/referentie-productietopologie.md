@@ -1,3 +1,7 @@
+---
+description: Naslag van de zones, poorten en eisen per cel in productie, met de eisen aan Redis en de cloud gateway, een voorbeeld-NetworkPolicy en wat de chart wel en niet doet.
+---
+
 # Referentie: productietopologie per cel
 
 *Diátaxis: referentie.* Welke zones en poorten een cel in productie hoort te hebben, welke eisen Redis en de cloud gateway per cel stellen en hoe je dat controleert.
