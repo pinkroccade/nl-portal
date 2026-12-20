@@ -127,7 +127,7 @@ Volg één functie van scherm tot bron:
    op, met de ingelogde `PortalAuthentication` als argument. De klasse draagt `@ModuleEndpoint("zaken")`:
    een module kan per tenant uit staan (permissie-flag, fail-closed; zie het
    [module-gate-patroon](./workflows/module-gate-patroon.md) en
-   [ADR 0026](./adr/0026-least-functionality-in-een-gedeelde-runtime.md), nog *Voorgesteld*).
+   [ADR 0026](./adr/0026-least-functionality-in-een-gedeelde-runtime.md), *Geaccepteerd*).
 4. **Samenvoegen en bronaanroep:** `ZaakQuery.getZaken` geeft het verzoek door aan `ZakenLijst`
    (`backend/zgw/zaken-api/.../service/ZakenLijst.kt`). Die vraagt elke bron van de tenant om zaken via `ZaakBronnen.alle()`
    (`.../service/ZaakBronnen.kt`), de hoofdbron eerst. Elke bron is een `ZaakBron`; de ZGW-implementatie `ZgwZaakBron.zakenTot`

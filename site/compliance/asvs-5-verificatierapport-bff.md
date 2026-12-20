@@ -363,6 +363,6 @@ De status per eis en de tellingen hierboven zijn bewust niet gewijzigd: ze besch
 
 - Het [register van normatieve bronnen](normatieve-bronnen.md) heeft nieuwe matrixrijen voor de eisen hierboven met een
   eigen guardrail of een open bevinding.
-- De restrisico's die de bestaande documentatie aan "T26" toeschreef, hebben nu een issue: versleuteling van de sessie
-  ([#796](https://github.com/pinkroccade/nl-portal/issues/796)) en het BSN in Keycloak
+- De restrisico's die de bestaande documentatie aan "T26" toeschreef, hadden een issue: versleuteling van de sessie
+  ([#796](https://github.com/pinkroccade/nl-portal/issues/796), inmiddels opgelost) en het BSN in Keycloak
   ([#797](https://github.com/pinkroccade/nl-portal/issues/797)).

@@ -21,7 +21,7 @@ ASVS 5.0 (`N-ASVS-5.0`, onder meer 10.1.1, 10.4.10, 10.4.16, 3.3, 3.5 en 7.2 tot
 - De **browser krijgt nooit een token**. Hij heeft alleen cookies: de sessie (`__Host-Http-NLP`, `HttpOnly`, `Secure`,
   `SameSite=Strict`), een flowcookie tijdens het inloggen en een leesbaar CSRF-cookie.
 - De **sessie staat in Redis** (vluchtige state, [ADR 0017](../development/adr/0017-vluchtige-state-toegestaan.md)). Daarin staat de
-  afgeleide identiteit en het ID-token voor het uitloggen; access- en refreshtokens worden niet bewaard. Valt Redis uit, dan moeten
+  afgeleide identiteit (met het BSN) als AES-256-GCM-ciphertext met een sleutel per cel ([ADR 0022](../development/adr/0022-backend-for-frontend-als-authenticatiepatroon.md), [#796](https://github.com/pinkroccade/nl-portal/issues/796)) en het ID-token voor het uitloggen; access- en refreshtokens worden niet bewaard. Valt Redis uit, dan moeten
   gebruikers opnieuw inloggen.
 - **Geen resource server en geen token exchange.** De backend accepteert geen `Bearer`-tokens van buiten, doet geen token exchange en
   de client `nl-portal-m2m` bestaat niet meer. Dat is met ArchUnit afgedwongen (`AuthenticatiePadRules`).
@@ -77,6 +77,7 @@ Deze punten zijn bewust niet verstopt; elk heeft een issue. De volledige lijst m
 [arc42 8.1](./arc42/08-dwarsdoorsnede-concepten.md#81-authenticatie-en-autorisatie) en de toetsing per eis in het
 [ASVS 5.0-verificatierapport](../compliance/asvs-5-verificatierapport-bff.md).
 
+- BSN in de Redis-sessie: versleuteld, maar wie Redis én de sessiesleutel van de cel heeft, leest het ([epic #1311](https://github.com/pinkroccade/nl-portal/issues/1311)).
 - BSN in de Keycloak-database: opgeruimd na een bewaartermijn ([#797](https://github.com/pinkroccade/nl-portal/issues/797), zie [Keycloak configuratie](../hosting-en-configuratie/keycloak.md#bsn-in-de-keycloak-database)); back-ups niet gedekt.
 - Login-limiet per IP deelt een teller achter de ingress bij lege `trusted-proxies` ([#795](https://github.com/pinkroccade/nl-portal/issues/795)).
 - Signicat-BSN (`nin`, `nin_type`) niet getoetst tegen echt verkeer ([#550](https://github.com/pinkroccade/nl-portal/issues/550)).
