@@ -6,7 +6,7 @@
   "type": "module",
   "engines": {
     "node": ">=24.0.0",
-    "pnpm": ">=11.0.0 <12"
+    "pnpm": ">=11.0.0 <13"
   },
   "scripts": {
     "dev": "pnpm wait && vite --port 3000 --mode development",
