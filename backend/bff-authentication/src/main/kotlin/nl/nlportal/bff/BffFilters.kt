@@ -223,7 +223,7 @@ class SessieBewakingFilter(
         if (zonderTenantresolutie(exchange) || exchange.request.cookies.getFirst(BffNamen.SESSIE_COOKIE) == null) return chain.filter(exchange)
         return TenantContext.currentMono().flatMap { oin ->
             val tenant = tenants.forOin(oin) ?: return@flatMap afwijzen(exchange, HttpStatus.NOT_FOUND)
-            exchange.session.flatMap { session ->
+            exchange.session.meldUitval(oin).flatMap { session ->
                 if (!session.isStarted) return@flatMap chain.filter(exchange)
                 val nu = clock.instant()
                 val opgeslagenTenant = session.getAttribute<String>(SessieAttributen.TENANT)
@@ -241,8 +241,7 @@ class SessieBewakingFilter(
                 // mislukte verwijdering) eindigt hier alsnog. Eén `EXISTS` in Redis per request met een sessiecookie.
                 val sid = session.getAttribute<String>(SessieAttributen.SID)
                 val beeindigd = if (reden == null && sid != null) register.isBeeindigd(oin.value, sid) else Mono.just(false)
-                // Een storing in de sessieopslag laat het request niet door (fail-closed) en staat als ERROR in de log; zonder sessie-ID, sid of identiteit.
-                beeindigd.doOnError { logger.error { "De sessieopslag (Redis) is niet bereikbaar bij de sessiebewaking (${it.javaClass.simpleName}); het request is niet verwerkt" } }.flatMap { uitgelogd -> beoordeel(exchange, chain, session, oin, uitgelogd, reden, nu) }
+                beeindigd.meldUitval(oin).flatMap { uitgelogd -> beoordeel(exchange, chain, session, oin, uitgelogd, reden, nu) }
             }
         }
     }
@@ -277,6 +276,16 @@ class SessieBewakingFilter(
             session.invalidate().then(chain.filter(exchange))
         }
     }
+
+    /**
+     * Een storing in de sessieopslag (laden van de sessie, raadplegen van het register) laat het request niet door (fail-closed: het
+     * eindigt als 500) en staat als ERROR in de log, met de OIN en alleen het fouttype: nooit sessie-ID, `sid`, identiteit of de
+     * foutmelding, want die kan een sleutel of waarde uit Redis bevatten.
+     */
+    private fun <T : Any> Mono<T>.meldUitval(oin: Oin): Mono<T> =
+        doOnError {
+            logger.error { "De sessieopslag (Redis) is niet bereikbaar bij de sessiebewaking: oin=${oin.value} fout=${it.javaClass.simpleName}; het request is niet verwerkt" }
+        }
 
     private companion object {
         private val logger = KotlinLogging.logger {}

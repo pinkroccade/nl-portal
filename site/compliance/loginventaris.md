@@ -18,7 +18,7 @@ De inventaris komt uit de code en de configuratie van dit repository. Wat de afn
 | Component | Wat het logt | Waar | BSN of geheim? |
 |---|---|---|---|
 | BFF, beveiligingsevents (`bff-authentication`) | Elk beveiligingsrelevant besluit als één regel met vaste velden: type, OIN, actor (`iss` en `sub`), uitkomst, reden, correlatie-ID. Logger `nl.nlportal.beveiliging`, niveau `WARN`. Dekt geslaagde en geweigerde logins, sessie-afwijzing (tenant, verlopen, protocol), limieten, back-channel logout. | stdout | Nee; `InloggenTest` bewaakt dit |
-| BFF, sessieopslag | Uitval van Redis bij de sessiebewaking: één `ERROR`-regel met alleen het fouttype; het request wordt niet verwerkt (fail-closed). Redis-geheugengebruik is een meter; een onleesbare meting is een `WARN`. | stdout, `/actuator/metrics` | Nee; getest in `SessieEnUitlogUnitTest` |
+| BFF, sessieopslag | Uitval van Redis bij de sessiebewaking (sessie laden of register raadplegen): één `ERROR`-regel met OIN en fouttype, nooit sessie-ID, `sid`, identiteit of de foutmelding; het request eindigt als 500 (fail-closed). Redis-geheugengebruik is een meter; een onleesbare meting is een `WARN`. | stdout, `/actuator/metrics` | Nee; getest in `SessieEnUitlogUnitTest` (HTTP-status, OIN, geen sid of BSN) |
 | BFF, uitloggen en JWKS | Mislukte `end_session` en JWKS-ophaling als `WARN` met tenant of fouttype. | stdout | Nee |
 | Tenantbeheer (`core`) | Startcontroles op tenantbestanden en sleutelrechten (zonder pad of sleutelinhoud), module- en koppelingsstatus, circuit breakers. | stdout | Nee |
 | Koppelingen (`zgw/*`, `haalcentraal-brp`, `kvk`, `afval`, `payment-direct`) | Fouten en weigeringen van bronnen met status en tenant (OIN). Een 401 of 403 van een bron is nog geen beveiligingsevent (zie het [assume-breach-onderzoek](../development/research/assume-breach-impactanalyse.md), gat 3-A). | stdout | Nee; koppelingen mogen geen BSN in een logregel zetten |
@@ -33,14 +33,16 @@ De inventaris komt uit de code en de configuratie van dit repository. Wat de afn
 Uitval van de sessieopslag gaat niet stil voorbij:
 
 1. **Health.** Redis zit in de readiness-groep: bij uitval antwoordt `/actuator/health/readiness` met 503 en gaat de pod uit de Service; liveness blijft `UP`, zodat een Redis-storing geen herstarts veroorzaakt. Getest in `RedisReadinessOnbereikbaarIT`.
-2. **Log.** Een request met een sessiecookie dat de sessieopslag niet kan raadplegen geeft een `ERROR`-regel en een foutantwoord; het request wordt niet doorgelaten als ware het ingelogd of anoniem. Getest in `SessieEnUitlogUnitTest`.
-3. **Pre-auth en logout.** Fouten van `RedisEenmaligeOpslag` bereiken de aanroeper en worden niet ingeslikt (`RedisEenmaligeOpslagTest`).
+2. **Log.** Een request met een sessiecookie dat de sessieopslag niet kan raadplegen geeft een `ERROR`-regel met OIN en fouttype en eindigt als 500; het request wordt niet doorgelaten als ware het ingelogd of anoniem. Getest voor twee uitvalplekken in `SessieEnUitlogUnitTest`: het laden van de sessie en het raadplegen van het register (de test controleert HTTP-status 500, dat de keten niet is bereikt, de OIN in de regel en dat sessie-ID, `sid` en BSN ontbreken).
+3. **Schrijven van de sessie en de pre-auth-opslag.** Fouten van `RedisEenmaligeOpslag` (pre-auth, `neem`/`zet`) bereiken de aanroeper en worden niet ingeslikt (`RedisEenmaligeOpslagTest`). Het opslaan van de sessie aan het einde van een request en de pre-auth-opslag hebben geen eigen logregel: zo'n fout valt terug op de standaardfoutafhandeling van Spring (5xx met stacktrace op `ERROR`) en op de readiness-probe. De stacktrace noemt het fouttype van Redis (bijvoorbeeld een verbindingsfout); of de foutmelding van een bibliotheek daarin ooit een waarde uit Redis bevat is **niet getoetst**. Een eigen regel voegt weinig toe: de oorzaak is dezelfde als bij punt 1 en 2.
+
+**Logvolume tijdens een storing.** Elk request met een sessiecookie logt tijdens een Redis-storing één `ERROR`-regel. Er is geen begrenzing in de code; de log-verzameling van de afnemer hoort die te ontdubbelen of te beperken. De readiness-probe haalt de pod uit de Service, dus het volume duurt hooguit tot die is bijgewerkt.
 
 Niet gedekt: een alarm. De afnemer moet zelf alarmeren op een falende readiness-probe of op de `ERROR`-regel.
 
 ## Besluit: Keycloak-gebruikersevents blijven uit
 
-**Besluit (voorlopig, ter bevestiging door de eigenaar):** `eventsEnabled` blijft `false` in het realm-template.
+**Besluit (voorlopig, niet getoetst, ter bevestiging door de eigenaar):** `eventsEnabled` blijft `false` in het realm-template.
 
 **Waarom.** Een gebruikersevent van een DigiD-login bevat naar verwachting de NameID (het BSN) en het IP-adres. Dat is niet in Keycloak getoetst; zolang dat niet vaststaat is "aan" een risico op persistente BSN-opslag buiten wat functioneel nodig is (epic #1311, criterium 5). `scripts/lib/realm.test.mjs` bewaakt de huidige keuze.
 
