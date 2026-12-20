@@ -15,9 +15,14 @@
  */
 package nl.nlportal.core.koppeling
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import io.micrometer.core.instrument.MeterRegistry
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.modulestatus.Oorzaak
+import nl.nlportal.core.modulestatus.Runbook
 import nl.nlportal.core.tenancy.GeheimenBron
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantContext
@@ -27,6 +32,7 @@ import nl.nlportal.core.util.ModuleNotConfiguredException
 import nl.nlportal.core.util.requireConfigured
 import org.springframework.web.reactive.function.client.WebClient
 import java.net.URI
+import java.time.Duration
 
 /**
  * Het onveranderlijke register `OIN -> koppelingen`, bij opstarten volledig gebouwd: alle clients, limieten en circuit
@@ -42,11 +48,36 @@ class KoppelingRegister internal constructor(
     private val perTenant: Map<Oin, Map<String, KoppelingClient>>,
     private val status: ModuleStatusRegistry = ModuleStatusRegistry(),
 ) {
+    /** De modulestatus waarin dit register zijn uitkomsten vastlegt (zichtbaar voor tests). */
+    internal fun statusRegistry(): ModuleStatusRegistry = status
+
     /** De koppeling van de huidige tenant voor [module]: de gekozen koppeling, anders die met de modulenaam. */
     suspend fun current(
         module: String,
         koppeling: String? = null,
     ): KoppelingClient = voor(TenantContext.current(), module, koppeling)
+
+    /**
+     * Eén ronde van de actieve gezondheidscontrole (#667): per tenant en koppeling één lichte aanroep binnen [timeout], de uitkomst
+     * vastgelegd in de modulestatus. De aanroepen lopen naast elkaar; de limiet en de circuit breaker van elke koppeling blijven gelden.
+     * Er komt nooit een URL of een foutmelding in de log, alleen de vaste oorzaakcode.
+     */
+    suspend fun controleer(timeout: Duration) {
+        coroutineScope {
+            perTenant
+                .flatMap { (oin, koppelingen) -> koppelingen.map { (naam, client) -> Triple(oin, naam, client) } }
+                .map { (oin, naam, client) ->
+                    async {
+                        val oorzaak = client.controleer(timeout)
+                        val voorheen = status.controleStand(oin, naam)?.opeenvolgendeFouten ?: 0
+                        status.recordControle(oin, naam, oorzaak)
+                        if (oorzaak != null && voorheen + 1 == status.drempel) {
+                            logger.warn { "Tenant ${oin.value}: koppeling '$naam' is na ${status.drempel} mislukte controles verstoord ($oorzaak). ${Runbook.VERWIJZING}" }
+                        }
+                    }
+                }.awaitAll()
+        }
+    }
 
     /** Registreert de breaker- en limietmetrics van alle tenants en koppelingen met de tags `oin` en `koppeling`. */
     fun bindMetrics(registry: MeterRegistry) {
@@ -70,6 +101,8 @@ class KoppelingRegister internal constructor(
     }
 
     internal companion object {
+        private val logger = KotlinLogging.logger {}
+
         /**
          * Bouwt het register voor de gemigreerde koppelingen per tenant. Een koppeling die niet te bouwen is weigert het opstarten,
          * met de OIN in de melding (story 14).

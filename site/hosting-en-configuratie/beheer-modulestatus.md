@@ -4,7 +4,7 @@ Het beheerendpoint `GET /actuator/modulestatus` toont per module, tenant (OIN) e
 
 ## Wat het toont
 
-De status is passief: hij komt uit de laatste echte request-uitkomst, er is geen eigen polling. Aan of uit komt uit de modulegate (flag en tenantconfiguratie); alle modules op de gate staan erin. Per module:
+De status komt uit twee bronnen: de laatste echte request-uitkomst (passief) en een actieve, lichte gezondheidscontrole per koppeling van elke tenant, zodat een module zonder verkeer niet onbekend blijft (zie [het runbook](./runbook-modulegezondheid.md#de-actieve-controle) voor interval, time-out en drempel). Aan of uit komt uit de modulegate (flag en tenantconfiguratie); alle modules op de gate staan erin. Per module:
 
 | Veld | Betekenis |
 |---|---|
@@ -12,6 +12,9 @@ De status is passief: hij komt uit de laatste echte request-uitkomst, er is geen
 | `reden` | `UNREACHABLE`, `NOT_CONFIGURED` of `TOEGANG_GEWEIGERD` (de bron antwoordde 401 of 403 op de koppeling; de status is dan `DEGRADED`); leeg bij `UP` |
 | `oins[]` | de stand per tenant: `oin`, `status`, `reden` en `apis[]` |
 | `oins[].apis[]` | per API: `bereikbaar`, `laatstGecontroleerd`, `laatsteFout` (oorzaakcode en tijdstip) |
+| `tenants[]` | de modulematrix: per tenant `geconfigureerd`, `flag`, `bruikbaar`, `gezondheid` (`UP`, `DEGRADED`, `UNKNOWN`, of `NOT_CONFIGURED` en `DISABLED` als de module niet bruikbaar is) en `laatsteFout` (de meest recente fout van de controle of een echte aanroep, ook na herstel) |
+
+Wat een code of status betekent en wat je als eerste doet, staat in het [runbook](./runbook-modulegezondheid.md).
 
 De kern legt de stand vast bij elke aanroep van een koppeling. De modulenaam is de eerste parameter van `register.current(module, koppeling)` en de API is de naam van de koppeling in het tenantbestand (zonder tweede parameter de modulenaam); een module met meerdere koppelingen, zoals `documenten-api` of `openproduct`, toont dus meerdere API's. Een 4xx van de bron telt als bereikbaar, behalve 401 en 403 (`TOEGANG_GEWEIGERD`). Netwerkfout, time-out, 5xx, de limiet op gelijktijdige aanroepen en een open circuit breaker zijn `UNREACHABLE`; een module of koppeling die niet in het tenantbestand staat is `NOT_CONFIGURED`.
 
@@ -39,7 +42,7 @@ Een bron die de machine-identiteit van de koppeling weigert (401 of 403) is een 
 
 Een gemeente meldt een storing? Zoek haar OIN in `oins[]`: daar staat haar eigen stand, los van andere gemeenten.
 
-Er staan nooit URL's, foutmeldingen, stacktraces of geheimen in. Een herstelde API wordt weer `bereikbaar`; de laatste fout blijft zichtbaar.
+Er staan nooit URL's, foutmeldingen, stacktraces of geheimen in. Een herstelde API wordt weer `bereikbaar`; de laatste fout blijft zichtbaar. Een koppeling is `DEGRADED` na drie opeenvolgende mislukte controles en herstelt na één geslaagde; een echte aanroep die faalt, zet de passieve stand direct op onbereikbaar.
 
 ## Zoeken op OIN en correlatie-ID
 

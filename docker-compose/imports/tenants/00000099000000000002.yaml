@@ -7,6 +7,8 @@ domeinen:
     - hetwijdeveld.localhost
 thema:
     titel: Mijn Het Wijde Veld
+    logo: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Crect width='120' height='40' fill='%231d4ed8'/%3E%3C/svg%3E"
+    stijl: ":root { --nlportal-header-bar-background-color: #1d4ed8; }"
 authenticatie:
     # De publieke issuer: zo ziet de browser de realm. Een tweede tenant krijgt zijn OIN als realmnaam (ADR 0021 besluit 3).
     issuer: http://localhost:8082/realms/00000099000000000002

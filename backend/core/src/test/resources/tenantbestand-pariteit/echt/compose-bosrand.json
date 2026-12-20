@@ -6,7 +6,9 @@
     "localhost"
   ],
   "thema": {
-    "titel": "Mijn De Bosrand"
+    "titel": "Mijn De Bosrand",
+    "logo": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Crect width='120' height='40' fill='%2303801f'/%3E%3C/svg%3E",
+    "stijl": ":root { --nlportal-header-bar-background-color: #03801f; }"
   },
   "authenticatie": {
     "issuer": "http://localhost:8082/realms/nlportal",

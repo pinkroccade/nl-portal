@@ -22,6 +22,7 @@ import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.reactor.awaitSingleOrNull
 import nl.nlportal.core.modulestatus.ModuleStatusRegistry
 import nl.nlportal.core.modulestatus.Oorzaak
+import nl.nlportal.core.modulestatus.Runbook
 import nl.nlportal.core.tenancy.CorrelatieMdc
 import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.TenantContext
@@ -43,6 +44,7 @@ import tools.jackson.core.JacksonException
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
 import java.net.URI
+import java.time.Duration
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -346,24 +348,49 @@ class KoppelingClient internal constructor(
      * langs: een host-binding en de paginalimiet worden buiten die aanroepen gegooid en tellen dus niet als storing.
      */
     private fun legStatusVast(fout: KoppelingException?) {
+        val oorzaak = oorzaakVan(fout)
         when {
-            fout == null || bronBereikbaar(fout) -> {
+            oorzaak == null -> {
                 status.recordSuccess(oin, module, naam)
             }
 
-            toegangGeweigerd(fout) -> {
-                // De fijne oorzaak blijft in de log, met het correlatieId; de inwoner krijgt alleen KOPPELING_FOUT (ADR 0030, besluit 6).
-                CorrelatieMdc.metCorrelatieId(fout.correlatieId) {
-                    logger.warn { "Koppeling '$naam': toegang geweigerd door de bron (${fout.status}, referentie ${fout.correlatieId})" }
-                }
-                status.recordFailure(oin, module, naam, Oorzaak.TOEGANG_GEWEIGERD)
-            }
-
             else -> {
-                status.recordFailure(oin, module, naam, Oorzaak.UNREACHABLE)
+                if (oorzaak == Oorzaak.TOEGANG_GEWEIGERD && fout != null) {
+                    // De fijne oorzaak blijft in de log, met het correlatieId; de inwoner krijgt alleen KOPPELING_FOUT (ADR 0030, besluit 6).
+                    CorrelatieMdc.metCorrelatieId(fout.correlatieId) {
+                        logger.warn { "Koppeling '$naam': toegang geweigerd door de bron (${fout.status}, referentie ${fout.correlatieId}). ${Runbook.VERWIJZING}" }
+                    }
+                }
+                status.recordFailure(oin, module, naam, oorzaak)
             }
         }
     }
+
+    /** De oorzaak van een mislukte aanroep van de bron; `null` is bereikbaar (een geslaagde aanroep of een 4xx behalve 401 en 403). */
+    private fun oorzaakVan(fout: KoppelingException?): Oorzaak? =
+        when {
+            fout == null || bronBereikbaar(fout) -> null
+            toegangGeweigerd(fout) -> Oorzaak.TOEGANG_GEWEIGERD
+            else -> Oorzaak.UNREACHABLE
+        }
+
+    /**
+     * Eén lichte aanroep (`GET` op de basis-URL) voor de actieve gezondheidscontrole (#667): `null` als de bron antwoordt, anders de oorzaak,
+     * met dezelfde definitie van bereikbaar als de passieve stand. Gaat langs de limiet en de circuit breaker van de koppeling, binnen [timeout],
+     * en legt zelf niets vast: het register legt de uitkomst vast per koppeling (`ModuleStatusRegistry.recordControle`). Draait zonder request, dus zonder tenantcontext.
+     */
+    internal suspend fun controleer(timeout: Duration): Oorzaak? =
+        try {
+            val aanroep =
+                verzenden(HttpMethod.GET, bind("", emptyMap()), emptyMap(), null) { it.releaseBody().thenReturn(Unit) }
+                    .timeout(timeout)
+                    .onErrorMap { zetOm(it) }
+            bewaker.beschermd(aanroep).awaitSingleOrNull()
+            null
+        } catch (e: KoppelingException) {
+            // Netwerkfout, time-out van de controle, limiet of open circuit breaker: de bron antwoordde niet.
+            oorzaakVan(e)
+        }
 
     /** Een 4xx van de bron (behalve 401 en 403) betekent dat de bron antwoordt. */
     private fun bronBereikbaar(fout: KoppelingException) = fout.soort in BRON_ANTWOORDT && fout.status in 400..499 && !toegangGeweigerd(fout)

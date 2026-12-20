@@ -35,6 +35,9 @@ tasks.register<Test>("integrationTest") {
 tasks.withType<Test>().configureEach {
     // De flagd-provider start in elke testcontext; onder parallelle belasting is zijn standaard-deadline te krap (#562).
     systemProperty("nl-portal.feature-flags.init-timeout-ms", "30000")
+    // De actieve gezondheidscontrole (#667) belt elke 30 seconden de bronnen; in een lange testcontext zou ze de mockbronnen en hun
+    // circuit breaker raken en zo wachtrijen en uitkomsten van de test verstoren. De controle heeft eigen tests.
+    systemProperty("nl-portal.gezondheidscontrole.enabled", "false")
 }
 
 // De integratietests leunen op externe containers (docker compose) en horen niet uit de build-cache te komen (#757).
