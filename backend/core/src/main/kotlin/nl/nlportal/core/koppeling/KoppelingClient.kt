@@ -376,8 +376,9 @@ class KoppelingClient internal constructor(
 
     /**
      * Eén lichte aanroep (`GET` op de basis-URL) voor de actieve gezondheidscontrole (#667): `null` als de bron antwoordt, anders de oorzaak,
-     * met dezelfde definitie van bereikbaar als de passieve stand. Gaat langs de limiet en de circuit breaker van de koppeling, binnen [timeout],
-     * en legt zelf niets vast: het register legt de uitkomst vast per koppeling (`ModuleStatusRegistry.recordControle`). Draait zonder request, dus zonder tenantcontext.
+     * met dezelfde definitie van bereikbaar als de passieve stand. Loopt bewust buiten de limiet en de circuit breaker van de koppeling om, binnen
+     * [timeout]: een falende controle mag een echte aanroep niet laten openklappen of een plek in de limiet innemen, en een open breaker mag het
+     * herstel van de bron niet voor de controle verbergen. Legt zelf niets vast: het register legt de uitkomst vast per koppeling (`ModuleStatusRegistry.recordControle`). Draait zonder request, dus zonder tenantcontext.
      */
     internal suspend fun controleer(timeout: Duration): Oorzaak? =
         try {
@@ -385,10 +386,10 @@ class KoppelingClient internal constructor(
                 verzenden(HttpMethod.GET, bind("", emptyMap()), emptyMap(), null) { it.releaseBody().thenReturn(Unit) }
                     .timeout(timeout)
                     .onErrorMap { zetOm(it) }
-            bewaker.beschermd(aanroep).awaitSingleOrNull()
+            aanroep.awaitSingleOrNull()
             null
         } catch (e: KoppelingException) {
-            // Netwerkfout, time-out van de controle, limiet of open circuit breaker: de bron antwoordde niet.
+            // Netwerkfout of time-out van de controle: de bron antwoordde niet.
             oorzaakVan(e)
         }
 

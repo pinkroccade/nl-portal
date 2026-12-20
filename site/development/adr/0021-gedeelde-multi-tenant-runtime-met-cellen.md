@@ -146,7 +146,8 @@ Dit is een voorstel. Elk besluit noemt de verworpen alternatieven.
    voor een groep tenants. Het tenantbestand bevat per tenant de cel; de ingress routeert het domein naar
    de cel; de runtime laadt alleen de tenants van zijn eigen cel en krijgt alleen de secrets van die
    tenants gemount (zie ESO hieronder). Dat verkleint het restrisico dat een pod alle tenantsecrets in
-   geheugen heeft (ASVS 13.3.2).
+   geheugen heeft (ASVS 13.3.2). Het restrisico binnen een cel is per geheim en opslag beslist in
+   [ADR 0037](./0037-assume-breach-binnen-een-cel.md).
 2. **Livegang met minimaal twee productiecellen: canary en hoofdcel.** De canarycel bevat tenants die bewust
    eerst een release krijgen: een Pink-eigen tenant en één of twee pilotgemeenten. Later komen cellen bij,
    bijvoorbeeld per SLA of risicobereidheid. Het aantal tenants per cel is een richtwaarde die nog met

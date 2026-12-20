@@ -34,6 +34,6 @@ geen `client_secret`, alleen een sleutel per tenant in een eigen Secret. Zie [AD
 ## Wat bij jou ligt
 
 De chart legt geen netwerkbeleid op. Een NetworkPolicy die egress beperkt tot Redis, Keycloak en de bronnen ([egress per module](./referentie-infra-vereisten.md#egress-per-module))
-hoort in je base-chart, net als TLS naar Redis (`backend.redis.ssl` staat standaard aan), de ingresscontroller en `backend.trustedProxies`. Valideer chart en handtekening vóór gebruik:
+hoort in je base-chart (een voorbeeld staat in de [productietopologie](./referentie-productietopologie.md#voorbeeld-networkpolicy); aantonen doe je met de [verificatiehandleiding](./how-to-netwerkscheiding-verifieren.md)), net als TLS naar Redis (`backend.redis.ssl` staat standaard aan), de ingresscontroller en `backend.trustedProxies`. Valideer chart en handtekening vóór gebruik:
 [de handtekening verifiëren](./how-to-handtekening-verifieren.md). Voor de wijze waarop de chart zelf wordt geleverd en gecontroleerd (gesigneerde OCI-artifacts, gepinde workflows) zie het
 [beveiligingsbeleid](https://github.com/pinkroccade/nl-portal/blob/main/SECURITY.md).

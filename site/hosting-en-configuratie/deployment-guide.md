@@ -140,6 +140,8 @@ inlogmiddel een koppeling (`keycloak/realm-template/inlogmiddel/`). Wat erachter
 | Dev en acceptatie | **DigiD-preproductie** | Geen simulator. De koppeling `digid` wijst naar DigiD-preproductie via de broker Signicat (OIDC, [ADR 0034](../development/adr/0034-upstream-keycloak-zonder-eigen-image.md)); een niet-https-koppeling buiten ontwikkeling wordt geweigerd. Gebruikersnaam en wachtwoord (testinlogmiddel) mag in acceptatie wel, niet in productie. |
 | Productie | DigiD (productie) | Minimaal niveau Substantieel, alleen `https`, geen testinlogmiddel. |
 
+**Keycloak in productie: geen persistente gebruikerssessies.** Start Keycloak met `--features-disabled=persistent-user-sessions`: anders schrijft Keycloak de sessie, met het BSN uit de sessienotitie `nin` en het ID-token van de broker, naar de database (`offline_user_session`). Acceptatie mag daarvan afwijken (het BSN staat dan tijdens de sessie in de database); productie niet. Details, gevolgen voor herstart en cluster, en de test die dit bewaakt: [Keycloak configuratie](./keycloak.md#bsn-in-de-keycloak-database).
+
 De simulator mag nooit buiten ontwikkeling draaien: de realm-generator (`scripts/lib/digid-sim.mjs`) weigert elk ander omgevingstype. De werkelijke
 waarden van DigiD-preproductie (de Signicat-koppeling, het certificaat, de claims `acr` en `nin`) zijn niet tegen echt verkeer geverifieerd (zie [keycloak/README.md](https://github.com/pinkroccade/nl-portal/blob/main/keycloak/README.md), ticket #550). DigiD Machtigen weigert de BFF nog.
 

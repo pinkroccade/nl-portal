@@ -26,6 +26,9 @@ class BeheerProperties {
     var gebruikersnaam: String? = null
     var wachtwoordHash: String? = null
 
+    /** Eist naast HTTP Basic een clientcertificaat op het beheerendpoint (mTLS). Standaard uit. */
+    var mtls: Boolean = false
+
     /** Naam en hash als beide zijn ingesteld, anders `null` (dan is er geen account). */
     fun inloggegevens(): Pair<String, String>? {
         val naam = gebruikersnaam

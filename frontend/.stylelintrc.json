@@ -106,6 +106,7 @@
             "/^(gap|row-gap|column-gap|margin|padding)(-|$)/": [
               "/^(-?[0-9.]+(px|rem|em)[ ]*)+$/"
             ],
+            "font-family": ["/^(?!var\\(|inherit$).+/"],
             "font-size": ["/^(-?[0-9.]+(px|rem|em)[ ]*)+$/"],
             "font-weight": ["/^([0-9]+|bold|bolder|lighter)$/"],
             "/^border(-[a-z]+)*-radius$/": ["/^(-?[0-9.]+(px|rem|em)[ ]*)+$/"],

@@ -16,6 +16,10 @@
 
 import { defineConfig } from "vitepress";
 import { withMermaid } from "vitepress-plugin-mermaid";
+import llmstxt from "vitepress-plugin-llms";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { corrigeerLlmsTxt } from "./llmstxt-links";
 import { nav } from "./sections";
 import { sidebar } from "./sidebar";
 
@@ -34,6 +38,19 @@ export default withMermaid(defineConfig({
   head: [["link", { rel: "icon", type: "image/svg+xml", href: `${process.env.DOCS_BASE ?? "/"}logo-light.svg` }]],
   // Datum van de laatste git-commit per pagina; vraagt de volledige historie (fetch-depth: 0 in CI).
   lastUpdated: true,
+  // De plugin laat de base weg bij sommige links in llms.txt; herstel dat na de build.
+  buildEnd: (siteConfig) => {
+    const bestand = join(siteConfig.outDir, "llms.txt");
+    if (!existsSync(bestand)) throw new Error("llms.txt ontbreekt in de build-uitvoer");
+    writeFileSync(bestand, corrigeerLlmsTxt(readFileSync(bestand, "utf8"), siteConfig.site.base));
+  },
+  vite: {
+    plugins: [
+      llmstxt({
+        ignoreFiles: ["development/research/**", "development/productmanagement/**", "development/adr/**"],
+      }),
+    ],
+  },
   themeConfig: {
     nav,
     editLink: {
