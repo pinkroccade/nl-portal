@@ -2,9 +2,9 @@
 
 ## Status
 
-Geaccepteerd op 2026-12-20 (#1320; voorgesteld in #531, onderdeel van epic [#530](https://github.com/pinkroccade/nl-portal/issues/530)).
-Het principeregister en `compliance:check` bestaan en draaien in CI. De beoordeling woog het CISO-perspectief mee:
-security by design, privacy by design, dataminimalisatie, overheidsstandaarden en BIO2.
+Geaccepteerd op 2026-12-20 (#531, onderdeel van epic [#530](https://github.com/pinkroccade/nl-portal/issues/530)). De
+architect heeft de ADR beoordeeld met het CISO-perspectief: security by design, privacy by design, dataminimalisatie,
+overheidsstandaarden en BIO2.
 
 ## Context
 

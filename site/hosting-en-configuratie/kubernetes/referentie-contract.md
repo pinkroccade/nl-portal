@@ -53,6 +53,16 @@ De Ingress staat standaard uit, zodat je base-chart de routing kan regelen. Zet 
 Bouw je de routing zelf, doe dan hetzelfde. Zet in beide gevallen het adres of de CIDR van de Ingress in `backend.trustedProxies`: de chart weigert te renderen als de Ingress aanstaat
 en de lijst leeg is. Zonder die lijst telt de backend voor de login-limiet het adres van de ingresscontroller en delen alle burgers van een tenant één teller (#795).
 
+### Istio met Gateway API
+
+Loopt het verkeer via een `Gateway` met `gatewayClassName: istio` en een `HTTPRoute` (zoals in de cellen van [ADR 0021](../../development/adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md)), dan geldt dezelfde regel: zet het adres van de Istio-gateway-pod (of het blok van de gatewaypods) in `backend.trustedProxies`. Drie punten wijken af van ingress-nginx:
+
+- **Istio voegt toe, nginx overschrijft.** Een door de client meegestuurde `X-Forwarded-For` blijft bij Istio staan en de gateway zet het adres van de verbinding er rechts achter (`203.0.113.99,10.244.0.9`: eerst de vervalste waarde, dan het echte adres). De backend loopt de keten van rechts naar links en neemt het eerste niet-vertrouwde adres, dus een vervalste waarde links telt niet. Dat werkt alleen als `trustedProxies` precies de gateway noemt en niets daarvoor.
+- **De gatewaypod is de vertrouwde proxy.** Istio maakt bij een `Gateway` zelf een Deployment en Service aan (`<naam>-istio`). Vertrouw het pod-IP of het podblok van die Deployment, niet het Service- of loadbalanceradres.
+- **Staat er een loadbalancer of proxy vóór de gateway, dan telt die mee.** Zet dan `gatewayTopology.numTrustedProxies` (in `meshConfig` of via de pod-annotatie `proxy.istio.io/config`) op het aantal hops vóór de gateway, en bewaar het bron-IP met PROXY-protocol of `externalTrafficPolicy: Local`. Anders ziet de gateway het adres van de loadbalancer of van de node (SNAT) en deelt elke burger één teller. Dat geldt ook voor Cilium als CNI (standaard SNAT; DSR of een Envoy-hopinstelling is nodig om het bron-IP te houden). Deze combinaties zijn niet in CI getoetst; controleer ze met `mise run bff:ingress-limiet` op een eigen cluster of met een testverzoek in je omgeving.
+
+**Verificatie.** `INGRESS_VARIANT=istio mise run bff:ingress-limiet` zet een kind-cluster op met Istio 1.32 (profiel `minimal`), Gateway API-CRD's en een `Gateway` met `HTTPRoute`, en bewijst met twee client-pods dat de backend twee herkomsten en twee tellers telt. De taak draait in CI als matrixvariant van de job `ingress-limiet`; zie [CI-toolchain](../../development/workflows/ci-toolchain.md#login-limiet-achter-een-echte-ingress). Niet getoetst: een loadbalancer vóór de gateway, `numTrustedProxies` boven 0 en Cilium.
+
 ### Verkeer via de frontend-nginx
 
 Lopen `/graphql`, `/api`, `/oauth2`, `/login` of `/logout` door de frontend-nginx (de quickstart, of een uitrol zonder die paden op de Ingress), dan zit er een tweede hop tussen de burger en de backend. Twee dingen moeten kloppen, anders telt de login-limiet het adres van de ingress of van de nginx:
@@ -66,7 +76,7 @@ Is de terugval actief en bevat `backend.trustedProxies` een blok breder dan éé
 
 **Verificatie.** De unit-taak (`mise run test`) toetst `real-ip.sh` en de config zonder nginx. Het gedrag met de echte nginx van het image (de versie uit de `FROM`-regel van `frontend/Dockerfile`) bewijst
 `mise run frontend:nginx-real-ip-integratie` (vereist Docker): met een vertrouwde proxy ziet de server het adres van de burger, een meegestuurde keten telt niet, en zonder vertrouwde proxy is `X-Forwarded-For` niet te vervalsen.
-Dat de backend-login-limiet dit adres daarna telt, volgt uit `backend.trustedProxies` en is niet apart met een echte ingress getoetst.
+Dat de backend-login-limiet het adres achter een echte ingress telt, toetst `mise run bff:ingress-limiet` voor ingress-nginx en Istio (zie hierboven); de keten met de frontend-nginx ertussen is daar niet in meegenomen.
 
 ## Herstarten bij wijziging
 

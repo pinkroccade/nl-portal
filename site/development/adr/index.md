@@ -36,10 +36,13 @@ alternatief serieus is overwogen.
 ## Recent geaccepteerd
 
 - [ADR 0023: architectuurprincipes en toetsing](./0023-architectuurprincipes-en-toetsing.md): principeregister
-  in TOGAF-vorm, elk principe met een bron en een toetsing, afgedwongen door `compliance:check`; geaccepteerd op 2026-12-20 (#1320).
+  in TOGAF-vorm, elk principe met een bron en een toetsing; geaccepteerd op 2026-12-20 (epic #530).
 - [ADR 0026: least functionality in een gedeelde runtime](./0026-least-functionality-in-een-gedeelde-runtime.md):
   vier lagen, één centrale gate (deny by default), introspectie uit, removability fitness function en de
-  eisen aan #521; geaccepteerd op 2026-12-20 (#1320).
+  eisen aan #521; geaccepteerd op 2026-12-20 (epic #530).
+- [ADR 0034: upstream Keycloak zonder eigen image](./0034-upstream-keycloak-zonder-eigen-image.md): vaste upstream-versie,
+  ingebouwde mapper, de BFF beëindigt de Keycloak-sessie vóór elke login; geaccepteerd op 2026-12-20 (epic #1280).
+
 - [ADR 0035: claimcontract tussen Keycloak en de BFF](./0035-claimcontract-tussen-keycloak-en-de-bff.md):
   `inlogmiddel` en een genormaliseerde `acr` in het ID-token, `nin` en `nin_type` in de userinfo, verplichte claims per inlogmiddel en één generieke
   normalisatie van `nin` in de BFF; vult ADR 0034 aan; geaccepteerd op 2026-12-18 (epic #1280, #1294).
