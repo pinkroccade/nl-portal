@@ -51,9 +51,6 @@ dependencies {
     implementation(Dependencies.resilience4jBulkhead)
     implementation(Dependencies.resilience4jReactor)
 
-    // Samenvoeging van de configuratiereferentie (ADR 0038) en de KSP-processor die core zelf beschrijft.
-    implementation(project(":configuratie-referentie"))
-
     api(Dependencies.commonsCodec)
 
     // Apache Commons

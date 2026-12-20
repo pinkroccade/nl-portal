@@ -17,7 +17,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
-    "omschrijving" : null
+    "omschrijving" : "De enige vertrouwelijke client van de tenant; weglaten geeft [STANDAARD_CLIENT_ID]."
   }, {
     "pad" : "authenticatie.interneBasisUrl",
     "type" : {
@@ -26,7 +26,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : true,
-    "omschrijving" : null
+    "omschrijving" : "Optioneel adres van de realm voor serververkeer (token- en JWKS-endpoint) als de publieke issuer intern niet bereikbaar is."
   }, {
     "pad" : "authenticatie.issuer",
     "type" : {
@@ -35,7 +35,7 @@
     "verplicht" : true,
     "heeftStandaard" : false,
     "nietErfbaar" : true,
-    "omschrijving" : null
+    "omschrijving" : "De publieke issuer van de realm; komt terug in het ID-token en in de `iss`-parameter van de callback."
   }, {
     "pad" : "authenticatie.sleutelBestand",
     "type" : {
@@ -44,7 +44,7 @@
     "verplicht" : true,
     "heeftStandaard" : false,
     "nietErfbaar" : true,
-    "omschrijving" : null
+    "omschrijving" : "Het pad naar de private JWK (RSA, PS256, met `kid`) voor `private_key_jwt`."
   }, {
     "pad" : "domeinen",
     "type" : {
@@ -394,7 +394,7 @@
     "verplicht" : false,
     "heeftStandaard" : false,
     "nietErfbaar" : false,
-    "omschrijving" : "Het machtigingsbereik van een tenant, onder `modules.machtigingsbereik` in het tenantbestand: welke zaak-, taak- en producttypen een bedrijf (een gemachtigde) mag zien, per bereik dat het inlogmiddel in het token meegeeft. Zonder deze module of zonder passend bereik ziet een bedrijf niets (deny-by-default); een burger die voor zichzelf handelt valt hier buiten. Alles hoort bij de gemeente en komt nooit uit `base.yaml` ([NietErfbaar]). @property alleMachtigingenUuid het bereik-UUID dat in het token betekent dat het bedrijf alles mag zien. @property bereiken de bereiken die deze tenant kent."
+    "omschrijving" : "Het machtigingsbereik van een tenant, onder `modules.machtigingsbereik` in het tenantbestand: welke zaak-, taak- en producttypen een bedrijf (een gemachtigde) mag zien, per bereik dat het inlogmiddel in het token meegeeft. Zonder deze module of zonder passend bereik ziet een bedrijf niets (deny-by-default); een burger die voor zichzelf handelt valt hier buiten. Alles hoort bij de gemeente en komt nooit uit `base.yaml` ([NietErfbaar])."
   }, {
     "pad" : "modules.machtigingsbereik.alleMachtigingenUuid",
     "type" : {
@@ -403,7 +403,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : true,
-    "omschrijving" : null
+    "omschrijving" : "Het bereik-UUID dat in het token betekent dat het bedrijf alles mag zien."
   }, {
     "pad" : "modules.machtigingsbereik.bereiken",
     "type" : {
@@ -413,7 +413,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : true,
-    "omschrijving" : null
+    "omschrijving" : "De bereiken die deze tenant kent."
   }, {
     "pad" : "modules.machtigingsbereik.bereiken.*.naam",
     "type" : {
@@ -771,7 +771,7 @@
     "verplicht" : false,
     "heeftStandaard" : false,
     "nietErfbaar" : false,
-    "omschrijving" : "De zaakbronnen van één tenant, onder `modules.zaken.bronnen` in het tenantbestand. Elke bron is een ZGW-zaaksysteem met eigen koppelingen; de URL en de authenticatie staan onder `koppelingen`, nooit hier ([ZaakBronKoppelingen] noemt alleen namen, ZB-O3). De bronnen staan als map met de sleutel van de bron als naam (het tenantbestand kent geen lijsten van mappen). Een tenant met één bron gedraagt zich als voorheen met `modules.zakenapi`. Deze waarden horen bij de gemeente en komen nooit uit `base.yaml` ([NietErfbaar]). @property hoofdbron de sleutel van de bron die geldt voor een verwijzing zonder bron en voor `Machtigingsbereik.zaaktypen`; weglaten mag alleen bij één bron, bij meer bronnen is de keuze uitdrukkelijk (de volgorde in een bestand beslist niet). @property bronnen de bronnen van de tenant per sleutel, minstens één. @property maxPaginagrootte het grootste `pageSize` van de zakenlijst; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_MAX_PAGINAGROOTTE]. Hoogstens [ZakenTenantConfiguratie.HARDE_MAX_PAGINAGROOTTE]. @property maxAantal het grootste `page × pageSize`: zoveel zaken leest elke bron voor één pagina; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_MAX_AANTAL]. Hoogstens [ZakenTenantConfiguratie.HARDE_MAX_AANTAL]."
+    "omschrijving" : "De zaakbronnen van één tenant, onder `modules.zaken.bronnen` in het tenantbestand. Elke bron is een ZGW-zaaksysteem met eigen koppelingen; de URL en de authenticatie staan onder `koppelingen`, nooit hier ([ZaakBronKoppelingen] noemt alleen namen, ZB-O3). De bronnen staan als map met de sleutel van de bron als naam (het tenantbestand kent geen lijsten van mappen). Een tenant met één bron gedraagt zich als voorheen met `modules.zakenapi`. Deze waarden horen bij de gemeente en komen nooit uit `base.yaml` ([NietErfbaar])."
   }, {
     "pad" : "modules.zaken.bronnen",
     "type" : {
@@ -782,7 +782,7 @@
     "verplicht" : true,
     "heeftStandaard" : false,
     "nietErfbaar" : true,
-    "omschrijving" : null
+    "omschrijving" : "De bronnen van de tenant per sleutel, minstens één."
   }, {
     "pad" : "modules.zaken.bronnen.*.bronorganisatie",
     "type" : {
@@ -791,7 +791,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
-    "omschrijving" : null
+    "omschrijving" : "Het RSIN dat de zaken van deze bron dragen; is het gezet, dan laat de bron elke zaak met een andere `bronorganisatie` weg (ZB-Z6)."
   }, {
     "pad" : "modules.zaken.bronnen.*.cacheTtl",
     "type" : {
@@ -800,7 +800,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
-    "omschrijving" : null
+    "omschrijving" : "Hoe lang catalogusgegevens van deze bron bewaard blijven; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_CACHE_TTL]."
   }, {
     "pad" : "modules.zaken.bronnen.*.deadline",
     "type" : {
@@ -809,7 +809,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
-    "omschrijving" : null
+    "omschrijving" : "Hoe lang het ophalen van de zakenlijst bij deze bron mag duren; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_DEADLINE]. Daarna is de bron een ontbrekende bron (ZB-D1)."
   }, {
     "pad" : "modules.zaken.bronnen.*.koppelingen",
     "type" : {
@@ -818,7 +818,7 @@
     "verplicht" : true,
     "heeftStandaard" : false,
     "nietErfbaar" : false,
-    "omschrijving" : null
+    "omschrijving" : "De namen van de koppelingen onder `koppelingen` die bij deze bron horen."
   }, {
     "pad" : "modules.zaken.bronnen.*.koppelingen.besluiten",
     "type" : {
@@ -865,7 +865,7 @@
     "verplicht" : true,
     "heeftStandaard" : false,
     "nietErfbaar" : false,
-    "omschrijving" : null
+    "omschrijving" : "De naam voor de inwoner per taal (`nl`, `en`); `nl` is verplicht en de terugval. Nooit de systeemnaam."
   }, {
     "pad" : "modules.zaken.bronnen.*.nnpKvkQueryIdentificatoren",
     "type" : {
@@ -874,7 +874,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
-    "omschrijving" : null
+    "omschrijving" : "Zoek een bedrijf als niet-natuurlijk persoon (`kvkNummer`) in plaats van op `annIdentificatie`."
   }, {
     "pad" : "modules.zaken.bronnen.*.uitgeslotenZaaktypen",
     "type" : {
@@ -884,7 +884,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
-    "omschrijving" : null
+    "omschrijving" : "UUID's van zaaktypen die nooit uit déze bron komen (ZB-M5); voor een andere bron betekent dezelfde UUID niets."
   }, {
     "pad" : "modules.zaken.bronnen.*.zgwVersie",
     "type" : {
@@ -893,7 +893,7 @@
     "verplicht" : true,
     "heeftStandaard" : false,
     "nietErfbaar" : false,
-    "omschrijving" : null
+    "omschrijving" : "De ZGW-standaardversie van de bron, bijvoorbeeld `1.5`; moet in de [ZgwVersieMatrix] staan, anders weigert het opstarten."
   }, {
     "pad" : "modules.zaken.hoofdbron",
     "type" : {
@@ -902,7 +902,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : true,
-    "omschrijving" : null
+    "omschrijving" : "De sleutel van de bron die geldt voor een verwijzing zonder bron en voor `Machtigingsbereik.zaaktypen`; weglaten mag alleen bij één bron, bij meer bronnen is de keuze uitdrukkelijk (de volgorde in een bestand beslist niet)."
   }, {
     "pad" : "modules.zaken.maxAantal",
     "type" : {
@@ -911,7 +911,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : true,
-    "omschrijving" : null
+    "omschrijving" : "Het grootste `page × pageSize`: zoveel zaken leest elke bron voor één pagina; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_MAX_AANTAL]. Hoogstens [ZakenTenantConfiguratie.HARDE_MAX_AANTAL]."
   }, {
     "pad" : "modules.zaken.maxPaginagrootte",
     "type" : {
@@ -920,7 +920,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : true,
-    "omschrijving" : null
+    "omschrijving" : "Het grootste `pageSize` van de zakenlijst; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_MAX_PAGINAGROOTTE]. Hoogstens [ZakenTenantConfiguratie.HARDE_MAX_PAGINAGROOTTE]."
   }, {
     "pad" : "naam",
     "type" : {

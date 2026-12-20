@@ -45,7 +45,6 @@ afval ..> haalcentraal_brp #orange : gat
 afval --> portal_authentication #grey
 bff_authentication --> core #grey
 bff_authentication --> portal_authentication #grey
-core ..> configuratie_referentie #orange : gat
 form --> core #grey
 form --> zgw_objectenapi #green : bewaakt
 graphql --> core #grey

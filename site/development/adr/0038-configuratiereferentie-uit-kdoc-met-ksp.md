@@ -37,18 +37,20 @@ De betekenis van configuratievelden staat op twee plekken: als KDoc in de Kotlin
        }
      ],
      "enums": [
-       { "naam": "Inlogmiddel", "waarden": [ { "naam": "DIGID", "omschrijving": null } ] }
+       { "naam": "Inlogmiddel", "waarden": [ { "naam": "DIGID_MACHTIGEN", "omschrijving": null, "spelling": "digid-machtigen" } ] }
      ]
    }
    ```
 
-   Een vlakke lijst per pad vanaf de tenantwortel (`modules.<naam>.<veld>`, `thema.footer.privacy`; een map krijgt `*` als sleutelsegment, bijvoorbeeld `koppelingen.*.url`), `type.soort` is `string|getal|boolean|duur|object|lijst|map|enum`, met `enum` verwijzend naar `enums`. Velden en enums staan gesorteerd, zodat de diff stabiel is. Geen tenantwaarden, alleen metadata.
-5. **De enumspelling komt niet uit KSP.** Wie die in `referentie.json` wil (de doc-tabel wil dat), leest haar via een van twee wegen, te kiezen in #1357: een kleine annotatie `@Spelling` op de enumwaarde (die KSP wel leest), of de bestaande schema-generator vult de spelling aan uit de runtime. Voorkeur: de runtime, want de schema-generator kent `waarde` al.
+   Een vlakke lijst per pad vanaf de tenantwortel (`modules.<naam>.<veld>`, `thema.footer.privacy`; een map of lijst krijgt `*` als sleutelsegment voor zijn element, bijvoorbeeld `koppelingen.*.url`; zie besluit 6), `type.soort` is `string|getal|boolean|duur|object|lijst|map|enum`, met `enum` verwijzend naar `enums`. Velden en enums staan gesorteerd, zodat de diff stabiel is. Geen tenantwaarden, alleen metadata.
+5. **De enumspelling komt niet uit KSP, maar uit de runtime.** KSP levert het constructorargument van een enumwaarde niet. De samenvoegstap vult daarom per enumwaarde het optionele veld `spelling` aan uit `TenantbestandWaarde.waarde` (alleen voor enums die dat interface implementeren; voor een andere enum ontbreekt het veld). Dit breidt de vorm van besluit 4 uit; een lezer moet een ontbrekende `spelling` aankunnen (bijvoorbeeld `DocumentStatus.GEEN_STATUS`). Een annotatie `@Spelling` is niet nodig.
+6. **Het pad `modules.<naam>` en de samenvoeging komen uit de runtime.** De naam is een `const val` in de registratieklasse en KSP rekent die niet door. De processor schrijft per module alleen klassen en velden; de samenvoegstap (`ConfiguratieReferentieGenerator`, build-tooling in de source set `tooling` van `:app`) koppelt elke configuratieklasse aan `TenantModuleConfiguratie.naam` via dezelfde ServiceLoader als de schema-generator. De processor vindt de beginklassen via `TenantModuleConfiguratie<T>` in de bron van de module en, voor core, via de KSP-optie `referentie.wortels`. Een element van een lijst krijgt net als een mapelement `*` in het pad. De processoruitvoer blijft in de build-map van de module en gaat niet in de jar: de tooling is geen onderdeel van de applicatie.
 
 ## Gevolgen
 
 - #1357 (processor) bouwt op `docString` van de property, `hasDefault` en `parameter.annotations`; het faalt de build bij een veld zonder KDoc pas als alle bestaande velden die hebben.
 - #1358 en #1359 hoeven geen `default` te verwachten; #1362 (doc-tabel) toont "heeft standaard: ja/nee" en laat de waarde uit de tabel, tenzij die in de KDoc staat.
-- De modulenaam (`modules.<naam>`) is een `const val` in de registratieklasse (`TenantModuleConfiguratie.naam`); KSP rekent die niet door. Niet getest in de proef: #1357 beslist hoe het pad aan de klasse wordt gekoppeld (voorstel: de registratieklasse leest de naam als letterlijke string in de bron, of een annotatie met de naam).
+- De modulenaam (`modules.<naam>`) is een `const val` in de registratieklasse (`TenantModuleConfiguratie.naam`); KSP rekent die niet door. Besluit 6 legt vast hoe het pad aan de klasse wordt gekoppeld.
 - Eén nieuwe buildtool (KSP) met vijf nieuwe verificatiegegevens; Renovate bumpt het plugin mee.
+- De vorm van `referentie.json` blijft uitbreidbaar: een optioneel veld `standaard` per veld (open punt hieronder) en `spelling` per enumwaarde zijn toevoegingen; lezers negeren onbekende velden.
 - **Open punt (standaardwaarden):** het doel is één bron voor opties én standaardwaarden. Met alleen `heeftStandaard` plus een waarde in de KDoc staat de standaard nog op twee plekken (code en KDoc). Het in besluit 2 genoemde alternatief, de standaard uit een runtime-instantie lezen (een test die de klasse met alleen de verplichte velden bouwt), is de route naar één bron en wordt vervolg-ticket van epic #1354; tot dan geldt besluit 2.

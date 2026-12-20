@@ -16,3 +16,9 @@
 dependencies {
     add("ksp", project(":configuratie-referentie"))
 }
+
+// De processoruitvoer is build-tooling: ze blijft in de build-map (generated/ksp/main/resources) en gaat niet in de jar en dus niet
+// in de applicatie. :app leest ze daar (taken generateConfiguratieReferentie en test).
+tasks.named<Jar>("jar") {
+    exclude("META-INF/nl-portal/**")
+}

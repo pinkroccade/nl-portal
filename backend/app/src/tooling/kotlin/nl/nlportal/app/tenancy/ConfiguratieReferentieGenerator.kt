@@ -13,33 +13,44 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package nl.nlportal.core.tenancy
+package nl.nlportal.app.tenancy
 
 import nl.nlportal.configuratiereferentie.ModuleBron
 import nl.nlportal.configuratiereferentie.Samensteller
+import nl.nlportal.core.tenancy.TenantBestand
+import nl.nlportal.core.tenancy.TenantModules
+import nl.nlportal.core.tenancy.TenantbestandWaarde
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Path
 
 /**
  * Bouwt `referentie.json` (ADR 0038): de KDoc van de configuratieklassen van core en van alle modules op het klassenpad, per
- * pad vanaf de tenantwortel. De KSP-processor schrijft per module een bestand ([ModuleBron.RESOURCE]); hier worden ze samengevoegd.
+ * pad vanaf de tenantwortel. De KSP-processor schrijft per module een bestand ([ModuleBron.RESOURCE], in de build-map van de module en niet in de jar); hier worden ze samengevoegd.
+ * Dit is build-tooling in de source set `tooling` van :app en gaat niet mee in de applicatie.
  *
  * Twee dingen komen uit de runtime omdat KSP ze niet doorrekent: de modulenaam in het pad (`modules.<naam>`, een `const val` in
  * de registratieklasse, via [TenantModuleConfiguratie.naam]) en de spelling van een enumwaarde ([TenantbestandWaarde.waarde]).
  */
 object ConfiguratieReferentieGenerator {
+    const val BRONNEN = "referentie.bronnen"
     private val WORTEL = checkNotNull(TenantBestand::class.qualifiedName)
 
-    /** De referentie van [modules] (standaard alles op het klassenpad), met de processoruitvoer die [classLoader] vindt. */
+    /** De processoruitvoer van alle modules: de bestanden uit de systeemeigenschap [BRONNEN] (paden, gescheiden door [File.pathSeparator]). */
+    fun bronnenUitSysteemeigenschap(): List<ModuleBron> =
+        System
+            .getProperty(BRONNEN)
+            .orEmpty()
+            .split(File.pathSeparator)
+            .filter { it.isNotBlank() }
+            .map { ModuleBron.vanJson(Files.readString(Path.of(it))) }
+            .ifEmpty { error("Geen processoruitvoer: zet de systeemeigenschap $BRONNEN (de Gradle-taak doet dat)") }
+
+    /** De referentie van [modules] (standaard alles op het klassenpad), met de processoruitvoer uit [BRONNEN]. */
     fun generate(
         modules: TenantModules = TenantModules.ontdek(),
         classLoader: ClassLoader = TenantModules::class.java.classLoader,
-    ): String =
-        generate(
-            classLoader.getResources(ModuleBron.RESOURCE).toList().map { ModuleBron.vanJson(it.readText()) },
-            modules,
-            classLoader,
-        )
+    ): String = generate(bronnenUitSysteemeigenschap(), modules, classLoader)
 
     fun generate(
         bronnen: List<ModuleBron>,

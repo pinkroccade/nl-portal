@@ -15,7 +15,6 @@
  */
 package nl.nlportal.app.tenancy
 
-import nl.nlportal.core.tenancy.ConfiguratieReferentieGenerator
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.nio.file.Files

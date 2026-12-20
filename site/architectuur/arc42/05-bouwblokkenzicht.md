@@ -506,6 +506,7 @@ De koppeling van een ABB aan een principe is een voorstel voor de architect; de 
 | `backend/zgw/openproduct` | ABB-08 | module |
 | `backend/zgw/verificatie` | ABB-06, ABB-03 | module |
 | `backend/gradle/license-report` | ABB-15 | buildgereedschap |
+| `backend/configuratie-referentie` | ABB-12 | buildgereedschap |
 | `backend/architecture-test` | ABB-15 | testmodule |
 | `frontend/packages/app` | ABB-01 | pakket |
 | `frontend/packages/user-interface` | ABB-01 | pakket |

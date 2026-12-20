@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package nl.nlportal.core.tenancy
+package nl.nlportal.app.tenancy
 
 import nl.nlportal.configuratiereferentie.EnumBron
 import nl.nlportal.configuratiereferentie.EnumWaardeBron
@@ -22,6 +22,9 @@ import nl.nlportal.configuratiereferentie.ModuleBron
 import nl.nlportal.configuratiereferentie.Soort
 import nl.nlportal.configuratiereferentie.TypeBron
 import nl.nlportal.configuratiereferentie.VeldBron
+import nl.nlportal.core.tenancy.TenantModuleConfiguratie
+import nl.nlportal.core.tenancy.TenantModules
+import nl.nlportal.core.tenancy.TenantbestandWaarde
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -30,7 +33,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.reflect.KClass
 
-/** Seam: referentie.json uit de processoruitvoer van core (echte KDoc, via KSP) en de runtime (modulenamen, spelling). */
+/** Seam: referentie.json uit de processoruitvoer van core en de modules (echte KDoc, via KSP) en de runtime (modulenamen, spelling). */
 class ConfiguratieReferentieGeneratorTest {
     data class VoorbeeldConfiguratie(
         val soort: Soort2,
@@ -171,9 +174,5 @@ class ConfiguratieReferentieGeneratorTest {
         assertThatThrownBy { ConfiguratieReferentieGenerator.main(emptyArray()) }.hasMessageContaining("doelbestand")
     }
 
-    private fun coreBronnen(): List<ModuleBron> =
-        javaClass.classLoader
-            .getResources(ModuleBron.RESOURCE)
-            .toList()
-            .map { ModuleBron.vanJson(it.readText()) }
+    private fun coreBronnen(): List<ModuleBron> = ConfiguratieReferentieGenerator.bronnenUitSysteemeigenschap()
 }

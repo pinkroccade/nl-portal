@@ -130,7 +130,7 @@ data class ModuleBron(
     companion object {
         const val VERSIE = 1
 
-        /** Waar de processor zijn uitvoer neerzet; de samenvoeging zoekt dit pad op het klassenpad. */
+        /** Waar de processor zijn uitvoer neerzet, onder `build/generated/ksp/main/resources` van de module (niet in de jar). */
         const val RESOURCE = "META-INF/nl-portal/configuratie-klassen.json"
 
         private val mapper = JsonMapper.builder().build()
