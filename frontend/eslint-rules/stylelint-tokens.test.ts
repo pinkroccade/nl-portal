@@ -60,6 +60,8 @@ describe("design tokens (stylelint)", () => {
     ".a {\n  font-weight: 700;\n}\n",
     ".a {\n  border-radius: 4px;\n}\n",
     ".a {\n  background-color: rgb(1 2 3);\n}\n",
+    ".a {\n  font-family: Arial, sans-serif;\n}\n",
+    ".a {\n  font-family: sans-serif;\n}\n",
   ])("rejects a hardcoded value for a tokenised property: %s", async (css) => {
     expect(await warnings(css)).toContain(
       "declaration-property-value-disallowed-list",
@@ -73,6 +75,8 @@ describe("design tokens (stylelint)", () => {
     ".a {\n  margin-inline: auto;\n}\n",
     ".a {\n  font-weight: var(--denhaag-font-weight-bold);\n}\n",
     ".a {\n  min-block-size: 44px;\n}\n",
+    ".a {\n  font-family: var(--nlportal-font-family-text);\n}\n",
+    ".a {\n  font-family: inherit;\n}\n",
   ])("allows a token or a non-tokenised value: %s", async (css) => {
     expect(await warnings(css)).toEqual([]);
   });
