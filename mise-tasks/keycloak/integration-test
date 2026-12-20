@@ -17,4 +17,4 @@ trap 'docker compose down -v' EXIT
 docker compose down -v > /dev/null 2>&1 || true
 docker compose up -d
 # Bestanden na elkaar: ze delen de realm portal (gebruikers worden tussen tests opgeruimd); realm-kcc laadt eigen realms.
-node --test --test-concurrency=1 claims.test.mjs end-session.test.mjs backchannel.test.mjs sso-open-formulieren.test.mjs realm-kcc.test.mjs
+node --test --test-concurrency=1 bsn-opslag.test.mjs claims.test.mjs end-session.test.mjs backchannel.test.mjs sso-open-formulieren.test.mjs realm-kcc.test.mjs

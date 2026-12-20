@@ -129,7 +129,8 @@ services:
             # Vaste publieke URL: de issuer is altijd localhost, ook bij verzoeken van de backend via het interne netwerk.
             KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8082}
             KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
-        command: ["start"]
+        # Gebruikerssessies alleen in het geheugen (#1317): de persistente sessie zou het BSN uit de sessienotitie en het broker-token in de database zetten.
+        command: ["start", "--features-disabled=persistent-user-sessions"]
         healthcheck:
             # De image heeft geen curl; bash praat zelf HTTP met de beheerpoort (9000).
             test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
