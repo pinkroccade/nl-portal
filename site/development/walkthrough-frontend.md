@@ -47,7 +47,7 @@ zit in `ApiProvider` en meldt daar ook een verlopen sessie (401, 403 van de BFF,
 | Eén image voor alle tenants                       | Configuratie en thema zijn runtime (`config.js`, backend-config), geen build per klant                                                                                           | [ADR 0016](./adr/0016-stateless-configuratie-en-thema-via-bestanden.md), [ADR 0021](./adr/0021-gedeelde-multi-tenant-runtime-met-cellen.md) |
 | Toegankelijk volgens WCAG 2.2 AA                  | Semantische HTML, toetsenbordbediening; `eslint-plugin-jsx-a11y` (strict) en axe in de componenttests bewaken een deel, de rest is reviewpunt                                    | [P-11](../architectuur/principes.md)                                                                                                        |
 | Teksten via translation-ID's                      | Nooit hardcoded klanttekst; zie "Teksten"                                                                                                                                        | [arc42 8.4](../architectuur/arc42/08-dwarsdoorsnede-concepten.md)                                                                           |
-| Sessie verloopt na inactiviteit (maximaal 15 min) | De idle-timer waarschuwt en meldt activiteit (`useActiviteitMelding`); de backend is leidend                                                                                                                                  | `ProtectedApp`                                                                                                                              |
+| Sessie verloopt na inactiviteit (maximaal 15 min) | De idle-timer waarschuwt en meldt activiteit (`useActiviteitMelding`); de backend is leidend                                                                                     | `ProtectedApp`                                                                                                                              |
 
 ## 3. Techniek
 
@@ -142,9 +142,9 @@ Details van de backendkant staan in [arc42 8.1](../architectuur/arc42/08-dwarsdo
   thema-class op `<html>`. Zie [Eigen vormgeving](../gebruik-en-inrichting/eigen-vormgeving.md).
 - Nieuwe stijl hoort dus in tokens, niet als harde kleur of maat in een component, anders is hij niet per
   tenant aan te passen. Stylelint dwingt dat af voor `*.module.css` en `*.module.scss`: geen hexkleur
-  (`color-no-hex`) en geen harde lengte, lettergewicht of kleurfunctie voor spacing, lettergrootte,
-  hoekafronding en kleur. Gebruik een token (bijvoorbeeld `var(--denhaag-size-200)` of
-  `var(--denhaag-font-weight-bold)`). De bestanden die de tokens zelf definiëren zijn uitgezonderd.
+  (`color-no-hex`), geen vast lettertype (alleen `var(...)` of `inherit`) en geen harde lengte, lettergewicht of kleurfunctie voor spacing, lettergrootte,
+  hoekafronding en kleur. Gebruik een token (bijvoorbeeld `var(--denhaag-size-200)`, `var(--nlportal-font-family-text)` of
+  `var(--denhaag-font-weight-bold)`). Een test op `LoginPagina` bewaakt dat de inlogpagina de `denhaag-card-*`-klassen rendert.
 
 ## 7. Teksten en meertaligheid
 
