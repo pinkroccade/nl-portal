@@ -42,7 +42,7 @@
 }
 
 .melding > * {
-  font-family: var(--utrecht-document-font-family, sans-serif);
+  font-family: var(--nlportal-font-family-text);
 }
 
 /* Kaarten en kaartgroep komen uit @gemeente-denhaag/card-authentication en card-group, met de tokens van het thema. */
