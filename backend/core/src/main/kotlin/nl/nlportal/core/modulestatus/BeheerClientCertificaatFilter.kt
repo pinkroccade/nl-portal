@@ -15,6 +15,7 @@
  */
 package nl.nlportal.core.modulestatus
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.springframework.http.HttpStatus
 import org.springframework.web.server.ServerWebExchange
 import org.springframework.web.server.WebFilter
@@ -34,9 +35,14 @@ class BeheerClientCertificaatFilter : WebFilter {
     ): Mono<Void> {
         val certificaten = exchange.request.sslInfo?.peerCertificates
         if (certificaten.isNullOrEmpty()) {
+            logger.warn { "Verzoek aan het beheerendpoint zonder clientcertificaat geweigerd" }
             exchange.response.statusCode = HttpStatus.UNAUTHORIZED
             return exchange.response.setComplete()
         }
         return chain.filter(exchange)
+    }
+
+    private companion object {
+        val logger = KotlinLogging.logger {}
     }
 }
