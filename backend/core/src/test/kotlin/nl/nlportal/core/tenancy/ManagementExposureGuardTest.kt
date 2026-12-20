@@ -128,7 +128,6 @@ class ManagementExposureGuardTest {
         }
     }
 
-
     private fun mtlsMet(vararg extra: Pair<String, String>) =
         arrayOf(
             "management.server.port" to "8091",
@@ -140,7 +139,11 @@ class ManagementExposureGuardTest {
 
     @Test
     fun `beheer-mtls zonder truststore voor de clientcertificaten weigert het opstarten (anders geldt de JVM-standaard)`() {
-        assertThat(fouten(*mtlsMet())).hasSize(1).first().asString().contains("truststore")
+        assertThat(fouten(*mtlsMet()))
+            .hasSize(1)
+            .first()
+            .asString()
+            .contains("truststore")
         assertThat(fouten(*mtlsMet("management.server.ssl.bundle" to "beheer"))).hasSize(1)
         assertThat(fouten(*mtlsMet("management.server.ssl.bundle" to "beheer", "spring.ssl.bundle.pem.beheer.keystore.certificate" to "x"))).hasSize(1)
     }
@@ -151,6 +154,7 @@ class ManagementExposureGuardTest {
         assertThat(fouten(*mtlsMet("management.server.ssl.bundle" to "b", "spring.ssl.bundle.pem.b.truststore.certificate" to "file:ca.pem"))).isEmpty()
         assertThat(fouten(*mtlsMet("management.server.ssl.trust-store" to "file:ca.p12"))).isEmpty()
     }
+
     @Test
     fun `zonder beheer-mtls is TLS op de managementpoort niet nodig`() {
         assertThat(fouten("management.server.port" to "8091", "nl-portal.beheer.mtls" to "false")).isEmpty()

@@ -66,7 +66,6 @@ class ManagementExposureGuard(
             VERBODEN.filter { it in bloot }.forEach { add("Het endpoint '$it' mag niet in de exposure: configuratie is niet live te wijzigen") }
         }
 
-
     /** Een truststore voor de clientcertificaten: in de SSL-bundle (jks of pem) of als `management.server.ssl.trust-store`. */
     private fun heeftClientTruststore(binder: Binder): Boolean {
         fun gevuld(naam: String) = !binder.bind(naam, String::class.java).orElse(null).isNullOrBlank()
@@ -75,6 +74,7 @@ class ManagementExposureGuard(
         if (bundel.isNullOrEmpty()) return false
         return gevuld("spring.ssl.bundle.jks.$bundel.truststore.location") || gevuld("spring.ssl.bundle.pem.$bundel.truststore.certificate")
     }
+
     private companion object {
         const val STANDAARD_SERVERPOORT = 8080
         val VERBODEN = listOf("refresh", "restart")
