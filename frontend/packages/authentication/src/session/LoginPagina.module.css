@@ -36,6 +36,12 @@
   text-align: start;
 }
 
+/* Den Haag-loginstory: de paginatitel heeft de grootte van een tweede-niveaukop (gemeten 31 px); de h1 blijft semantisch. */
+.titel {
+  font-size: var(--utrecht-heading-2-font-size);
+  line-height: var(--utrecht-heading-2-line-height);
+}
+
 .melding {
   max-inline-size: 40rem;
   margin-block-end: var(--nlportal-space-block-2xl, 2rem);
@@ -52,8 +58,8 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  min-block-size: 44px;
-  min-inline-size: 44px;
+  min-block-size: var(--utrecht-button-min-block-size, 48px);
+  min-inline-size: var(--utrecht-button-min-inline-size, 48px);
 }
 
 .pijl {
