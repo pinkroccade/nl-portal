@@ -20,6 +20,7 @@ alternatief serieus is overwogen.
 
 ## Voorgesteld
 
+- [ADR 0038: configuratiereferentie uit KDoc met KSP](./0038-configuratiereferentie-uit-kdoc-met-ksp.md): KDoc via KSP (geen annotatie), alleen `heeftStandaard` in plaats van standaardwaarden, een vlakke `referentie.json` per pad; wacht op beoordeling door de architect (#1355).
 - [ADR 0036: compatibiliteitsbelofte vanaf 1.0.0](./0036-compatibiliteitsbelofte-vanaf-1-0.md): zuivere SemVer, één minor deprecation-periode, verplichte upgrade-notes en dagelijkse securityscans; vervangt ADR 0012; wacht op beoordeling door de architect.
 - [ADR 0023: architectuurprincipes en toetsing](./0023-architectuurprincipes-en-toetsing.md): principeregister
   in TOGAF-vorm, elk principe met een bron en een toetsing; wacht op beoordeling door de architect.
