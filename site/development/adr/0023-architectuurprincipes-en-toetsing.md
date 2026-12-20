@@ -2,9 +2,9 @@
 
 ## Status
 
-Voorgesteld (#531, onderdeel van epic [#530](https://github.com/pinkroccade/nl-portal/issues/530)). De architect
-zet deze ADR op *Geaccepteerd* na beoordeling, en weegt daarbij het CISO-perspectief mee: security by design,
-privacy by design, dataminimalisatie, overheidsstandaarden en BIO2.
+Geaccepteerd op 2026-12-20 (#1320; voorgesteld in #531, onderdeel van epic [#530](https://github.com/pinkroccade/nl-portal/issues/530)).
+Het principeregister en `compliance:check` bestaan en draaien in CI. De beoordeling woog het CISO-perspectief mee:
+security by design, privacy by design, dataminimalisatie, overheidsstandaarden en BIO2.
 
 ## Context
 
@@ -65,5 +65,5 @@ principe is het omgekeerde: hij kost bij elke build tijd zonder dat iemand weet 
   af te wijzen.
 - Het register is een levend document: een principe wijzigen of toevoegen gaat via een PR die de architect
   beoordeelt. Een principe intrekken krijgt een vermelding in het register, geen stille verwijdering.
-- Least functionality (P-07) wordt uitgewerkt in een eigen ADR ([#532](https://github.com/pinkroccade/nl-portal/issues/532));
+- Least functionality (P-07) is uitgewerkt in [ADR 0026](./0026-least-functionality-in-een-gedeelde-runtime.md);
   tot de removability fitness function er is, is de toetsing een reviewpunt.
