@@ -1,3 +1,7 @@
+---
+description: Stappen om NL Portal lokaal op te zetten met de quickstart in Docker Compose, en welke andere routes, configuratiebestanden en vervolgstappen er zijn.
+---
+
 # Opzetten NL Portal
 
 ### Wat heb je nodig

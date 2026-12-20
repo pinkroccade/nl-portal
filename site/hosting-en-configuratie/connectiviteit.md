@@ -1,3 +1,7 @@
+---
+description: Hoe je een systeem zoals Open Zaak koppelt, door eerst een API-account aan te maken in dat systeem en daarna de koppeling te configureren in het tenantbestand.
+---
+
 # Connectiviteit
 
 NL Portal koppelt met alle common ground systemen op laag 1 zoals OpenZaak en de Open Object. Het koppelen van deze systemen verloopt altijd op ongeveer dezelfde manier:

@@ -1,3 +1,7 @@
+---
+description: Referentie van het beheerendpoint /actuator/modulestatus, met welke velden het per module en tenant toont, hoe je het beveiligt en hoe je het lokaal uitleest.
+---
+
 # Beheerpoort: modulestatus
 
 Het beheerendpoint `GET /actuator/modulestatus` toont per module, tenant (OIN) en API of de koppeling werkt, de reden en de laatste fout. De publieke `/api/public/frontend` toont dit bewust niet.

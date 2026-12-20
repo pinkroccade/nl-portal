@@ -1,3 +1,7 @@
+---
+description: Stappen om in een testomgeving aan te tonen dat de beheerpoort, Redis en de andere cellen niet bereikbaar zijn langs de paden waar ze dicht horen te zijn.
+---
+
 # How-to: aantonen dat de beheerpoort niet via de ingress bereikbaar is
 
 *Diátaxis: how-to.* Je toont aan dat de beheerpoort (8091), Redis en de andere cellen niet bereikbaar zijn langs de paden waar ze dicht horen te zijn.

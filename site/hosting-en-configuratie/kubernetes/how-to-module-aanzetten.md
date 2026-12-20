@@ -1,3 +1,7 @@
+---
+description: Stappen om een module voor een tenant aan te zetten via de flag, het tenantbestand en het Secret, uitgewerkt voor de module taak met de virusscan als voorbeeld.
+---
+
 # How-to: een module aanzetten
 
 *Diátaxis: how-to.* Voorbeeld: de module `taak` (taken uit Open Object) voor een tenant.

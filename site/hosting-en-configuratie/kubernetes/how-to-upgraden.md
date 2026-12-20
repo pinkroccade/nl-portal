@@ -1,3 +1,7 @@
+---
+description: Stappen om een nieuwe chartversie over te nemen, met de volgorde over omgevingen, de punten Toevoegen, Wijzigen en Opruimen en de validatie van de values.
+---
+
 # How-to: upgraden naar een nieuwe chartversie
 
 *Diátaxis: how-to.*

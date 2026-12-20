@@ -1,3 +1,7 @@
+---
+description: Welke instelling waar hoort bij een gedeelde runtime, met de eisen per omgevingstype, de YAML-subset en de validator voor het tenantbestand.
+---
+
 # Tenantbestand, flag en secret store
 
 > **Gebouwd, inrichting van cellen en gitops nog niet.** De runtime leest het tenantbestand, valideert het bij het opstarten en

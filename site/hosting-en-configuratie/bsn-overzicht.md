@@ -1,3 +1,7 @@
+---
+description: Wijst je naar de twee pagina's over het BSN in Keycloak, waar het in de database staat en hoe lang een burgeraccount wordt bewaard.
+---
+
 # BSN in NL Portal: overzicht
 
 NL Portal gebruikt het BSN van de inwoner om gegevens op te halen en om in te loggen met DigiD. Dat maakt het BSN een

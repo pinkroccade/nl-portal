@@ -1,3 +1,7 @@
+---
+description: Naslag van de feature flags van NL Portal, met type, standaardwaarde, eigenaar en beschrijving, plus de module-flags en het frontend-antwoord.
+---
+
 # Feature flags: referentie
 
 Hier staat welke schakelaars NL Portal kent, wat ze doen en waar je ze instelt: de lijst van flags en toggles vind je alleen hier. Hoe je een flagbestand aanwijst, de evaluatiecontext en targeting staan in de [deployment guide](./deployment-guide.md#feature-flags); de keuze achter flags staat in [ADR 0014](../development/adr/0014-feature-flags-via-openfeature.md).

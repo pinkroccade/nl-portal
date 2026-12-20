@@ -1,3 +1,7 @@
+---
+description: Naslag per module met de permission-flag, de vereiste modules, de koppelingen en de moduleconfiguratie in het tenantbestand, gegenereerd uit de code.
+---
+
 # Modulereferentie
 
 Per module: de permission-flag, de modules die hij nodig heeft, de koppelingen en de moduleconfiguratie die het tenantbestand moet bevatten. De lijst is gegenereerd uit de `ModuleFlag`-definities in de backend en kan dus niet afwijken van wat de gate doet; het ruwe bestand is [modules.json](/modules.json). Wat een flag doet en wie hem beheert staat in de [flagreferentie](./feature-flags.md#feature-flags).

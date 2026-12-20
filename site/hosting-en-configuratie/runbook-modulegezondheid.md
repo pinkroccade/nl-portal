@@ -1,3 +1,7 @@
+---
+description: Zoek een foutcode of modulestatus op, lees de meest waarschijnlijke oorzaak en de eerste actie, en zie waar je de melding in de logs terugvindt.
+---
+
 # Runbook: van foutcode naar oorzaak en eerste actie
 
 Voor beheerders die een melding van een gemeente of een logregel krijgen. Zoek de code op, lees de meest waarschijnlijke oorzaak en doe de eerste actie. De logmeldingen over koppelingen, modules en interne fouten verwijzen naar deze pagina.

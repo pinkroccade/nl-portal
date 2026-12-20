@@ -1,3 +1,7 @@
+---
+description: Stappen om het tenantbestand met thema en footer in de eigen configuratierepository te zetten, via Argo CD als ConfigMap te koppelen en de pods te herstarten.
+---
+
 # How-to: het tenantbestand met thema in de eigen configuratierepository, via Argo CD
 
 *Diátaxis: how-to.* Een gemeente houdt haar tenantbestand (`<oin>.yaml`, met het blok `thema` en eventueel `thema.footer`) in de eigen

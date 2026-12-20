@@ -1,3 +1,7 @@
+---
+description: Hoe je de huisstijl instelt via het thema in het tenantbestand of via design tokens in de code, met logo, footerlinks, een demothema en een contrastcontrole.
+---
+
 # Eigen vormgeving
 
 NL Portal is opgebouwd met componenten gebaseerd op het [NL design system](https://nldesignsystem.nl/). Om je eigen NL Portal vorm te geven volgens de huisstijl kun je designtokens gebruiken. Designtokens zijn kleine stukjes van het designsysteem die ontwerpbeslissingen vertegenwoordigen zoals kleuren en lettertypes.

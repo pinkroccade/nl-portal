@@ -1,3 +1,7 @@
+---
+description: Tabellen met wat je vooraf regelt, zoals Redis en Keycloak, de egress per module, de Keycloak-eisen en de resources van de backend en de frontend.
+---
+
 # Referentie: infra-vereisten
 
 *Diátaxis: referentie.* Wat je vooraf moet regelen; de chart bundelt geen afhankelijkheden.

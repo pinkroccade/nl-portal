@@ -1,3 +1,7 @@
+---
+description: Startpunt voor eindgebruikers en functioneel beheerders, met links naar de functionaliteiten, de eigen vormgeving en de inrichting van het tenantbestand.
+---
+
 # Gebruik & inrichting
 
 Voor eindgebruikers en functioneel beheerders.
