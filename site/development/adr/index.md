@@ -20,6 +20,7 @@ alternatief serieus is overwogen.
 
 ## Voorgesteld
 
+- [ADR 0037: assume breach binnen een cel](./0037-assume-breach-binnen-een-cel.md): de celgrens is de scheiding tussen tenants; geen sessiesleutel of Redis-ACL per tenant, eigen cel bij hogere eisen; vult ADR 0021 aan; wacht op beoordeling door de architect.
 - [ADR 0036: compatibiliteitsbelofte vanaf 1.0.0](./0036-compatibiliteitsbelofte-vanaf-1-0.md): zuivere SemVer, één minor deprecation-periode, verplichte upgrade-notes en dagelijkse securityscans; vervangt ADR 0012; wacht op beoordeling door de architect.
 - [ADR 0027: merge queue beschermt `main` tegen kruisende PR's](./0027-merge-queue-beschermt-main-tegen-kruisende-prs.md):
   merge queue op `main`, `ci.yml` voorbereid op `merge_group`, proef vóór het aanzetten; wacht op de beheerders (#764).

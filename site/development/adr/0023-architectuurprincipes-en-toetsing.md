@@ -65,5 +65,5 @@ principe is het omgekeerde: hij kost bij elke build tijd zonder dat iemand weet 
   af te wijzen.
 - Het register is een levend document: een principe wijzigen of toevoegen gaat via een PR die de architect
   beoordeelt. Een principe intrekken krijgt een vermelding in het register, geen stille verwijdering.
-- Least functionality (P-07) wordt uitgewerkt in een eigen ADR ([#532](https://github.com/pinkroccade/nl-portal/issues/532));
+- Least functionality (P-07) is uitgewerkt in [ADR 0026](./0026-least-functionality-in-een-gedeelde-runtime.md);
   tot de removability fitness function er is, is de toetsing een reviewpunt.

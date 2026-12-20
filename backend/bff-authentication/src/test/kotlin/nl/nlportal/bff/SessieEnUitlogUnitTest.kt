@@ -15,6 +15,10 @@
  */
 package nl.nlportal.bff
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import nl.nlportal.core.tenancy.TenantDefinition
 import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.core.tenancy.TenantFileLoader
@@ -24,14 +28,22 @@ import nl.nlportal.core.tenancy.TenantWebFilter
 import nl.nlportal.core.tenancy.TrustedProxies
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
+import org.slf4j.LoggerFactory
 import org.springframework.http.HttpCookie
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest
 import org.springframework.mock.web.server.MockServerWebExchange
 import org.springframework.security.authentication.TestingAuthenticationToken
 import org.springframework.security.web.server.WebFilterExchange
+import org.springframework.test.web.reactive.server.HttpHandlerConnector
+import org.springframework.test.web.reactive.server.WebTestClient
 import org.springframework.web.server.ServerWebExchange
 import org.springframework.web.server.WebFilterChain
 import org.springframework.web.server.WebSession
+import org.springframework.web.server.session.WebSessionStore
+import org.springframework.web.server.adapter.WebHttpHandlerBuilder
 import org.springframework.web.server.session.CookieWebSessionIdResolver
 import org.springframework.web.server.session.DefaultWebSessionManager
 import org.springframework.web.server.session.InMemoryWebSessionStore
@@ -220,6 +232,105 @@ class SessieEnUitlogUnitTest {
             SessieBewakingFilter(klok, TenantDirectory(listOf(tenant)), vastleggen, GeheugenOidcSessieRegister(klok), versleuteling).filter(exchange) { Mono.fromRunnable { doorgelaten = true } }
         }
         return doorgelaten && bestaat(sessie)
+    }
+
+    // --- uitval van de sessieopslag (#1318): zichtbaar en nooit stil genegeerd ---
+
+    /** Het resultaat van één request met sessiecookie tegen een kapotte sessieopslag: HTTP-status, of de keten werd bereikt, en de ERROR-regels van het filter. */
+    private data class UitvalResultaat(
+        val status: Int,
+        val doorgelaten: Boolean,
+        val foutregels: List<String>,
+    )
+
+    private fun requestBijUitval(
+        sessie: WebSession,
+        register: OidcSessieRegister,
+        sessieStore: WebSessionStore = store,
+    ): UitvalResultaat {
+        val logger = LoggerFactory.getLogger(SessieBewakingFilter::class.java) as Logger
+        val appender = ListAppender<ILoggingEvent>().also { it.start() }
+        logger.addAppender(appender)
+        var doorgelaten = false
+        try {
+            val manager =
+                DefaultWebSessionManager().also {
+                    it.sessionStore = sessieStore
+                    it.sessionIdResolver = idResolver
+                }
+            val directory = TenantDirectory(listOf(demo))
+            val host = demo.domeinen.first()
+            val handler =
+                WebHttpHandlerBuilder
+                    .webHandler { exchange -> Mono.fromRunnable<Void> { doorgelaten = true }.then(exchange.response.setComplete()) }
+                    .filters {
+                        it +=
+                            listOf(
+                                TenantWebFilter(directory, TrustedProxies(emptyList())),
+                                SessieBewakingFilter(klok, directory, vastleggen, register, versleuteling),
+                            )
+                    }.sessionManager(manager)
+                    .build()
+            val status =
+                WebTestClient
+                    .bindToServer(HttpHandlerConnector(handler))
+                    .baseUrl("http://$host")
+                    .build()
+                    .get()
+                    .uri("/api/test/wie")
+                    .header("Host", host)
+                    .cookie(BffNamen.SESSIE_COOKIE, sessie.id)
+                    .exchange()
+                    .returnResult(String::class.java)
+                    .status
+                    .value()
+            return UitvalResultaat(status, doorgelaten, appender.list.filter { it.level == Level.ERROR }.map { it.formattedMessage })
+        } finally {
+            logger.detachAppender(appender)
+        }
+    }
+
+    @Test
+    fun `uitval van Redis bij de sessiebewaking geeft een 500 en laat het request niet door (fail-closed)`() {
+        val sessie = sessie(demo).also { it.attributes[SessieAttributen.SID] = "sid-geheim-1" }
+        val register = mock<OidcSessieRegister>()
+        whenever(register.isBeeindigd(any(), any())).thenReturn(Mono.error(IllegalStateException("Redis weg")))
+
+        val resultaat = requestBijUitval(sessie, register)
+
+        assertThat(resultaat.status).isEqualTo(500)
+        assertThat(resultaat.doorgelaten).describedAs("de keten is niet bereikt").isFalse()
+    }
+
+    @Test
+    fun `de logregel bij uitval noemt tenant en fouttype en nooit sessie-ID, sid, BSN of de foutmelding`() {
+        val sessie = sessie(demo).also { it.attributes[SessieAttributen.SID] = "sid-geheim-1" }
+        val register = mock<OidcSessieRegister>()
+        whenever(register.isBeeindigd(any(), any())).thenReturn(Mono.error(IllegalStateException("Redis weg 999993653")))
+
+        val regel = requestBijUitval(sessie, register).foutregels.single()
+
+        assertThat(regel).contains("sessieopslag").contains("oin=${demo.oin.value}").contains("IllegalStateException")
+        assertThat(regel)
+            .doesNotContain(sessie.id)
+            .doesNotContain("sid-geheim-1")
+            .doesNotContain("999993653")
+            .doesNotContain("Redis weg")
+    }
+
+    @Test
+    fun `uitval van de sessieopslag bij het laden van de sessie geeft een 500, een logregel en laat het request niet door`() {
+        val sessie = sessie(demo)
+        val kapot =
+            object : WebSessionStore by store {
+                override fun retrieveSession(sessionId: String): Mono<WebSession> = Mono.error(IllegalStateException("Redis weg"))
+            }
+
+        val resultaat = requestBijUitval(sessie, mock<OidcSessieRegister>(), kapot)
+
+        assertThat(resultaat.status).isEqualTo(500)
+        assertThat(resultaat.doorgelaten).isFalse()
+        assertThat(resultaat.foutregels.single()).contains("oin=${demo.oin.value}").doesNotContain(sessie.id)
     }
 
     // --- sessietijden uit het echte demo-tenantbestand ---

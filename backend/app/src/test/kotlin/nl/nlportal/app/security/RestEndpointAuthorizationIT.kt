@@ -17,15 +17,19 @@ package nl.nlportal.app.security
 
 import nl.nlportal.app.TestApplication
 import nl.nlportal.core.security.config.SecurityEndpointsConfig
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Tag
 import org.junit.jupiter.api.TestFactory
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.TestInstance.Lifecycle.PER_CLASS
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.config.YamlPropertiesFactoryBean
 import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient
+import org.springframework.core.io.FileSystemResource
 import org.springframework.http.HttpMethod
 import org.springframework.test.web.reactive.server.WebTestClient
 import org.springframework.util.AntPathMatcher
@@ -94,7 +98,12 @@ class RestEndpointAuthorizationIT {
     @Autowired
     lateinit var securityEndpointsConfig: SecurityEndpointsConfig
 
+    /** De drie categorieën van de routeindeling (ADR 0026): beheer hoort op de managementpoort, niet op de applicatiepoort. */
+    private enum class Categorie { PUBLIEK, SESSIE, BEHEER }
+
     companion object {
+        private val BEHEER_PATRONEN = listOf("/actuator", "/actuator/**")
+        private val SESSIE_PATRONEN = listOf("/api/**")
         private val PATH_MATCHER = AntPathMatcher()
         private const val DUMMY_UUID = "00000000-0000-0000-0000-000000000001"
 
@@ -162,28 +171,140 @@ class RestEndpointAuthorizationIT {
             }
 
     // ============================================================
+    // Indeling: elke route is publiek, sessie of beheer (#1315)
+    // ============================================================
+
+    @Test
+    fun `every REST route is classified as public or session`() {
+        val nietIngedeeld = routes().filter { it.categorie == null }.map { "${it.method} ${it.path}" }
+
+        assertThat(nietIngedeeld)
+            .describedAs("Routes zonder indeling: leg ze vast als publiek (/api/public/**, /graphql) of sessie (/api/**)")
+            .isEmpty()
+        assertThat(routes()).isNotEmpty()
+    }
+
+    @Test
+    fun `no REST route is served in the management area on the application port`() {
+        val beheer = routes().filter { it.categorie == Categorie.BEHEER }.map { "${it.method} ${it.path}" }
+
+        assertThat(beheer).describedAs("Beheerroutes horen op de managementpoort, niet op de applicatiepoort").isEmpty()
+    }
+
+    @Test
+    fun `the shipped configuration puts the management area on its own port`() {
+        val geleverd =
+            YamlPropertiesFactoryBean()
+                .apply { setResources(FileSystemResource("src/main/resources/config/application.yml")) }
+                .getObject()!!
+
+        assertThat(geleverd.getProperty("management.server.port")).describedAs("managementpoort in de geleverde configuratie").isNotBlank()
+    }
+
+    @Test
+    fun `the classification catches an unclassified path`() {
+        val publiek = ALWAYS_PUBLIC_PATTERNS + "/api/public/**"
+
+        assertThat(classificeer("/intern/iets", publiek)).isNull()
+        assertThat(classificeer("/actuator/env", publiek)).isEqualTo(Categorie.BEHEER)
+        assertThat(classificeer("/api/public/x", publiek)).isEqualTo(Categorie.PUBLIEK)
+        assertThat(classificeer("/api/zaken", publiek)).isEqualTo(Categorie.SESSIE)
+    }
+
+    // ============================================================
+    // Onbekende paden: geen aanwijzing of een pad bestaat
+    // ============================================================
+
+    @Test
+    fun `an unknown path without a session answers exactly like an existing protected path`() {
+        val beschermd = routes().first { it.categorie == Categorie.SESSIE && it.method == HttpMethod.GET }
+        val bestaand = antwoord(HttpMethod.GET, beschermd.path)
+        val onbekend = antwoord(HttpMethod.GET, "/dit-pad-bestaat-niet-$DUMMY_UUID")
+
+        assertThat(bestaand.status).isEqualTo(401)
+        assertThat(onbekend).isEqualTo(bestaand)
+    }
+
+    @Test
+    fun `unknown paths in the session and management areas answer 401 without a session`() {
+        listOf("/api/bestaat-niet", "/actuator/env", "/actuator/heapdump").forEach { pad ->
+            assertThat(antwoord(HttpMethod.GET, pad).status).describedAs("GET $pad").isEqualTo(401)
+        }
+    }
+
+    @Test
+    fun `an unknown path in the public area answers 404, not 401`() {
+        assertThat(antwoord(HttpMethod.GET, "/api/public/bestaat-niet").status).isEqualTo(404)
+    }
+
+    // ============================================================
     // Endpoint discovery
     // ============================================================
 
+    private data class Route(
+        val method: HttpMethod,
+        val path: String,
+        val categorie: Categorie?,
+    )
+
+    private data class Antwoord(
+        val status: Int,
+        val body: String,
+        val wwwAuthenticate: String?,
+        val contentType: String?,
+    )
+
+    private fun antwoord(
+        method: HttpMethod,
+        pad: String,
+    ): Antwoord {
+        val resultaat =
+            client()
+                .method(method)
+                .uri(pad)
+                .exchange()
+                .returnResult(String::class.java)
+        return Antwoord(
+            resultaat.status.value(),
+            resultaat.responseBody
+                .collectList()
+                .block()
+                ?.joinToString("") ?: "",
+            resultaat.responseHeaders.getFirst("WWW-Authenticate"),
+            resultaat.responseHeaders.contentType?.toString(),
+        )
+    }
+
+    private fun routes(): List<Route> =
+        requestMappingHandlerMapping.handlerMethods
+            .flatMap { (info, _) -> resolveEndpoints(info) }
+            .distinctBy { (method, path) -> "$method $path" }
+            .map { (method, path) -> Route(method, path, classificeer(path, ALWAYS_PUBLIC_PATTERNS + securityEndpointsConfig.unsecured)) }
+
+    private fun classificeer(
+        path: String,
+        publicPatterns: List<String>,
+    ): Categorie? =
+        when {
+            isPublic(path, publicPatterns) -> Categorie.PUBLIEK
+            BEHEER_PATRONEN.any { PATH_MATCHER.match(it, path) } -> Categorie.BEHEER
+            SESSIE_PATRONEN.any { PATH_MATCHER.match(it, path) } -> Categorie.SESSIE
+            else -> null
+        }
+
     /**
      * Returns all registered REST endpoint combinations as triples of
-     * (HttpMethod, resolvedPath, isPublic).
+     * (HttpMethod, resolvedPath, isPublic), based on [routes].
      *
      * - Path variables like {id} and {documentId} are replaced with a dummy UUID
      *   so requests can be issued without needing real routing knowledge.
      * - Each (method, pattern) combination produces one entry.
      * - Methods with no explicit HTTP method mapping are skipped (e.g. OPTIONS catch-alls).
      */
-    private fun discoverEndpoints(): List<Triple<HttpMethod, String, Boolean>> {
-        val publicPatterns = ALWAYS_PUBLIC_PATTERNS + securityEndpointsConfig.unsecured
-
-        return requestMappingHandlerMapping.handlerMethods
-            .flatMap { (info, _) -> resolveEndpoints(info) }
-            .map { (method, path) ->
-                Triple(method, path, isPublic(path, publicPatterns))
-            }.distinctBy { (method, path, _) -> "$method $path" }
+    private fun discoverEndpoints(): List<Triple<HttpMethod, String, Boolean>> =
+        routes()
+            .map { Triple(it.method, it.path, it.categorie == Categorie.PUBLIEK) }
             .sortedWith(compareBy({ it.third }, { it.first.name() }, { it.second }))
-    }
 
     private fun resolveEndpoints(mappingInfo: org.springframework.web.reactive.result.method.RequestMappingInfo): List<Pair<HttpMethod, String>> {
         // In Spring WebFlux, RequestMappingInfo only has getPatternsCondition() (no getPathPatternsCondition).

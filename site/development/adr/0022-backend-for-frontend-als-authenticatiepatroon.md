@@ -162,7 +162,7 @@ en wie de OAuth-client is.
   `id_token_hint` bevat daardoor geen BSN en geen identificerende claims (`preferred_username`, `name`, `email`); `sub` is het
   Keycloak-gebruikers-ID. De rooktest `keycloak:bff-login-test` toetst dat.
 - **Restrisico: BSN in de Redis-sessie (afgedekt in #796).** De afgeleide identiteit, met het BSN van de ingelogde burger, staat in de sessie in Redis,
-  omdat modulecalls het BSN nodig hebben. Besluit (21-11): dit is een restrisico. Mitigaties: Redis-ACL, TLS naar Redis buiten
+  omdat modulecalls het BSN nodig hebben. Besluit (21-11): dit is een restrisico. Mitigaties: Redis-ACL (één gebruiker per cel; geen ACL per tenant, zie [ADR 0037](./0037-assume-breach-binnen-een-cel.md)), TLS naar Redis buiten
   ontwikkeling, geen persistentie, TTL op elke sleutel en een allowlist-serializer. De versleuteling op applicatieniveau die dit besluit als
   voorwaarde voor de eerste productie-uitrol noemde (AES-GCM, de sessie-ID als AAD; criterium in T26,
   [#525](https://github.com/pinkroccade/nl-portal/issues/525)) is gebouwd in [#796](https://github.com/pinkroccade/nl-portal/issues/796):
