@@ -14,7 +14,7 @@ Deze pagina is geschreven uit de chart, de ADR's en de documentatie. Niets is op
 | Zone | Bevat | Mag ontvangen van | Mag verzenden naar |
 |---|---|---|---|
 | Edge | Ingresscontroller of Gateway API-gateway, certificaat en host-allowlist per tenant | internet (443) | frontend en backend van de eigen cel, alleen de applicatiepoort |
-| Cel | frontend (8080), backend (applicatiepoort 8080, beheerpoort 8091), Redis van de cel | edge en binnen de cel (zie poorten) | zie egress |
+| Cel | frontend (8081), backend (applicatiepoort 8080, beheerpoort 8091), Redis van de cel | edge en binnen de cel (zie poorten) | zie egress |
 | Platform | Keycloak (publieke ID-broker), observability | backend van de cel | Keycloak: de bronnen van de IdP |
 | Bronnen | Open Zaak, Open Object, OpenKlant, OpenProduct, Haal Centraal, ClamAV | backend, via de cloud gateway waar die mTLS per gemeente doet | n.v.t. |
 
@@ -22,7 +22,7 @@ Deze pagina is geschreven uit de chart, de ADR's en de documentatie. Niets is op
 
 | Component | Poort | Bereikbaar voor | Nooit voor |
 |---|---|---|---|
-| frontend | 8080 | edge | andere cellen |
+| frontend | 8081 | edge | andere cellen |
 | backend, applicatiepoort | 8080 | edge, frontend van dezelfde cel | andere cellen |
 | backend, beheerpoort (`backend.management.port`) | 8091 | de scraper en de probes van het platform | edge, ingress, Service, andere cellen |
 | Redis | 6379 (TLS) | backend-pods van de eigen cel | alles anders |
@@ -100,7 +100,7 @@ spec:
         - namespaceSelector:
             matchLabels: {kubernetes.io/metadata.name: <ingress-namespace>}
       ports:
-        - {port: 8080, protocol: TCP}
+        - {port: 8081, protocol: TCP}
 ---
 # 4. Backend-egress: DNS, Redis van de cel, Keycloak en de bronnen (via de cloud gateway).
 apiVersion: networking.k8s.io/v1
@@ -129,6 +129,32 @@ spec:
         - ipBlock: {cidr: <keycloak-en-gateway-adressen>}            # of namespaceSelector voor Keycloak en de gateway
       ports:
         - {port: 443, protocol: TCP}
+---
+# 5. Frontend-egress: DNS en de backend van de cel (applicatiepoort).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-egress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: <release>
+      app.kubernetes.io/component: frontend
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: <release>
+              app.kubernetes.io/component: backend
+      ports:
+        - {port: 8080, protocol: TCP}
 ```
 
 Een NetworkPolicy werkt alleen als de CNI-plug-in ze afdwingt. Controleer dat voor je cluster ([verificatie](./how-to-netwerkscheiding-verifieren.md)).
