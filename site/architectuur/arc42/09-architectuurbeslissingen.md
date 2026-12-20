@@ -16,7 +16,7 @@ legt vast *dat* en *hoe* beslissingen worden vastgelegd.
   [spec](../../development/adr/0002-zgw-client-consolidation-spec.md) voor de concrete, nog te zetten
   implementatiestappen (nog niet uitgevoerd op het moment van schrijven).
 
-- [`0004-changelog-release-proces.md`](../../development/adr/0004-changelog-release-proces.md) — **voorgesteld**.
+- [`0004-changelog-release-proces.md`](../../development/adr/0004-changelog-release-proces.md) — **geaccepteerd (2026-12-21)**.
   `CHANGELOG.md` (Keep a Changelog + SemVer) wordt automatisch afgeleid uit Conventional Commits via
   de changelog-bot bij de promotie van een release (ADR 0019). Zie de bijbehorende
   [spec](../../development/adr/0004-changelog-release-proces-spec.md).
@@ -42,10 +42,10 @@ legt vast *dat* en *hoe* beslissingen worden vastgelegd.
   Tot en met de release van 1.0.0 mochten breaking changes zonder deprecation-periode; de 0.x-versies zijn historie.
   De versie is teruggezet van 4.1.0 (upstream) naar 0.1.0.
 
-- [`0036-compatibiliteitsbelofte-vanaf-1-0.md`](../../development/adr/0036-compatibiliteitsbelofte-vanaf-1-0.md) — **voorgesteld**.
+- [`0036-compatibiliteitsbelofte-vanaf-1-0.md`](../../development/adr/0036-compatibiliteitsbelofte-vanaf-1-0.md) — **geaccepteerd (2026-12-21)**.
   Vanaf 1.0.0 zuivere SemVer met een deprecation-periode van minimaal één minor-release voor de Helm-values en de
   REST-API; securityscans dagelijks; 1.0.0 is een bewuste handmatige versie-invoer.
-- [`0037-assume-breach-binnen-een-cel.md`](../../development/adr/0037-assume-breach-binnen-een-cel.md) — **voorgesteld**.
+- [`0037-assume-breach-binnen-een-cel.md`](../../development/adr/0037-assume-breach-binnen-een-cel.md) — **geaccepteerd (2026-12-21)**.
   De celgrens is de scheiding tussen tenants; geen sessiesleutel of Redis-ACL per tenant; vult ADR 0021 aan.
 
 - [`0013-stateless-backend-zonder-database.md`](../../development/adr/0013-stateless-backend-zonder-database.md) — **geaccepteerd**.
@@ -104,7 +104,7 @@ Nog niet als ADR vastgelegd:
 - [`0017-vluchtige-state-toegestaan.md`](../../development/adr/0017-vluchtige-state-toegestaan.md) — **geaccepteerd**.
   Verfijnt ADR 0013: geen *persistente* state; vluchtige state (sessies, cache) mag. Redis als
   sessieopslag is verplicht bij een BFF, als cache optioneel.
-- [`0018-performancetesten-met-k6-en-otel-agent-in-overlay.md`](../../development/adr/0018-performancetesten-met-k6-en-otel-agent-in-overlay.md) — **voorgesteld**.
+- [`0018-performancetesten-met-k6-en-otel-agent-in-overlay.md`](../../development/adr/0018-performancetesten-met-k6-en-otel-agent-in-overlay.md) — **geaccepteerd (2026-12-21)**.
   k6 als loadtool op de volledige compose-stack; tracing via een OTel-agent alleen in de perf-overlay,
   Micrometer in de app uitgesteld.
 - [`0019-trunk-based-continuous-delivery.md`](../../development/adr/0019-trunk-based-continuous-delivery.md) — **geaccepteerd** (2026-11-25, epic #604).
