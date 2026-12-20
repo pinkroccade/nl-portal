@@ -70,7 +70,7 @@ domeinen: [localhost]
 thema:
     titel: Mijn De Bosrand
     logo: /api/public/tenant-assets/logo.svg      # optioneel; een bestand uit de assetmap, of een data:-URI; als theme.logo naar de frontend
-    favicon: /api/public/tenant-assets/favicon.png   # optioneel; een bestand uit de assetmap; als theme.favicon
+    favicon: /api/public/tenant-assets/favicon.png   # optioneel; een bestand uit de assetmap of een data:-URI; als theme.favicon; zonder waarde houdt het tabblad de standaardfavicon
     stijl: ":root { --nlportal-header-bar-background-color: #03801f; }"   # optioneel; CSS met design tokens, als theme.style
     footer:                   # optioneel; vaste sleutels, alleen een URL per sleutel, als theme.footer
         privacy: https://gemeente.example/privacy

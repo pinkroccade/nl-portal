@@ -13,8 +13,10 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  applyFrontendTheme,
+  type Features,
   loadAndApplyFrontendConfig,
   loadFrontendConfig,
 } from "../../utils/frontend-config";
@@ -162,5 +164,70 @@ describe("loadAndApplyFrontendConfig", () => {
     expect(document.documentElement.classList.contains("gemeente-thema")).toBe(
       true,
     );
+  });
+});
+
+describe("applyFrontendTheme: favicon", () => {
+  const STANDAARD = "../pwa/favicon-196.png";
+  const metFavicon = (favicon?: string) =>
+    ({
+      ...structuredClone(featuresResponse),
+      theme: { logo: "logo.svg", style: ".x{}", favicon },
+    }) as unknown as Features;
+  const iconen = () =>
+    document.head.querySelectorAll<HTMLLinkElement>("link[rel=icon]");
+
+  beforeEach(() => {
+    document.head.innerHTML = `<link rel="icon" type="image/png" sizes="196x196" href="${STANDAARD}" />`;
+  });
+
+  it("zet de favicon van de tenant op het enige icon-element", () => {
+    applyFrontendTheme(metFavicon("/api/public/tenant-assets/favicon.svg"));
+
+    expect(iconen()).toHaveLength(1);
+    expect(iconen()[0].getAttribute("href")).toBe(
+      "/api/public/tenant-assets/favicon.svg",
+    );
+    expect(iconen()[0].getAttribute("type")).toBe("image/svg+xml");
+    expect(iconen()[0].hasAttribute("sizes")).toBe(false);
+  });
+
+  it("leidt het type af uit een data-URI", () => {
+    applyFrontendTheme(metFavicon("data:image/svg+xml,%3Csvg%2F%3E"));
+
+    expect(iconen()[0].getAttribute("type")).toBe("image/svg+xml");
+  });
+
+  it("laat het type weg als het niet te bepalen is", () => {
+    applyFrontendTheme(metFavicon("/api/public/tenant-assets/favicon"));
+
+    expect(iconen()[0].hasAttribute("type")).toBe(false);
+  });
+
+  it("verdubbelt het element niet bij een tweede toepassing", () => {
+    applyFrontendTheme(metFavicon("/a/een.png"));
+    applyFrontendTheme(metFavicon("/a/twee.png"));
+
+    expect(iconen()).toHaveLength(1);
+    expect(iconen()[0].getAttribute("href")).toBe("/a/twee.png");
+  });
+
+  it.each([undefined, ""])(
+    "houdt de standaardfavicon bij favicon %j",
+    (favicon) => {
+      applyFrontendTheme(metFavicon(favicon));
+
+      expect(iconen()).toHaveLength(1);
+      expect(iconen()[0].getAttribute("href")).toBe(STANDAARD);
+      expect(iconen()[0].getAttribute("type")).toBe("image/png");
+    },
+  );
+
+  it("maakt een icon-element aan als de pagina er geen heeft", () => {
+    document.head.innerHTML = "";
+
+    applyFrontendTheme(metFavicon("/a/een.png"));
+
+    expect(iconen()).toHaveLength(1);
   });
 });

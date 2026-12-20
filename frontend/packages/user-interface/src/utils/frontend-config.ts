@@ -54,6 +54,8 @@ export interface Features {
     /** Titel van het portaal voor deze tenant; ontbreekt bij een tenant zonder thematitel. */
     title?: string;
     logo: string;
+    /** Favicon van de tenant (data-URI of tenant-asset-URL); ontbreekt bij een tenant zonder favicon, dan geldt die uit index.html. */
+    favicon?: string;
     style: string;
     /** De footerlinks van de tenant; een niet ingestelde link ontbreekt en zonder links ontbreekt het blok. */
     footer?: FooterLinks;
@@ -247,6 +249,46 @@ export const loadAndApplyFrontendConfig = async (
   return features;
 };
 
+const FAVICON_TYPES: Record<string, string> = {
+  svg: "image/svg+xml",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  ico: "image/x-icon",
+};
+
+/** Het mediatype volgt uit de data-URI of de bestandsextensie; is het onbekend, dan blijft het weg. */
+const faviconType = (favicon: string): string | undefined => {
+  const dataType = /^data:(image\/[a-z0-9.+-]+)[;,]/i.exec(favicon)?.[1];
+
+  if (dataType) return dataType.toLowerCase();
+
+  const pad = favicon.split(/[?#]/)[0];
+  const extensie = /\.([a-z0-9]+)$/i.exec(pad)?.[1]?.toLowerCase();
+
+  return extensie ? FAVICON_TYPES[extensie] : undefined;
+};
+
+/**
+ * Zet de favicon van de tenant op het ene `<link rel="icon">`: een bestaand element wordt aangepast, zodat een tweede toepassing
+ * het niet verdubbelt. Zonder favicon blijft de vaste uit index.html staan.
+ */
+const applyFavicon = (favicon: string | undefined) => {
+  if (!favicon) return;
+
+  const link =
+    document.head.querySelector<HTMLLinkElement>("link[rel=icon]") ??
+    document.head.appendChild(document.createElement("link"));
+  const type = faviconType(favicon);
+
+  link.rel = "icon";
+  link.removeAttribute("sizes");
+  if (type) link.type = type;
+  else link.removeAttribute("type");
+  link.href = favicon;
+};
+
 export const applyFrontendTheme = (features: Features) => {
   const styleId = "nl-portal-frontend-theme";
   const styleNode =
@@ -260,6 +302,7 @@ export const applyFrontendTheme = (features: Features) => {
       ?.content || "";
   styleNode.textContent = features.theme.style ?? "";
   document.head.appendChild(styleNode);
+  applyFavicon(features.theme.favicon);
 
   if (themeClass) {
     document.documentElement.classList.add(themeClass);

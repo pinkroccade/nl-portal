@@ -6,8 +6,9 @@ domeinen:
     - localhost
 thema:
     titel: Mijn De Bosrand
-    # Eigen logo en stijl per tenant: de e2e-suite (tenant-thema.spec.ts, #915) toetst dat ze op /inloggen niet lekken.
+    # Eigen logo, favicon en stijl per tenant: de e2e-suite (tenant-thema.spec.ts, #915, #1396) toetst dat ze op /inloggen niet lekken.
     logo: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='40'%3E%3Crect width='120' height='40' fill='%2303801f'/%3E%3C/svg%3E"
+    favicon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%2303801f'/%3E%3C/svg%3E"
     stijl: ":root { --nlportal-header-bar-background-color: #03801f; }"
 authenticatie:
     # De publieke issuer: zo ziet de browser de realm (poort 8082 is de standaard).

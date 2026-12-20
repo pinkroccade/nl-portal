@@ -183,7 +183,7 @@ binaryData:
   favicon.png: <base64 van favicon.png>
 ```
 
-Zet in het tenantbestand `thema.logo: /api/public/tenant-assets/logo.svg` (en eventueel `thema.favicon` naar `favicon.png`). Koppel de ConfigMap in de Helm-values, met de assetmap als omgevingsvariabele en één mount per tenant, met de OIN in het pad:
+Zet in het tenantbestand `thema.logo: /api/public/tenant-assets/logo.svg` (en eventueel `thema.favicon` naar `favicon.png`; de frontend zet die op het tabblad, zonder favicon blijft de standaardfavicon). Koppel de ConfigMap in de Helm-values, met de assetmap als omgevingsvariabele en één mount per tenant, met de OIN in het pad:
 
 ```yaml
 backend:

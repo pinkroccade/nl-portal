@@ -16,7 +16,7 @@ enkele REST-aanroepen (`/api/...`), allemaal same-origin. Ze praat nooit zelf me
 ([arc42 4.2](../architectuur/arc42/04-oplossingsstrategie.md)).
 
 Welke functies zichtbaar zijn, komt uit de backend: bij het opstarten haalt `FrontendConfigProvider` (boven `SessionProvider`, zodat ook de inlogpagina het tenantthema heeft) de
-frontend-configuratie (feature-toggles, thema, logo) op. De frontend verbergt dus wat een tenant niet mag; de
+frontend-configuratie (feature-toggles, thema, logo, favicon) op. De frontend verbergt dus wat een tenant niet mag; de
 echte afdwinging blijft in de backend ([ADR 0026](./adr/0026-least-functionality-in-een-gedeelde-runtime.md)).
 Die ophaling loopt via `loadAndApplyFrontendConfig` (`user-interface/src/utils/frontend-config.ts`):
 één gedeelde helper met een time-out en een paar herpogingen. Mislukt het alsnog, dan toont het portaal
