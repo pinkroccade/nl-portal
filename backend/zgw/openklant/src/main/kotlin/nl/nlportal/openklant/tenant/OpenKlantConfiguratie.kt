@@ -30,7 +30,9 @@ data class OpenKlantConfiguratie(
     val klantContactCodeRegister: KlantContactCodeRegister? = null,
 ) {
     data class KlantContactCodeRegister(
+        /** Het codeRegister van een zaak als onderwerpobject van een klantcontact; weglaten geeft geen codeRegister bij zaken. */
         val zaak: String? = null,
+        /** Het codeRegister van een product als onderwerpobject van een klantcontact; weglaten geeft geen codeRegister bij producten. */
         val product: String? = null,
     )
 }
