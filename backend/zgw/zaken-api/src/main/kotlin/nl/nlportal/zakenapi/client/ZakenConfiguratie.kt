@@ -94,9 +94,13 @@ data class ZaakBronConfiguratie(
  * [besluiten] is optioneel: een bron zonder Besluiten-koppeling heeft geen besluiten.
  */
 data class ZaakBronKoppelingen(
+    /** De naam van de koppeling met het zaaksysteem (Zaken API) van deze bron. */
     val zaken: String,
+    /** De naam van de koppeling met de catalogus (Catalogi API) waar de zaaktypen van deze bron in staan. */
     val catalogi: String,
+    /** De naam van de documenten-API (een sleutel van `modules.documenten-api.documentApis`) waar de documenten van deze bron staan. */
     val documenten: String,
+    /** De naam van de koppeling met de Besluiten API; weglaten betekent dat deze bron geen besluiten heeft. */
     val besluiten: String? = null,
 )
 

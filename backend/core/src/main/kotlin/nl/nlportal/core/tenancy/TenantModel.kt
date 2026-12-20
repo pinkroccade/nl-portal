@@ -75,10 +75,15 @@ enum class Betrouwbaarheidsniveau(
 
 /** Het uiterlijk van de gemeente; de frontend haalt dit per tenant op. */
 data class Thema(
+    /** De naam van de portal zoals de inwoner die ziet, bijvoorbeeld in de titel van het browsertabblad. */
     val titel: String,
+    /** Het logo van de gemeente: een verwijzing naar een bestand in de assetmap van de tenant (`/api/public/tenant-assets/<bestand>`, PNG, JPEG, WebP of SVG tot 256 KiB) of een `data:`-URI. Weglaten laat het logo uit het tenantbestand weg. */
     val logo: String? = null,
+    /** Het pictogram in het browsertabblad, met dezelfde mogelijkheden en eisen als `logo`. Weglaten laat het pictogram uit het tenantbestand weg. */
     val favicon: String? = null,
+    /** CSS-tekst die het uiterlijk van de portal aanpast (kleuren en lettertypen); de frontend zet hem in één inline stijlblok. Weglaten voegt geen eigen stijl toe. */
     val stijl: String? = null,
+    /** De links onderaan de portal. Weglaten geeft geen footerlinks uit het tenantbestand. */
     val footer: ThemaFooter? = null,
 )
 
@@ -87,14 +92,23 @@ data class Thema(
  * ingesteld wordt niet getoond. Alle links zijn `https:`, het telefoonnummer is een `tel:`-link (zie [ThemaFooter.ONGELDIG]).
  */
 data class ThemaFooter(
+    /** Verwijzing naar de privacyverklaring van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg. */
     val privacy: String? = null,
+    /** Verwijzing naar de gebruiksvoorwaarden, een `https:`-URL zonder spaties. Weglaten laat de link weg. */
     val voorwaarden: String? = null,
+    /** Verwijzing naar de proclaimer (disclaimer) van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg. */
     val proclaimer: String? = null,
+    /** Verwijzing naar de toegankelijkheidsverklaring van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg. */
     val toegankelijkheid: String? = null,
+    /** Verwijzing naar de cookieverklaring van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg. */
     val cookies: String? = null,
+    /** Verwijzing naar de vacaturepagina van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg. */
     val vacatures: String? = null,
+    /** Verwijzing naar de persinformatie van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg. */
     val pers: String? = null,
+    /** Het telefoonnummer van de gemeente als `tel:`-link zonder spaties. Weglaten laat de link weg. */
     val telefoon: String? = null,
+    /** Verwijzing naar het contactformulier van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg. */
     val contactformulier: String? = null,
 ) {
     /** De ingestelde links per sleutel, zoals die in het tenantbestand heten. */
@@ -127,7 +141,9 @@ data class ThemaFooter(
 
 /** Sessietijden (ADR 0022 besluit 5): een tenant mag alleen strenger instellen dan 15 minuten en 8 uur. */
 data class Sessie(
+    /** Hoe lang een ingelogde gebruiker niets mag doen voordat de portaalsessie verloopt. Hoogstens 15 minuten en niet langer dan `absoluut`; weglaten geeft 15 minuten. */
     val inactiviteit: Duration = MAX_INACTIVITEIT,
+    /** Hoe lang een portaalsessie hoogstens duurt, ook bij continu gebruik, gerekend vanaf het inloggen. Hoogstens 8 uur; weglaten geeft 8 uur. */
     val absoluut: Duration = MAX_ABSOLUUT,
 ) {
     fun binnenGrenzen() =
@@ -216,13 +232,21 @@ enum class TenantKoppelingAuthType(
 
 /** Authenticatie van een koppeling; welke velden verplicht zijn hangt van [type] af (zie [ontbrekendeVelden]). */
 data class TenantKoppelingAuth(
+    /** Hoe de portal zich bij het bronsysteem bekendmaakt; bepaalt welke van de overige velden verplicht zijn. */
     val type: TenantKoppelingAuthType,
+    /** De naam van de HTTP-header waarin de API-sleutel meegaat. Verplicht bij `api-key`; een geldige headernaam, niet Host, Cookie, Content-Length of Transfer-Encoding. */
     val headerNaam: String? = null,
+    /** Verwijzing naar het geheim met de API-sleutel zelf. Verplicht bij `api-key`. */
     val waarde: GeheimVerwijzing? = null,
+    /** Verwijzing naar het geheim met het vaste token. Verplicht bij `bearer`. */
     val token: GeheimVerwijzing? = null,
+    /** De client-ID waarmee de portal zich bij het bronsysteem aanmeldt (bij `gcs-v1-hmac` het sleutel-ID). Verplicht bij `zgw-jwt`, `oauth2-client-credentials`, `oauth2-private-key-jwt` en `gcs-v1-hmac`. */
     @NietErfbaar val clientId: String? = null,
+    /** Verwijzing naar het geheim dat bij de client-ID hoort. Verplicht bij `zgw-jwt`, `oauth2-client-credentials` en `gcs-v1-hmac`; bij `zgw-jwt` minstens 32 tekens lang. */
     val secret: GeheimVerwijzing? = null,
+    /** Het adres waar de portal een toegangstoken ophaalt, een `http(s)`-URL zonder inloggegevens (in productie en acceptatie alleen `https`). Verplicht bij `oauth2-client-credentials` en `oauth2-private-key-jwt`. */
     val tokenUrl: String? = null,
+    /** Het pad naar de private sleutel waarmee de portal zich aanmeldt. Verplicht bij `oauth2-private-key-jwt`; het pad staat in een map met de OIN van deze tenant en nergens in een map van een andere tenant. */
     @NietErfbaar val privateKeyBestand: String? = null,
 ) {
     /** De namen (zoals in het tenantbestand) van de verplichte velden die voor [type] nog ontbreken. */
@@ -246,9 +270,13 @@ data class TenantKoppelingAuth(
  * de modulenaam, of een eigen naam voor een tweede koppeling van dezelfde module (`registry.current(module, naam)`).
  */
 data class TenantKoppeling(
+    /** Het basisadres van het bronsysteem, een `http(s)`-URL met een host en zonder inloggegevens; in productie en acceptatie alleen `https`. */
     val url: String,
+    /** Hoe de portal zich bij dit bronsysteem authenticeert. */
     val auth: TenantKoppelingAuth,
+    /** De leverancier van het bronsysteem, ter informatie bij de koppeling. Weglaten laat het onbekend; het verandert het gedrag niet. */
     val leverancier: String? = null,
+    /** De versie van het bronsysteem of van zijn API. Weglaten laat het onbekend; het verandert het gedrag niet. */
     val versie: String? = null,
 )
 
@@ -260,30 +288,51 @@ data class TenantKoppeling(
  * hier maar bij de module; schema en loader lezen ze via de SPI.
  */
 data class TenantBestand(
+    /** Het OIN van de gemeente: twintig cijfers, tussen aanhalingstekens. Het bestand heet `<oin>.yaml`. Staat nooit in de gedeelde basis. */
     val oin: String,
+    /** De naam van de gemeente, zoals die bij de inlogdienst als clientnaam verschijnt. Staat nooit in de gedeelde basis. */
     val naam: String,
+    /** Soort omgeving: `productie`, `acceptatie`, `test` of `ontwikkeling`. In productie en acceptatie zijn koppelingen alleen `https`; in productie is inloggen met gebruikersnaam niet toegestaan en is het minimumniveau minstens substantieel. */
     val omgevingstype: Omgevingstype,
+    /** De hostnamen waarop de portal van deze gemeente bereikbaar is, in kleine letters, zonder poort of IP-adres. Minstens één; een domein hoort bij precies één tenant. Staat nooit in de gedeelde basis. */
     val domeinen: List<String>,
+    /** Het uiterlijk van de portal van deze gemeente. */
     val thema: Thema,
+    /** De inlogmiddelen die deze gemeente aanbiedt. Minstens één; `gebruikersnaam` alleen buiten productie. */
     val inlogmiddelen: List<Inlogmiddel>,
+    /** De registratie van de portal bij de Keycloak-realm van de gemeente. */
     val authenticatie: Authenticatie,
+    /** Het laagste betrouwbaarheidsniveau waarmee een gebruiker mag inloggen; weglaten geeft `substantieel`. In productie niet lager dan substantieel. */
     val minimumNiveau: Betrouwbaarheidsniveau = Betrouwbaarheidsniveau.SUBSTANTIEEL,
+    /** De sessietijden van de portaalsessie; weglaten geeft de maximale tijden (15 minuten inactiviteit, 8 uur absoluut). */
     val sessie: Sessie = Sessie(),
+    /** De bronsystemen van deze gemeente, onder een eigen naam: de modulenaam, of een eigen naam voor een tweede koppeling van dezelfde module. Weglaten geeft geen koppelingen. */
     val koppelingen: Map<String, TenantKoppeling> = emptyMap(),
+    /** De instellingen per module, onder de modulenaam. Alleen een module met een eigen configuratie hoort hier; weglaten geeft geen modulegegevens. */
     val modules: Map<String, Any?> = emptyMap(),
 )
 
 /** Het onveranderlijke domeinmodel van één tenant, na validatie. */
 data class TenantDefinition(
+    /** Het OIN van de gemeente, de sleutel van de tenant. */
     val oin: Oin,
+    /** De naam van de gemeente. */
     val naam: String,
+    /** Soort omgeving: productie, acceptatie, test of ontwikkeling. */
     val omgevingstype: Omgevingstype,
+    /** De hostnamen waarop de portal van deze gemeente bereikbaar is. */
     val domeinen: List<String>,
+    /** Het uiterlijk van de portal van deze gemeente. */
     val thema: Thema,
+    /** De inlogmiddelen die deze gemeente aanbiedt. */
     val inlogmiddelen: Set<Inlogmiddel>,
+    /** De registratie van de portal bij de Keycloak-realm van de gemeente. */
     val authenticatie: Authenticatie,
+    /** Het laagste betrouwbaarheidsniveau waarmee een gebruiker mag inloggen. */
     val minimumNiveau: Betrouwbaarheidsniveau,
+    /** De sessietijden van de portaalsessie. */
     val sessie: Sessie,
+    /** De bronsystemen van deze gemeente, onder hun koppelingsnaam. */
     val koppelingen: Map<String, TenantKoppeling> = emptyMap(),
     /** De gebonden en gevalideerde modulegegevens per modulenaam; lees ze via [module]. */
     val modules: Map<String, Any> = emptyMap(),

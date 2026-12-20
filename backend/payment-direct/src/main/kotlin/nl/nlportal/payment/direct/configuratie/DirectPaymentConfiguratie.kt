@@ -25,13 +25,16 @@ import nl.nlportal.core.tenancy.NietErfbaar
 data class DirectPaymentConfiguratie(
     /** De URL die de betaalprovider aanroept; zet hem in het verzoek zodat hij per omgeving en tenant verschilt. */
     @NietErfbaar val webhookUrl: String? = null,
+    /** De URL van een eigen sjabloon (huisstijl) voor de betaalpagina van de provider; weglaten geeft de standaardpagina van de provider. */
     @NietErfbaar val customTemplateUrl: String? = null,
+    /** Of de betaalpagina van de provider na de betaling zelf een resultaatpagina toont; weglaten geeft niet (de inwoner gaat direct terug naar het portaal). */
     @NietErfbaar val toonResultaatPagina: Boolean = false,
     /**
      * De hosts waarnaar de `redirectUrl` van een betaling mag wijzen (de gehoste betaalpagina van de provider, niet zijn API-host): hostnamen
      * in kleine letters met optioneel een poort, zonder schema, pad of jokerteken, minstens een. Een URL buiten de lijst bereikt de frontend niet (ASVS 3.7.2).
      */
     @NietErfbaar val redirectHosts: List<String>,
+    /** De betaalprofielen van de tenant per naam, minstens één; een betaling kiest een profiel op naam of op PSP-ID. */
     @NietErfbaar val profielen: Map<String, DirectPaymentProfiel>,
 ) {
     /** Het profiel met deze naam, anders het profiel met dit PSP-ID. */
@@ -40,16 +43,23 @@ data class DirectPaymentConfiguratie(
 
 /** Eén betaalprofiel (een PSP-ID) van een tenant. */
 data class DirectPaymentProfiel(
+    /** Het PSP-ID: de merchant-identificatie van de gemeente bij de betaalprovider. */
     val pspId: String,
+    /** De taal van de betaalpagina; weglaten geeft `nl_NL`, tenzij het verzoek een taal meegeeft. */
     val taal: String = "nl_NL",
+    /** De valuta van de betaling als ISO-code; weglaten geeft `EUR`. */
     val valuta: String = "EUR",
+    /** De pagina waar de inwoner na de betaling terugkomt, tenzij het verzoek een eigen adres meegeeft. */
     val returnUrl: String,
     /** De koppeling onder `koppelingen` met de url en de API-sleutel van dit profiel; standaard die met de modulenaam. */
     val koppeling: String? = null,
     /** Het sleutel-ID waarmee de provider de postsale-webhook ondertekent; geen geheim, maar wel van één tenant. */
     @NietErfbaar val webhookSleutelId: String? = null,
+    /** Verwijzing naar het geheim waarmee de handtekening van de postsale-webhook wordt gecontroleerd; hoort samen met `webhookSleutelId`. */
     val webhookGeheim: GeheimVerwijzing? = null,
+    /** Of de inwoner met een creditcard mag betalen; weglaten geeft niet. */
     val creditcardAan: Boolean = false,
+    /** Hoe vaak een inwoner een mislukte betaling mag herhalen, minstens 1; weglaten geeft 1. */
     val aantalPogingen: Int = 1,
 ) {
     fun koppelingNaam(): String = koppeling ?: DirectPaymentTenantConfiguratie.NAAM
