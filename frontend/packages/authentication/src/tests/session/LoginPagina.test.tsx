@@ -104,6 +104,14 @@ describe("LoginPagina", () => {
     ).not.toBeNull();
   });
 
+  // Den Haag-loginstory (gemeten, #834): paginatitel in de grootte van een tweede-niveaukop (31 px), niet die van een
+  // eerste-niveaukop (44 px). De kop blijft semantisch een h1; alleen de grootte komt uit het kopniveau-2-token.
+  it("geeft de h1 de kopgrootte van niveau 2 via een eigen klasse, zonder een vaste maat", () => {
+    render(["digid"]);
+    const kop = container.querySelector("h1")!;
+    expect(kop.className).toMatch(/titel/);
+  });
+
   it("toont geen kaarten zonder loginPad", () => {
     act(() =>
       root.render(

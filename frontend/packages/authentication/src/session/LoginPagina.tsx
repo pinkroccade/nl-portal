@@ -98,7 +98,7 @@ export const LoginPagina = ({
           {organisatie && (
             <Paragraph className={stijl.organisatie}>{organisatie}</Paragraph>
           )}
-          <Heading1>
+          <Heading1 className={stijl.titel}>
             <FormattedMessage id="auth.login.title" />
           </Heading1>
           {intro && <Paragraph>{intro}</Paragraph>}

@@ -144,7 +144,7 @@ Details van de backendkant staan in [arc42 8.1](../architectuur/arc42/08-dwarsdo
   tenant aan te passen. Stylelint dwingt dat af voor `*.module.css` en `*.module.scss`: geen hexkleur
   (`color-no-hex`), geen vast lettertype (alleen `var(...)` of `inherit`) en geen harde lengte, lettergewicht of kleurfunctie voor spacing, lettergrootte,
   hoekafronding en kleur. Gebruik een token (bijvoorbeeld `var(--denhaag-size-200)`, `var(--nlportal-font-family-text)` of
-  `var(--denhaag-font-weight-bold)`). Een test op `LoginPagina` bewaakt dat de inlogpagina de `denhaag-card-*`-klassen rendert.
+  `var(--denhaag-font-weight-bold)`). Een test op `LoginPagina` bewaakt dat de inlogpagina de `denhaag-card-*`-klassen rendert; de gemeten maten staan in [Inlogpagina: meting tegen de Den Haag-story](./inlogpagina-meting.md).
 
 ## 7. Teksten en meertaligheid
 
