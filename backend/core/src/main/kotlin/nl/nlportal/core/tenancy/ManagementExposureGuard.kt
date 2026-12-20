@@ -43,6 +43,21 @@ class ManagementExposureGuard(
             } else if (beheerpoort != 0 && beheerpoort == serverpoort) {
                 add("management.server.port is gelijk aan server.port; de actuator mag niet op de applicatiepoort")
             }
+            if (binder.bind("nl-portal.beheer.mtls", Boolean::class.javaObjectType).orElse(false) == true) {
+                val tls = binder.bind("management.server.ssl.enabled", Boolean::class.javaObjectType).orElse(false) == true
+                val clientAuth =
+                    binder
+                        .bind("management.server.ssl.client-auth", String::class.java)
+                        .orElse("none")
+                        ?.trim()
+                        ?.lowercase()
+                if (!tls || clientAuth !in setOf("want", "need")) {
+                    add("nl-portal.beheer.mtls vraagt TLS op de managementpoort met management.server.ssl.enabled=true en client-auth want of need")
+                }
+                if (!heeftClientTruststore(binder)) {
+                    add("nl-portal.beheer.mtls vraagt een truststore met alleen de client-CA (management.server.ssl.bundle met truststore, of management.server.ssl.trust-store); zonder geldt de JVM-standaard en vertrouwt de poort elke publieke CA")
+                }
+            }
             val exposure: List<String> = binder.bind("management.endpoints.web.exposure.include", Bindable.listOf(String::class.java)).orElse(null).orEmpty()
             val bloot =
                 exposure
@@ -51,6 +66,15 @@ class ManagementExposureGuard(
             VERBODEN.filter { it in bloot }.forEach { add("Het endpoint '$it' mag niet in de exposure: configuratie is niet live te wijzigen") }
         }
 
+
+    /** Een truststore voor de clientcertificaten: in de SSL-bundle (jks of pem) of als `management.server.ssl.trust-store`. */
+    private fun heeftClientTruststore(binder: Binder): Boolean {
+        fun gevuld(naam: String) = !binder.bind(naam, String::class.java).orElse(null).isNullOrBlank()
+        if (gevuld("management.server.ssl.trust-store")) return true
+        val bundel = binder.bind("management.server.ssl.bundle", String::class.java).orElse(null)?.trim()
+        if (bundel.isNullOrEmpty()) return false
+        return gevuld("spring.ssl.bundle.jks.$bundel.truststore.location") || gevuld("spring.ssl.bundle.pem.$bundel.truststore.certificate")
+    }
     private companion object {
         const val STANDAARD_SERVERPOORT = 8080
         val VERBODEN = listOf("refresh", "restart")
