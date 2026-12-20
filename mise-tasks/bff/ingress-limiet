@@ -139,6 +139,21 @@ controleer() { # <naam> <whoami-uitvoer> <verwacht pod-IP>
 controleer client-a "$UIT_A" "$A_IP"
 controleer client-b "$UIT_B" "$B_IP"
 
+# Wat de ingress met een door de client meegestuurde X-Forwarded-For doet, hangt van de controller af; de toets legt per variant vast wat hij ziet.
+VERVALST_WAARDE=203.0.113.99
+VERVALST_XFF="$(veld "$UIT_VERVALST" X-Forwarded-For)"
+case "$VARIANT" in
+    nginx)
+        [ "$VERVALST_XFF" = "$A_IP" ] || { echo "FOUT: ingress-nginx hoort een meegestuurde X-Forwarded-For te overschrijven met het client-IP ($A_IP), kreeg '$VERVALST_XFF'." >&2; exit 1; }
+        ;;
+    istio)
+        case "$VERVALST_XFF" in
+            "$VERVALST_WAARDE,"*"$A_IP") ;;
+            *) echo "FOUT: Istio hoort het client-IP rechts toe te voegen aan de meegestuurde waarde, kreeg '$VERVALST_XFF'." >&2; exit 1 ;;
+        esac
+        ;;
+esac
+
 # RemoteAddr van whoami is "ip:poort" van de verbinding, dus het adres van de ingress-pod.
 REMOTE="$(veld "$UIT_A" RemoteAddr)"
 {
@@ -147,11 +162,27 @@ REMOTE="$(veld "$UIT_A" RemoteAddr)"
     echo "clientA.xff=$(veld "$UIT_A" X-Forwarded-For)"
     echo "clientB.ip=$B_IP"
     echo "clientB.xff=$(veld "$UIT_B" X-Forwarded-For)"
-    echo "vervalst.xff=$(veld "$UIT_VERVALST" X-Forwarded-For)"
+    echo "variant=$VARIANT"
+    echo "vervalst.waarde=$VERVALST_WAARDE"
+    echo "vervalst.xff=$VERVALST_XFF"
 } > "$WORK/waarnemingen.properties"
 echo "ingress-limiet: waarnemingen"
 cat "$WORK/waarnemingen.properties"
 
 cd backend
-NLPORTAL_INGRESS_WAARNEMINGEN="$WORK/waarnemingen.properties" ./gradlew :bff-authentication:cleanTest :bff-authentication:test \
+NLPORTAL_INGRESS_VERPLICHT=true NLPORTAL_INGRESS_WAARNEMINGEN="$WORK/waarnemingen.properties" ./gradlew :bff-authentication:cleanTest :bff-authentication:test \
     --tests 'nl.nlportal.bff.IngressHerkomstTest' --console=plain
+
+# Anti-skip-gate: een groene Gradle-run bewijst niets als de tests overgeslagen zijn of niet gedraaid hebben (assumeTrue, een andere naam, een filter dat
+# niets vindt). Lees daarom het testrapport: alle verwachte tests moeten gedraaid hebben, zonder skipped, failures of errors.
+VERWACHT_TESTS=4
+RAPPORT=bff-authentication/build/test-results/test/TEST-nl.nlportal.bff.IngressHerkomstTest.xml
+[ -f "$RAPPORT" ] || { echo "FOUT: testrapport $RAPPORT ontbreekt: IngressHerkomstTest heeft niet gedraaid." >&2; exit 1; }
+KOP="$(grep -m1 '<testsuite ' "$RAPPORT")"
+attr() { printf '%s\n' "$KOP" | sed -n "s/.* $1=\"\([0-9]*\)\".*/\1/p"; }
+TESTS="$(attr tests)"; SKIPPED="$(attr skipped)"; FAILURES="$(attr failures)"; ERRORS="$(attr errors)"
+echo "ingress-limiet: tests=$TESTS skipped=$SKIPPED failures=$FAILURES errors=$ERRORS (verwacht tests=$VERWACHT_TESTS)"
+if [ "${TESTS:-0}" -ne "$VERWACHT_TESTS" ] || [ "${SKIPPED:-1}" -ne 0 ] || [ "${FAILURES:-1}" -ne 0 ] || [ "${ERRORS:-1}" -ne 0 ]; then
+    echo "FOUT: IngressHerkomstTest moet $VERWACHT_TESTS tests draaien zonder skipped, failures of errors." >&2
+    exit 1
+fi
