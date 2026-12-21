@@ -72,3 +72,10 @@ describe("controleerDescribedby", () => {
     expect(() => controleerDescribedby(html("/llms.txt"), "/nl-portal/")).toThrow(/describedby/);
   });
 });
+
+describe("controleerDescribedby, precies één", () => {
+  it("faalt bij een dubbele describedby-link", () => {
+    const dubbel = '<link rel="describedby" type="text/plain" href="/llms.txt"><link href="/llms.txt" rel="describedby">';
+    expect(() => controleerDescribedby(dubbel, "/")).toThrow(/precies één/);
+  });
+});

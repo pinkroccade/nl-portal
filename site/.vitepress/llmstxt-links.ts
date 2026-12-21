@@ -39,8 +39,10 @@ export function controleerDescribedby(html: string, base: string): void {
   const voorvoegsel = base.endsWith("/") ? base : `${base}/`;
   const verwacht = `${voorvoegsel}llms.txt`;
   const links = html.match(/<link\b[^>]*>/g) ?? [];
-  const gevonden = links.some(
+  const gevonden = links.filter(
     (link) => /\brel="describedby"/.test(link) && link.includes(`href="${verwacht}"`),
-  );
-  if (!gevonden) throw new Error(`index.html mist <link rel="describedby" href="${verwacht}">`);
+  ).length;
+  if (gevonden !== 1) {
+    throw new Error(`index.html moet precies één <link rel="describedby" href="${verwacht}"> hebben, gevonden: ${gevonden}`);
+  }
 }
