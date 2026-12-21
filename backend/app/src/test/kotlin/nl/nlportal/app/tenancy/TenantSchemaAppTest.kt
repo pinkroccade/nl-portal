@@ -44,11 +44,20 @@ class TenantSchemaAppTest {
     }
 
     @Test
-    fun `elke omschrijving van de referentie bereikt het schema`() {
+    fun `elke omschrijving van de referentie staat als description op hetzelfde pad in het schema`() {
+        val mapper = JsonMapper.builder().build()
+        val schema = mapper.readTree(TenantSchemaBouwer.generate())
         val omschrijvingen = TenantSchemaBouwer.omschrijvingen(Files.readString(Path.of("../schema/referentie.json")))
-        val aantalInSchema = Regex("\"description\"").findAll(TenantSchemaBouwer.generate()).count()
 
         assertThat(omschrijvingen).hasSizeGreaterThan(100)
-        assertThat(aantalInSchema).isGreaterThanOrEqualTo(omschrijvingen.size)
+        omschrijvingen.forEach { (pad, omschrijving) ->
+            val knoop =
+                pad.split('.').fold(schema) { huidig, segment ->
+                    // Een element van een lijst of map staat in de referentie onder een sterretje.
+                    if (segment == "*") huidig["items"] ?: huidig["additionalProperties"] else huidig["properties"][segment]
+                }
+            // Een duurveld krijgt achter de omschrijving nog de vaste uitleg van het type.
+            assertThat(knoop["description"].asString()).describedAs(pad).startsWith(omschrijving)
+        }
     }
 }
