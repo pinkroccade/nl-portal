@@ -184,6 +184,7 @@ settings:
 overrides:
   rolldown: 1.4.0
   uuid@9: 14.0.3
+  '@gemeente-denhaag/breadcrumb': 5.3.2
   lodash-es: 4.18.1
   shell-quote: 1.12.0
   '@fastify/busboy': 3.2.7

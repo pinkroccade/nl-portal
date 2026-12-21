@@ -68,6 +68,11 @@
     ],
     "packageRules": [
         {
+            "description": "Breadcrumb van het design system staat vast op 5.3.2 omdat onze pnpm-patch (frontend/patches) alleen op die versie past. Bump hem bewust samen met een nieuwe patch, of haal beide weg zodra upstream een title-prop heeft.",
+            "matchPackageNames": ["@gemeente-denhaag/breadcrumb"],
+            "enabled": false
+        },
+        {
             "description": "Eigen images (ghcr.io/pinkroccade/nl-portal-*) niet pinnen op digest: de chart-default is een tag uit de appVersion, en de kind-test laadt lokaal gebouwde images op tag.",
             "matchPackageNames": ["/^ghcr[.]io/pinkroccade/nl-portal-/"],
             "pinDigests": false
