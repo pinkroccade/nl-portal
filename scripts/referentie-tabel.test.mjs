@@ -47,8 +47,21 @@ test("een enumwaarde zonder spelling krijgt een streepje, met spelling de tenant
   assert.match(tekst, /\| — \| `GEEN_STATUS` \| Zonder &lt;spelling&gt;\. \|/);
 });
 
-test("cel laat code staan en maakt HTML en interpolatie onschadelijk", () => {
+test("cel laat code staan en maakt HTML, interpolatie en Markdown-opmaak onschadelijk", () => {
   assert.equal(cel("a <b> `x<y|z>` {{ q }}"), "a &lt;b&gt; `x<y\\|z>` { { q }}");
+  assert.equal(cel("a*b_c\\d"), "a\\*b\\_c\\\\d");
+});
+
+test("een KDoc-verwijzing wordt code, een Markdown-link blijft staan", () => {
+  assert.equal(cel("geeft [STANDAARD_CLIENT_ID] of [Klasse.veld]."), "geeft `STANDAARD_CLIENT_ID` of `Klasse.veld`.");
+  assert.equal(cel("zie [tekst](url)"), "zie [tekst](url)");
+});
+
+test("de volgorde is vast: velden op pad, enums op naam, ongeacht de volgorde in de invoer", () => {
+  const omgekeerd = { versie: 1, velden: [...voorbeeld.velden].reverse(), enums: [...voorbeeld.enums].reverse() };
+  assert.equal(renderBlok(omgekeerd), renderBlok(voorbeeld));
+  const paden = renderVelden(voorbeeld.velden).split("\n").slice(2).map((r) => r.split("`")[1]);
+  assert.deepEqual(paden, [...paden].sort());
 });
 
 test("vervangBlok vervangt alleen wat tussen de markeringen staat en weigert een document zonder markeringen", () => {

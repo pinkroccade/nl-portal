@@ -15,16 +15,26 @@ export const DOC = "site/hosting-en-configuratie/tenantbestand-referentie.md";
 export const START = "<!-- referentie:start (gegenereerd door scripts/referentie-tabel.mjs uit referentie.json; wijzig de KDoc, niet dit blok) -->";
 export const EINDE = "<!-- referentie:einde -->";
 
-/** Maakt tekst veilig voor een tabelcel: geen pipes, regeleinden, HTML of Vue-interpolatie; code tussen backticks blijft staan. */
+/**
+ * Maakt tekst veilig voor een tabelcel: KDoc-verwijzingen (`[NAAM]`) worden code, en buiten code-spans worden backslash, pipe,
+ * `*` en `_` (Markdown-opmaak), HTML en Vue-interpolatie onschadelijk gemaakt. Code tussen backticks blijft staan, alleen met
+ * een escaped pipe en zonder interpolatie.
+ */
 export function cel(tekst) {
   if (tekst == null || tekst === "") return "";
   return String(tekst)
     .replace(/\r?\n/g, " ")
+    .replace(/\[([A-Za-z_][\w.]*)\](?!\()/g, "`$1`")
     .split(/(`[^`]*`)/)
     .map((deel, i) =>
       i % 2 === 1
         ? deel.replace(/\|/g, "\\|").replace(/\{\{/g, "{ {")
-        : deel.replace(/\|/g, "\\|").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\{\{/g, "{ {"),
+        : deel
+            .replace(/\\/g, "\\\\")
+            .replace(/[|*_]/g, "\\$&")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/\{\{/g, "{ {"),
     )
     .join("");
 }
@@ -48,8 +58,11 @@ export function typeTekst(type) {
 
 const jaNee = (b) => (b ? "ja" : "nee");
 
+/** Vaste volgorde, ook als referentie.json ooit anders gesorteerd is: op pad, zonder taalafhankelijke vergelijking. */
+const opPad = (a, b) => (a.pad < b.pad ? -1 : a.pad > b.pad ? 1 : 0);
+
 export function renderVelden(velden) {
-  const rijen = velden.map(
+  const rijen = [...velden].sort(opPad).map(
     (v) =>
       `| \`${v.pad}\` | ${typeTekst(v.type)} | ${jaNee(v.verplicht)} | ${jaNee(v.heeftStandaard)} | ${jaNee(v.nietErfbaar)} | ${cel(v.omschrijving)} |`,
   );
@@ -58,7 +71,8 @@ export function renderVelden(velden) {
 
 /** Per enum een kop met de waarden: de spelling zoals in het tenantbestand, en de naam in de code. Zonder spelling staat er een streepje. */
 export function renderEnums(enums) {
-  return enums
+  return [...enums]
+    .sort((a, b) => (a.naam < b.naam ? -1 : a.naam > b.naam ? 1 : 0))
     .map((e) => {
       const rijen = e.waarden.map((w) => `| ${w.spelling ? `\`${w.spelling}\`` : "—"} | \`${w.naam}\` | ${cel(w.omschrijving)} |`);
       return [`#### ${e.naam} {#${anker(e.naam)}}`, "", "| In het tenantbestand | Naam in de code | Omschrijving |", "|---|---|---|", ...rijen].join("\n");
