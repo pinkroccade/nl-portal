@@ -21,6 +21,7 @@ import nl.nlportal.core.tenancy.Oin
 import nl.nlportal.core.tenancy.Sessie
 import nl.nlportal.core.tenancy.TenantbestandWaarde
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import java.time.Duration
 
@@ -64,6 +65,8 @@ class StandaardwaardeLezerTest {
         val afhankelijkeDuur: Duration = verplichtDuur,
         val afhankelijkOin: String = verplichtOin.value,
         val afhankelijkGeheim: String = verplichtGeheim.naam,
+        val afhankelijkeLengte: Int = verplicht.length,
+        val afhankelijkPositief: Boolean = verplichtGetal > 0,
         val geneste: Nest = Nest("x"),
         @NietErfbaar val tenantSpecifiek: String = "intern",
     )
@@ -86,6 +89,21 @@ class StandaardwaardeLezerTest {
     class GeenDataclass(
         val naam: String = "x",
     )
+
+    data class MetInitControle(
+        val naam: String,
+        val tekst: String = "x",
+    ) {
+        init {
+            require(naam.length > 1) { "te kort" }
+        }
+    }
+
+    class MetPrivateVal(
+        private val verborgen: String = "x",
+    ) {
+        fun lees() = verborgen
+    }
 
     private val standaarden = StandaardwaardeLezer.lees(Voorbeeld::class)
 
@@ -122,7 +140,6 @@ class StandaardwaardeLezerTest {
         assertThat(standaarden.keys)
             .describedAs("null (geen standaard), een nest (de velden erin hebben hun eigen standaard), een standaard die van een ander veld afhangt")
             .doesNotContain(
-                "optioneel",
                 "geneste",
                 "afhankelijk",
                 "afhankelijkGetal",
@@ -131,6 +148,8 @@ class StandaardwaardeLezerTest {
                 "afhankelijkeDuur",
                 "afhankelijkOin",
                 "afhankelijkGeheim",
+                "afhankelijkeLengte",
+                "afhankelijkPositief",
             )
     }
 
@@ -163,8 +182,31 @@ class StandaardwaardeLezerTest {
     }
 
     @Test
-    fun `een klasse die niet te bouwen is geeft een lege map, zodat de referentie geen onjuiste waarde krijgt`() {
+    fun `een standaard die null is staat er als null, anders dan een standaard die niet af te leiden is`() {
+        assertThat(standaarden).containsKey("optioneel").containsEntry("optioneel", null)
+        assertThat(standaarden).doesNotContainKey("geneste")
+    }
+
+    @Test
+    fun `een gewone klasse met een primaire constructor wordt ook gelezen`() {
         assertThat(StandaardwaardeLezer.lees(GeenDataclass::class)).containsEntry("naam", "x")
+    }
+
+    @Test
+    fun `een klasse zonder primaire constructor geeft een lege map`() {
         assertThat(StandaardwaardeLezer.lees(String::class)).isEmpty()
+    }
+
+    @Test
+    fun `een klasse waarvan de init een dummywaarde weigert geeft een lege map, geen onjuiste waarde`() {
+        assertThat(StandaardwaardeLezer.lees(MetInitControle::class)).isEmpty()
+    }
+
+    @Test
+    fun `een standaard die niet te lezen is, bijvoorbeeld een private val, is een heldere fout`() {
+        assertThatThrownBy { StandaardwaardeLezer.lees(MetPrivateVal::class) }
+            .isInstanceOf(IllegalStateException::class.java)
+            .hasMessageContaining("MetPrivateVal.verborgen")
+            .hasMessageContaining("publieke")
     }
 }

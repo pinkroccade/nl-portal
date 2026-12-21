@@ -34,9 +34,10 @@ import kotlin.reflect.full.primaryConstructor
  * `tooling` van :app; core bevat dit niet.
  *
  * Een standaard komt alleen terug als ze betrouwbaar is. Er ontbreekt er een bij:
- * - een standaard die `null` is, of een object (de velden daarin hebben hun eigen standaard);
+ * - een object als standaard (de velden daarin hebben hun eigen standaard); een standaard die `null` is staat er als `null` (niet ingesteld);
  * - een standaard die van een ander veld afhangt: de klasse wordt twee keer gebouwd met verschillende waarden voor de verplichte velden
- *   en een standaard die dan verschilt is niet vast;
+ *   en een standaard die dan verschilt is niet vast. De dummywaarden verschillen ook in lengte en teken ("a" en "bbb", 1 en -7, een lege en een gevulde lijst),
+ *   zodat een afgeleide lengte of vergelijking opvalt; een afleiding die voor beide dummywaarden gelijk uitvalt (bijvoorbeeld "is de duur positief") niet;
  * - een [NietErfbaar] veld en een [GeheimVerwijzing]: een tenantwaarde of geheim komt nooit in het artefact;
  * - een klasse die niet te bouwen is (bijvoorbeeld door een controle in `init`).
  *
@@ -48,10 +49,13 @@ object StandaardwaardeLezer {
     fun lees(
         klasse: String,
         classLoader: ClassLoader,
-    ): Map<String, Any> = ConfiguratieReferentieGenerator.laad(klasse, classLoader)?.kotlin?.let { lees(it) } ?: emptyMap()
+    ): Map<String, Any?> = ConfiguratieReferentieGenerator.laad(klasse, classLoader)?.kotlin?.let { lees(it) } ?: emptyMap()
 
-    /** Per veldnaam de standaardwaarde als JSON-waarde; velden zonder betrouwbare standaard ontbreken. */
-    fun lees(klasse: KClass<*>): Map<String, Any> {
+    /**
+     * Per veldnaam de standaardwaarde als JSON-waarde; een veld waarvan de standaard `null` is (niet ingesteld) staat erin met waarde
+     * `null`, een veld zonder betrouwbare standaard ontbreekt.
+     */
+    fun lees(klasse: KClass<*>): Map<String, Any?> {
         val constructor = klasse.primaryConstructor ?: return emptyMap()
         val eerste = bouw(constructor, Variant.EERSTE) ?: return emptyMap()
         val tweede = bouw(constructor, Variant.TWEEDE) ?: return emptyMap()
@@ -61,11 +65,26 @@ object StandaardwaardeLezer {
             .mapNotNull { parameter ->
                 val naam = checkNotNull(parameter.name)
                 val eigenschap = eigenschappen[naam] ?: return@mapNotNull null
-                val a = json(eigenschap.getter.call(eerste)) ?: return@mapNotNull null
-                val b = json(eigenschap.getter.call(tweede))
-                if (a == b) naam to a else null
+                val ruw = waarde(klasse, naam) { eigenschap.getter.call(eerste) }
+                val a = if (ruw == null) NietIngesteld else json(ruw) ?: return@mapNotNull null
+                val b = waarde(klasse, naam) { eigenschap.getter.call(tweede) }.let { if (it == null) NietIngesteld else json(it) }
+                if (a == b) naam to (a.takeUnless { it === NietIngesteld }) else null
             }.toMap()
     }
+
+    private object NietIngesteld
+
+    /** Leest een veld; een veld dat niet leesbaar is (bijvoorbeeld een `private val`) is een fout in de configuratieklasse, geen reden om stil te zwijgen. */
+    private fun waarde(
+        klasse: KClass<*>,
+        veld: String,
+        lees: () -> Any?,
+    ): Any? =
+        try {
+            lees()
+        } catch (e: Exception) {
+            throw IllegalStateException("${klasse.qualifiedName}.$veld: de standaard is niet te lezen; maak het constructorveld een publieke `val` (${e.javaClass.simpleName})", e)
+        }
 
     private fun geheim(type: KType) = type.classifier == GeheimVerwijzing::class
 
@@ -97,7 +116,7 @@ object StandaardwaardeLezer {
             }
 
             klasse == String::class -> {
-                if (eerste) "a" else "b"
+                if (eerste) "a" else "bbb"
             }
 
             klasse == Boolean::class -> {
@@ -105,15 +124,15 @@ object StandaardwaardeLezer {
             }
 
             klasse == Int::class -> {
-                if (eerste) 1 else 2
+                if (eerste) 1 else -7
             }
 
             klasse == Long::class -> {
-                if (eerste) 1L else 2L
+                if (eerste) 1L else -7L
             }
 
             klasse == Duration::class -> {
-                if (eerste) Duration.ofSeconds(1) else Duration.ofSeconds(2)
+                if (eerste) Duration.ofSeconds(1) else Duration.ofSeconds(7)
             }
 
             klasse == Oin::class -> {
@@ -125,7 +144,7 @@ object StandaardwaardeLezer {
             }
 
             klasse == Any::class -> {
-                if (eerste) "a" else "b"
+                if (eerste) "a" else "bbb"
             }
 
             klasse.java.isEnum -> {
@@ -140,7 +159,7 @@ object StandaardwaardeLezer {
                 if (eerste) {
                     emptyMap<String, Any?>()
                 } else {
-                    mapOf("b" to dummy(type.arguments[1].type ?: return Onbekend, variant).also { if (it === Onbekend) return Onbekend })
+                    mapOf("bbb" to dummy(type.arguments[1].type ?: return Onbekend, variant).also { if (it === Onbekend) return Onbekend })
                 }
             }
 

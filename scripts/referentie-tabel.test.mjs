@@ -46,6 +46,8 @@ test("de veldtabel toont verplicht en niet erfbaar als ja/nee en de standaardwaa
 test("standaardTekst toont een waarde als JSON in code, een standaard zonder waarde als ja en een veld zonder standaard als streepje", () => {
   assert.equal(standaardTekst({ heeftStandaard: false }), "—");
   assert.equal(standaardTekst({ heeftStandaard: true }), "ja, zie omschrijving");
+  assert.equal(standaardTekst({ heeftStandaard: true, standaard: null }), "niet ingesteld");
+  assert.equal(standaardTekst({ heeftStandaard: true, standaard: "a`b" }), "`\"a\\u0060b\"`");
   assert.equal(standaardTekst({ heeftStandaard: true, standaard: 5 }), "`5`");
   assert.equal(standaardTekst({ heeftStandaard: true, standaard: false }), "`false`");
   assert.equal(standaardTekst({ heeftStandaard: true, standaard: [] }), "`[]`");

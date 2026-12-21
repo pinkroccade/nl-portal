@@ -75,23 +75,26 @@ class SamenstellerTest {
 
     @Test
     fun `een standaardwaarde uit de runtime komt bij het veld en in de json, en alleen als ze er is`() {
-        val gevraagd = mutableListOf<Pair<String, String>>()
+        val gevraagd = mutableListOf<String>()
         val referentie =
             Samensteller.samenvoegen(
                 listOf(bron),
                 "$pakket.FixtureWortel",
                 mapOf(VoorbeeldRegistratie.NAAM to "$pakket.VoorbeeldModule"),
-                standaarden = { klasse, veld ->
-                    gevraagd += klasse to veld
-                    if (veld == "aantal") 5 else null
+                standaarden = { klasse ->
+                    gevraagd += klasse
+                    mapOf("aantal" to 5, "optioneel" to null)
                 },
             )
 
         assertThat(referentie.velden.single { it.pad == "aantal" }.standaard).isEqualTo(5)
         assertThat(referentie.velden.single { it.pad == "naam" }.standaard).isNull()
-        assertThat(gevraagd).contains("$pakket.FixtureWortel" to "aantal")
+        assertThat(gevraagd).contains("$pakket.FixtureWortel")
+        assertThat(referentie.velden.single { it.pad == "optioneel" }.standaardBekend).isTrue()
+        assertThat(referentie.velden.single { it.pad == "naam" }.standaardBekend).isFalse()
         val json = referentie.naarJson()
         assertThat(json.substringAfter("\"pad\" : \"aantal\"").substringBefore("\"omschrijving\"")).contains("\"standaard\" : 5")
+        assertThat(json.substringAfter("\"pad\" : \"optioneel\"").substringBefore("\"omschrijving\"")).contains("\"standaard\" : null")
         assertThat(json.substringAfter("\"pad\" : \"naam\"").substringBefore("\"omschrijving\"")).doesNotContain("standaard\" :")
     }
 

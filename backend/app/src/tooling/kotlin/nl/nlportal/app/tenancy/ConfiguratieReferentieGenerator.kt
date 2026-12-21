@@ -63,7 +63,7 @@ object ConfiguratieReferentieGenerator {
                 WORTEL,
                 modules.configuraties.associate { it.naam to checkNotNull(it.klasse.qualifiedName) { "Module ${it.naam}: een configuratieklasse zonder naam" } },
                 spellingen = { enumKlasse -> spelling(enumKlasse, classLoader) },
-                standaarden = { klasse, veld -> StandaardwaardeLezer.lees(klasse, classLoader)[veld] },
+                standaarden = { klasse -> StandaardwaardeLezer.lees(klasse, classLoader) },
             ).naarJson()
 
     /** Per waardenaam de spelling in het tenantbestand, als de enum een [TenantbestandWaarde] is; anders leeg. */

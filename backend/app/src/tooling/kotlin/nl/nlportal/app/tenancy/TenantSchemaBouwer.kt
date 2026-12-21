@@ -47,11 +47,11 @@ object TenantSchemaBouwer {
             .mapNotNull { veld -> veld["omschrijving"]?.takeIf { it.isString && it.asString().isNotBlank() }?.let { veld["pad"].asString() to it.asString() } }
             .toMap()
 
-    /** Per pad de standaardwaarde uit [referentieJson] als JSON-waarde (tekst, getal, boolean, lijst of map); een veld zonder `standaard` krijgt geen vermelding. */
+    /** Per pad de standaardwaarde uit [referentieJson] als JSON-waarde (tekst, getal, boolean, lijst of map); een veld zonder `standaard` of met `null` (niet ingesteld) krijgt geen vermelding. */
     fun standaarden(referentieJson: String): Map<String, Any> =
         mapper
             .readTree(referentieJson)["velden"]
-            .filter { it.has("standaard") }
+            .filter { it.has("standaard") && !it["standaard"].isNull }
             .associate { it["pad"].asString() to checkNotNull(mapper.treeToValue(it["standaard"], Any::class.java)) }
 
     /** Schrijft het schema naar het eerste argument, met het `referentie.json` uit het tweede. */

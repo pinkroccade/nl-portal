@@ -64,6 +64,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Optioneel: de viercijferige CBS-code van de gemeente (tussen aanhalingstekens, i.v.m. de voorloopnul); verplicht voor een module die erom vraagt ([TenantModuleConfiguratie.vereistGemeentecode])."
   }, {
     "pad" : "inlogmiddelen",
@@ -116,6 +117,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "De naam van de HTTP-header waarin de API-sleutel meegaat. Verplicht bij `api-key`; een geldige headernaam, niet Host, Cookie, Content-Length of Transfer-Encoding."
   }, {
     "pad" : "koppelingen.*.auth.privateKeyBestand",
@@ -152,6 +154,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Het adres waar de portal een toegangstoken ophaalt, een `http(s)`-URL zonder inloggegevens (in productie en acceptatie alleen `https`). Verplicht bij `oauth2-client-credentials` en `oauth2-private-key-jwt`."
   }, {
     "pad" : "koppelingen.*.auth.type",
@@ -180,6 +183,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "De leverancier van het bronsysteem, ter informatie bij de koppeling. Weglaten laat het onbekend; het verandert het gedrag niet."
   }, {
     "pad" : "koppelingen.*.url",
@@ -198,6 +202,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "De versie van het bronsysteem of van zijn API. Weglaten laat het onbekend; het verandert het gedrag niet."
   }, {
     "pad" : "minimumNiveau",
@@ -239,6 +244,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "De pagina van de gemeente waar de burger terechtkan met een vraag over haar afval (ticket #1003, #933): het portaal linkt ernaar als het overzicht mogelijk onvolledig is. Een absolute https-URL; de browser volgt de link, dus ook in ontwikkeling is alleen https geldig."
   }, {
     "pad" : "modules.berichten",
@@ -517,6 +523,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "De referentie waaronder digitale adressen van het portaal in OpenKlant staan; zonder referentie filtert het portaal er niet op."
   }, {
     "pad" : "modules.openklant.klantContactCodeRegister",
@@ -526,6 +533,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Het codeRegister waaronder een zaak of product als onderwerpobject van een klantcontact is vastgelegd."
   }, {
     "pad" : "modules.openklant.klantContactCodeRegister.product",
@@ -535,6 +543,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Het codeRegister van een product als onderwerpobject van een klantcontact; weglaten geeft geen codeRegister bij producten."
   }, {
     "pad" : "modules.openklant.klantContactCodeRegister.zaak",
@@ -544,6 +553,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Het codeRegister van een zaak als onderwerpobject van een klantcontact; weglaten geeft geen codeRegister bij zaken."
   }, {
     "pad" : "modules.openproduct",
@@ -572,6 +582,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Het objecttype (Objecten API) waarin de prefill van een productactie als object wordt vastgelegd; zonder objecttype is prefill niet mogelijk."
   }, {
     "pad" : "modules.payment-direct",
@@ -630,6 +641,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "De koppeling onder `koppelingen` met de url en de API-sleutel van dit profiel; standaard die met de modulenaam."
   }, {
     "pad" : "modules.payment-direct.profielen.*.pspId",
@@ -819,6 +831,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Het RSIN dat de zaken van deze bron dragen; is het gezet, dan laat de bron elke zaak met een andere `bronorganisatie` weg (ZB-Z6)."
   }, {
     "pad" : "modules.zaken.bronnen.*.cacheTtl",
@@ -828,6 +841,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Hoe lang catalogusgegevens van deze bron bewaard blijven; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_CACHE_TTL]."
   }, {
     "pad" : "modules.zaken.bronnen.*.deadline",
@@ -837,6 +851,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Hoe lang het ophalen van de zakenlijst bij deze bron mag duren; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_DEADLINE]. Daarna is de bron een ontbrekende bron (ZB-D1)."
   }, {
     "pad" : "modules.zaken.bronnen.*.koppelingen",
@@ -855,6 +870,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "De naam van de koppeling met de Besluiten API; weglaten betekent dat deze bron geen besluiten heeft."
   }, {
     "pad" : "modules.zaken.bronnen.*.koppelingen.catalogi",
@@ -1025,6 +1041,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Het pictogram in het browsertabblad, met dezelfde mogelijkheden en eisen als `logo`. Weglaten laat het pictogram uit het tenantbestand weg."
   }, {
     "pad" : "thema.footer",
@@ -1034,6 +1051,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "De links onderaan de portal. Weglaten geeft geen footerlinks uit het tenantbestand."
   }, {
     "pad" : "thema.footer.contactformulier",
@@ -1043,6 +1061,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Verwijzing naar het contactformulier van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg."
   }, {
     "pad" : "thema.footer.cookies",
@@ -1052,6 +1071,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Verwijzing naar de cookieverklaring van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg."
   }, {
     "pad" : "thema.footer.pers",
@@ -1061,6 +1081,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Verwijzing naar de persinformatie van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg."
   }, {
     "pad" : "thema.footer.privacy",
@@ -1070,6 +1091,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Verwijzing naar de privacyverklaring van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg."
   }, {
     "pad" : "thema.footer.proclaimer",
@@ -1079,6 +1101,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Verwijzing naar de proclaimer (disclaimer) van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg."
   }, {
     "pad" : "thema.footer.telefoon",
@@ -1088,6 +1111,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Het telefoonnummer van de gemeente als `tel:`-link zonder spaties. Weglaten laat de link weg."
   }, {
     "pad" : "thema.footer.toegankelijkheid",
@@ -1097,6 +1121,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Verwijzing naar de toegankelijkheidsverklaring van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg."
   }, {
     "pad" : "thema.footer.vacatures",
@@ -1106,6 +1131,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Verwijzing naar de vacaturepagina van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg."
   }, {
     "pad" : "thema.footer.voorwaarden",
@@ -1115,6 +1141,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Verwijzing naar de gebruiksvoorwaarden, een `https:`-URL zonder spaties. Weglaten laat de link weg."
   }, {
     "pad" : "thema.logo",
@@ -1124,6 +1151,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "Het logo van de gemeente: een verwijzing naar een bestand in de assetmap van de tenant (`/api/public/tenant-assets/<bestand>`, PNG, JPEG, WebP of SVG tot 256 KiB) of een `data:`-URI. Weglaten laat het logo uit het tenantbestand weg."
   }, {
     "pad" : "thema.stijl",
@@ -1133,6 +1161,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : null,
     "omschrijving" : "CSS-tekst die het uiterlijk van de portal aanpast (kleuren en lettertypen); de frontend zet hem in één inline stijlblok. Weglaten voegt geen eigen stijl toe."
   }, {
     "pad" : "thema.titel",

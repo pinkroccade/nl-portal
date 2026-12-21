@@ -30,8 +30,8 @@ object Samensteller {
      * @param wortel de volledige klassenaam van de tenantwortel (`TenantBestand`)
      * @param modules per modulenaam de volledige klassenaam van de configuratieklasse; de naam is een `const val` in de
      *   registratieklasse, die KSP niet doorrekent, dus de aanroeper leest hem uit de runtime (`TenantModuleConfiguratie.naam`)
-     * @param standaarden per klasse (volledige klassenaam) en veldnaam de standaardwaarde als JSON-waarde, of `null` als die niet
-     *   betrouwbaar af te leiden is; KSP levert alleen of er een standaard is (ADR 0038 besluit 2), de waarde komt uit de runtime
+     * @param standaarden per klasse (volledige klassenaam) per veldnaam de standaardwaarde als JSON-waarde, `null` als de standaard `null`
+     *   is (niet ingesteld); een veld dat ontbreekt heeft geen betrouwbare standaard; KSP levert alleen of er een standaard is (ADR 0038 besluit 2), de waarde komt uit de runtime
      * @param spellingen per enum (volledige klassenaam) de spelling in het tenantbestand per waardenaam; die levert KSP niet
      */
     fun samenvoegen(
@@ -39,7 +39,7 @@ object Samensteller {
         wortel: String,
         modules: Map<String, String>,
         spellingen: (String) -> Map<String, String> = { emptyMap() },
-        standaarden: (klasse: String, veld: String) -> Any? = { _, _ -> null },
+        standaarden: (klasse: String) -> Map<String, Any?> = { emptyMap() },
     ): Referentie {
         val klassen = unieke(bronnen.flatMap { it.klassen }, "klasse") { it.naam }
         val enums = unieke(bronnen.flatMap { it.enums }, "enum") { it.naam }
@@ -86,7 +86,8 @@ object Samensteller {
                         veld.heeftStandaard,
                         veld.nietErfbaar,
                         veld.omschrijving,
-                        if (veld.heeftStandaard) standaarden(klasse, veld.naam) else null,
+                        standaarden(klasse)[veld.naam].takeIf { veld.heeftStandaard },
+                        veld.heeftStandaard && veld.naam in standaarden(klasse),
                     )
                 if (voorvoegsel.isEmpty() && veld.naam == MODULES) {
                     modules.toSortedMap().forEach { (naam, moduleKlasse) ->
@@ -152,6 +153,8 @@ data class ReferentieVeld(
     val omschrijving: String?,
     /** De standaardwaarde als JSON-waarde (tekst, getal, boolean, lijst of map); `null` als er geen is of ze niet betrouwbaar af te leiden is. */
     val standaard: Any? = null,
+    /** Of de standaard bekend is; dan is `standaard` `null` voor een standaard die niet is ingesteld. */
+    val standaardBekend: Boolean = standaard != null,
 )
 
 data class ReferentieEnumWaarde(
@@ -183,7 +186,7 @@ data class Referentie(
                             "heeftStandaard" to it.heeftStandaard,
                             "nietErfbaar" to it.nietErfbaar,
                         ).also { veld ->
-                            it.standaard?.let { s -> veld["standaard"] = s }
+                            if (it.standaardBekend) veld["standaard"] = it.standaard
                             veld["omschrijving"] = it.omschrijving
                         }
                     },

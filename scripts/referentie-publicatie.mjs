@@ -51,8 +51,8 @@ export function structuurProblemen(ref) {
     const pad = `velden[${i}]`;
     if (!object(v)) return p.push(`${pad}: geen object`);
     p.push(...onbekend(v, VELD, pad), ...typeProblemen(v.type, `${pad}.type`));
-    // Een ontbrekende standaard laat de sleutel weg (ADR 0038 besluit 2); null zou een tenantwaarde of een fout verbergen.
-    if ("standaard" in v && v.standaard === null) p.push(`${pad}.standaard: null is niet toegestaan, laat de sleutel weg`);
+    // null betekent: de standaard is niet ingesteld. Een verplicht of niet-erfbaar veld heeft nooit een standaard in het artefact (ADR 0038 besluit 2).
+    if ("standaard" in v && (v.verplicht === true || v.nietErfbaar === true)) p.push(`${pad}.standaard: een verplicht of niet-erfbaar veld heeft geen standaard in het artefact`);
   });
   (Array.isArray(ref.enums) ? ref.enums : []).forEach((e, i) => {
     const pad = `enums[${i}]`;

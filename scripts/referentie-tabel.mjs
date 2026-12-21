@@ -60,13 +60,16 @@ const jaNee = (b) => (b ? "ja" : "nee");
 
 /**
  * De standaardwaarde zoals ze in het tenantbestand staat (JSON in code). Een veld met een standaard waarvan de waarde niet
- * betrouwbaar af te leiden is (leeg, een nest of afhankelijk van een ander veld) verwijst naar de omschrijving; een veld zonder
- * standaard krijgt een streepje.
+ * betrouwbaar af te leiden is (een nest of afhankelijk van een ander veld) verwijst naar de omschrijving; een standaard die `null`
+ * is, is "niet ingesteld" (de omschrijving zegt of er dan een terugvalwaarde geldt); een veld zonder standaard krijgt een streepje.
  */
 export function standaardTekst(veld) {
   if (!veld.heeftStandaard) return "—";
   if (!("standaard" in veld)) return "ja, zie omschrijving";
-  return `\`${JSON.stringify(veld.standaard).replace(/\|/g, "\\|").replace(/\{\{/g, "{ {")}\``;
+  if (veld.standaard === null) return "niet ingesteld";
+  // Een backtick in de waarde zou de code-span afsluiten; JSON kent daar de ontsnapping \u0060 voor.
+  const json = JSON.stringify(veld.standaard).replace(/`/g, "\\u0060").replace(/\|/g, "\\|").replace(/\{\{/g, "{ {");
+  return `\`${json}\``;
 }
 
 /** Vaste volgorde, ook als referentie.json ooit anders gesorteerd is: op pad, zonder taalafhankelijke vergelijking. */

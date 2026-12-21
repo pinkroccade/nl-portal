@@ -27,12 +27,17 @@ test("een onbekend veld (bijvoorbeeld een waarde) wordt geweigerd", () => {
 
 test("de sleutel standaard is toegestaan, met een tekst, getal, boolean, lijst of map", () => {
   for (const standaard of ["PT15M", 5, true, [], ["a"], {}, { a: 1 }]) {
-    assert.deepEqual(structuurProblemen(metVeld({ standaard })), [], JSON.stringify(standaard));
+    assert.deepEqual(structuurProblemen(metVeld({ standaard, verplicht: false, nietErfbaar: false })), [], JSON.stringify(standaard));
   }
 });
 
-test("een standaard die null is wordt geweigerd: een ontbrekende standaard laat de sleutel weg", () => {
-  assert.match(structuurProblemen(metVeld({ standaard: null })).join("\n"), /velden\[0\].standaard/);
+test("een standaard die null is (niet ingesteld) is toegestaan", () => {
+  assert.deepEqual(structuurProblemen(metVeld({ standaard: null, verplicht: false, nietErfbaar: false })), []);
+});
+
+test("een standaard bij een verplicht of niet-erfbaar veld wordt geweigerd", () => {
+  assert.match(structuurProblemen(metVeld({ standaard: "x", verplicht: true, nietErfbaar: false })).join("\n"), /velden\[0\].standaard/);
+  assert.match(structuurProblemen(metVeld({ standaard: "x", verplicht: false, nietErfbaar: true })).join("\n"), /velden\[0\].standaard/);
 });
 
 test("een onbekende sleutel op het topniveau wordt geweigerd", () => {
