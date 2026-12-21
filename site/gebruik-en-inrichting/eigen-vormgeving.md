@@ -14,11 +14,11 @@ De eenvoudigste manier om de huisstijl aan te passen is het onderdeel `thema` va
 
 * **Titel** — `thema.titel` (verplicht), als `theme.title`.
 * **Logo** — `thema.logo` vervangt het standaard logo door je eigen organisatielogo, als `theme.logo`. Het logo is een bestand uit de assetmap (zie [Logo en favicon uit de assetmap](#logo-en-favicon-uit-de-assetmap)) of een `data:`-URI, waarbij de afbeelding inline in het tenantbestand staat.
-* **Favicon** — `thema.favicon`, als `theme.favicon`, op dezelfde manier als het logo.
+* **Favicon** — `thema.favicon`, als `theme.favicon`, op dezelfde manier als het logo. De frontend zet hem op het tabblad; een tenant zonder favicon houdt de standaardfavicon.
 * **Design tokens** — `thema.stijl` bevat CSS waarin je design tokens toevoegt of overschrijft, als `theme.style`.
 * **Footerlinks** — `thema.footer` met vaste sleutels voor de links onderaan de portal, als `theme.footer`. Zie [Footerlinks](#footerlinks).
 
-`titel` en `favicon` staan al in de backendrespons, maar de frontend past ze nog niet toe: de titel, het favicon en het manifest in `index.html` zijn statisch (vervolg: #835).
+`titel` staat al in de backendrespons, maar de frontend past hem nog niet toe: de titel en het manifest in `index.html` zijn statisch (vervolg: #835). De favicon past de frontend wel toe, als `<link rel="icon">` (het type volgt uit de `data:`-URI of de bestandsextensie).
 
 Het thema staat per tenant in het tenantbestand (`thema`: titel, logo, favicon, stijl en footer). Zie [Tenantbestand, flag en secret store](../hosting-en-configuratie/tenantbestand-flag-en-secret-store.md) voor de opbouw van het bestand.
 

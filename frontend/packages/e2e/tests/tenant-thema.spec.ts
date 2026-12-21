@@ -23,9 +23,9 @@ import { BOSRAND, WIJDEVELD, type Tenant } from "../support/omgeving";
 import { verzoek } from "../support/inloggen";
 import { neemWaar, verwacht } from "../support/rapport";
 
-// Het thema van de tenant op de publieke inlogpagina (#915, vervolg op #895): stylesheet, logo en themaklasse komen uit
+// Het thema van de tenant op de publieke inlogpagina (#915, vervolg op #895): stylesheet, logo, favicon (#1396) en themaklasse komen uit
 // `GET /api/public/frontend` voor de host, vóór er een sessie is. Zonder ingelogde sessie, dus één browser (project tenants).
-// De Bosrand en Het Wijde Veld hebben in docker-compose/imports/tenants elk een eigen `thema.stijl` en `thema.logo`.
+// De Bosrand en Het Wijde Veld hebben in docker-compose/imports/tenants elk een eigen `thema.stijl`, `thema.logo` en `thema.favicon`.
 // De themaklasse is geen tenantinstelling maar een globale property (`nlportal.frontend.properties.themeClass`): beide tenants
 // krijgen dezelfde waarde. Het scenario toetst daarom dat de klasse uit de configuratie van de eigen host op `html` staat en
 // dat er geen themaklasse van de andere tenant bijkomt.
@@ -33,7 +33,7 @@ import { neemWaar, verwacht } from "../support/rapport";
 type Playwright = PlaywrightWorkerArgs["playwright"];
 
 type Frontend = {
-  theme: { logo?: string; style?: string };
+  theme: { logo?: string; favicon?: string; style?: string };
   properties: { themeClass?: string };
 };
 
@@ -51,7 +51,7 @@ test("thema: stijl, logo en themaklasse op /inloggen horen bij de eigen tenant e
 }, info) => {
   verwacht(
     info,
-    "Op /inloggen van De Bosrand en Het Wijde Veld (zonder sessie) staat <style id=nl-portal-frontend-theme> gelijk aan theme.style van de eigen host, toont de kop theme.logo van de eigen host (alt leeg, link met aria-label) en staat de themaklasse uit de configuratie op html; niets daarvan is van de andere tenant",
+    "Op /inloggen van De Bosrand en Het Wijde Veld (zonder sessie) staat <style id=nl-portal-frontend-theme> gelijk aan theme.style van de eigen host, staat er één <link rel=icon> met href gelijk aan theme.favicon van de eigen host, toont de kop theme.logo van de eigen host (alt leeg, link met aria-label) en staat de themaklasse uit de configuratie op html; niets daarvan is van de andere tenant",
   );
   const configs = {
     [BOSRAND.sleutel]: await frontend(playwright, BOSRAND),
@@ -68,6 +68,14 @@ test("thema: stijl, logo en themaklasse op /inloggen horen bij de eigen tenant e
   expect(bos.theme.logo, "De Bosrand heeft een eigen logo").toBeTruthy();
   expect(wijde.theme.logo, "Het Wijde Veld heeft een eigen logo").toBeTruthy();
   expect(bos.theme.logo, "de logo's verschillen").not.toBe(wijde.theme.logo);
+  expect(bos.theme.favicon, "De Bosrand heeft een eigen favicon").toBeTruthy();
+  expect(
+    wijde.theme.favicon,
+    "Het Wijde Veld heeft een eigen favicon",
+  ).toBeTruthy();
+  expect(bos.theme.favicon, "de favicons verschillen").not.toBe(
+    wijde.theme.favicon,
+  );
 
   const waarnemingen: string[] = [];
   for (const [tenant, ander] of [
@@ -116,6 +124,21 @@ test("thema: stijl, logo en themaklasse op /inloggen horen bij de eigen tenant e
         `${tenant.naam}: het logo van ${ander.naam} staat nergens`,
       ).not.toContain(ofwel.theme.logo);
 
+      // Favicon: precies één icon-element, met de favicon van de eigen host en nooit die van de ander.
+      const icoon = page.locator("link[rel='icon']");
+      await expect(icoon, `${tenant.naam}: één favicon-element`).toHaveCount(1);
+      await expect(
+        icoon,
+        `${tenant.naam}: favicon is theme.favicon`,
+      ).toHaveAttribute("href", eigen.theme.favicon!);
+      const iconen = await page
+        .locator("link[rel~='icon']")
+        .evaluateAll((links) => links.map((l) => l.getAttribute("href")));
+      expect(
+        iconen,
+        `${tenant.naam}: de favicon van ${ander.naam} staat nergens`,
+      ).not.toContain(ofwel.theme.favicon);
+
       // Themaklasse: die uit de configuratie van de eigen host staat op html, die van de andere tenant komt er niet bij.
       const klassen = await page.evaluate(() => [
         ...document.documentElement.classList,
@@ -141,7 +164,7 @@ test("thema: een tenant zonder logo toont de terugval zonder fout", async ({
 }, info) => {
   verwacht(
     info,
-    "Met theme.logo leeg in de configuratie toont de kop het standaardlogo (alt leeg) in plaats van het tenantlogo, zonder foutscherm of paginafout",
+    "Met theme.logo en theme.favicon leeg in de configuratie toont de kop het standaardlogo (alt leeg) in plaats van het tenantlogo en houdt het tabblad de standaardfavicon uit index.html (één <link rel=icon>), zonder foutscherm of paginafout",
   );
   const eigen = await frontend(playwright, BOSRAND);
   const context = await browser.newContext({ locale: "nl-NL" });
@@ -153,6 +176,7 @@ test("thema: een tenant zonder logo toont de terugval zonder fout", async ({
       const antwoord = await route.fetch();
       const json = (await antwoord.json()) as Frontend;
       json.theme.logo = "";
+      json.theme.favicon = "";
       await route.fulfill({ response: antwoord, json });
     });
     await page.goto(`${BOSRAND.origin}/inloggen`);
@@ -164,9 +188,18 @@ test("thema: een tenant zonder logo toont de terugval zonder fout", async ({
       await logo.evaluate((i: HTMLImageElement) => i.naturalWidth),
       "het terugvallogo is geladen",
     ).toBeGreaterThan(0);
+    const icoon = page.locator("link[rel='icon']");
+    await expect(icoon, "één favicon-element").toHaveCount(1);
+    await expect(icoon, "standaardfavicon uit index.html").toHaveAttribute(
+      "href",
+      /favicon-196\.png$/,
+    );
     await expect(page.getByRole("alert")).toHaveCount(0);
     expect(fouten, "geen paginafouten").toEqual([]);
-    neemWaar(info, "terugvallogo getoond, geen alert, geen paginafouten");
+    neemWaar(
+      info,
+      "terugvallogo en standaardfavicon getoond, geen alert, geen paginafouten",
+    );
   } finally {
     await context.close();
   }
