@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { BRON, DOC, START, EINDE, cel, controleer, renderBlok, renderEnums, renderVelden, typeTekst, vervangBlok } from "./referentie-tabel.mjs";
+import { BRON, DOC, START, EINDE, cel, controleer, renderBlok, renderEnums, renderVelden, standaardTekst, typeTekst, vervangBlok } from "./referentie-tabel.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -12,6 +12,7 @@ const voorbeeld = {
   velden: [
     { pad: "domeinen", type: { soort: "lijst", element: "string" }, verplicht: true, heeftStandaard: false, nietErfbaar: false, omschrijving: "De hostnamen | in kleine letters." },
     { pad: "inlogmiddelen", type: { soort: "lijst", element: { soort: "enum", enum: "Inlogmiddel" } }, verplicht: false, heeftStandaard: true, nietErfbaar: true, omschrijving: null },
+    { pad: "sessie.inactiviteit", type: { soort: "duur" }, verplicht: false, heeftStandaard: true, standaard: "PT15M", nietErfbaar: false, omschrijving: "Duur." },
   ],
   enums: [
     {
@@ -29,16 +30,29 @@ test("typeTekst beschrijft lijsten, maps en enums", () => {
   assert.equal(typeTekst(voorbeeld.velden[1].type), "lijst van [Inlogmiddel](#enum-inlogmiddel)");
 });
 
-test("de veldtabel toont verplicht, heeft standaard en niet erfbaar als ja/nee en geen standaardwaarde", () => {
+test("de veldtabel toont verplicht en niet erfbaar als ja/nee en de standaardwaarde zoals in het tenantbestand", () => {
   assert.equal(
     renderVelden(voorbeeld.velden),
     [
-      "| Pad | Type | Verplicht | Heeft standaard | Niet erfbaar | Omschrijving |",
+      "| Pad | Type | Verplicht | Standaard | Niet erfbaar | Omschrijving |",
       "|---|---|---|---|---|---|",
-      "| `domeinen` | lijst van string | ja | nee | nee | De hostnamen \\| in kleine letters. |",
-      "| `inlogmiddelen` | lijst van [Inlogmiddel](#enum-inlogmiddel) | nee | ja | ja |  |",
+      "| `domeinen` | lijst van string | ja | — | nee | De hostnamen \\| in kleine letters. |",
+      "| `inlogmiddelen` | lijst van [Inlogmiddel](#enum-inlogmiddel) | nee | ja, zie omschrijving | ja |  |",
+      "| `sessie.inactiviteit` | duur | nee | `\"PT15M\"` | nee | Duur. |",
     ].join("\n"),
   );
+});
+
+test("standaardTekst toont een waarde als JSON in code, een standaard zonder waarde als ja en een veld zonder standaard als streepje", () => {
+  assert.equal(standaardTekst({ heeftStandaard: false }), "—");
+  assert.equal(standaardTekst({ heeftStandaard: true }), "ja, zie omschrijving");
+  assert.equal(standaardTekst({ heeftStandaard: true, standaard: null }), "niet ingesteld");
+  assert.equal(standaardTekst({ heeftStandaard: true, standaard: "a`b" }), "`\"a\\u0060b\"`");
+  assert.equal(standaardTekst({ heeftStandaard: true, standaard: 5 }), "`5`");
+  assert.equal(standaardTekst({ heeftStandaard: true, standaard: false }), "`false`");
+  assert.equal(standaardTekst({ heeftStandaard: true, standaard: [] }), "`[]`");
+  assert.equal(standaardTekst({ heeftStandaard: true, standaard: { a: "x|y" } }), "`{\"a\":\"x\\|y\"}`");
+  assert.equal(standaardTekst({ heeftStandaard: true, standaard: "{{ x }}" }), "`\"{ { x }}\"`");
 });
 
 test("een enumwaarde zonder spelling krijgt een streepje, met spelling de tenantbestandsvorm", () => {
@@ -72,7 +86,7 @@ test("vervangBlok vervangt alleen wat tussen de markeringen staat en weigert een
 test("controleer faalt bij een afwijkende tabel en slaagt bij een actuele", () => {
   const actueel = `x\n${START}\n${renderBlok(voorbeeld)}\n${EINDE}\n`;
   assert.equal(controleer(actueel, voorbeeld), null);
-  assert.match(controleer(actueel.replace("ja | nee | nee", "nee | nee | nee"), voorbeeld), /docs:referentie/);
+  assert.match(controleer(actueel.replace("| ja | — | nee", "| nee | — | nee"), voorbeeld), /docs:referentie/);
   const gewijzigd = structuredClone(voorbeeld);
   gewijzigd.velden[0].verplicht = false;
   assert.match(controleer(actueel, gewijzigd), /niet actueel/);

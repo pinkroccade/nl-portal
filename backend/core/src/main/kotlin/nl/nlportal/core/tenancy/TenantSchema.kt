@@ -59,6 +59,8 @@ internal class Eigenschap(
     val nietErfbaar: Boolean = false,
     /** De omschrijving uit de configuratiereferentie (de KDoc van het veld), als de aanroeper die meegaf. */
     val omschrijving: String? = null,
+    /** De standaardwaarde uit de configuratiereferentie (JSON-waarde: tekst, getal, boolean, lijst of map), als de aanroeper die meegaf. */
+    val standaard: Any? = null,
 )
 
 /** Het schema van het tenantbestand: de vaste typen uit core plus de bijdragen van [modules] onder `modules.<naam>`. */
@@ -66,6 +68,8 @@ internal class TenantSchemaModel(
     modules: TenantModules,
     /** Per pad in de vorm van `referentie.json` (`koppelingen.*.url`) de omschrijving van het veld; zonder vermelding geen omschrijving. */
     private val omschrijvingen: Map<String, String> = emptyMap(),
+    /** Per pad in de vorm van `referentie.json` de standaardwaarde van het veld; zonder vermelding geen `default`. */
+    private val standaarden: Map<String, Any> = emptyMap(),
 ) {
     val tenantBestand: SchemaKnoop.Object = objectKnoop(TenantBestand::class, "", modules)
 
@@ -92,6 +96,7 @@ internal class TenantSchemaModel(
                             verplicht = !parameter.isOptional && !parameter.type.isMarkedNullable,
                             nietErfbaar = nietErfbaar(parameter),
                             omschrijving = omschrijvingen[referentiePad(eigenschapPad)],
+                            standaard = standaarden[referentiePad(eigenschapPad)],
                         )
                 },
         )

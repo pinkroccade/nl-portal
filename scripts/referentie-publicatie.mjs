@@ -16,7 +16,7 @@ export const BRON = "backend/schema/referentie.json";
 export const BESTANDSNAAM = "referentie.json";
 
 const TOP = ["versie", "velden", "enums"];
-const VELD = ["pad", "type", "verplicht", "heeftStandaard", "nietErfbaar", "omschrijving"];
+const VELD = ["pad", "type", "verplicht", "heeftStandaard", "standaard", "nietErfbaar", "omschrijving"];
 const TYPE = ["soort", "element", "sleutel", "waarde", "enum"];
 const ENUM = ["naam", "waarden"];
 const ENUMWAARDE = ["naam", "omschrijving", "spelling"];
@@ -51,6 +51,8 @@ export function structuurProblemen(ref) {
     const pad = `velden[${i}]`;
     if (!object(v)) return p.push(`${pad}: geen object`);
     p.push(...onbekend(v, VELD, pad), ...typeProblemen(v.type, `${pad}.type`));
+    // null betekent: de standaard is niet ingesteld. Een verplicht of niet-erfbaar veld heeft nooit een standaard in het artefact (ADR 0038 besluit 2).
+    if ("standaard" in v && (v.verplicht === true || v.nietErfbaar === true)) p.push(`${pad}.standaard: een verplicht of niet-erfbaar veld heeft geen standaard in het artefact`);
   });
   (Array.isArray(ref.enums) ? ref.enums : []).forEach((e, i) => {
     const pad = `enums[${i}]`;

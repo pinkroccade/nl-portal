@@ -44,6 +44,28 @@ class TenantSchemaAppTest {
     }
 
     @Test
+    fun `elke standaard van de referentie staat als default op hetzelfde pad in het schema, en een veld zonder standaard of met null (niet ingesteld) heeft geen default`() {
+        val mapper = JsonMapper.builder().build()
+        val schema = mapper.readTree(TenantSchemaBouwer.generate())
+        val referentie = mapper.readTree(Files.readString(Path.of("../schema/referentie.json")))["velden"]
+        val standaarden = TenantSchemaBouwer.standaarden(Files.readString(Path.of("../schema/referentie.json")))
+
+        assertThat(standaarden).hasSizeGreaterThan(10).containsEntry("sessie.inactiviteit", "PT15M")
+        referentie.forEach { veld ->
+            val pad = veld["pad"].asString()
+            val knoop =
+                pad.split('.').fold(schema) { huidig, segment ->
+                    if (segment == "*") huidig["items"] ?: huidig["additionalProperties"] else huidig["properties"][segment]
+                }
+            if (veld.has("standaard") && !veld["standaard"].isNull) {
+                assertThat(knoop["default"]).describedAs(pad).isEqualTo(veld["standaard"])
+            } else {
+                assertThat(knoop.has("default")).describedAs(pad).isFalse
+            }
+        }
+    }
+
+    @Test
     fun `elke omschrijving van de referentie staat als description op hetzelfde pad in het schema`() {
         val mapper = JsonMapper.builder().build()
         val schema = mapper.readTree(TenantSchemaBouwer.generate())

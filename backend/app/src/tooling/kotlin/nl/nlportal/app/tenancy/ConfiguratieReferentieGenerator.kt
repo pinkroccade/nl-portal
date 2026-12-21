@@ -62,8 +62,9 @@ object ConfiguratieReferentieGenerator {
                 bronnen,
                 WORTEL,
                 modules.configuraties.associate { it.naam to checkNotNull(it.klasse.qualifiedName) { "Module ${it.naam}: een configuratieklasse zonder naam" } },
-            ) { enumKlasse -> spelling(enumKlasse, classLoader) }
-            .naarJson()
+                spellingen = { enumKlasse -> spelling(enumKlasse, classLoader) },
+                standaarden = { klasse -> StandaardwaardeLezer.lees(klasse, classLoader) },
+            ).naarJson()
 
     /** Per waardenaam de spelling in het tenantbestand, als de enum een [TenantbestandWaarde] is; anders leeg. */
     private fun spelling(
@@ -75,7 +76,7 @@ object ConfiguratieReferentieGenerator {
     }
 
     /** Een geneste klasse heet in Kotlin `a.B.C` en in de JVM `a.B$C`. */
-    private fun laad(
+    internal fun laad(
         klasse: String,
         classLoader: ClassLoader,
     ): Class<*>? {
