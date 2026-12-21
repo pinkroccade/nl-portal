@@ -1,6 +1,9 @@
 # Fictieve demo-tenant Gemeente De Bosrand. Het OIN is fictief en moet tussen aanhalingstekens staan.
 oin: "00000099000000000001"
 naam: Gemeente De Bosrand
+# De CBS-gemeentecode (vier cijfers, tussen aanhalingstekens): de BRP-demodata van deze tenant schrijft haar in bij 0518. De module afval eist haar en
+# weigert elke inwoner van een andere gemeente vóór een call naar Diftar (#1042).
+gemeentecode: "0518"
 domeinen:
     - debosrand.localhost
     - localhost

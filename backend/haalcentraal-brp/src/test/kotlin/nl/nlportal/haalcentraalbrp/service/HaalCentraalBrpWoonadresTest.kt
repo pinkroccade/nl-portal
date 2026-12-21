@@ -89,7 +89,7 @@ internal class HaalCentraalBrpWoonadresTest {
         }
 
     @Test
-    fun `getWoonadres vraagt het BSN van de burger en alleen verblijfplaats op, met de headers van de tenant, ook als de tenant andere velden heeft ingesteld`() =
+    fun `getWoonadres vraagt het BSN van de burger en alleen verblijfplaats en gemeenteVanInschrijving op, met de headers van de tenant, ook als de tenant andere velden heeft ingesteld`() =
         TestTenants.metTenant<Unit> {
             service = service(BrpConfiguratie(velden = listOf("naam", "leeftijd"), aanvullendeHeaders = mapOf("x-doelbinding" to "bosrand")))
             server.enqueue(personen(woonadres))
@@ -101,8 +101,29 @@ internal class HaalCentraalBrpWoonadresTest {
             assertThat(verzoek.getHeader("x-doelbinding")).isEqualTo("bosrand")
             val body = verzoek.body.readUtf8()
             assertThat(body).contains("\"burgerservicenummer\":[\"999994001\"]")
-            assertThat(body).contains("\"fields\":[\"verblijfplaats\"]")
+            assertThat(body).contains("\"fields\":[\"verblijfplaats\",\"gemeenteVanInschrijving\"]")
             assertThat(body).doesNotContain("\"naam\"", "\"leeftijd\"")
+        }
+
+    @Test
+    fun `getWoonadres geeft de code van de gemeente van inschrijving`() =
+        TestTenants.metTenant<Unit> {
+            server.enqueue(personenInGemeente(woonadres, """{"code": "0518", "omschrijving": "'s-Gravenhage"}"""))
+
+            assertThat(service.getWoonadres(burger)?.gemeenteVanInschrijving).isEqualTo("0518")
+        }
+
+    @Test
+    fun `getWoonadres geeft geen gemeente van inschrijving als de BRP er geen geeft of geen code`() =
+        TestTenants.metTenant<Unit> {
+            server.enqueue(personen(woonadres))
+            assertThat(service.getWoonadres(burger)?.gemeenteVanInschrijving).isNull()
+
+            server.enqueue(personenInGemeente(woonadres, """{"omschrijving": "Onbekend"}"""))
+            assertThat(service.getWoonadres(burger)?.gemeenteVanInschrijving).isNull()
+
+            server.enqueue(personenInGemeente(woonadres, """{"code": "  "}"""))
+            assertThat(service.getWoonadres(burger)?.gemeenteVanInschrijving).isNull()
         }
 
     @Test
@@ -250,6 +271,11 @@ internal class HaalCentraalBrpWoonadresTest {
     }
 
     private fun personen(vararg verblijfplaatsen: String) = json("""{"type": "RaadpleegMetBurgerservicenummer", "personen": [${verblijfplaatsen.joinToString(",") { """{"verblijfplaats": $it}""" }}]}""")
+
+    private fun personenInGemeente(
+        verblijfplaats: String,
+        gemeente: String,
+    ) = json("""{"type": "RaadpleegMetBurgerservicenummer", "personen": [{"verblijfplaats": $verblijfplaats, "gemeenteVanInschrijving": $gemeente}]}""")
 
     private fun json(body: String) =
         MockResponse()

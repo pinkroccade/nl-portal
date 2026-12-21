@@ -57,7 +57,8 @@ class AfvalAutoConfiguration {
         diftarClient: DiftarClient,
         featureGate: FeatureGate,
         featureContextFactory: FeatureContextFactory,
-    ): AfvalService = AfvalService(haalCentraalBrpService, diftarClient, featureGate, featureContextFactory)
+        tenantDirectory: TenantDirectory,
+    ): AfvalService = AfvalService(haalCentraalBrpService, diftarClient, featureGate, featureContextFactory, tenantDirectory)
 
     /** De GraphQL-oppervlakte van afval (`afvalVerbruik`, `afvalBelastingjaren`, `afvalContactUrl`); een eigen bean gaat voor. */
     @Bean

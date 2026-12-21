@@ -57,6 +57,7 @@ data class TenantFileViolation(
         NIET_ERFBARE_WAARDE_IN_BASIS,
         DUBBELE_ISSUER,
         GEHEIM_NIET_ALS_VERWIJZING,
+        GEMEENTECODE_ONTBREEKT,
         KOPPELING_ONVOLLEDIG,
         MODULE_CONFIGURATIE_ONGELDIG,
         GEHEIM_VAN_ANDERE_TENANT,
@@ -223,6 +224,12 @@ class TenantFileLoader(
             return null
         }
 
+        val gemeentecode = eigen["gemeentecode"]
+        if (gemeentecode != null && gemeentecode !is String) {
+            violations += TenantFileViolation(Code.ONGELDIGE_WAARDE, naam, "gemeentecode", "Een gemeentecode moet tussen aanhalingstekens staan; zonder gaat de voorloopnul verloren")
+            return null
+        }
+
         val samengevoegd = voegSamen(basis, eigen)
         controleerEigenschappen(model.tenantBestand, samengevoegd, "", naam, violations, verplicht = true)
         if (violations.size != voor) {
@@ -256,6 +263,9 @@ class TenantFileLoader(
             violations += TenantFileViolation(Code.BESTANDSNAAM_KLOPT_NIET_MET_OIN, naam, "oin", "Het bestand moet <oin>.yaml heten")
         }
         val voor = violations.size
+        if (bestand.gemeentecode != null && !bestand.gemeentecode.matches(GEMEENTECODE)) {
+            violations += TenantFileViolation(Code.ONGELDIGE_WAARDE, naam, "gemeentecode", "Een gemeentecode bestaat uit 4 cijfers (de CBS-code, met voorloopnul)")
+        }
         controleerDomeinen(naam, bestand, violations)
         controleerInlogmiddelen(naam, bestand, violations)
         controleerSessie(naam, bestand.sessie, violations)
@@ -265,12 +275,14 @@ class TenantFileLoader(
         controleerAuthenticatie(naam, bestand, violations)
         controleerKoppelingen(naam, bestand, violations)
         val gebonden = bindModules(naam, bestand, violations)
+        controleerGemeentecode(naam, bestand, gebonden, violations)
         metOin(violations, voor, bestand.oin)
         if (violations.size != voor) return null
 
         return TenantDefinition(
             oin = Oin(bestand.oin),
             naam = bestand.naam,
+            gemeentecode = bestand.gemeentecode,
             omgevingstype = bestand.omgevingstype,
             domeinen = bestand.domeinen,
             thema = bestand.thema,
@@ -358,6 +370,19 @@ class TenantFileLoader(
     }
 
     private fun Regelovertreding.alsViolation(bestand: String) = TenantFileViolation(code, bestand, pad, bericht)
+
+    /** Een module die een gemeentecode vraagt ([TenantModuleConfiguratie.vereistGemeentecode]) weigert een tenant zonder: fail-closed (#1042). */
+    private fun controleerGemeentecode(
+        naam: String,
+        bestand: TenantBestand,
+        gebonden: Map<String, Any>,
+        violations: MutableList<TenantFileViolation>,
+    ) {
+        if (bestand.gemeentecode != null) return
+        modules.modulesDieEenGemeentecodeVragen(bestand.koppelingen.keys, gebonden).forEach {
+            violations += TenantFileViolation(Code.GEMEENTECODE_ONTBREEKT, naam, "gemeentecode", "Module '$it' vraagt om een gemeentecode (vier cijfers, tussen aanhalingstekens)")
+        }
+    }
 
     /** Bindt de ruwe `modules.<naam>` aan de configuratieklasse van de module en past de regels van de module toe. */
     private fun bindModules(
@@ -700,8 +725,9 @@ class TenantFileLoader(
         private const val BASIS = "base"
 
         /** Eigenschappen die bij precies één tenant horen en dus nooit uit de gedeelde basis komen; credentials en sleutels volgen uit [GeheimVerwijzing] en [NietErfbaar]. */
-        private val NIET_ERFBAAR = listOf("oin", "naam", "domeinen")
+        private val NIET_ERFBAAR = listOf("oin", "naam", "gemeentecode", "domeinen")
 
+        private val GEMEENTECODE = Regex(Gemeentecode.PATROON)
         private val GEHEIMVERWIJZING = Regex(GeheimVerwijzing.PATROON)
         private val HOSTNAAM = Regex(TenantSchemaModel.HOSTNAAM_PATROON)
 

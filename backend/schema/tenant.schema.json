@@ -13,6 +13,10 @@
       "type" : "string",
       "minLength" : 1
     },
+    "gemeentecode" : {
+      "type" : "string",
+      "pattern" : "^[0-9]{4}$"
+    },
     "omgevingstype" : {
       "type" : "string",
       "enum" : [ "productie", "acceptatie", "test", "ontwikkeling" ]

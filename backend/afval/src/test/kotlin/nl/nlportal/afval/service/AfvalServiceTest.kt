@@ -208,6 +208,56 @@ internal class AfvalServiceTest {
         assertThat(diftarServer.requestCount).isZero()
     }
 
+    // Doelbinding (#1042): alleen een inwoner van de gemeente van de tenant, vóór elke call naar Diftar.
+
+    @Test
+    fun `een inwoner van een andere gemeente krijgt GEEN_ADRES bij afvalVerbruik en belastingjaren, zonder Diftar aan te roepen`() {
+        brpAntwoord = personen(verblijfplaats(), gemeente = ANDERE_GEMEENTE)
+
+        beideFuncties(burger) { aanroep -> assertFout(AfvalFout.GEEN_ADRES, aanroep) }
+
+        assertThat(brpServer.requestCount).isEqualTo(2)
+        assertThat(diftarServer.requestCount).isZero()
+    }
+
+    @Test
+    fun `een inwoner zonder gemeente van inschrijving in de BRP krijgt GEEN_ADRES zonder Diftar aan te roepen`() {
+        brpAntwoord = personen(verblijfplaats(), gemeente = null)
+
+        beideFuncties(burger) { aanroep -> assertFout(AfvalFout.GEEN_ADRES, aanroep) }
+
+        assertThat(diftarServer.requestCount).isZero()
+    }
+
+    @Test
+    fun `een tenant zonder gemeentecode krijgt GEEN_ADRES zonder Diftar aan te roepen, ook als de BRP een gemeente geeft`() {
+        service = service(gate, gemeentecode = null)
+
+        beideFuncties(burger) { aanroep -> assertFout(AfvalFout.GEEN_ADRES, aanroep) }
+
+        assertThat(diftarServer.requestCount).isZero()
+    }
+
+    @Test
+    fun `een inwoner van de gemeente van de tenant krijgt zijn verbruik`() {
+        val verbruik = TestTenants.metTenant { service.afvalVerbruik(burger, 2026) }
+
+        assertThat(verbruik.belastingjaar).isEqualTo(2026)
+        assertThat(diftarServer.requestCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `een weigering om de gemeente logt zonder BSN, postcode of gemeentecode en geeft een vaste melding`() {
+        brpAntwoord = personen(verblijfplaats(), gemeente = ANDERE_GEMEENTE)
+
+        val fout = assertFout(AfvalFout.GEEN_ADRES) { service.afvalVerbruik(burger, 2026) }
+
+        assertThat(fout.message).isEqualTo("Er is geen woonadres in de gemeente bekend.")
+        val regels = logAppender.list.map { it.formattedMessage }
+        assertThat(regels).hasSize(1)
+        assertThat(regels.single()).doesNotContain(PERSONSGEGEVENS).doesNotContain(ANDERE_GEMEENTE, GEMEENTE)
+    }
+
     @Test
     fun `een KoppelingException van de BRP gaat ongewijzigd door`() {
         brpAntwoord = fout(500)
@@ -653,7 +703,10 @@ internal class AfvalServiceTest {
     }
 
     /** De service met [gate] en een vaste klok (15 juni 2026, Europe Amsterdam), tegen de twee mockservers. */
-    private fun service(gate: FeatureGate): AfvalService {
+    private fun service(
+        gate: FeatureGate,
+        gemeentecode: String? = GEMEENTE,
+    ): AfvalService {
         val tenant =
             TestTenants.tenant(
                 koppelingen =
@@ -662,12 +715,14 @@ internal class AfvalServiceTest {
                         "afval" to TestTenants.koppeling(diftarServer.url("/v1").toString(), auth = TenantKoppelingAuth(TenantKoppelingAuthType.GEEN)),
                     ),
                 modules = mapOf("brp" to BrpConfiguratie()),
+                gemeentecode = gemeentecode,
             )
         return AfvalService(
             brp = HaalCentraalBrpService(TestTenants.register(tenant), TestTenants.directory(tenant)),
             diftar = DiftarClient(TestTenants.register(tenant)),
             featureGate = gate,
             featureContextFactory = FeatureContextFactory(FeatureFlagProperties.Context()),
+            tenantDirectory = TestTenants.directory(tenant),
             clock = Clock.fixed(Instant.parse("2026-06-15T10:00:00Z"), AMSTERDAM),
         )
     }
@@ -731,7 +786,13 @@ internal class AfvalServiceTest {
     ) = MockResponse().setResponseCode(status).addHeader("Content-Type", "application/json").setBody(body)
 
     /** Het antwoord van de BRP op `/personen` met [verblijfplaatsen]; zonder argument is er geen persoon in het antwoord. */
-    private fun personen(vararg verblijfplaatsen: String) = json(200, """{"type": "RaadpleegMetBurgerservicenummer", "personen": [${verblijfplaatsen.joinToString(",") { """{"verblijfplaats": $it}""" }}]}""")
+    private fun personen(
+        vararg verblijfplaatsen: String,
+        gemeente: String? = GEMEENTE,
+    ): MockResponse {
+        val inschrijving = gemeente?.let { """, "gemeenteVanInschrijving": {"code": "$it", "omschrijving": "Gemeente"}""" }.orEmpty()
+        return json(200, """{"type": "RaadpleegMetBurgerservicenummer", "personen": [${verblijfplaatsen.joinToString(",") { """{"verblijfplaats": $it$inschrijving}""" }}]}""")
+    }
 
     /** De verblijfplaats van de testpersoon; [datumVan] en [verblijfsobject] zijn de invoeren waar de service op reageert. */
     private fun verblijfplaats(
@@ -786,6 +847,8 @@ internal class AfvalServiceTest {
     companion object {
         private val AMSTERDAM: ZoneId = ZoneId.of("Europe/Amsterdam")
         private const val BSN = "999994001"
+        private const val GEMEENTE = "0518"
+        private const val ANDERE_GEMEENTE = "0363"
         private const val VERBLIJFSOBJECT = "0518010000123456"
         private const val LEDIGINGEN = "/v1/ledigingen"
         private const val STORTINGEN = "/v1/stortingen"

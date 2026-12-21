@@ -74,9 +74,11 @@ object TestTenants {
         modules: Map<String, Any> = emptyMap(),
         domeinen: List<String> = listOf("${oin.value}.example"),
         thema: Thema = Thema(titel = "Test"),
+        gemeentecode: String? = null,
     ) = TenantDefinition(
         oin = oin,
         naam = "Gemeente ${oin.value}",
+        gemeentecode = gemeentecode,
         omgevingstype = Omgevingstype.TEST,
         domeinen = domeinen,
         thema = thema,

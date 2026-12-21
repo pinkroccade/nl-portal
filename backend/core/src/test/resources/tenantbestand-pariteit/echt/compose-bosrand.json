@@ -1,6 +1,7 @@
 {
   "oin": "00000099000000000001",
   "naam": "Gemeente De Bosrand",
+  "gemeentecode": "0518",
   "domeinen": [
     "debosrand.localhost",
     "localhost"

@@ -91,6 +91,7 @@ internal class AfvalQueryIT(
         }
 
         private const val BSN = "999994001"
+        private const val GEMEENTE = "0518"
         private const val VERBLIJFSOBJECT = "0518010000123456"
         private const val LEDIGINGEN = "/v1/ledigingen"
         private const val STORTINGEN = "/v1/stortingen"
@@ -138,6 +139,7 @@ internal class AfvalQueryIT(
                             "brp" to BrpConfiguratie(),
                             "afval" to AfvalConfiguratie(contactUrl = "https://www.example.nl/contact"),
                         ),
+                    gemeentecode = GEMEENTE,
                 ),
             )
     }
@@ -358,6 +360,16 @@ internal class AfvalQueryIT(
 
     @Test
     @WithBurgerUser(BSN)
+    fun `een inwoner van een andere gemeente krijgt AFVAL_GEEN_ADRES zonder Diftar aan te roepen`() {
+        brpAntwoord = personen(verblijfplaats(), gemeente = "0363")
+
+        zonderVeld(fout(VERBRUIK_QUERY, mapOf("belastingjaar" to ditJaar), bekendeFout(AfvalFout.GEEN_ADRES)), "afvalVerbruik")
+
+        assertThat(diftarVerzoeken()).isEmpty()
+    }
+
+    @Test
+    @WithBurgerUser(BSN)
     fun `een 404 van Diftar geeft AFVAL_ADRES_ONBEKEND en geen lege lijsten`() {
         diftarStatus = mapOf(LEDIGINGEN to 404)
 
@@ -528,7 +540,10 @@ internal class AfvalQueryIT(
     private fun json(body: String) = MockResponse().setResponseCode(200).addHeader("Content-Type", "application/json").setBody(body)
 
     /** Het antwoord van de BRP op `/personen` met [verblijfplaats]; zonder argument is er geen persoon in het antwoord. */
-    private fun personen(verblijfplaats: String? = null) = json("""{"type": "RaadpleegMetBurgerservicenummer", "personen": [${verblijfplaats?.let { """{"verblijfplaats": $it}""" }.orEmpty()}]}""")
+    private fun personen(
+        verblijfplaats: String? = null,
+        gemeente: String = GEMEENTE,
+    ) = json("""{"type": "RaadpleegMetBurgerservicenummer", "personen": [${verblijfplaats?.let { """{"verblijfplaats": $it, "gemeenteVanInschrijving": {"code": "$gemeente"}}""" }.orEmpty()}]}""")
 
     /** De verblijfplaats van de testpersoon; [datumVan] is de invoer waar de service op reageert. */
     private fun verblijfplaats(datumVan: String = DATUM_2015): String =

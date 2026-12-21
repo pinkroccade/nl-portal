@@ -37,6 +37,8 @@ data class Woonadres(
     /** De identificatie van het Verblijfsobject (16 cijfers), als de BRP die geeft. */
     val verblijfsobjectIdentificatie: String?,
     val aanvangAdreshouding: AanvangAdreshouding,
+    /** De code (CBS, vier cijfers) van de gemeente van inschrijving; `null` als de BRP die niet geeft. Een module vergelijkt haar met de gemeentecode van de tenant. */
+    val gemeenteVanInschrijving: String? = null,
 ) {
     override fun toString() = "Woonadres(***)"
 }
