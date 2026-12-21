@@ -25,6 +25,16 @@ test("een onbekend veld (bijvoorbeeld een waarde) wordt geweigerd", () => {
   assert.match(structuurProblemen(metVeld({ waarde: "https://geheim.example" })).join("\n"), /velden\[0\].*waarde/);
 });
 
+test("de sleutel standaard is toegestaan, met een tekst, getal, boolean, lijst of map", () => {
+  for (const standaard of ["PT15M", 5, true, [], ["a"], {}, { a: 1 }]) {
+    assert.deepEqual(structuurProblemen(metVeld({ standaard })), [], JSON.stringify(standaard));
+  }
+});
+
+test("een standaard die null is wordt geweigerd: een ontbrekende standaard laat de sleutel weg", () => {
+  assert.match(structuurProblemen(metVeld({ standaard: null })).join("\n"), /velden\[0\].standaard/);
+});
+
 test("een onbekende sleutel op het topniveau wordt geweigerd", () => {
   assert.match(structuurProblemen({ ...gecommit(), tenant: "x" }).join("\n"), /tenant/);
 });

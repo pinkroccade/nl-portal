@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Referentietabel van het tenantbestand (#1362, ADR 0038): de tabel in site/hosting-en-configuratie/tenantbestand-referentie.md
 // wordt gegenereerd uit backend/schema/referentie.json, dat zelf uit de KDoc van de configuratieklassen komt
-// (`mise run backend:referentie`). Wijzig de KDoc, niet de tabel. Standaardwaarden staan er bewust niet in (ADR 0038, besluit 2):
-// de tabel zegt alleen of een veld een standaard heeft; een waarde die de lezer moet weten staat in de KDoc van het veld.
+// (`mise run backend:referentie`). Wijzig de KDoc en de code, niet de tabel. De standaardwaarde komt uit een runtime-instantie van de
+// configuratieklasse (ADR 0038, besluit 2, #1369); waar ze niet betrouwbaar af te leiden is staat er "ja, zie omschrijving".
 // `node scripts/referentie-tabel.mjs` schrijft (mise run docs:referentie); `--check` faalt bij een afwijkende tabel
 // (mise run docs:referentie-check, onderdeel van mise run lint).
 import { readFileSync, writeFileSync } from "node:fs";
@@ -58,15 +58,26 @@ export function typeTekst(type) {
 
 const jaNee = (b) => (b ? "ja" : "nee");
 
+/**
+ * De standaardwaarde zoals ze in het tenantbestand staat (JSON in code). Een veld met een standaard waarvan de waarde niet
+ * betrouwbaar af te leiden is (leeg, een nest of afhankelijk van een ander veld) verwijst naar de omschrijving; een veld zonder
+ * standaard krijgt een streepje.
+ */
+export function standaardTekst(veld) {
+  if (!veld.heeftStandaard) return "—";
+  if (!("standaard" in veld)) return "ja, zie omschrijving";
+  return `\`${JSON.stringify(veld.standaard).replace(/\|/g, "\\|").replace(/\{\{/g, "{ {")}\``;
+}
+
 /** Vaste volgorde, ook als referentie.json ooit anders gesorteerd is: op pad, zonder taalafhankelijke vergelijking. */
 const opPad = (a, b) => (a.pad < b.pad ? -1 : a.pad > b.pad ? 1 : 0);
 
 export function renderVelden(velden) {
   const rijen = [...velden].sort(opPad).map(
     (v) =>
-      `| \`${v.pad}\` | ${typeTekst(v.type)} | ${jaNee(v.verplicht)} | ${jaNee(v.heeftStandaard)} | ${jaNee(v.nietErfbaar)} | ${cel(v.omschrijving)} |`,
+      `| \`${v.pad}\` | ${typeTekst(v.type)} | ${jaNee(v.verplicht)} | ${standaardTekst(v)} | ${jaNee(v.nietErfbaar)} | ${cel(v.omschrijving)} |`,
   );
-  return ["| Pad | Type | Verplicht | Heeft standaard | Niet erfbaar | Omschrijving |", "|---|---|---|---|---|---|", ...rijen].join("\n");
+  return ["| Pad | Type | Verplicht | Standaard | Niet erfbaar | Omschrijving |", "|---|---|---|---|---|---|", ...rijen].join("\n");
 }
 
 /** Per enum een kop met de waarden: de spelling zoals in het tenantbestand, en de naam in de code. Zonder spelling staat er een streepje. */

@@ -88,6 +88,29 @@ class TenantSchemaTest {
         val url = metOmschrijving["properties"]["koppelingen"]["additionalProperties"]["properties"]["url"]
         assertThat(url["description"].asString()).isEqualTo("Het adres van de bron.")
     }
+
+    @Test
+    fun `een standaardwaarde uit de referentie komt als default op de eigenschap, ook bij een duur, een lijst en een map`() {
+        val metStandaard =
+            JsonMapper.builder().build().readTree(
+                TenantSchemaGenerator.generate(
+                    TenantModules.GEEN,
+                    standaarden =
+                        mapOf(
+                            "sessie.inactiviteit" to "PT15M",
+                            "minimumNiveau" to "substantieel",
+                            "koppelingen" to emptyMap<String, Any>(),
+                            "domeinen" to listOf("a"),
+                        ),
+                ),
+            )
+
+        assertThat(metStandaard["properties"]["sessie"]["properties"]["inactiviteit"]["default"].asString()).isEqualTo("PT15M")
+        assertThat(metStandaard["properties"]["minimumNiveau"]["default"].asString()).isEqualTo("substantieel")
+        assertThat(metStandaard["properties"]["koppelingen"]["default"].size()).isEqualTo(0)
+        assertThat(metStandaard["properties"]["domeinen"]["default"].strings()).containsExactly("a")
+        assertThat(metStandaard["properties"]["naam"].has("default")).isFalse
+    }
 }
 
 private fun JsonNode.strings(): List<String> = (0 until size()).map { get(it).asString() }

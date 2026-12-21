@@ -1,8 +1,8 @@
-# 38. Configuratiereferentie uit KDoc met KSP, zonder standaardwaarden
+# 38. Configuratiereferentie uit KDoc met KSP, standaardwaarden uit de runtime
 
 ## Status
 
-Geaccepteerd (2026-12-20, epic [#1354](https://github.com/pinkroccade/nl-portal/issues/1354), proef [#1355](https://github.com/pinkroccade/nl-portal/issues/1355)). Toelichting van de architect: het doel is dat zowel de documentatie als de referentie-API één bron van waarheid hebben voor standaardwaarden en configuratie-opties, zodat de documentatie niet uit de pas loopt met de opties in de codebase. Besluit 2 (geen standaardwaarden in `referentie.json`) dekt dat doel voor standaardwaarden nog niet: zie "Open punt" onder Gevolgen.
+Geaccepteerd (2026-12-20, epic [#1354](https://github.com/pinkroccade/nl-portal/issues/1354), proef [#1355](https://github.com/pinkroccade/nl-portal/issues/1355)). Toelichting van de architect: het doel is dat zowel de documentatie als de referentie-API één bron van waarheid hebben voor standaardwaarden en configuratie-opties, zodat de documentatie niet uit de pas loopt met de opties in de codebase. Besluit 2 (alleen `heeftStandaard`) dekte dat doel voor standaardwaarden niet; [#1369](https://github.com/pinkroccade/nl-portal/issues/1369) vervangt het (2026-12-21): de standaardwaarde komt uit een runtime-instantie en staat als `standaard` in `referentie.json`.
 
 ## Context
 
@@ -19,7 +19,13 @@ De betekenis van configuratievelden staat op twee plekken: als KDoc in de Kotlin
 ## Besluit
 
 1. **KDoc via KSP, geen annotatie.** De terugval `@Beschrijving("…")` is niet nodig. De stijl is: `/** … */` direct boven het constructorveld; `@property` in de klasse-KDoc telt niet (KSP levert dat als klassetekst, niet per veld).
-2. **Standaardwaarden komen niet in `referentie.json`, alleen `heeftStandaard` (boolean).** `tenant.schema.json` krijgt dus geen `default`. Wie de waarde wil weten, schrijft haar in de KDoc van het veld (zoals `STANDAARD_VELDEN` en de sessieduren daar al staan). Alternatief dat we verwerpen: de bronregel parsen; dat breekt bij elke herformattering. Alternatief voor later, als de vraag blijft: de standaard uit een runtime-instantie lezen (een kleine test die de klasse met alleen de verplichte velden bouwt); dat is een apart besluit.
+2. **Standaardwaarden komen uit een runtime-instantie, KSP levert alleen `heeftStandaard`.** (Vervangt het eerdere besluit `alleen heeftStandaard`, #1369.) KSP geeft de expressie niet; de bronregel parsen breekt bij elke herformattering en blijft verworpen. De generator (`StandaardwaardeLezer` in de source set `tooling` van :app, dus niet in de runtime van core en niet in de bootJar) bouwt elke configuratieklasse via Kotlin-reflectie met alleen de verplichte velden en leest de waarde van elk veld met `heeftStandaard`. Die komt als optioneel veld `standaard` in `referentie.json` (versie 1, een toevoeging: lezers negeren onbekende velden), als `default` in `tenant.schema.json` en als kolom `Standaard` in de docstabel. Een standaard staat er alleen als ze betrouwbaar is; anders ontbreekt de sleutel en blijft `heeftStandaard: true` (de tabel zegt dan "ja, zie omschrijving"). Betrouwbaar betekent:
+   - **Vorm:** tekst, getal, boolean, duur (ISO-8601, `PT15M`), enum (de spelling uit het tenantbestand, anders de naam), lijst of map daarvan. `null`, een object (de velden erin hebben hun eigen standaard) en alles anders: geen `standaard`.
+   - **Onafhankelijk:** de klasse wordt twee keer gebouwd met verschillende dummywaarden voor de verplichte velden; een standaard die verschilt hangt van een ander veld af en ontbreekt.
+   - **Geen tenantwaarde of geheim:** een `@NietErfbaar`-veld en een `GeheimVerwijzing` krijgen nooit een standaard. `scripts/referentie-publicatie.mjs` staat de sleutel `standaard` toe (nooit `null`); de rest van de whitelist blijft.
+   - **Bouwbaar:** een klasse die niet te bouwen is (bijvoorbeeld een `init`-controle op een dummywaarde) geeft geen standaarden.
+   - **Beperking:** een standaard uit de omgeving (systeemeigenschap, klok) is niet te herkennen; gebruik die niet in een configuratieklasse. Een standaard die een andere laag toepast (`maxAantal ?: STANDAARD_MAX_AANTAL`) staat alleen in de KDoc.
+   `ConfiguratieReferentieAppTest` en `backend:referentie-check` falen als een standaard in de code verandert zonder bijgewerkt `referentie.json`.
 3. **Eén processor per module waar configuratieklassen staan**, die naar een eigen bestand schrijft; een samenvoegstap bouwt het gecommitte `referentie.json`. Reden: zie de binaire-klassenregel hierboven.
 4. **Globale vorm van `referentie.json`** (versie 1):
 
@@ -49,8 +55,8 @@ De betekenis van configuratievelden staat op twee plekken: als KDoc in de Kotlin
 ## Gevolgen
 
 - #1357 (processor) bouwt op `docString` van de property, `hasDefault` en `parameter.annotations`; de build faalt bij een veld zonder KDoc (de faalregel staat centraal aan sinds #1360).
-- #1358 en #1359 hoeven geen `default` te verwachten; #1362 (doc-tabel) toont "heeft standaard: ja/nee" en laat de waarde uit de tabel, tenzij die in de KDoc staat.
+- #1369 voegt `standaard` toe aan `referentie.json`, `default` aan het schema en een kolom aan de docstabel; de KDoc hoeft de waarde niet meer te herhalen.
 - De modulenaam (`modules.<naam>`) is een `const val` in de registratieklasse (`TenantModuleConfiguratie.naam`); KSP rekent die niet door. Besluit 6 legt vast hoe het pad aan de klasse wordt gekoppeld.
 - Eén nieuwe buildtool (KSP) met vijf nieuwe verificatiegegevens; Renovate bumpt het plugin mee.
-- De vorm van `referentie.json` blijft uitbreidbaar: een optioneel veld `standaard` per veld (open punt hieronder) en `spelling` per enumwaarde zijn toevoegingen; lezers negeren onbekende velden.
-- **Open punt (standaardwaarden):** het doel is één bron voor opties én standaardwaarden. Met alleen `heeftStandaard` plus een waarde in de KDoc staat de standaard nog op twee plekken (code en KDoc). Het in besluit 2 genoemde alternatief, de standaard uit een runtime-instantie lezen (een test die de klasse met alleen de verplichte velden bouwt), is de route naar één bron en wordt vervolg-ticket [#1369](https://github.com/pinkroccade/nl-portal/issues/1369); tot dan geldt besluit 2.
+- De vorm van `referentie.json` blijft uitbreidbaar: een optioneel veld `standaard` per veld (besluit 2) en `spelling` per enumwaarde zijn toevoegingen; lezers negeren onbekende velden.
+- De standaardwaarde staat nu op één plek: de code. Referentie, schema en docs volgen daaruit; de KDoc beschrijft de betekenis.

@@ -135,7 +135,8 @@
         "clientId" : {
           "description" : "De enige vertrouwelijke client van de tenant; weglaten geeft [STANDAARD_CLIENT_ID].",
           "type" : "string",
-          "minLength" : 1
+          "minLength" : 1,
+          "default" : "nl-portal-backend"
         },
         "interneBasisUrl" : {
           "description" : "Optioneel adres van de realm voor serververkeer (token- en JWKS-endpoint) als de publieke issuer intern niet bereikbaar is.",
@@ -149,7 +150,8 @@
     "minimumNiveau" : {
       "description" : "Het laagste betrouwbaarheidsniveau waarmee een gebruiker mag inloggen; weglaten geeft `substantieel`. In productie niet lager dan substantieel.",
       "type" : "string",
-      "enum" : [ "basis", "midden", "substantieel", "hoog" ]
+      "enum" : [ "basis", "midden", "substantieel", "hoog" ],
+      "default" : "substantieel"
     },
     "sessie" : {
       "description" : "De sessietijden van de portaalsessie; weglaten geeft de maximale tijden (15 minuten inactiviteit, 8 uur absoluut).",
@@ -158,12 +160,14 @@
         "inactiviteit" : {
           "description" : "Hoe lang een ingelogde gebruiker niets mag doen voordat de portaalsessie verloopt. Hoogstens 15 minuten en niet langer dan `absoluut`; weglaten geeft 15 minuten. ISO-8601-duur, bijvoorbeeld PT15M",
           "type" : "string",
-          "pattern" : "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$"
+          "pattern" : "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+          "default" : "PT15M"
         },
         "absoluut" : {
           "description" : "Hoe lang een portaalsessie hoogstens duurt, ook bij continu gebruik, gerekend vanaf het inloggen. Hoogstens 8 uur; weglaten geeft 8 uur. ISO-8601-duur, bijvoorbeeld PT15M",
           "type" : "string",
-          "pattern" : "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$"
+          "pattern" : "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$",
+          "default" : "PT8H"
         }
       },
       "additionalProperties" : false
@@ -240,7 +244,8 @@
         },
         "required" : [ "url", "auth" ],
         "additionalProperties" : false
-      }
+      },
+      "default" : { }
     },
     "modules" : {
       "description" : "De instellingen per module, onder de modulenaam. Alleen een module met een eigen configuratie hoort hier; weglaten geeft geen modulegegevens.",
@@ -281,7 +286,8 @@
               "items" : {
                 "type" : "string",
                 "minLength" : 1
-              }
+              },
+              "default" : [ "aNummer", "adressering", "burgerservicenummer", "datumEersteInschrijvingGBA", "datumInschrijvingInGemeente", "europeesKiesrecht", "geboorte", "gemeenteVanInschrijving", "geslacht", "gezag", "immigratie", "indicatieCurateleRegister", "kinderen", "leeftijd", "naam", "nationaliteiten", "ouders", "overlijden", "partners", "uitsluitingKiesrecht", "verblijfplaats", "verblijfstitel", "verblijfplaatsBinnenland", "adresseringBinnenland" ]
             },
             "toegestaneWoonplaatsenBewoning" : {
               "description" : "Woonplaatsen waarvoor het aantal bewoners mag worden opgevraagd; leeg betekent: alle woonplaatsen.",
@@ -289,7 +295,8 @@
               "items" : {
                 "type" : "string",
                 "minLength" : 1
-              }
+              },
+              "default" : [ ]
             },
             "aanvullendeHeaders" : {
               "description" : "Vaste headers voor elke aanroep naar de bron (bijvoorbeeld `x-doelbinding`, `x-origin-oin`); geen geheimen, die horen bij de koppeling. Niet erfbaar: ze zijn van de gemeente (doelbinding, OIN) en mogen niet uit de gedeelde basis komen.",
@@ -337,16 +344,19 @@
               "items" : {
                 "type" : "string",
                 "minLength" : 1
-              }
+              },
+              "default" : [ "application/pdf", "image/png", "image/jpeg", "text/plain", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ]
             },
             "maximaleUploadgrootteBytes" : {
               "description" : "De grootste upload in bytes; weglaten geeft [STANDAARD_MAXIMALE_UPLOADGROOTTE_BYTES].",
-              "type" : "integer"
+              "type" : "integer",
+              "default" : 10485760
             },
             "auteur" : {
               "description" : "De auteur van een geüpload document, voor alle uploads van de tenant gelijk; weglaten geeft [STANDAARD_AUTEUR]. Het is vrije metadata die medewerkers in het zaaksysteem zien, dus nooit een identificatie van de inwoner. Hoogstens [MAXIMALE_AUTEURLENGTE] tekens (Documenten-API).",
               "type" : "string",
-              "minLength" : 1
+              "minLength" : 1,
+              "default" : "Aanvrager via NL Portal"
             },
             "vertrouwelijkheidsaanduidingWitlijst" : {
               "description" : "De vertrouwelijkheidsaanduidingen waarvan een document zichtbaar is voor de inwoner; een document met een andere aanduiding valt weg uit lijsten en downloads. Weglaten geeft openbaar, beperkt openbaar, intern en zaakvertrouwelijk.",
@@ -354,7 +364,8 @@
               "items" : {
                 "type" : "string",
                 "enum" : [ "openbaar", "beperkt_openbaar", "intern", "zaakvertrouwelijk", "vertrouwelijk", "confidentieel", "geheim", "zeer_geheim", "" ]
-              }
+              },
+              "default" : [ "openbaar", "beperkt_openbaar", "intern", "zaakvertrouwelijk" ]
             },
             "statusWitlijst" : {
               "description" : "De documentstatussen waarvan een document zichtbaar is voor de inwoner; weglaten geeft definitief en gearchiveerd.",
@@ -362,7 +373,8 @@
               "items" : {
                 "type" : "string",
                 "enum" : [ "in_bewerking", "ter_vaststelling", "definitief", "gearchiveerd", "" ]
-              }
+              },
+              "default" : [ "definitief", "gearchiveerd" ]
             }
           },
           "required" : [ "standaardDocumentApi", "documentApis" ],
@@ -399,7 +411,8 @@
                     "items" : {
                       "type" : "string",
                       "minLength" : 1
-                    }
+                    },
+                    "default" : [ ]
                   },
                   "taaktypen" : {
                     "description" : "De taaktypen die een bedrijf met dit bereik mag zien: het portaal vergelijkt ze met de eigenaar van de taak; weglaten betekent geen taken.",
@@ -407,7 +420,8 @@
                     "items" : {
                       "type" : "string",
                       "minLength" : 1
-                    }
+                    },
+                    "default" : [ ]
                   },
                   "producttypen" : {
                     "description" : "UUID's van de producttypen die een bedrijf met dit bereik mag zien; weglaten betekent geen producten.",
@@ -415,7 +429,8 @@
                     "items" : {
                       "type" : "string",
                       "minLength" : 1
-                    }
+                    },
+                    "default" : [ ]
                   },
                   "zaaktypenPerBron" : {
                     "description" : "Per bronsleutel (`modules.zaken.bronnen`) de zaaktypen van die leesbron; `zaaktypen` geldt alleen voor de hoofdbron (ZB-M1).",
@@ -426,7 +441,8 @@
                         "type" : "string",
                         "minLength" : 1
                       }
-                    }
+                    },
+                    "default" : { }
                   }
                 },
                 "required" : [ "uuid", "naam" ],
@@ -526,12 +542,14 @@
                   "taal" : {
                     "description" : "De taal van de betaalpagina; weglaten geeft `nl_NL`, tenzij het verzoek een taal meegeeft.",
                     "type" : "string",
-                    "minLength" : 1
+                    "minLength" : 1,
+                    "default" : "nl_NL"
                   },
                   "valuta" : {
                     "description" : "De valuta van de betaling als ISO-code; weglaten geeft `EUR`.",
                     "type" : "string",
-                    "minLength" : 1
+                    "minLength" : 1,
+                    "default" : "EUR"
                   },
                   "returnUrl" : {
                     "description" : "De pagina waar de inwoner na de betaling terugkomt, tenzij het verzoek een eigen adres meegeeft.",
@@ -555,11 +573,13 @@
                   },
                   "creditcardAan" : {
                     "description" : "Of de inwoner met een creditcard mag betalen; weglaten geeft niet.",
-                    "type" : "boolean"
+                    "type" : "boolean",
+                    "default" : false
                   },
                   "aantalPogingen" : {
                     "description" : "Hoe vaak een inwoner een mislukte betaling mag herhalen, minstens 1; weglaten geeft 1.",
-                    "type" : "integer"
+                    "type" : "integer",
+                    "default" : 1
                   }
                 },
                 "required" : [ "pspId", "returnUrl" ],
@@ -690,11 +710,13 @@
                     "items" : {
                       "type" : "string",
                       "minLength" : 1
-                    }
+                    },
+                    "default" : [ ]
                   },
                   "nnpKvkQueryIdentificatoren" : {
                     "description" : "Zoek een bedrijf als niet-natuurlijk persoon (`kvkNummer`) in plaats van op `annIdentificatie`.",
-                    "type" : "boolean"
+                    "type" : "boolean",
+                    "default" : false
                   },
                   "bronorganisatie" : {
                     "description" : "Het RSIN dat de zaken van deze bron dragen; is het gezet, dan laat de bron elke zaak met een andere `bronorganisatie` weg (ZB-Z6).",
@@ -719,7 +741,8 @@
           "additionalProperties" : false
         }
       },
-      "additionalProperties" : false
+      "additionalProperties" : false,
+      "default" : { }
     }
   },
   "required" : [ "oin", "naam", "omgevingstype", "domeinen", "thema", "inlogmiddelen", "authenticatie" ],

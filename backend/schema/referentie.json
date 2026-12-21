@@ -17,6 +17,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : "nl-portal-backend",
     "omschrijving" : "De enige vertrouwelijke client van de tenant; weglaten geeft [STANDAARD_CLIENT_ID]."
   }, {
     "pad" : "authenticatie.interneBasisUrl",
@@ -78,6 +79,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : { },
     "omschrijving" : "De bronsystemen van deze gemeente, onder een eigen naam: de modulenaam, of een eigen naam voor een tweede koppeling van dezelfde module. Weglaten geeft geen koppelingen."
   }, {
     "pad" : "koppelingen.*.auth",
@@ -197,6 +199,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : "substantieel",
     "omschrijving" : "Het laagste betrouwbaarheidsniveau waarmee een gebruiker mag inloggen; weglaten geeft `substantieel`. In productie niet lager dan substantieel."
   }, {
     "pad" : "modules",
@@ -208,6 +211,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : { },
     "omschrijving" : "De instellingen per module, onder de modulenaam. Alleen een module met een eigen configuratie hoort hier; weglaten geeft geen modulegegevens."
   }, {
     "pad" : "modules.afval",
@@ -274,6 +278,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : [ ],
     "omschrijving" : "Woonplaatsen waarvoor het aantal bewoners mag worden opgevraagd; leeg betekent: alle woonplaatsen."
   }, {
     "pad" : "modules.brp.velden",
@@ -284,6 +289,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : [ "aNummer", "adressering", "burgerservicenummer", "datumEersteInschrijvingGBA", "datumInschrijvingInGemeente", "europeesKiesrecht", "geboorte", "gemeenteVanInschrijving", "geslacht", "gezag", "immigratie", "indicatieCurateleRegister", "kinderen", "leeftijd", "naam", "nationaliteiten", "ouders", "overlijden", "partners", "uitsluitingKiesrecht", "verblijfplaats", "verblijfstitel", "verblijfplaatsBinnenland", "adresseringBinnenland" ],
     "omschrijving" : "De velden die bij de BRP worden opgevraagd (doelbinding)."
   }, {
     "pad" : "modules.documenten-api",
@@ -302,6 +308,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : "Aanvrager via NL Portal",
     "omschrijving" : "De auteur van een geüpload document, voor alle uploads van de tenant gelijk; weglaten geeft [STANDAARD_AUTEUR]. Het is vrije metadata die medewerkers in het zaaksysteem zien, dus nooit een identificatie van de inwoner. Hoogstens [MAXIMALE_AUTEURLENGTE] tekens (Documenten-API)."
   }, {
     "pad" : "modules.documenten-api.documentApis",
@@ -340,6 +347,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : 10485760,
     "omschrijving" : "De grootste upload in bytes; weglaten geeft [STANDAARD_MAXIMALE_UPLOADGROOTTE_BYTES]."
   }, {
     "pad" : "modules.documenten-api.standaardDocumentApi",
@@ -362,6 +370,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : [ "definitief", "gearchiveerd" ],
     "omschrijving" : "De documentstatussen waarvan een document zichtbaar is voor de inwoner; weglaten geeft definitief en gearchiveerd."
   }, {
     "pad" : "modules.documenten-api.toegestaneMimeTypes",
@@ -372,6 +381,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : [ "application/pdf", "image/png", "image/jpeg", "text/plain", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.ms-excel", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ],
     "omschrijving" : "De mimetypes die een upload mag hebben. Weglaten geeft [STANDAARD_MIME_TYPES]; een lege lijst wordt bij het opstarten geweigerd (niets toegestaan is een vergissing, geen bedoelde instelling)."
   }, {
     "pad" : "modules.documenten-api.vertrouwelijkheidsaanduidingWitlijst",
@@ -385,6 +395,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : [ "openbaar", "beperkt_openbaar", "intern", "zaakvertrouwelijk" ],
     "omschrijving" : "De vertrouwelijkheidsaanduidingen waarvan een document zichtbaar is voor de inwoner; een document met een andere aanduiding valt weg uit lijsten en downloads. Weglaten geeft openbaar, beperkt openbaar, intern en zaakvertrouwelijk."
   }, {
     "pad" : "modules.machtigingsbereik",
@@ -432,6 +443,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : [ ],
     "omschrijving" : "UUID's van de producttypen die een bedrijf met dit bereik mag zien; weglaten betekent geen producten."
   }, {
     "pad" : "modules.machtigingsbereik.bereiken.*.taaktypen",
@@ -442,6 +454,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : [ ],
     "omschrijving" : "De taaktypen die een bedrijf met dit bereik mag zien: het portaal vergelijkt ze met de eigenaar van de taak; weglaten betekent geen taken."
   }, {
     "pad" : "modules.machtigingsbereik.bereiken.*.uuid",
@@ -461,6 +474,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : [ ],
     "omschrijving" : "UUID's van de zaaktypen die een bedrijf met dit bereik mag zien, voor de hoofdbron; weglaten betekent geen zaaktypen."
   }, {
     "pad" : "modules.machtigingsbereik.bereiken.*.zaaktypenPerBron",
@@ -475,6 +489,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : { },
     "omschrijving" : "Per bronsleutel (`modules.zaken.bronnen`) de zaaktypen van die leesbron; `zaaktypen` geldt alleen voor de hoofdbron (ZB-M1)."
   }, {
     "pad" : "modules.openklant",
@@ -586,6 +601,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : 1,
     "omschrijving" : "Hoe vaak een inwoner een mislukte betaling mag herhalen, minstens 1; weglaten geeft 1."
   }, {
     "pad" : "modules.payment-direct.profielen.*.creditcardAan",
@@ -595,6 +611,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : false,
     "omschrijving" : "Of de inwoner met een creditcard mag betalen; weglaten geeft niet."
   }, {
     "pad" : "modules.payment-direct.profielen.*.koppeling",
@@ -631,6 +648,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : "nl_NL",
     "omschrijving" : "De taal van de betaalpagina; weglaten geeft `nl_NL`, tenzij het verzoek een taal meegeeft."
   }, {
     "pad" : "modules.payment-direct.profielen.*.valuta",
@@ -640,6 +658,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : "EUR",
     "omschrijving" : "De valuta van de betaling als ISO-code; weglaten geeft `EUR`."
   }, {
     "pad" : "modules.payment-direct.profielen.*.webhookGeheim",
@@ -874,6 +893,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : false,
     "omschrijving" : "Zoek een bedrijf als niet-natuurlijk persoon (`kvkNummer`) in plaats van op `annIdentificatie`."
   }, {
     "pad" : "modules.zaken.bronnen.*.uitgeslotenZaaktypen",
@@ -884,6 +904,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : [ ],
     "omschrijving" : "UUID's van zaaktypen die nooit uit déze bron komen (ZB-M5); voor een andere bron betekent dezelfde UUID niets."
   }, {
     "pad" : "modules.zaken.bronnen.*.zgwVersie",
@@ -966,6 +987,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : "PT8H",
     "omschrijving" : "Hoe lang een portaalsessie hoogstens duurt, ook bij continu gebruik, gerekend vanaf het inloggen. Hoogstens 8 uur; weglaten geeft 8 uur."
   }, {
     "pad" : "sessie.inactiviteit",
@@ -975,6 +997,7 @@
     "verplicht" : false,
     "heeftStandaard" : true,
     "nietErfbaar" : false,
+    "standaard" : "PT15M",
     "omschrijving" : "Hoe lang een ingelogde gebruiker niets mag doen voordat de portaalsessie verloopt. Hoogstens 15 minuten en niet langer dan `absoluut`; weglaten geeft 15 minuten."
   }, {
     "pad" : "thema",

@@ -29,21 +29,30 @@ import java.nio.file.Path
  */
 object TenantSchemaBouwer {
     private val referentieBestand: Path = Path.of("../schema/referentie.json")
+    private val mapper = JsonMapper.builder().build()
 
     /** Het pad naar `referentie.json` is relatief aan de werkmap `backend/app`, zoals bij de tests; de Gradle-taak geeft het absoluut mee. */
     fun generate(
         referentie: Path = referentieBestand,
         modules: TenantModules = TenantModules.ontdek(),
-    ): String = TenantSchemaGenerator.generate(modules, omschrijvingen(Files.readString(referentie)))
+    ): String {
+        val json = Files.readString(referentie)
+        return TenantSchemaGenerator.generate(modules, omschrijvingen(json), standaarden(json))
+    }
 
     /** Per pad de omschrijving uit [referentieJson]; een veld zonder omschrijving krijgt geen vermelding. */
     fun omschrijvingen(referentieJson: String): Map<String, String> =
-        JsonMapper
-            .builder()
-            .build()
+        mapper
             .readTree(referentieJson)["velden"]
             .mapNotNull { veld -> veld["omschrijving"]?.takeIf { it.isString && it.asString().isNotBlank() }?.let { veld["pad"].asString() to it.asString() } }
             .toMap()
+
+    /** Per pad de standaardwaarde uit [referentieJson] als JSON-waarde (tekst, getal, boolean, lijst of map); een veld zonder `standaard` krijgt geen vermelding. */
+    fun standaarden(referentieJson: String): Map<String, Any> =
+        mapper
+            .readTree(referentieJson)["velden"]
+            .filter { it.has("standaard") }
+            .associate { it["pad"].asString() to checkNotNull(mapper.treeToValue(it["standaard"], Any::class.java)) }
 
     /** Schrijft het schema naar het eerste argument, met het `referentie.json` uit het tweede. */
     @JvmStatic
