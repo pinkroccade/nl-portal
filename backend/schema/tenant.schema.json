@@ -15,6 +15,11 @@
       "type" : "string",
       "minLength" : 1
     },
+    "gemeentecode" : {
+      "description" : "Optioneel: de viercijferige CBS-code van de gemeente (tussen aanhalingstekens, i.v.m. de voorloopnul); verplicht voor een module die erom vraagt ([TenantModuleConfiguratie.vereistGemeentecode]).",
+      "type" : "string",
+      "pattern" : "^[0-9]{4}$"
+    },
     "omgevingstype" : {
       "description" : "Soort omgeving: `productie`, `acceptatie`, `test` of `ontwikkeling`. In productie en acceptatie zijn koppelingen alleen `https`; in productie is inloggen met gebruikersnaam niet toegestaan en is het minimumniveau minstens substantieel.",
       "type" : "string",

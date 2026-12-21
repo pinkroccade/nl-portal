@@ -1,6 +1,7 @@
 {
   "oin": "00000099000000000002",
   "naam": "Gemeente Het Wijde Veld",
+  "gemeentecode": "0999",
   "domeinen": [
     "hetwijdeveld.localhost"
   ],

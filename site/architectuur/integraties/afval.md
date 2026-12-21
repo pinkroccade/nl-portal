@@ -18,11 +18,11 @@ Diftar-API, een echte BRP of een echte cloud gateway. Wat niet is vastgesteld, s
 | Bron | Wat de module opvraagt | Wat er terugkomt en wordt gebruikt |
 |---|---|---|
 | Browser → backend | Het belastingjaar (`afvalVerbruik(belastingjaar)`). Het adres is nooit een argument. | Het afvalverbruik met het gebruikte woonadres (straat, huisnummer, huisletter, toevoeging, postcode, woonplaats), de inschrijfdatum, hoe nauwkeurig die is en of ze onvolledig is. `afvalBelastingjaren` geeft eerste en laatste belastingjaar; `afvalContactUrl` geeft de contactlink van de gemeente. |
-| Backend → Haal Centraal BRP | Het BSN van de ingelogde burger, veld `verblijfplaats` van `/personen`. | Type verblijfplaats, functie adres, adresvelden, `adresseerbaarObjectIdentificatie` (verblijfsobject) en `datumVan` (aanvang adreshouding, de inschrijfdatum). |
+| Backend → Haal Centraal BRP | Het BSN van de ingelogde burger, velden `verblijfplaats` en `gemeenteVanInschrijving` van `/personen`. | Type verblijfplaats, functie adres, adresvelden, `adresseerbaarObjectIdentificatie` (verblijfsobject), `datumVan` (aanvang adreshouding, de inschrijfdatum) en de code van de gemeente van inschrijving (alleen voor de gemeentecheck; ze gaat niet naar de browser of naar Diftar). |
 | Backend → Diftar | Postcode, huisnummer, huisletter, huisnummertoevoeging, of alleen de verblijfsobject-identificatie (nooit beide), plus `vanaf`, `totEnMet` en `pageSize=200`. Nooit het BSN. | Per lediging datum en tijd, fractiecode, omschrijving en gewicht; per storting datum en tijd, fractiecode, omschrijving, volume en verzamelcontainer (titel en id). |
 
 De module bewaart niets: er is geen opslag en geen cache in `afval`, en de service houdt geen BRP- of Diftar-gegevens in een veld. Ze logt
-niet: adres, BSN en inschrijfdatum zijn persoonsgegevens. De `toString` van `AfvalAdres`, `Woonadres`, `Adresvelden`, `Verblijfsobject` en van
+vrijwel niets (alleen drie waarschuwingen over een afwijking, zonder persoonsgegevens): adres, BSN en inschrijfdatum zijn persoonsgegevens. De `toString` van `AfvalAdres`, `Woonadres`, `Adresvelden`, `Verblijfsobject` en van
 elke vorm van `AanvangAdreshouding` noemt geen waarde; die van `AfvalVerbruik` noemt alleen het belastingjaar, de aantallen en de vlag
 `inschrijfdatumOnvolledig`. Of de BRP-module of de koppelingslaag zelf iets bewaart of logt, is hier niet onderzocht.
 
@@ -72,8 +72,9 @@ sequenceDiagram
 
     I->>B: afvalVerbruik(belastingjaar)
     B->>B: modulegate en vertegenwoordigde, inlogmiddel en machtiging controleren
-    B->>R: POST /personen (BSN, fields: verblijfplaats)
-    R-->>B: verblijfplaats met woonadres en datumVan
+    B->>R: POST /personen (BSN, fields: verblijfplaats, gemeenteVanInschrijving)
+    R-->>B: verblijfplaats met woonadres en datumVan, en de gemeente van inschrijving
+    B->>B: gemeente van inschrijving vergelijken met de gemeentecode van de tenant
     B->>B: woonadres, inschrijfdatum en belastingjaar controleren
     B->>B: toggle ops.afval.zoeken-op-verblijfsobject evalueren
     par ledigingen
@@ -97,7 +98,9 @@ flowchart TD
     M -- nee --> E2["AFVAL_NIET_BIJ_MACHTIGING"]
     M -- ja --> W{"BRP geeft precies één persoon met type Adres,<br/>functieAdres W, postcode en huisnummer?"}
     W -- nee --> E3["AFVAL_GEEN_ADRES"]
-    W -- ja --> D{"Aanvang adreshouding bekend?"}
+    W -- ja --> G{"Gemeente van inschrijving (BRP) is gelijk aan<br/>de gemeentecode van de tenant?"}
+    G -- nee --> E3
+    G -- ja --> D{"Aanvang adreshouding bekend?"}
     D -- nee --> E4["AFVAL_INSCHRIJFDATUM_ONTBREEKT"]
     D -- ja --> R["Datum afronden naar boven:<br/>maand naar laatste dag, jaar naar 31 december"]
     R --> J["eerste = max(huidig jaar − 2, jaar van de inschrijfdatum)<br/>laatste = huidig jaar"]
@@ -125,6 +128,11 @@ eigen woonadres, alleen sinds de inschrijfdatum" bestaat daarom alleen in de `Af
   `PortalAuthentication` en het belastingjaar aan; er is geen adresparameter.
 - **Woonadres**: alleen een verblijfplaats van het type `Adres` met `functieAdres` `W` en een ingevulde postcode en huisnummer telt (toelatingslijst).
   Een briefadres, buitenlands adres, onbekende verblijfplaats of een antwoord zonder of met meer dan één persoon geeft `AFVAL_GEEN_ADRES`.
+- **Gemeente (doelbinding)**: de gemeente van inschrijving uit de BRP (`gemeenteVanInschrijving.code`) moet gelijk zijn aan de `gemeentecode` van de tenant,
+  vóór elke call naar Diftar. Zo gaan postcode en huisnummer van een inwoner van een andere gemeente nooit naar de Diftar van deze gemeente.
+  Bij een afwijking volgt `AFVAL_GEEN_ADRES`. Ontbreekt de gemeente in het BRP-antwoord of de gemeentecode van de tenant, dan is het antwoord hetzelfde
+  (fail-closed). De tenantvalidatie weigert bovendien een tenant met de koppeling `afval` (of het blok `modules.afval`) zonder `gemeentecode`.
+  Zie [R17 in het threat model](./afval-threat-model.md#r17-een-inwoner-van-een-andere-gemeente).
 - **Periode**: de aanvraag begint niet vóór de inschrijfdatum, zodat een nieuwe bewoner geen verbruik van vorige bewoners ziet. Items buiten de periode
   (in Europe/Amsterdam) worden uit het antwoord gefilterd.
 - **Geen BSN naar Diftar.** Het BSN gaat alleen naar de BRP.
@@ -144,6 +152,7 @@ eigen woonadres, alleen sinds de inschrijfdatum" bestaat daarom alleen in de `Af
 | `permission.afval.enabled` | permission | uit | Zet de module aan voor een tenant; vereist `permission.haalcentraal-brp.enabled`. |
 | `ops.afval.zoeken-op-verblijfsobject` | ops | uit | Uit: Diftar zoekt op de adresvelden van het woonadres. Aan: alleen op de verblijfsobject-identificatie. Er is geen terugval: ontbreekt de identificatie, dan volgt `AFVAL_GEEN_ADRES`. Kan de toggle niet worden geëvalueerd, dan staat ze uit. |
 | `koppelingen.afval` (tenantbestand) | koppeling | n.v.t. | Basis-URL en authenticatie van Diftar; zie [Authenticatie van de koppeling](#authenticatie-van-de-koppeling). |
+| `gemeentecode` (tenantbestand, op tenantniveau naast `oin`) | instelling | geen | De viercijferige CBS-code van de gemeente, tussen aanhalingstekens (bijvoorbeeld `"0518"`; de voorloopnul blijft zo behouden). Optioneel voor de tenant, maar verplicht zodra afval voor de tenant aan kan: heeft de tenant de koppeling `afval` of het blok `modules.afval` zonder gemeentecode, dan weigert de validatie het tenantbestand. Komt nooit uit `base.yaml`. Het is geen tenantsleutel; dat blijft het OIN. |
 | `modules.afval.contactUrl` (tenantbestand) | instelling | geen | Optioneel. Een absolute https-URL met host en zonder gebruikersgegevens; anders weigert de validatie het tenantbestand. `afvalContactUrl` geeft `null` zonder deze sleutel. |
 
 De toggle wordt één keer per aanroep geëvalueerd, met de context van de tenant van het request. Zie [Feature flags](../../hosting-en-configuratie/feature-flags.md).
@@ -151,7 +160,7 @@ De toggle wordt één keer per aanroep geëvalueerd, met de context van de tenan
 ## Foutgedrag
 
 Een weigering van de service (de codes hieronder met `AFVAL_*`) gaat met een vaste melding en code naar de browser, zonder `correlatieId`. De
-service logt de weigering niet. Een fout van een bron gaat via de algemene foutafhandeling met de code `KOPPELING_FOUT` en een `correlatieId`
+service logt een weigering niet, behalve die om de gemeente: die staat als één WARN-regel in de log, zonder BSN, postcode of gemeentecode. Een fout van een bron gaat via de algemene foutafhandeling met de code `KOPPELING_FOUT` en een `correlatieId`
 (zie [generieke foutafhandeling](../arc42/08-dwarsdoorsnede-concepten.md#83-generieke-foutafhandeling)). De foutafhandeling logt een
 `KoppelingException` zelf niet. De log komt van `KoppelingClient` in `core/koppeling`, en wat daar gelogd wordt hangt af van de soort fout:
 
@@ -166,7 +175,7 @@ service logt de weigering niet. Een fout van een bron gaat via de algemene fouta
 |---|---|
 | `AFVAL_ALLEEN_VOOR_BURGER` | De vertegenwoordigde is geen burger (bijvoorbeeld een bedrijf). |
 | `AFVAL_NIET_BIJ_MACHTIGING` | Het inlogmiddel is geen DIGID, YIVI of GEBRUIKERSNAAM, of er is een machtigingsbereik. |
-| `AFVAL_GEEN_ADRES` | Geen woonadres volgens de toelatingslijst; of de toggle staat aan en er is geen verblijfsobject-id. |
+| `AFVAL_GEEN_ADRES` | Geen woonadres volgens de toelatingslijst; de gemeente van inschrijving is niet bekend of is niet de gemeente van de tenant; of de toggle staat aan en er is geen verblijfsobject-id. |
 | `AFVAL_INSCHRIJFDATUM_ONTBREEKT` | De aanvang adreshouding is onbekend of onbruikbaar. |
 | `AFVAL_PERIODE_ONGELDIG` | Het belastingjaar valt buiten `eerste` tot en met `laatste`, de inschrijving valt in een later jaar, of Diftar geeft meer dan 10 pagina's. |
 | `AFVAL_ADRES_ONBEKEND` | Diftar geeft een 404 op de eerste pagina van de ledigingen of de stortingen (beide aanroepen lopen eerst): het adres is daar niet bekend. Dat is een weigering, geen lege lijst. |

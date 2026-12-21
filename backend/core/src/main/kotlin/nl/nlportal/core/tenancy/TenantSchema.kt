@@ -184,6 +184,7 @@ internal class TenantSchemaModel(
     private fun patroon(pad: String) =
         when (pad) {
             "oin" -> Oin.PATROON
+            "gemeentecode" -> Gemeentecode.PATROON
             "domeinen[]" -> HOSTNAAM_PATROON
             "thema.footer.telefoon" -> ThemaFooter.TELEFOON_PATROON
             else -> if (pad.startsWith("thema.footer.")) ThemaFooter.LINK_PATROON else null

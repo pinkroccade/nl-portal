@@ -69,8 +69,8 @@ class HaalCentraalBrpService(
      * woonadres: een ander soort vertegenwoordigde krijgt `null` zonder aanroep van de bron. De vragende module (afval) beslist
      * wat ze met een `null` of een onvolledige [AanvangAdreshouding] doet.
      *
-     * De aanvraag gaat over dezelfde koppeling en met dezelfde headers als [getPersoon], maar altijd met alleen het veld
-     * `verblijfplaats`: het Woonadres hangt niet af van de velden die de tenant voor Mijn gegevens instelt. Een fout van de bron
+     * De aanvraag gaat over dezelfde koppeling en met dezelfde headers als [getPersoon], maar altijd met alleen de velden
+     * `verblijfplaats` en `gemeenteVanInschrijving` (de gemeentecheck van de vragende module): het Woonadres hangt niet af van de velden die de tenant voor Mijn gegevens instelt. Een fout van de bron
      * (ook een 404) gaat als `KoppelingException` door en wordt nooit `null`.
      */
     suspend fun getWoonadres(authentication: PortalAuthentication): Woonadres? {
@@ -89,8 +89,7 @@ class HaalCentraalBrpService(
             .post<BrpApiRequest, WoonadresAntwoord>("/personen", brpApiRequest, configuratie.aanvullendeHeaders)
             .personen
             .singleOrNull()
-            ?.verblijfplaats
-            ?.totWoonadres()
+            ?.let { persoon -> persoon.verblijfplaats?.totWoonadres()?.copy(gemeenteVanInschrijving = persoon.gemeenteVanInschrijving?.code?.takeIf { it.isNotBlank() }) }
     }
 
     /** Toelatingslijst: alleen een binnenlands woonadres met postcode en huisnummer is een [Woonadres]; al het andere is `null`. */
@@ -238,7 +237,7 @@ class HaalCentraalBrpService(
         val logger = KotlinLogging.logger {}
 
         /** De velden van de bevraging van het [Woonadres]: vast, want het Woonadres hangt niet af van de velden van de tenant. */
-        private val WOONADRES_VELDEN = listOf("verblijfplaats")
+        private val WOONADRES_VELDEN = listOf("verblijfplaats", "gemeenteVanInschrijving")
         private const val TYPE_ADRES = "Adres"
         private const val FUNCTIE_ADRES_WOONADRES = "W"
         private const val DATUM_TYPE_DATUM = "Datum"

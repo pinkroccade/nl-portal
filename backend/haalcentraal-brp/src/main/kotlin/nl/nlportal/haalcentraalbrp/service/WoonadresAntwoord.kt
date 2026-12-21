@@ -30,6 +30,12 @@ internal data class WoonadresAntwoord(
 @JsonIgnoreProperties(ignoreUnknown = true)
 internal data class WoonadresPersoon(
     val verblijfplaats: WoonadresVerblijfplaats? = null,
+    val gemeenteVanInschrijving: WoonadresGemeente? = null,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+internal data class WoonadresGemeente(
+    val code: String? = null,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
