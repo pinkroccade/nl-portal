@@ -48,9 +48,9 @@ De betekenis van configuratievelden staat op twee plekken: als KDoc in de Kotlin
 
 ## Gevolgen
 
-- #1357 (processor) bouwt op `docString` van de property, `hasDefault` en `parameter.annotations`; het faalt de build bij een veld zonder KDoc pas als alle bestaande velden die hebben.
+- #1357 (processor) bouwt op `docString` van de property, `hasDefault` en `parameter.annotations`; de build faalt bij een veld zonder KDoc (de faalregel staat centraal aan sinds #1360).
 - #1358 en #1359 hoeven geen `default` te verwachten; #1362 (doc-tabel) toont "heeft standaard: ja/nee" en laat de waarde uit de tabel, tenzij die in de KDoc staat.
 - De modulenaam (`modules.<naam>`) is een `const val` in de registratieklasse (`TenantModuleConfiguratie.naam`); KSP rekent die niet door. Besluit 6 legt vast hoe het pad aan de klasse wordt gekoppeld.
 - Eén nieuwe buildtool (KSP) met vijf nieuwe verificatiegegevens; Renovate bumpt het plugin mee.
 - De vorm van `referentie.json` blijft uitbreidbaar: een optioneel veld `standaard` per veld (open punt hieronder) en `spelling` per enumwaarde zijn toevoegingen; lezers negeren onbekende velden.
-- **Open punt (standaardwaarden):** het doel is één bron voor opties én standaardwaarden. Met alleen `heeftStandaard` plus een waarde in de KDoc staat de standaard nog op twee plekken (code en KDoc). Het in besluit 2 genoemde alternatief, de standaard uit een runtime-instantie lezen (een test die de klasse met alleen de verplichte velden bouwt), is de route naar één bron en wordt vervolg-ticket van epic #1354; tot dan geldt besluit 2.
+- **Open punt (standaardwaarden):** het doel is één bron voor opties én standaardwaarden. Met alleen `heeftStandaard` plus een waarde in de KDoc staat de standaard nog op twee plekken (code en KDoc). Het in besluit 2 genoemde alternatief, de standaard uit een runtime-instantie lezen (een test die de klasse met alleen de verplichte velden bouwt), is de route naar één bron en wordt vervolg-ticket [#1369](https://github.com/pinkroccade/nl-portal/issues/1369); tot dan geldt besluit 2.

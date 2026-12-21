@@ -60,6 +60,7 @@ Twee containers, één monorepo:
 - `portal-authentication`: het identiteitsmodel dat alle modules lezen. `machtigingsbereik`: de afbakening van types per machtiging.
 - `haalcentraal-brp`, `kvk`, `payment-direct`, `product`, `form`: overige bronnen en functies.
 - `app` is het te leveren geheel; de dev-omgeving is dezelfde app met een dev-flagbestand.
+- `configuratie-referentie`: KSP-processor die de KDoc van de configuratieklassen leest en `backend/schema/referentie.json` schrijft (ADR 0038); alleen buildtijd, niet in de runtime van `core`.
 - `architecture-test`: de regels die de structuur bewaken (zie "Principes").
 
 Een module heeft doorgaans twee kanten: een `*-api`-module met client, domein en service naar de bron, en een
