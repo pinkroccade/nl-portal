@@ -116,7 +116,7 @@ class AfvalService(
     }
 
     /**
-     * Doelbinding (#1042): alleen een inwoner van de gemeente van de tenant krijgt een aanvraag naar Diftar. De gemeente van inschrijving
+     * Doelbinding (#1042): alleen een burger ingeschreven in de gemeente van de tenant krijgt een aanvraag naar Diftar. De gemeente van inschrijving
      * uit de BRP moet gelijk zijn aan de gemeentecode van de tenant; ontbreekt een van beide, dan is het antwoord ook een weigering
      * (fail-closed). De weigering is [AfvalFout.GEEN_ADRES]; de logregel noemt geen BSN, postcode of gemeentecode.
      */

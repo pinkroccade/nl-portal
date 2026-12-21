@@ -65,7 +65,7 @@ De clientsleutel van de login (`authenticatie.sleutelBestand`) staat onder de va
 ```yaml
 oin: "00000099000000000001"   # altijd tussen aanhalingstekens
 naam: Gemeente De Bosrand
-gemeentecode: "0518"        # optioneel: de viercijferige CBS-code, tussen aanhalingstekens; verplicht voor een module die erom vraagt (afval); nooit in base.yaml
+gemeentecode: "0518"        # optioneel: de viercijferige CBS-code als tekst, altijd tussen aanhalingstekens (een waarde die YAML als getal leest wordt geweigerd); verplicht voor een module die erom vraagt (afval); nooit in base.yaml
 omgevingstype: ontwikkeling   # productie | acceptatie | test | ontwikkeling (mag in base.yaml)
 domeinen: [localhost]
 thema:

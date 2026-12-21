@@ -94,14 +94,18 @@ class TenantGemeentecodeTest {
     }
 
     @Test
-    fun `een gemeentecode die YAML als getal leest, zonder aanhalingstekens, wordt geweigerd`() {
-        schrijf("base.yaml", basis)
-        schrijf("$bosrand.yaml", tenant("gemeentecode: 0517"))
+    fun `elke gemeentecode die geen tekst is, wordt geweigerd met een melding over aanhalingstekens`() {
+        // 0517 leest YAML als octaal getal, 518 als getal; ook een boolean, lijst of map is geen tekst.
+        listOf("0517", "518", "true", "[0518]", "{ code: \"0518\" }").forEach { waarde ->
+            schrijf("base.yaml", basis)
+            schrijf("$bosrand.yaml", tenant("gemeentecode: $waarde"))
 
-        val result = laad()
+            val result = laad()
 
-        assertThat(result.violations.map { it.code }).containsExactly(Code.ONGELDIGE_WAARDE)
-        assertThat(result.violations.single().pad).isEqualTo("gemeentecode")
+            assertThat(result.violations.map { it.code }).describedAs("waarde $waarde").containsExactly(Code.ONGELDIGE_WAARDE)
+            assertThat(result.violations.single().pad).isEqualTo("gemeentecode")
+            assertThat(result.violations.single().bericht).contains("aanhalingstekens")
+        }
     }
 
     @Test

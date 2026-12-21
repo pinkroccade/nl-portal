@@ -16,6 +16,18 @@ description: Stappen om een nieuwe chartversie over te nemen, met de volgorde ov
 
 Elke chartversie die de values of het schema wijzigt, en elke app-release, heeft drie labels: **Toevoegen:**, **Wijzigen:** en **Opruimen:**. Het schema weigert verwijderde sleutels in de geschematiseerde delen van de values (bijvoorbeeld `backend.modules.*` en `backend.featureFlagContext`), dus een vergeten opruimstap valt daar bij `helm lint --strict` op. Sleutels onder open objecten, zoals `backend.extraEnv`, weigert het schema niet: de notitie noemt ze expliciet. Wat buiten de values valt (secrets in Vault, gateway-regels en clientcertificaten, Keycloak-clients en redirect-URI's, verlopen flags) controleert geen tool: de notitie zegt wie het doet. Het app-team levert de lijst, het cloud team voert hem uit en vinkt hem af in het upgrade-ticket.
 
+## Bijzondere upgrades
+
+### Gemeentecode voor afval (#1042)
+
+Een tenantbestand met de koppeling `afval` of het blok `modules.afval` zonder `gemeentecode` laat de backend niet starten, voor alle tenants: de tenantvalidatie weigert het bestand (`GEMEENTECODE_ONTBREEKT`). Zet vóór de uitrol in elk tenantbestand met afval de viercijferige CBS-code van de gemeente, tussen aanhalingstekens:
+
+```yaml
+gemeentecode: "0518"
+```
+
+De waarde komt nooit uit `base.yaml`. Een onjuiste code start wel, maar weigert elke burger met `AFVAL_GEEN_ADRES`, omdat de gemeente van inschrijving uit de BRP er exact mee moet overeenkomen. Zie [Afval (Diftar)](../../architectuur/integraties/afval.md).
+
 ## Volgorde over omgevingen
 
 1. Rol de upgrade eerst uit op test of acceptatie. Controleer `helm lint --strict` en `GET /actuator/modulestatus`.
