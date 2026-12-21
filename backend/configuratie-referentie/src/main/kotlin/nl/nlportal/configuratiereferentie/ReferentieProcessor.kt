@@ -43,7 +43,7 @@ class ReferentieProcessorProvider : SymbolProcessorProvider {
  * KSP-optie `referentie.wortels` (kommalijst; core zet hier `TenantBestand`). Vanaf daar volgt de processor de typen van de
  * constructorvelden, zolang ze in de bron van dezelfde module staan.
  *
- * Opties: `referentie.wortels`, `referentie.kdocVerplicht` (`true` maakt een veld zonder KDoc een fout; standaard een waarschuwing).
+ * Opties: `referentie.wortels`, `referentie.kdocVerplicht` (`true` maakt een veld zonder KDoc een fout, zie [KdocControle]; de modules zetten het centraal in gradle/configuratie-referentie.gradle.kts).
  */
 class ReferentieProcessor(
     private val codeGenerator: CodeGenerator,
@@ -195,10 +195,7 @@ class ReferentieProcessor(
 
     override fun finish() {
         if (klassen.isEmpty() && enums.isEmpty()) return
-        zonderKdoc.forEach { (klasse, velden) ->
-            val melding = "Configuratieklasse $klasse: geen KDoc bij ${velden.joinToString(", ")}"
-            if (opties[OPTIE_KDOC_VERPLICHT] == "true") logger.error(melding) else logger.warn(melding)
-        }
+        KdocControle.meld(zonderKdoc, KdocControle.verplicht(opties), logger)
         val bron = ModuleBron(klassen.values.toList(), enums.values.toList())
         codeGenerator
             .createNewFile(Dependencies.ALL_FILES, "META-INF/nl-portal", "configuratie-klassen", "json")

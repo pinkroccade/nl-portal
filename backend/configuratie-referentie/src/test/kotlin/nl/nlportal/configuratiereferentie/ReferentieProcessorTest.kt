@@ -63,6 +63,11 @@ class ReferentieProcessorTest {
     }
 
     @Test
+    fun `een KDoc boven een annotatie telt als omschrijving van het veld`() {
+        assertThat(veld("sleutel").omschrijving).isEqualTo("Een sleutel van één tenant.")
+    }
+
+    @Test
     fun `NietErfbaar op de parameter geeft nietErfbaar`() {
         assertThat(veld("sleutel").nietErfbaar).isTrue()
         assertThat(veld("naam").nietErfbaar).isFalse()
