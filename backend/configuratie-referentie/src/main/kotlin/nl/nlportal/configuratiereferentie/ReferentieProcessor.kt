@@ -195,7 +195,7 @@ class ReferentieProcessor(
 
     override fun finish() {
         if (klassen.isEmpty() && enums.isEmpty()) return
-        KdocControle.meld(zonderKdoc, opties[OPTIE_KDOC_VERPLICHT] == "true", logger)
+        KdocControle.meld(zonderKdoc, KdocControle.verplicht(opties), logger)
         val bron = ModuleBron(klassen.values.toList(), enums.values.toList())
         codeGenerator
             .createNewFile(Dependencies.ALL_FILES, "META-INF/nl-portal", "configuratie-klassen", "json")

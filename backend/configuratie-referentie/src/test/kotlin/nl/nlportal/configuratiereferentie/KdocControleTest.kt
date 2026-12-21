@@ -48,6 +48,13 @@ class KdocControleTest {
         assertThat(logger.waarschuwingen).hasSize(1)
     }
 
+    @Test
+    fun `alleen de optie true zet de regel aan`() {
+        assertThat(KdocControle.verplicht(mapOf("referentie.kdocVerplicht" to "true"))).isTrue()
+        assertThat(KdocControle.verplicht(mapOf("referentie.kdocVerplicht" to "false"))).isFalse()
+        assertThat(KdocControle.verplicht(emptyMap())).isFalse()
+    }
+
     private class OpnemendeLogger : KSPLogger {
         val fouten = mutableListOf<String>()
         val waarschuwingen = mutableListOf<String>()

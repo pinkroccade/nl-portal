@@ -19,6 +19,9 @@ import com.google.devtools.ksp.processing.KSPLogger
 
 /** De faalregel van ADR 0038: een constructorveld van een configuratieklasse zonder KDoc laat de build falen. */
 object KdocControle {
+    /** De optie `referentie.kdocVerplicht` van de processor: alleen `true` zet de regel aan. */
+    fun verplicht(opties: Map<String, String>): Boolean = opties[ReferentieProcessor.OPTIE_KDOC_VERPLICHT] == "true"
+
     fun meld(
         zonderKdoc: Map<String, List<String>>,
         verplicht: Boolean,
