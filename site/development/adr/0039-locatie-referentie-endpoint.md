@@ -11,7 +11,7 @@ Bouwt voort op [ADR 0038](./0038-configuratiereferentie-uit-kdoc-met-ksp.md) en
 ## Context
 
 `backend/schema/referentie.json` (ADR 0038) beschrijft elk configuratieveld van het tenantbestand: pad, type,
-verplicht, `heeftStandaard`, omschrijving. Het bevat nooit tenantwaarden. De config-viewer van Pink beheer (eigen
+verplicht, `heeftStandaard`, `standaard` (alleen als ze betrouwbaar af te leiden is, nooit een tenantwaarde of geheim; ADR 0038 besluit 2), omschrijving. Het bevat nooit tenantwaarden. De config-viewer van Pink beheer (eigen
 repo, alleen lezen, leest per gemeente de ArgoCD-ConfigMaps) wil die metadata naast de waarden tonen. #1363 moet
 het bestand dus beschikbaar maken, en de plaats is moeilijk terug te draaien: zodra de viewer ervan afhangt, is die
 plaats een contract met een andere repo.

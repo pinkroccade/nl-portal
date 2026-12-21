@@ -16,7 +16,7 @@ export const BRON = "backend/schema/referentie.json";
 export const BESTANDSNAAM = "referentie.json";
 
 const TOP = ["versie", "velden", "enums"];
-const VELD = ["pad", "type", "verplicht", "heeftStandaard", "nietErfbaar", "omschrijving"];
+const VELD = ["pad", "type", "verplicht", "heeftStandaard", "standaard", "nietErfbaar", "omschrijving"];
 const TYPE = ["soort", "element", "sleutel", "waarde", "enum"];
 const ENUM = ["naam", "waarden"];
 const ENUMWAARDE = ["naam", "omschrijving", "spelling"];
@@ -51,6 +51,8 @@ export function structuurProblemen(ref) {
     const pad = `velden[${i}]`;
     if (!object(v)) return p.push(`${pad}: geen object`);
     p.push(...onbekend(v, VELD, pad), ...typeProblemen(v.type, `${pad}.type`));
+    // Een ontbrekende standaard laat de sleutel weg (ADR 0038 besluit 2); null zou een tenantwaarde of een fout verbergen.
+    if ("standaard" in v && v.standaard === null) p.push(`${pad}.standaard: null is niet toegestaan, laat de sleutel weg`);
   });
   (Array.isArray(ref.enums) ? ref.enums : []).forEach((e, i) => {
     const pad = `enums[${i}]`;

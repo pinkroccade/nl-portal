@@ -30,6 +30,8 @@ object Samensteller {
      * @param wortel de volledige klassenaam van de tenantwortel (`TenantBestand`)
      * @param modules per modulenaam de volledige klassenaam van de configuratieklasse; de naam is een `const val` in de
      *   registratieklasse, die KSP niet doorrekent, dus de aanroeper leest hem uit de runtime (`TenantModuleConfiguratie.naam`)
+     * @param standaarden per klasse (volledige klassenaam) en veldnaam de standaardwaarde als JSON-waarde, of `null` als die niet
+     *   betrouwbaar af te leiden is; KSP levert alleen of er een standaard is (ADR 0038 besluit 2), de waarde komt uit de runtime
      * @param spellingen per enum (volledige klassenaam) de spelling in het tenantbestand per waardenaam; die levert KSP niet
      */
     fun samenvoegen(
@@ -37,6 +39,7 @@ object Samensteller {
         wortel: String,
         modules: Map<String, String>,
         spellingen: (String) -> Map<String, String> = { emptyMap() },
+        standaarden: (klasse: String, veld: String) -> Any? = { _, _ -> null },
     ): Referentie {
         val klassen = unieke(bronnen.flatMap { it.klassen }, "klasse") { it.naam }
         val enums = unieke(bronnen.flatMap { it.enums }, "enum") { it.naam }
@@ -76,7 +79,15 @@ object Samensteller {
             bron.velden.forEach { veld ->
                 val pad = voorvoegsel + veld.naam
                 velden +=
-                    ReferentieVeld(pad, type(veld.type), veld.verplicht, veld.heeftStandaard, veld.nietErfbaar, veld.omschrijving)
+                    ReferentieVeld(
+                        pad,
+                        type(veld.type),
+                        veld.verplicht,
+                        veld.heeftStandaard,
+                        veld.nietErfbaar,
+                        veld.omschrijving,
+                        if (veld.heeftStandaard) standaarden(klasse, veld.naam) else null,
+                    )
                 if (voorvoegsel.isEmpty() && veld.naam == MODULES) {
                     modules.toSortedMap().forEach { (naam, moduleKlasse) ->
                         val moduleBron = klassen[moduleKlasse] ?: error("Geen bron voor klasse $moduleKlasse van module '$naam'")
@@ -139,6 +150,8 @@ data class ReferentieVeld(
     val heeftStandaard: Boolean,
     val nietErfbaar: Boolean,
     val omschrijving: String?,
+    /** De standaardwaarde als JSON-waarde (tekst, getal, boolean, lijst of map); `null` als er geen is of ze niet betrouwbaar af te leiden is. */
+    val standaard: Any? = null,
 )
 
 data class ReferentieEnumWaarde(
@@ -163,14 +176,16 @@ data class Referentie(
                 "versie" to ModuleBron.VERSIE,
                 "velden" to
                     velden.map {
-                        linkedMapOf(
+                        linkedMapOf<String, Any?>(
                             "pad" to it.pad,
                             "type" to it.type,
                             "verplicht" to it.verplicht,
                             "heeftStandaard" to it.heeftStandaard,
                             "nietErfbaar" to it.nietErfbaar,
-                            "omschrijving" to it.omschrijving,
-                        )
+                        ).also { veld ->
+                            it.standaard?.let { s -> veld["standaard"] = s }
+                            veld["omschrijving"] = it.omschrijving
+                        }
                     },
                 "enums" to
                     enums.map { e ->

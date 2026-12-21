@@ -150,8 +150,9 @@ de rest zie je alleen bij de review, dus loop de lijst af. De volgorde volgt het
   en in de flagbestanden van compose: `docker-compose/imports/flags/nl-portal.flagd.json`, `nl-portal.dev.flagd.json` en `nl-portal.demo.flagd.json`.
 - [ ] **Tenantbestand.** `koppelingen.<naam>` in de voorbeeldtenant (`docker-compose/imports/tenants/…yaml`) en, voor een eigen `modules.<naam>`, het
   JSON-schema `backend/schema/tenant.schema.json` met `additionalProperties: false`. Schrijf de KDoc van de configuratieklasse:
-  `/** … */` direct boven elk constructorveld, geen `@property` in de klasse-KDoc. Een waarde die de lezer moet weten, staat in die KDoc,
-  want de referentie toont alleen of een veld een standaard heeft, niet welke waarde. Draai daarna `mise run backend:tenant-schema` (die draait eerst `backend:referentie`) en
+  `/** … */` direct boven elk constructorveld, geen `@property` in de klasse-KDoc. De standaardwaarde schrijf je alleen in de code (`val x: Duration = …`): de generator leest haar uit de klasse en zet haar in
+  de referentie, het schema en de tabel (ADR 0038 besluit 2). Geen standaard af te leiden (`null`, een nest, afhankelijk van een ander veld, `@NietErfbaar`)? Dan
+  zegt de KDoc wat weglaten geeft. Houd de klasse bouwbaar met alleen de verplichte velden en haal een standaard niet uit de omgeving. Draai daarna `mise run backend:tenant-schema` (die draait eerst `backend:referentie`) en
   commit `backend/schema/referentie.json` en `backend/schema/tenant.schema.json`. Draai `mise run docs:referentie` en commit de bijgewerkte tabel in
   [de veldreferentie](../../hosting-en-configuratie/tenantbestand-referentie.md); `docs:referentie-check` en de scripts-test (`scripts:test`) falen in CI anders. Bewerk die
   pagina niet met de hand. De pariteitstest onder `backend/core/src/test/resources/tenantbestand-pariteit/` houdt het schema en de

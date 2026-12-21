@@ -25,11 +25,12 @@ object TenantSchemaGenerator {
 
     /**
      * Het schema van het tenantbestand met de bijdragen van [modules] (standaard: alles op het klassenpad). [omschrijvingen] geeft per
-     * pad (zoals in `referentie.json`) de `description` van een eigenschap; core leest dat bestand zelf niet (ADR 0038 besluit 6).
+     * pad (zoals in `referentie.json`) de `description` van een eigenschap en [standaarden] de `default`; core leest dat bestand zelf niet (ADR 0038 besluit 6).
      */
     fun generate(
         modules: TenantModules = TenantModules.ontdek(),
         omschrijvingen: Map<String, String> = emptyMap(),
+        standaarden: Map<String, Any> = emptyMap(),
     ): String {
         val schema =
             linkedMapOf<String, Any?>(
@@ -39,7 +40,7 @@ object TenantSchemaGenerator {
                 "description" to
                     "Niet-geheime inrichting van een tenant in een omgeving. Een OIN moet tussen aanhalingstekens staan. " +
                     "Het bestand heet <oin>.yaml; base.yaml in dezelfde map is de gedeelde basis voor die omgeving.",
-            ) + objectSchema(TenantSchemaModel(modules, omschrijvingen).tenantBestand)
+            ) + objectSchema(TenantSchemaModel(modules, omschrijvingen, standaarden).tenantBestand)
         return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(schema).replace("\r\n", "\n") + "\n"
     }
 
@@ -83,9 +84,16 @@ object TenantSchemaGenerator {
     /** Het schema van de waarde, met de omschrijving van het veld vooraan; een bestaande omschrijving van het type (duur) volgt erachter. */
     private fun eigenschapSchema(eigenschap: Eigenschap): Map<String, Any?> {
         val waarde = schema(eigenschap.knoop)
-        val omschrijving = eigenschap.omschrijving ?: return waarde
+        val omschrijving = eigenschap.omschrijving
+        val standaard = eigenschap.standaard
+        if (omschrijving == null && standaard == null) return waarde
         val van = waarde["description"] as? String
-        return linkedMapOf<String, Any?>("description" to listOfNotNull(omschrijving, van).joinToString(" ")).also { it.putAll(waarde.filterKeys { sleutel -> sleutel != "description" }) }
+        val beschrijving = listOfNotNull(omschrijving, van).joinToString(" ")
+        return linkedMapOf<String, Any?>().also {
+            if (beschrijving.isNotEmpty()) it["description"] = beschrijving
+            it.putAll(waarde.filterKeys { sleutel -> sleutel != "description" })
+            if (standaard != null) it["default"] = standaard
+        }
     }
 
     private fun objectSchema(knoop: SchemaKnoop.Object): LinkedHashMap<String, Any?> {

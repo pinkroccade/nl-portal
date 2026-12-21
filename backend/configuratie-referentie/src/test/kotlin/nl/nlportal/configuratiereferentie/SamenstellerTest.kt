@@ -74,6 +74,28 @@ class SamenstellerTest {
     }
 
     @Test
+    fun `een standaardwaarde uit de runtime komt bij het veld en in de json, en alleen als ze er is`() {
+        val gevraagd = mutableListOf<Pair<String, String>>()
+        val referentie =
+            Samensteller.samenvoegen(
+                listOf(bron),
+                "$pakket.FixtureWortel",
+                mapOf(VoorbeeldRegistratie.NAAM to "$pakket.VoorbeeldModule"),
+                standaarden = { klasse, veld ->
+                    gevraagd += klasse to veld
+                    if (veld == "aantal") 5 else null
+                },
+            )
+
+        assertThat(referentie.velden.single { it.pad == "aantal" }.standaard).isEqualTo(5)
+        assertThat(referentie.velden.single { it.pad == "naam" }.standaard).isNull()
+        assertThat(gevraagd).contains("$pakket.FixtureWortel" to "aantal")
+        val json = referentie.naarJson()
+        assertThat(json.substringAfter("\"pad\" : \"aantal\"").substringBefore("\"omschrijving\"")).contains("\"standaard\" : 5")
+        assertThat(json.substringAfter("\"pad\" : \"naam\"").substringBefore("\"omschrijving\"")).doesNotContain("standaard\" :")
+    }
+
+    @Test
     fun `een map schrijft een wildcard en een compacte waarde`() {
         val velden = samenvoegen().velden
         assertThat(velden.single { it.pad == "koppelingen" }.type)
