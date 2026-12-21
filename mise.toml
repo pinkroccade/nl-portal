@@ -437,7 +437,7 @@ description = "Genereer de flagtabel in site/hosting-en-configuratie/feature-fla
 run = "node scripts/generate-flag-docs.mjs"
 
 [tasks."referentie:klaarzetten"]
-description = "Zet backend/schema/referentie.json van een commit klaar voor publicatie bij de release (#1363, ADR 0039): byte-gelijk aan het gecommitte bestand, alleen de velden van ADR 0038. Gebruik: mise run referentie:klaarzetten -- --ref <commit> --uit <map> [--bestaand <bestand>]; met --bestaand faalt hij als het al gepubliceerde bestand afwijkt. De unit-test draait mee in scripts:test"
+description = "Zet backend/schema/referentie.json van een commit klaar voor publicatie bij de release (#1363, ADR 0039): byte-gelijk aan het gecommitte bestand, alleen de velden van ADR 0038. Gebruik: mise run referentie:klaarzetten -- --ref <volledige sha> --uit <map> [--bestaand <bestand>]; met --bestaand faalt hij als het al gepubliceerde bestand afwijkt. De unit-test draait mee in scripts:test"
 run = "node scripts/referentie-publicatie.mjs klaarzetten"
 
 [tasks."docs:referentie"]

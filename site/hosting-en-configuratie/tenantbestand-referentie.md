@@ -20,8 +20,8 @@ Elke release bevat dezelfde metadata als bestand, voor tools zoals de config-vie
 | | |
 |---|---|
 | Plaats | bijlage `referentie.json` bij de GitHub Release van de versie |
-| URL | `https://github.com/pinkroccade/nl-portal/releases/download/<versie>/referentie.json`, met `<versie>` als `x.y.z` (de tag van de release en het image-label) |
-| Onveranderlijk | een gepubliceerde versie wordt nooit overschreven; haal hem één keer op en bewaar hem |
+| URL | `https://github.com/pinkroccade/nl-portal/releases/download/<versie>/referentie.json`, met `<versie>` als `x.y.z` (de naam van de tag en van de release, zonder `-<sha>`; het image-label `org.opencontainers.image.version` van de build is `<versie>-<sha>`) |
+| Onveranderlijk | een gepubliceerde versie wordt nooit overschreven: de workflow uploadt zonder `--clobber` en vergelijkt een bestaand bestand byte voor byte. De GitHub-instelling voor onveranderlijke releases staat nu uit, dus die garantie komt van de workflow; haal het bestand één keer op en bewaar het |
 | Inhoud | byte-gelijk aan `backend/schema/referentie.json` op de gepromoveerde commit: alleen veldmetadata (`versie`, `velden`, `enums`), nooit tenantwaarden |
 | Toegang | publiek, zoals de repository |
 

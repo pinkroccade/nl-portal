@@ -21,6 +21,8 @@ const TYPE = ["soort", "element", "sleutel", "waarde", "enum"];
 const ENUM = ["naam", "waarden"];
 const ENUMWAARDE = ["naam", "omschrijving", "spelling"];
 
+const COMMIT_SHA = /^[0-9a-f]{40}$/;
+
 export const bytesGelijk = (a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0;
 
 const onbekend = (obj, toegestaan, pad) =>
@@ -72,6 +74,7 @@ function klaarzetten(args) {
   const uit = optie("--uit");
   const bestaand = optie("--bestaand");
   if (!ref || !uit) fout("Gebruik: klaarzetten --ref <commit> --uit <map> [--bestaand <bestand>]");
+  if (!COMMIT_SHA.test(ref)) fout("--ref moet een volledige commit-sha van 40 hexadecimale tekens zijn (geen branch, tag of optie).");
   let blob;
   try {
     blob = execFileSync("git", ["show", `${ref}:${BRON}`], { cwd: ROOT, maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "pipe"] });
