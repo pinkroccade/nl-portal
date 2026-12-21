@@ -34,6 +34,7 @@ dependencies {
     compileOnly("com.google.devtools.ksp:symbol-processing-api:$kspVersion")
     implementation("tools.jackson.core:jackson-databind")
 
+    testImplementation("com.google.devtools.ksp:symbol-processing-api:$kspVersion")
     testImplementation(TestDependencies.junitJupiterTest)
     testImplementation(TestDependencies.assertJCore)
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

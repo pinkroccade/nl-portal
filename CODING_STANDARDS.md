@@ -52,6 +52,10 @@ overnemen; ontstaat er een controle voor, dan verhuist de regel daarheen.
 Geldt voor de constructorvelden van de `TenantModuleConfiguratie`-klassen en van `TenantModel.kt`. De KDoc is de bron
 voor `referentie.json`, het schema, de documentatie en het endpoint (ADR 0038, epic #1354).
 
+**Afgedwongen:** de build faalt bij een constructorveld zonder KDoc, met klasse en veld in de melding
+(`Configuratieklasse <klasse>: geen KDoc bij <velden>`). De regel (`referentie.kdocVerplicht`) staat centraal aan in
+`backend/gradle/configuratie-referentie.gradle.kts`, dus ook voor een nieuwe module die dat script toepast.
+
 - **Direct boven elk veld:** `/** … */` staat direct boven het constructorveld, boven eventuele annotaties zoals
   `@NietErfbaar`. Een `@property` of `@param` in de klasse-KDoc telt niet mee en bestaat niet voor deze velden.
 - **Wat het veld doet:** de omschrijving zegt in domeintaal uit [GLOSSARY.md](GLOSSARY.md) wat het veld doet, voor een

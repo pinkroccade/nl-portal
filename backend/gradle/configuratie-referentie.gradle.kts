@@ -17,6 +17,12 @@ dependencies {
     add("ksp", project(":configuratie-referentie"))
 }
 
+// De faalregel staat centraal aan: een constructorveld van een configuratieklasse zonder KDoc laat de build van elke module falen.
+// KspExtension is in dit script niet te importeren; arg(String, String) bereiken we via de extensie op naam.
+extensions.getByName("ksp").let { ksp ->
+    ksp.javaClass.getMethod("arg", String::class.java, String::class.java).invoke(ksp, "referentie.kdocVerplicht", "true")
+}
+
 // De processoruitvoer is build-tooling: ze blijft in de build-map (generated/ksp/main/resources) en gaat niet in de jar en dus niet
 // in de applicatie. :app leest ze daar (taken generateConfiguratieReferentie en test).
 tasks.named<Jar>("jar") {
