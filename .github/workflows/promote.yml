@@ -281,6 +281,24 @@ jobs:
                 env:
                     GH_TOKEN: ${{ steps.token.outputs.token }}
                 run: gh release upload "${VERSION}" nl-portal-*-"${VERSION}".image.sbom.cyclonedx.json --clobber
+            -   name: Set up mise
+                uses: ./.github/actions/setup-mise
+                with:
+                    install: false # referentie:klaarzetten gebruikt alleen node
+                    cache: false
+            -   name: Publish referentie.json on the GitHub release
+                # ADR 0039 (#1363): het bestand komt uit git op de gepromoveerde commit (niet uit de werkmap) en wordt alleen toegevoegd, nooit
+                # overschreven (geen --clobber). Staat het asset er al, dan moet het byte-gelijk zijn, anders faalt de promotie.
+                env:
+                    GH_TOKEN: ${{ steps.token.outputs.token }}
+                run: |
+                    if gh release view "${VERSION}" --json assets --jq '.assets[].name' | grep -qx referentie.json; then
+                      gh release download "${VERSION}" --pattern referentie.json --dir referentie-bestaand
+                      mise run referentie:klaarzetten -- --ref "${COMMIT}" --uit referentie-publicatie --bestaand referentie-bestaand/referentie.json
+                    else
+                      mise run referentie:klaarzetten -- --ref "${COMMIT}" --uit referentie-publicatie
+                      gh release upload "${VERSION}" referentie-publicatie/referentie.json
+                    fi
             -   name: Download the backend reports of the build
                 uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
                 with:
