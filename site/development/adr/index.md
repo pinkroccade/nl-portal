@@ -20,6 +20,7 @@ alternatief serieus is overwogen.
 
 ## Voorgesteld
 
+- [ADR 0039: locatie van het referentie-endpoint](./0039-locatie-referentie-endpoint.md): `referentie.json` als onveranderlijk statisch artefact per release in plaats van een route op de beheerpoort; wacht op beoordeling door de architect (#1363).
 - [ADR 0037: assume breach binnen een cel](./0037-assume-breach-binnen-een-cel.md): de celgrens is de scheiding tussen tenants; geen sessiesleutel of Redis-ACL per tenant, eigen cel bij hogere eisen; vult ADR 0021 aan; wacht op beoordeling door de architect.
 - [ADR 0027: merge queue beschermt `main` tegen kruisende PR's](./0027-merge-queue-beschermt-main-tegen-kruisende-prs.md):
   merge queue op `main`, `ci.yml` voorbereid op `merge_group`, proef vóór het aanzetten; wacht op de beheerders (#764).
@@ -34,6 +35,7 @@ alternatief serieus is overwogen.
 
 ## Recent geaccepteerd
 
+- [ADR 0039: locatie van het referentie-endpoint](./0039-locatie-referentie-endpoint.md): `referentie.json` als onveranderlijk statisch artefact per release in plaats van een route op de beheerpoort; geaccepteerd op 2026-12-21 (#1363).
 - [ADR 0038: configuratiereferentie uit KDoc met KSP](./0038-configuratiereferentie-uit-kdoc-met-ksp.md): KDoc via KSP (geen annotatie), alleen `heeftStandaard` in plaats van standaardwaarden, een vlakke `referentie.json` per pad; open punt: standaardwaarden uit runtime (#1354).
 - [ADR 0036: compatibiliteitsbelofte vanaf 1.0.0](./0036-compatibiliteitsbelofte-vanaf-1-0.md):
   zuivere SemVer, één minor deprecation-periode, verplichte upgrade-notes en dagelijkse securityscans; vervangt ADR 0012; geaccepteerd op 2026-12-21.
