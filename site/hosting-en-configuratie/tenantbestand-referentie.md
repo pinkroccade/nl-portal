@@ -13,6 +13,22 @@ Alle velden die het tenantbestand en de moduleconfiguratie kennen. De tabel komt
 - **Heeft standaard**: of je het veld mag weglaten. De waarde staat hier niet; als je die moet weten, staat ze in de omschrijving van het veld.
 - **Niet erfbaar**: het veld erft niet uit de gedeelde basis en moet in het tenantbestand zelf staan.
 
+## Machineleesbaar bestand per release
+
+Elke release bevat dezelfde metadata als bestand, voor tools zoals de config-viewer van Pink beheer ([ADR 0039](../development/adr/0039-locatie-referentie-endpoint.md)). De applicatie serveert het niet.
+
+| | |
+|---|---|
+| Plaats | bijlage `referentie.json` bij de GitHub Release van de versie |
+| URL | `https://github.com/pinkroccade/nl-portal/releases/download/<versie>/referentie.json`, met `<versie>` als `x.y.z` (de naam van de tag en van de release, zonder `-<sha>`; het image-label `org.opencontainers.image.version` van de build is `<versie>-<sha>`) |
+| Onveranderlijk | een gepubliceerde versie wordt nooit overschreven: de workflow uploadt zonder `--clobber` en vergelijkt een bestaand bestand byte voor byte. De GitHub-instelling voor onveranderlijke releases staat nu uit, dus die garantie komt van de workflow; haal het bestand één keer op en bewaar het |
+| Inhoud | byte-gelijk aan `backend/schema/referentie.json` op de gepromoveerde commit: alleen veldmetadata (`versie`, `velden`, `enums`), nooit tenantwaarden |
+| Toegang | publiek, zoals de repository |
+
+Kies de versie die de gemeente draait (de image-tag in de ArgoCD-ConfigMap) en haal het bestand van die release op, niet van `latest`.
+
+De sleutel `versie` in het bestand is de **vorm van het bestand** (nu `1`, [ADR 0038](../development/adr/0038-configuratiereferentie-uit-kdoc-met-ksp.md)), niet de releaseversie. Controleer hem bij het lezen: een hoger getal betekent een vorm die jouw lezer nog niet kent. Onbekende velden binnen dezelfde `versie` negeer je.
+
 ## Referentie
 
 <!-- referentie:start (gegenereerd door scripts/referentie-tabel.mjs uit referentie.json; wijzig de KDoc, niet dit blok) -->

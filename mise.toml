@@ -436,6 +436,10 @@ run = "node scripts/generate-capabilities-docs.mjs"
 description = "Genereer de flagtabel in site/hosting-en-configuratie/feature-flags.md opnieuw uit de metadata in default.flagd.json (de scripts-test faalt als hij niet actueel is)"
 run = "node scripts/generate-flag-docs.mjs"
 
+[tasks."referentie:klaarzetten"]
+description = "Zet backend/schema/referentie.json van een commit klaar voor publicatie bij de release (#1363, ADR 0039): byte-gelijk aan het gecommitte bestand, alleen de velden van ADR 0038. Gebruik: mise run referentie:klaarzetten -- --ref <volledige sha> --uit <map> [--bestaand <bestand>]; met --bestaand faalt hij als het al gepubliceerde bestand afwijkt. De unit-test draait mee in scripts:test"
+run = "node scripts/referentie-publicatie.mjs klaarzetten"
+
 [tasks."docs:referentie"]
 description = "Genereer de veldreferentie in site/hosting-en-configuratie/tenantbestand-referentie.md opnieuw uit backend/schema/referentie.json (draai eerst backend:referentie als de KDoc wijzigde; docs:referentie-check faalt als hij niet actueel is)"
 run = "node scripts/referentie-tabel.mjs"
