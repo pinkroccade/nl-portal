@@ -1,7 +1,7 @@
 ---
 description: >-
-  Referentie van alle velden van het tenantbestand: pad, type, of het veld
-  verplicht is, of het een standaard heeft en wat het betekent. Gegenereerd uit
+  Referentie van alle velden van het tenantbestand met pad, type, of het veld
+  verplicht is, of het een standaard heeft en wat het betekent, gegenereerd uit
   de KDoc van de configuratieklassen.
 ---
 
