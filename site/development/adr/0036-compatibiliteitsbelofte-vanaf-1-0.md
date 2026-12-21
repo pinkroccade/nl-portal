@@ -2,7 +2,7 @@
 
 ## Status
 
-Voorgesteld (2026-12-19). Vervangt [ADR 0012](./0012-breaking-changes-tot-eerste-productie-release.md).
+Geaccepteerd (2026-12-21), voorgesteld op 2026-12-19. Vervangt [ADR 0012](./0012-breaking-changes-tot-eerste-productie-release.md).
 
 ## Context
 

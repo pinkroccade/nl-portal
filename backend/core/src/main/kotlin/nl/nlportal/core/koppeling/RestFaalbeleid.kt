@@ -16,6 +16,7 @@
 package nl.nlportal.core.koppeling
 
 import io.github.oshai.kotlinlogging.KotlinLogging
+import nl.nlportal.core.modulestatus.Runbook
 import nl.nlportal.core.tenancy.CorrelatieMdc
 import nl.nlportal.core.tenancy.TenantContextMissingException
 import nl.nlportal.core.util.ModuleNotConfiguredException
@@ -61,7 +62,7 @@ abstract class RestFaalbeleid {
         if (status == HttpStatus.UNAUTHORIZED || status == HttpStatus.FORBIDDEN) {
             val correlatieId = UUID.randomUUID().toString()
             CorrelatieMdc.metCorrelatieId(correlatieId) {
-                log.warn { "Bron of koppeling weigerde de toegang bij $foutContext (${status.value()}), referentie $correlatieId" }
+                log.warn { "Bron of koppeling weigerde de toegang bij $foutContext (${status.value()}), referentie $correlatieId. ${Runbook.VERWIJZING}" }
             }
             return probleem(HttpStatus.BAD_GATEWAY, "KOPPELING_FOUT", "Koppeling niet beschikbaar", "De gevraagde gegevens zijn tijdelijk niet beschikbaar.", correlatieId)
         }
@@ -95,7 +96,7 @@ abstract class RestFaalbeleid {
     ): ResponseEntity<ProblemDetail> {
         val correlatieId = UUID.randomUUID().toString()
         CorrelatieMdc.metCorrelatieId(correlatieId) {
-            log.warn { "Interne fout bij $foutContext ($code, ${e::class.simpleName}: ${e.message}), referentie $correlatieId" }
+            log.warn { "Interne fout bij $foutContext ($code, ${e::class.simpleName}: ${e.message}), referentie $correlatieId. ${Runbook.VERWIJZING}" }
         }
         return probleem(HttpStatus.INTERNAL_SERVER_ERROR, code, "Interne fout", "Het verzoek kon niet worden verwerkt.", correlatieId)
     }

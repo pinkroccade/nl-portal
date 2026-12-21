@@ -1,3 +1,7 @@
+---
+description: Inrichting van de Keycloak-realm per tenant met de client nl-portal-backend, de claims per inlogmiddel, de koppeling met de backend en sleutelrotatie.
+---
+
 # Keycloak configuratie
 
 NL Portal gebruikt Keycloak als OIDC-broker voor DigiD (en later eHerkenning en de wallet). De backend is de
@@ -168,7 +172,7 @@ Aandachtspunten:
   eigenaar mounten. Verruim de rechten niet naar 0644: bij het opstarten toetst de runtime de rechten, numeriek op uid en gid (niet op naam, want een willekeurige uid heeft geen naam). Toegestaan zijn 0600 en 0400 voor het proces als eigenaar, en 0440 met root als eigenaar en een groep waar het proces lid van is: dat geeft een Kubernetes-secretmount met `fsGroup` (Helm-chart: `tenancy.keysDefaultMode` 288 = 0440, `fsGroup` 1001). Een root-eigen 0400-bestand is onleesbaar voor een proces dat geen root is; gebruik daar dus 0440. Wereld-rechten, groep-schrijf en een vreemde groep weigert de runtime altijd. Is het bestand te ruim, dan weigert de runtime het opstarten voor een tenant buiten de omgevingstype `ontwikkeling`; in ontwikkeling is het een waarschuwing. Op Windows (geen POSIX-rechten) slaat de controle over en zegt dat in de log.
 * **Rotatie.** Zie [Clientsleutel roteren](#clientsleutel-roteren).
 * **Gebruikersevents blijven uit** (`eventsEnabled: false`): de events bevatten naar verwachting het BSN en het IP-adres (niet getoetst). De backend logt zelf elke
-  inlogpoging als securityevent met OIN en actor, zonder BSN.
+  inlogpoging als securityevent met OIN en actor, zonder BSN. Zie de [loginventaris](../compliance/loginventaris.md) voor het besluit en de voorwaarden om ze aan te zetten.
 
 ## Clientsleutel roteren
 
@@ -241,7 +245,9 @@ ook in de sessie ([ADR 0035](../development/adr/0035-claimcontract-tussen-keyclo
 [ASVS-verificatierapport](../compliance/asvs-5-verificatierapport-bff.md)). De maatregel is een workflow `bsn-opruimen` per realm die het burgeraccount, en daarmee
 de koppeling, na de bewaartermijn verwijdert. De termijn (ISO-8601-duur, standaard `PT24H`, minimaal de
 absolute sessieduur) stel je per omgeving in met `KEYCLOAK_BEWAARTERMIJN` (of per realm `KEYCLOAK_BEWAARTERMIJN_<REALM>`) bij `mise run keycloak:workflows`, niet in het tenantbestand; de effectieve maximale bewaartijd is de termijn plus het interval van de achtergrondtaak (standaard 12 uur), dus standaard tot ongeveer 36 uur.
-Persistente gebruikerssessies blijven aan. Onderbouwing: [Bewaartermijn van burgeraccounts in Keycloak](../compliance/verwerkingsregister/bsn-bewaartermijn-onderbouwing.md); invoer voor het
+**Productie-eis: persistente gebruikerssessies uit ([#1317](https://github.com/pinkroccade/nl-portal/issues/1317)).** Gemeten op Keycloak 26.8.2 met een DigiD-login via de OIDC-koppeling (Signicat, gesimuleerd): de koppeling bewaart de `sub` van de broker (een UUID), niet het BSN; geen enkele mapper maakt een gebruikersattribuut met het BSN aan; maar de functie `persistent-user-sessions` (standaard aan) schrijft de sessie naar de tabel `offline_user_session`, met de sessienotitie `nin` (het BSN, leesbaar) en het ID-token van de broker (met het BSN in de claim `nin`). Start Keycloak daarom in productie met `--features-disabled=persistent-user-sessions` (of `KC_FEATURES_DISABLED=persistent-user-sessions`); dat is een bouwoptie, dus start het image met `start` (dat bouwt bij het opstarten) of draai `kc.sh build` met dezelfde optie. De sessies staan dan alleen in het geheugen en het BSN staat, gemeten met de gesimuleerde DigiD-broker, nergens in de database (zonder de maatregel faalt dezelfde test op `offline_user_session`). Wat de echte Signicat-koppeling als `sub` levert, is niet vastgesteld ([#550](https://github.com/pinkroccade/nl-portal/issues/550)). Een mapperwijziging was niet nodig: het BSN gaat al alleen via de sessienotitie naar de userinfo. Het gevolg: een herstart van Keycloak beëindigt de SSO-sessies, en in een cluster delen de nodes sessies via het geheugen (Infinispan) in plaats van via de database. Dat raakt de burger weinig: de BFF houdt een eigen sessie in Redis, bewaart geen refreshtoken en beëindigt vóór elke login de Keycloak-sessie. De integratietest `keycloak/integratietest/bsn-opslag.test.mjs` doorzoekt na een login de hele database (ook de JWT's erin) op het BSN en faalt als het er staat.
+**Afwijking in acceptatie:** daar mogen persistente sessies aan blijven; het BSN staat dan tot het einde van de sessie in `offline_user_session` (plus de opruimvertraging van Keycloak). Draai acceptatie bij voorkeur gelijk aan productie, zodat dezelfde configuratie getest wordt. Het BSN van de koppeling zelf (`federated_identity`) en het burgeraccount blijven onder de opruimworkflow hieronder.
+Onderbouwing: [Bewaartermijn van burgeraccounts in Keycloak](../compliance/verwerkingsregister/bsn-bewaartermijn-onderbouwing.md); invoer voor het
 verwerkingsregister en de DPIA van de gemeente: [BSN in Keycloak](../compliance/verwerkingsregister/bsn-in-keycloak.md).
 
 **Uitrolstap voor de beheerder.** keycloak-config-cli 6.5.1 importeert naar verwachting geen workflows (afgeleid uit de versie, niet geprobeerd) en de Helm-chart provisioneert geen realms, dus de workflow komt niet mee met

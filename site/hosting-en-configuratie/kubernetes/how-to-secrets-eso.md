@@ -1,3 +1,7 @@
+---
+description: Stappen om met External Secrets Operator de backend-Secret en de clientsleutels per tenant uit Vault te vullen, met een voorbeeld en wat de chart controleert.
+---
+
 # How-to: secrets uit Vault vullen via External Secrets Operator
 
 *Diátaxis: how-to.* De chart maakt geen Secrets. Je laat External Secrets Operator (ESO) per component één Secret vullen uit Vault, en wijst dat Secret aan.

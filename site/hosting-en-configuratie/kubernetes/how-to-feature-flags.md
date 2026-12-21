@@ -1,3 +1,7 @@
+---
+description: Stappen om feature flags per tenant in het flagbestand van de release te zetten, de rolling update te volgen en het inlezen in de pods te testen.
+---
+
 # How-to: feature flags per tenant in Kubernetes
 
 *Diátaxis: how-to.* Het flagbestand van een tenant (of cel) staat als ConfigMap in de release, en een wijziging komt bij de pods via een rolling update.

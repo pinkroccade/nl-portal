@@ -1,3 +1,7 @@
+---
+description: Stappen om een ClamAV-scanner in het cluster te zetten, aan de backend te koppelen en de egress te openen, met manifesten en let-op-punten voor beschikbaarheid.
+---
+
 # How-to: ClamAV draaien in Kubernetes
 
 *Diátaxis: how-to.* De chart levert geen ClamAV; ze zet alleen de verbinding in de configuratie van de backend. Deze how-to zet een scanner neer

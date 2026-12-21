@@ -1,3 +1,7 @@
+---
+description: Stap voor stap een eerste NL Portal op een lokaal kind-cluster installeren, met Redis, de Secrets en de Helm-chart, en zien of de pods ready worden.
+---
+
 # Tutorial: een eerste NL Portal op kind
 
 *Diátaxis: tutorial.* Je installeert NL Portal met de Helm-chart op een lokaal Kubernetes-cluster (kind) en ziet de pods ready worden. Reken op een kwartier.

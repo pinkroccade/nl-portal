@@ -1,10 +1,14 @@
+---
+description: Referentie van het beheerendpoint /actuator/modulestatus, met welke velden het per module en tenant toont, hoe je het beveiligt en hoe je het lokaal uitleest.
+---
+
 # Beheerpoort: modulestatus
 
 Het beheerendpoint `GET /actuator/modulestatus` toont per module, tenant (OIN) en API of de koppeling werkt, de reden en de laatste fout. De publieke `/api/public/frontend` toont dit bewust niet.
 
 ## Wat het toont
 
-De status is passief: hij komt uit de laatste echte request-uitkomst, er is geen eigen polling. Aan of uit komt uit de modulegate (flag en tenantconfiguratie); alle modules op de gate staan erin. Per module:
+De status komt uit twee bronnen: de laatste echte request-uitkomst (passief) en een actieve, lichte gezondheidscontrole per koppeling van elke tenant, zodat een module zonder verkeer niet onbekend blijft (zie [het runbook](./runbook-modulegezondheid.md#de-actieve-controle) voor interval, time-out en drempel). Aan of uit komt uit de modulegate (flag en tenantconfiguratie); alle modules op de gate staan erin. Per module:
 
 | Veld | Betekenis |
 |---|---|
@@ -12,6 +16,9 @@ De status is passief: hij komt uit de laatste echte request-uitkomst, er is geen
 | `reden` | `UNREACHABLE`, `NOT_CONFIGURED` of `TOEGANG_GEWEIGERD` (de bron antwoordde 401 of 403 op de koppeling; de status is dan `DEGRADED`); leeg bij `UP` |
 | `oins[]` | de stand per tenant: `oin`, `status`, `reden` en `apis[]` |
 | `oins[].apis[]` | per API: `bereikbaar`, `laatstGecontroleerd`, `laatsteFout` (oorzaakcode en tijdstip) |
+| `tenants[]` | de modulematrix: per tenant `geconfigureerd`, `flag`, `bruikbaar`, `gezondheid` (`UP`, `DEGRADED`, `UNKNOWN`, of `NOT_CONFIGURED` en `DISABLED` als de module niet bruikbaar is) en `laatsteFout` (de meest recente fout van de controle of een echte aanroep, ook na herstel) |
+
+Wat een code of status betekent en wat je als eerste doet, staat in het [runbook](./runbook-modulegezondheid.md).
 
 De kern legt de stand vast bij elke aanroep van een koppeling. De modulenaam is de eerste parameter van `register.current(module, koppeling)` en de API is de naam van de koppeling in het tenantbestand (zonder tweede parameter de modulenaam); een module met meerdere koppelingen, zoals `documenten-api` of `openproduct`, toont dus meerdere API's. Een 4xx van de bron telt als bereikbaar, behalve 401 en 403 (`TOEGANG_GEWEIGERD`). Netwerkfout, time-out, 5xx, de limiet op gelijktijdige aanroepen en een open circuit breaker zijn `UNREACHABLE`; een module of koppeling die niet in het tenantbestand staat is `NOT_CONFIGURED`.
 
@@ -39,7 +46,7 @@ Een bron die de machine-identiteit van de koppeling weigert (401 of 403) is een 
 
 Een gemeente meldt een storing? Zoek haar OIN in `oins[]`: daar staat haar eigen stand, los van andere gemeenten.
 
-Er staan nooit URL's, foutmeldingen, stacktraces of geheimen in. Een herstelde API wordt weer `bereikbaar`; de laatste fout blijft zichtbaar.
+Er staan nooit URL's, foutmeldingen, stacktraces of geheimen in. Een herstelde API wordt weer `bereikbaar`; de laatste fout blijft zichtbaar. Een koppeling is `DEGRADED` na drie opeenvolgende mislukte controles en herstelt na één geslaagde; een echte aanroep die faalt, zet de passieve stand direct op onbereikbaar.
 
 ## Zoeken op OIN en correlatie-ID
 
@@ -52,12 +59,19 @@ Meldingen komen meestal via de gemeente binnen, dus logs en metrics zijn per OIN
 
 - **Netwerkscheiding:** de actuator draait altijd op een eigen poort, standaard `8091` (`MANAGEMENT_SERVER_PORT`). Publiceer die poort niet via de publieke ingress. Op de applicatiepoort bestaat de actuator niet (404) en de managementpoort kent geen tenantresolutie, zodat probes en metrics niet onder een tenant vallen.
 - **Authenticatie:** HTTP Basic met een beheerrol, los van de JWT van gebruikers. Zonder ingestelde gebruiker is het endpoint dicht (altijd 401).
+- **Tweede laag: clientcertificaat (mTLS, optioneel).** ASVS 8.4.2 (L3) wil dat netwerklocatie niet de enige grondslag is. Met `NLPORTAL_BEHEER_MTLS=true` eist de beheerpoort naast Basic een clientcertificaat. De pod bevat dan alleen het certificaat van de client-CA (geen privésleutel van een beheerder) waartegen de TLS-laag het certificaat valideert; een overgenomen pod levert dus geen clientcertificaat op, zolang de privésleutel van de beheerclient niet in de pod staat. Een weigering zonder certificaat komt als waarschuwing in de log. Standaard staat dit uit; het gedrag zonder configuratie (poort dicht, altijd 401) blijft gelijk. Zet je het aan zonder TLS en `client-auth` `want` of `need` op de managementpoort, dan start de applicatie niet (`ManagementExposureGuard`).
+  - Gebruik `client-auth=want`, niet `need`: de kubelet-probes (`/actuator/health/...`) draaien op dezelfde poort en tonen geen certificaat. Het certificaat is alleen een eis op het endpoint `modulestatus`; een certificaat dat niet bij de CA past, weigert de TLS-laag al bij het handshake.
+  - **Truststore met alleen de client-CA is verplicht.** De applicatie start niet zonder (`management.server.ssl.bundle` met een truststore, of `management.server.ssl.trust-store`). Zonder truststore geldt de JVM-standaard en vertrouwt de TLS-laag elke publieke CA; dan is het clientcertificaat bijna geen drempel meer. Dat de truststore echt alleen jouw client-CA bevat, kan de applicatie niet zien: dat is jouw controle bij de uitrol.
+  - Voorbeeld: `MANAGEMENT_SERVER_SSL_ENABLED=true`, `MANAGEMENT_SERVER_SSL_BUNDLE=beheer` (bundel `spring.ssl.bundle.pem.beheer` met `keystore` voor het servercertificaat en `truststore` met de client-CA), `MANAGEMENT_SERVER_SSL_CLIENT_AUTH=want`, `NLPORTAL_BEHEER_MTLS=true`.
+  - **Topologie.** Loopt het beheerverkeer via een service mesh met mTLS (Istio `PeerAuthentication` `STRICT` voor de beheerpoort) of een gateway die het clientcertificaat eist, dan is dat de tweede laag en hoeft de app mTLS niet dubbel te doen: laat `NLPORTAL_BEHEER_MTLS` dan uit: de app zou dan het certificaat van de sidecar of geen certificaat zien in plaats van dat van de beheerder, en weigert daarmee ook geldig verkeer. Loopt het verkeer direct naar de pod, dan zet je het aan. Welke van de twee geldt, volgt uit de productietopologie ([#1316](https://github.com/pinkroccade/nl-portal/issues/1316)).
+  - **Niet getest:** de keten met echte certificaten (TLS-handshake); getest zijn het filter en de startcontrole apart.
 
 | Omgevingsvariabele | Betekenis |
 |---|---|
 | `MANAGEMENT_SERVER_PORT` | Eigen beheerpoort (standaard `8091`; verplicht anders dan de applicatiepoort) |
 | `NLPORTAL_BEHEER_GEBRUIKERSNAAM` | Gebruikersnaam |
 | `NLPORTAL_BEHEER_WACHTWOORDHASH` | Wachtwoordhash met prefix, bijvoorbeeld `{bcrypt}$2a$10$...` |
+| `NLPORTAL_BEHEER_MTLS` | `true` eist naast Basic een clientcertificaat (standaard `false`); vraagt `management.server.ssl.enabled=true` en `client-auth` `want` of `need` |
 
 Gebruik in productie een bcrypt-hash en lever die via een secret, nooit via een bestand in de repository. `{noop}wachtwoord` is alleen voor lokaal gebruik; de applicatie waarschuwt in de log als je dat buiten lokaal gebruikt.
 

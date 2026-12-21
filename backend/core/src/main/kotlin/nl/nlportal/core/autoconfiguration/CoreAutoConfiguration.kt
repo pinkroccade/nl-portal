@@ -92,7 +92,7 @@ class CoreAutoConfiguration {
                 .forEach {
                     io.github.oshai.kotlinlogging.KotlinLogging
                         .logger {}
-                        .warn { "Tenant ${it.oin}: de flag van module '${it.module}' staat aan, maar de configuratie ontbreekt; de module staat uit" }
+                        .warn { "Tenant ${it.oin}: de flag van module '${it.module}' staat aan, maar de configuratie ontbreekt; de module staat uit. ${nl.nlportal.core.modulestatus.Runbook.VERWIJZING}" }
                 }
         }
 

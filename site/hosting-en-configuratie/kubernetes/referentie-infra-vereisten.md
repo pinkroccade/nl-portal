@@ -1,3 +1,7 @@
+---
+description: Tabellen met wat je vooraf regelt, zoals Redis en Keycloak, de egress per module, de Keycloak-eisen en de resources van de backend en de frontend.
+---
+
 # Referentie: infra-vereisten
 
 *Diátaxis: referentie.* Wat je vooraf moet regelen; de chart bundelt geen afhankelijkheden.
@@ -15,6 +19,8 @@
 en geen persistente state heeft, en dat klopt voor de pods: je kunt ze zonder verlies herstarten en met meerdere replicas draaien. De portaalsessies
 staan echter vluchtig in Redis ([ADR 0017](../../development/adr/0017-vluchtige-state-toegestaan.md)). Redis is dus een harde runtimevereiste (niet meegebundeld) en een uitval van Redis betekent dat ingelogde burgers hun
 sessie kwijt zijn.
+
+Zones, poorten, de eisen aan Redis en de cloud gateway per cel en een voorbeeld-NetworkPolicy: [productietopologie](./referentie-productietopologie.md).
 
 ## Keycloak
 

@@ -16,7 +16,7 @@ legt vast *dat* en *hoe* beslissingen worden vastgelegd.
   [spec](../../development/adr/0002-zgw-client-consolidation-spec.md) voor de concrete, nog te zetten
   implementatiestappen (nog niet uitgevoerd op het moment van schrijven).
 
-- [`0004-changelog-release-proces.md`](../../development/adr/0004-changelog-release-proces.md) — **voorgesteld**.
+- [`0004-changelog-release-proces.md`](../../development/adr/0004-changelog-release-proces.md) — **geaccepteerd (2026-12-21)**.
   `CHANGELOG.md` (Keep a Changelog + SemVer) wordt automatisch afgeleid uit Conventional Commits via
   de changelog-bot bij de promotie van een release (ADR 0019). Zie de bijbehorende
   [spec](../../development/adr/0004-changelog-release-proces-spec.md).
@@ -42,9 +42,11 @@ legt vast *dat* en *hoe* beslissingen worden vastgelegd.
   Tot en met de release van 1.0.0 mochten breaking changes zonder deprecation-periode; de 0.x-versies zijn historie.
   De versie is teruggezet van 4.1.0 (upstream) naar 0.1.0.
 
-- [`0036-compatibiliteitsbelofte-vanaf-1-0.md`](../../development/adr/0036-compatibiliteitsbelofte-vanaf-1-0.md) — **voorgesteld**.
+- [`0036-compatibiliteitsbelofte-vanaf-1-0.md`](../../development/adr/0036-compatibiliteitsbelofte-vanaf-1-0.md) — **geaccepteerd (2026-12-21)**.
   Vanaf 1.0.0 zuivere SemVer met een deprecation-periode van minimaal één minor-release voor de Helm-values en de
   REST-API; securityscans dagelijks; 1.0.0 is een bewuste handmatige versie-invoer.
+- [`0037-assume-breach-binnen-een-cel.md`](../../development/adr/0037-assume-breach-binnen-een-cel.md) — **geaccepteerd (2026-12-21)**.
+  De celgrens is de scheiding tussen tenants; geen sessiesleutel of Redis-ACL per tenant; vult ADR 0021 aan.
 
 - [`0013-stateless-backend-zonder-database.md`](../../development/adr/0013-stateless-backend-zonder-database.md) — **geaccepteerd**.
   De backend heeft geen eigen database meer (geen JPA, Liquibase of Postgres); module `data` is
@@ -75,7 +77,7 @@ legt vast *dat* en *hoe* beslissingen worden vastgelegd.
   De backend is per tenant de vertrouwelijke OIDC-client `nl-portal-backend` (BFF, RFC 10017); tokens blijven op
   de server, de browser heeft een sessiecookie; token exchange en `nl-portal-m2m` vervallen; `private_key_jwt`.
 
-- [`0023-architectuurprincipes-en-toetsing.md`](../../development/adr/0023-architectuurprincipes-en-toetsing.md) — **voorgesteld** (#531).
+- [`0023-architectuurprincipes-en-toetsing.md`](../../development/adr/0023-architectuurprincipes-en-toetsing.md) — **geaccepteerd** (2026-12-20; #531, #1320).
   Principeregister in TOGAF-vorm met per principe een bron en een toetsing, afgedwongen door
   `compliance:check`; een bron telt ook als gedekt via een getoetst principe.
 
@@ -86,7 +88,7 @@ legt vast *dat* en *hoe* beslissingen worden vastgelegd.
 - [`0025-helm-chart-in-app-repo-als-generieke-child-chart.md`](../../development/adr/0025-helm-chart-in-app-repo-als-generieke-child-chart.md) — **geaccepteerd** (2026-11-25; epic #191).
   Chart in de app-repo, OCI op ghcr met cosign; geen secrets in de chart (één `existingSecret` per component, gevuld via ESO); contract met de base-chart; eigen SemVer.
 
-- [`0026-least-functionality-in-een-gedeelde-runtime.md`](../../development/adr/0026-least-functionality-in-een-gedeelde-runtime.md) — **voorgesteld** (#532).
+- [`0026-least-functionality-in-een-gedeelde-runtime.md`](../../development/adr/0026-least-functionality-in-een-gedeelde-runtime.md) — **geaccepteerd** (2026-12-20; #532, #1320).
   Least functionality in één image in vier lagen (product, tenant, koppelingen en secrets, dependencies); één centrale
   gate, deny by default; introspectie uit in productie; removability fitness function; eisen aan #521.
 
@@ -102,7 +104,7 @@ Nog niet als ADR vastgelegd:
 - [`0017-vluchtige-state-toegestaan.md`](../../development/adr/0017-vluchtige-state-toegestaan.md) — **geaccepteerd**.
   Verfijnt ADR 0013: geen *persistente* state; vluchtige state (sessies, cache) mag. Redis als
   sessieopslag is verplicht bij een BFF, als cache optioneel.
-- [`0018-performancetesten-met-k6-en-otel-agent-in-overlay.md`](../../development/adr/0018-performancetesten-met-k6-en-otel-agent-in-overlay.md) — **voorgesteld**.
+- [`0018-performancetesten-met-k6-en-otel-agent-in-overlay.md`](../../development/adr/0018-performancetesten-met-k6-en-otel-agent-in-overlay.md) — **geaccepteerd (2026-12-21)**.
   k6 als loadtool op de volledige compose-stack; tracing via een OTel-agent alleen in de perf-overlay,
   Micrometer in de app uitgesteld.
 - [`0019-trunk-based-continuous-delivery.md`](../../development/adr/0019-trunk-based-continuous-delivery.md) — **geaccepteerd** (2026-11-25, epic #604).

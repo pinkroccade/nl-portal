@@ -63,7 +63,11 @@ instantie per gemeente (7.3) draait één multi-tenant runtime, ingedeeld in **c
 - Per cel minimaal twee replica's, een PodDisruptionBudget en spreiding over nodes of zones.
 - Verkeer loopt via de Kubernetes Gateway API (`HTTPRoute` per gemeentedomein, naar de juiste cel). De
   host-allowlist en het certificaat per tenant horen op die edge. De runtime is alleen via de ingress te
-  bereiken; de actuator draait op een aparte managementpoort.
+  bereiken; de actuator draait op een aparte managementpoort (8091) die nooit in een Service of route staat.
+- Zones, poorten en eisen per cel (Redis eigen instantie per cel, cloud gateway gescheiden per tenant, egress) en een
+  voorbeeld-NetworkPolicy staan in de [productietopologie](../../hosting-en-configuratie/kubernetes/referentie-productietopologie.md);
+  de verificatie in [de verificatiehandleiding](../../hosting-en-configuratie/kubernetes/how-to-netwerkscheiding-verifieren.md).
+  De celgrens is de scheiding ([ADR 0037](../../development/adr/0037-assume-breach-binnen-een-cel.md)). Niet getoetst op een cluster.
 - Per omgeving twee gedeelde Keycloaks: een **publieke ID-broker** (met een realm per tenant, beheerd als code
   via gitops) en een **private ID-broker**, waarvan de portal-runtime nooit tokens accepteert.
 - Configuratie komt per tenant uit een bestand in Git (uitgerold door gitops-tooling); secrets via External Secrets Operator,

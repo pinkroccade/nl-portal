@@ -1,3 +1,7 @@
+---
+description: Stappen om de cosign-handtekening van de chart te controleren met het verify-commando, en wat je doet als de controle faalt voordat je uitrolt.
+---
+
 # How-to: de cosign-handtekening verifiëren
 
 *Diátaxis: how-to.* Controleer dat een chart van PinkRoccade komt voor je hem uitrolt.

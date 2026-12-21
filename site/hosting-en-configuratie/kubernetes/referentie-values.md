@@ -1,3 +1,7 @@
+---
+description: Alle values van de chart, gegenereerd uit de commentaren in values.yaml, met de regel dat onbekende sleutels en verkeerde types het renderen laten falen.
+---
+
 # Referentie: values
 
 *Diátaxis: referentie.* Alle values van de chart `nl-portal`.

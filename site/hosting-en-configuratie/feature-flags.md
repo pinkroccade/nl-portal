@@ -1,3 +1,7 @@
+---
+description: Naslag van de feature flags van NL Portal, met type, standaardwaarde, eigenaar en beschrijving, plus de module-flags en het frontend-antwoord.
+---
+
 # Feature flags: referentie
 
 Hier staat welke schakelaars NL Portal kent, wat ze doen en waar je ze instelt: de lijst van flags en toggles vind je alleen hier. Hoe je een flagbestand aanwijst, de evaluatiecontext en targeting staan in de [deployment guide](./deployment-guide.md#feature-flags); de keuze achter flags staat in [ADR 0014](../development/adr/0014-feature-flags-via-openfeature.md).
@@ -60,7 +64,7 @@ Het antwoord is per tenant (de tenant volgt uit de host) en bevat alleen de uitk
 | Veld | Betekenis |
 |---|---|
 | `modules.<naam>.enabled` | De module is bruikbaar voor de tenant: flag aan **en** configuratie aanwezig. Dit veld bestond al en blijft werken voor andere frontends. |
-| `modules.<naam>.status` | `up`: de module staat aan en werkt. `degraded`: hij staat aan maar is verstoord. `unknown`: hij staat uit of de gezondheid is niet te beoordelen. Een toevoeging; lees een onbekende waarde als `unknown`. Zolang er geen gezondheidscontrole is, is een module die aan staat `up`. |
+| `modules.<naam>.status` | `up`: de module staat aan en werkt. `degraded`: hij staat aan maar is verstoord. `unknown`: hij staat uit of de gezondheid is niet te beoordelen. Een toevoeging; lees een onbekende waarde als `unknown`. De status komt uit de actieve gezondheidscontrole en de laatste echte aanroepen (zie het [runbook](./runbook-modulegezondheid.md)); zonder enige meting is een module die aan staat `up`. |
 
 **ETag.** Het antwoord heeft een sterke `ETag` over de inhoud van die tenant en `Cache-Control: no-cache`. Een volgend verzoek met `If-None-Match` krijgt HTTP 304 zonder body zolang niets veranderd is; een wijziging van een flag, een module of een status geeft een andere `ETag`. Zo is opnieuw ophalen (bijvoorbeeld bij terugkeer naar het tabblad) goedkoop.
 

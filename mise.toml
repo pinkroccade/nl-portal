@@ -4,7 +4,7 @@
 # die hem niet gebruikt (#703).
 [tools]
 # Keep in sync with frontend/package.json's "packageManager" field.
-pnpm = "11.29.0"
+pnpm = "12.30.1"
 # javaVersion in backend/gradle.properties is leading; `mise run java:check-version` (CI) fails on a mismatch.
 java = "temurin-25"
 

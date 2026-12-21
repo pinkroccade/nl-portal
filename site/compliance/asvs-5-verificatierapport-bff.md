@@ -23,11 +23,11 @@ Ticket: T26 ([#525](https://github.com/pinkroccade/nl-portal/issues/525)).
 | Status | Aantal getoetste rijen |
 |---|---|
 | Voldoet | 66 |
-| Voldoet gedeeltelijk | 13 |
+| Voldoet gedeeltelijk | 14 |
 | Voldoet niet | 4 |
 | Niet van toepassing (waarvan 1 vastgelegde afwijking) | 10 |
 | Niet geverifieerd | 15 |
-| **Totaal** | **108** |
+| **Totaal** | **109** |
 
 Een rij is één eis, of een paar eisen met hetzelfde bewijs (bijvoorbeeld 9.2.3 en 9.2.4). De rij "Overige 13.4.x"
 verwijst naar het register en telt niet mee.
@@ -108,8 +108,9 @@ Een gebruiker kan met een andere host dus alleen een andere tenant kiezen waarin
 **voldoet** de runtime aan 8.3.1 en 8.4.1 in deze lezing. Een auditor die eist dat de tenant uit het token *komt* in plaats
 van ertegen wordt *gecontroleerd*, krijgt hetzelfde resultaat: de sessie-identiteit komt uit een token waarvan `iss` aan
 de host-tenant gebonden is. Voorwaarde blijft dat de ingress `X-Forwarded-Host` en `Forwarded` overschrijft en dat
-`trustedProxies` alleen de ingress noemt; dat is een eis aan de uitrol en niet in een echte ingress getoetst (zie
-#795 voor hetzelfde gat bij het herkomst-IP).
+`trustedProxies` alleen de ingress noemt; dat is een eis aan de uitrol. Voor het herkomst-IP (zie #795, #811) is dit getoetst
+in een echte ingress: de CI-job `ingress-limiet` draait `IngressHerkomstTest` op kind achter ingress-nginx en achter Istio (Gateway API). De
+host-headers (`X-Forwarded-Host`, `Forwarded`) zitten niet in die toets.
 
 ## Vastgelegde afwijking: ASVS 6.3.3 (L3-deel)
 
@@ -157,7 +158,7 @@ vermeld.
 
 | Eis | Status | Bewijs | Afwijking of bevinding |
 |---|---|---|---|
-| 4.1.3 (L2) headers van tussenstations niet door de gebruiker te vervalsen | Voldoet gedeeltelijk | Forwarded-headers alleen van `trustedProxies` (`TenantWebFilter.kt:65-103`, `TrustedProxies.kt`); Spring verwerkt ze zelf niet (`ForwardedHeadersGuard.kt`); nginx overschrijft ze (`nginx.conf:35-39`); e2e: meegestuurde `X-Forwarded-Host` verandert de tenant niet | Gedrag van een echte ingresscontroller niet getoetst; voor `X-Forwarded-For` zie [#795](https://github.com/pinkroccade/nl-portal/issues/795); via de frontend-nginx leest `real-ip.sh` de client uit `X-Forwarded-For` van vertrouwde proxy's (`scripts/nginx-conf.test.mjs`, [#812](https://github.com/pinkroccade/nl-portal/issues/812)) |
+| 4.1.3 (L2) headers van tussenstations niet door de gebruiker te vervalsen | Voldoet gedeeltelijk | Forwarded-headers alleen van `trustedProxies` (`TenantWebFilter.kt:65-103`, `TrustedProxies.kt`); Spring verwerkt ze zelf niet (`ForwardedHeadersGuard.kt`); nginx overschrijft ze (`nginx.conf:35-39`); e2e: meegestuurde `X-Forwarded-Host` verandert de tenant niet | `X-Forwarded-For` is getoetst in een echte ingresscontroller op kind (ingress-nginx en Istio met Gateway API; CI-job `ingress-limiet`, `IngressHerkomstTest`, [#811](https://github.com/pinkroccade/nl-portal/issues/811), zie [#795](https://github.com/pinkroccade/nl-portal/issues/795)); `X-Forwarded-Host` en `Forwarded` niet; via de frontend-nginx leest `real-ip.sh` de client uit `X-Forwarded-For` van vertrouwde proxy's (`scripts/nginx-conf.test.mjs`, [#812](https://github.com/pinkroccade/nl-portal/issues/812)) |
 | 4.3.1 (L2) GraphQL-diepte of -kosten begrensd | Voldoet niet | Geen `MaxQueryDepthInstrumentation`, -complexiteit of allowlist in de code | Bestaand issue [#214](https://github.com/pinkroccade/nl-portal/issues/214) |
 | 4.3.2 (L2) introspectie uit in productie | Voldoet | `spring.graphql.schema.introspection.enabled: false`, GraphiQL uit (`backend/app/src/main/resources/config/application.yml:42-48`); `ModuleGateEindpuntenIT` (introspectie geweigerd) | `/graphiql` staat in de permitAll-lijst (`OauthSecurityAutoConfiguration.kt:81`), maar is uitgeschakeld |
 
@@ -196,6 +197,7 @@ vermeld.
 | 8.2.2 (L1) toegang per gegeven (IDOR) | Niet geverifieerd | Buiten deze toets: de resolvers van de modules zijn niet per object nagelopen | Hoort bij de pentest (epic #618) |
 | 8.3.1 (L1) autorisatie op een vertrouwde laag | Voldoet | Zie "Lezing van ASVS 8.3.1" | - |
 | 8.4.1 (L2) cross-tenant-controles | Voldoet | Tenant per host, sessie en registratie (zie hierboven); koppelingen per tenant met host-binding; `TweeDemoTenantsAppTest`, `GraphQlSessieTest` (nul uitgaande aanroepen bij een vreemde sessie); e2e cross-tenant-scenario's | Het rapport bestaat alleen per PR: [#800](https://github.com/pinkroccade/nl-portal/issues/800) |
+| 8.4.2 (L3) beheerinterface niet alleen op netwerklocatie | Voldoet gedeeltelijk | Beheerpoort op eigen poort die de runtime afdwingt (`ManagementExposureGuard`), HTTP Basic met aparte beheerrol, zonder configuratie altijd 401 (`ModuleStatusManagementPortTest`); optioneel een clientcertificaat als tweede laag (`nl-portal.beheer.mtls`, `BeheerClientCertificaatFilterTest`, `ManagementExposureGuardTest`) | Restrisico (niveau L2 met L3 als streef): zonder mTLS (standaard uit) steunt de poort op netwerkscheiding en één statische credential uit dezelfde pod. mTLS is niet end-to-end getest met echte certificaten. De applicatie eist een truststore in de bundel, maar ziet niet of die alleen de client-CA bevat (anders geldt de JVM-standaard of een te brede CA). Bij Istio-mTLS vóór de poort hoeft de app het niet dubbel te doen; de topologie volgt in [#1316](https://github.com/pinkroccade/nl-portal/issues/1316) |
 
 ### V9 Zelfstandige tokens (ID-token en logout-token)
 
@@ -276,7 +278,7 @@ vermeld.
 
 | Eis | Status | Bewijs | Afwijking of bevinding |
 |---|---|---|---|
-| 16.1.1 (L2) loginventaris | Niet geverifieerd | Geen inventaris gevonden | Meegenomen in [#801](https://github.com/pinkroccade/nl-portal/issues/801) |
+| 16.1.1 (L2) loginventaris | Voldoet gedeeltelijk | [Loginventaris](loginventaris.md) per component; logbeleid van de afnemer niet vastgesteld | [#1318](https://github.com/pinkroccade/nl-portal/issues/1318) |
 | 16.2.1 (L2) genoeg metadata | Voldoet gedeeltelijk | Vaste velden type, OIN, actor, uitkomst, reden (`Beveiligingsgebeurtenis.kt:80-112`); OIN in MDC (`TenantWebFilter.kt:59`) | Correlatie-ID per event willekeurig: [#801](https://github.com/pinkroccade/nl-portal/issues/801) |
 | 16.2.5 (L2) gevoelige gegevens in logs | Voldoet | Nooit BSN of tokeninhoud in events; `InloggenTest` (geen BSN of token in de log) | - |
 | 16.3.1 (L2) elke authenticatiepoging loggen | Voldoet gedeeltelijk | Backend logt geslaagde en geweigerde logins (`BffAuthenticatie.kt:174-182,205-207`) | Keycloak-loginevents uit (`realm.json:32`): [#801](https://github.com/pinkroccade/nl-portal/issues/801) |
@@ -363,6 +365,6 @@ De status per eis en de tellingen hierboven zijn bewust niet gewijzigd: ze besch
 
 - Het [register van normatieve bronnen](normatieve-bronnen.md) heeft nieuwe matrixrijen voor de eisen hierboven met een
   eigen guardrail of een open bevinding.
-- De restrisico's die de bestaande documentatie aan "T26" toeschreef, hebben nu een issue: versleuteling van de sessie
-  ([#796](https://github.com/pinkroccade/nl-portal/issues/796)) en het BSN in Keycloak
+- De restrisico's die de bestaande documentatie aan "T26" toeschreef, hadden een issue: versleuteling van de sessie
+  ([#796](https://github.com/pinkroccade/nl-portal/issues/796), inmiddels opgelost) en het BSN in Keycloak
   ([#797](https://github.com/pinkroccade/nl-portal/issues/797)).

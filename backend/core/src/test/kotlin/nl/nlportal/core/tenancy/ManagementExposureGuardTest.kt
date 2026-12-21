@@ -87,4 +87,76 @@ class ManagementExposureGuardTest {
         assertThat(fouten("management.server.port" to "8080")).hasSize(1)
         assertThat(fouten("management.server.port" to "8091")).isEmpty()
     }
+
+    @Test
+    fun `beheer-mtls zonder TLS op de managementpoort weigert het opstarten`() {
+        assertThat(fouten("management.server.port" to "8091", "nl-portal.beheer.mtls" to "true", "management.server.ssl.trust-store" to "x"))
+            .hasSize(1)
+            .first()
+            .asString()
+            .contains("nl-portal.beheer.mtls")
+    }
+
+    @Test
+    fun `beheer-mtls met TLS maar zonder clientcertificaat-optie weigert het opstarten`() {
+        for (clientAuth in listOf(null, "none")) {
+            val waarden =
+                listOfNotNull(
+                    "management.server.port" to "8091",
+                    "nl-portal.beheer.mtls" to "true",
+                    "management.server.ssl.enabled" to "true",
+                    clientAuth?.let { "management.server.ssl.client-auth" to it },
+                    "management.server.ssl.trust-store" to "x",
+                )
+            assertThat(fouten(*waarden.toTypedArray())).describedAs("client-auth=$clientAuth").hasSize(1)
+        }
+    }
+
+    @Test
+    fun `beheer-mtls met TLS en client-auth want of need is goed`() {
+        for (clientAuth in listOf("want", "need", "WANT")) {
+            assertThat(
+                fouten(
+                    "management.server.port" to "8091",
+                    "nl-portal.beheer.mtls" to "true",
+                    "management.server.ssl.enabled" to "true",
+                    "management.server.ssl.client-auth" to clientAuth,
+                    "management.server.ssl.bundle" to "beheer",
+                    "spring.ssl.bundle.pem.beheer.truststore.certificate" to "classpath:ca.pem",
+                ),
+            ).describedAs(clientAuth).isEmpty()
+        }
+    }
+
+    private fun mtlsMet(vararg extra: Pair<String, String>) =
+        arrayOf(
+            "management.server.port" to "8091",
+            "nl-portal.beheer.mtls" to "true",
+            "management.server.ssl.enabled" to "true",
+            "management.server.ssl.client-auth" to "want",
+            *extra,
+        )
+
+    @Test
+    fun `beheer-mtls zonder truststore voor de clientcertificaten weigert het opstarten (anders geldt de JVM-standaard)`() {
+        assertThat(fouten(*mtlsMet()))
+            .hasSize(1)
+            .first()
+            .asString()
+            .contains("truststore")
+        assertThat(fouten(*mtlsMet("management.server.ssl.bundle" to "beheer"))).hasSize(1)
+        assertThat(fouten(*mtlsMet("management.server.ssl.bundle" to "beheer", "spring.ssl.bundle.pem.beheer.keystore.certificate" to "x"))).hasSize(1)
+    }
+
+    @Test
+    fun `beheer-mtls met een truststore in de bundel of een eigen trust-store is goed`() {
+        assertThat(fouten(*mtlsMet("management.server.ssl.bundle" to "b", "spring.ssl.bundle.jks.b.truststore.location" to "file:ca.p12"))).isEmpty()
+        assertThat(fouten(*mtlsMet("management.server.ssl.bundle" to "b", "spring.ssl.bundle.pem.b.truststore.certificate" to "file:ca.pem"))).isEmpty()
+        assertThat(fouten(*mtlsMet("management.server.ssl.trust-store" to "file:ca.p12"))).isEmpty()
+    }
+
+    @Test
+    fun `zonder beheer-mtls is TLS op de managementpoort niet nodig`() {
+        assertThat(fouten("management.server.port" to "8091", "nl-portal.beheer.mtls" to "false")).isEmpty()
+    }
 }

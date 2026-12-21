@@ -17,6 +17,7 @@ package nl.nlportal.bff
 
 import nl.nlportal.core.tenancy.TrustedProxies
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -36,6 +37,8 @@ import java.util.Properties
  * zelfgemaakte headers en `127.0.0.1`.
  *
  * Zonder de waarnemingen (omgevingsvariabele `NLPORTAL_INGRESS_WAARNEMINGEN`) slaat de test zichzelf over: hij hoort bij de mise-taak, niet bij `backend:test`.
+ * Die taak zet `NLPORTAL_INGRESS_VERPLICHT=true`: dan faalt een ontbrekende omgeving in plaats van stil over te slaan (en de taak controleert na afloop
+ * in het testrapport dat alle tests echt draaiden).
  */
 class IngressHerkomstTest {
     private lateinit var waarnemingen: Properties
@@ -43,6 +46,9 @@ class IngressHerkomstTest {
     @BeforeEach
     fun laad() {
         val pad = System.getenv("NLPORTAL_INGRESS_WAARNEMINGEN")
+        if (pad.isNullOrBlank() && System.getenv("NLPORTAL_INGRESS_VERPLICHT") == "true") {
+            fail<Unit>("NLPORTAL_INGRESS_VERPLICHT=true, maar NLPORTAL_INGRESS_WAARNEMINGEN ontbreekt: de ingress-toets mag niet stil overslaan")
+        }
         assumeTrue(!pad.isNullOrBlank(), "geen ingress-waarnemingen; draai `mise run bff:ingress-limiet`")
         waarnemingen = Properties().apply { File(pad).reader().use { load(it) } }
     }
@@ -81,10 +87,26 @@ class IngressHerkomstTest {
     }
 
     @Test
-    fun `een X-Forwarded-For die de client zelf meestuurt telt niet, want de ingress overschrijft hem of voegt het echte adres rechts toe`() {
+    fun `een X-Forwarded-For die de client zelf meestuurt telt niet, hoe de ingress hem ook behandelt`() {
         val herkomst = metVertrouwdeIngress()
+        val vervalst = waarnemingen.getProperty("vervalst.waarde")
+        val echt = waarnemingen.getProperty("clientA.ip")
+        val xff = waarnemingen.getProperty("vervalst.xff")
 
-        assertThat(herkomst.van(verzoek(waarnemingen.getProperty("vervalst.xff")))).isEqualTo(waarnemingen.getProperty("clientA.ip"))
+        // Wat de ingress doorgaf hangt van de controller af; leg dat per variant vast, zodat deze toets niet stil iets anders bewijst.
+        when (val variant = waarnemingen.getProperty("variant")) {
+            // ingress-nginx overschrijft de header: de vervalste waarde bereikt de backend niet. Dat is gedrag van de ingress; HerkomstIp krijgt hier
+            // niets vervalsts te zien, dus de assertie op de herkomst hieronder bewijst voor nginx alleen dat het echte adres blijft staan.
+            "nginx" -> assertThat(xff).isEqualTo(echt)
+
+            // Istio laat de meegestuurde waarde staan en voegt het echte adres rechts toe: hier bewijst de toets dat HerkomstIp het rechtste
+            // niet-vertrouwde adres neemt en niet de vervalste waarde links.
+            "istio" -> assertThat(xff).startsWith("$vervalst,").endsWith(echt)
+
+            else -> fail<Unit>("onbekende variant '$variant' in de waarnemingen")
+        }
+
+        assertThat(herkomst.van(verzoek(xff))).isEqualTo(echt).isNotEqualTo(vervalst)
     }
 
     @Test
