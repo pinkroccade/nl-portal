@@ -157,6 +157,8 @@ tasks.register<Jar>("tenantValidatorJar") {
     manifest { attributes["Main-Class"] = "nl.nlportal.core.tenancy.TenantValidatorCli" }
     dependsOn(tasks.named("classes"))
     from(sourceSets["main"].output)
+    // Het gecommitte schema (met omschrijvingen uit referentie.json) als kant-en-klaar bestand voor --schema (#1408); core leest referentie.json zelf niet.
+    from(rootProject.layout.projectDirectory.file("schema/tenant.schema.json"))
     val nodig = setOf("org.jetbrains.kotlin", "org.jetbrains", "tools.jackson.core", "tools.jackson.module", "com.fasterxml.jackson.core", "org.yaml")
     from({
         configurations.runtimeClasspath

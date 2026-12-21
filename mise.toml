@@ -191,7 +191,7 @@ run = "./gradlew :core:pitest"
 # backend:pitest-changed staat in mise-tasks/backend/pitest-changed
 
 [tasks."backend:tenant-schema"]
-description = "Genereer backend/schema/tenant.schema.json uit de Kotlin-typen van het tenantbestand en van alle modules, met de omschrijvingen uit backend/schema/referentie.json (commit het resultaat). Werkt eerst referentie.json bij (backend:referentie), zodat een KDoc-wijziging in één taak doorloopt; de --schema-uitvoer van de validator-CLI bevat geen omschrijvingen"
+description = "Genereer backend/schema/tenant.schema.json uit de Kotlin-typen van het tenantbestand en van alle modules, met de omschrijvingen uit backend/schema/referentie.json (commit het resultaat). Werkt eerst referentie.json bij (backend:referentie), zodat een KDoc-wijziging in één taak doorloopt; de validator-jar bakt het gecommitte schema mee voor --schema"
 depends = ["backend:referentie"]
 dir = "backend"
 shell = "bash -c"

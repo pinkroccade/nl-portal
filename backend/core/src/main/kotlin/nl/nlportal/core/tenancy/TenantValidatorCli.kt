@@ -23,7 +23,7 @@ import kotlin.system.exitProcess
  * De validator als commandoregelprogramma (releaseartefact `nl-portal-tenant-validator.jar`), voor CI van een publieke
  * of private config-repository. Dezelfde regels als bij het opstarten van de runtime: [TenantFileLoader].
  *
- * Gebruik: `java -jar nl-portal-tenant-validator.jar <map> [--sleutelmap=<map>]` of `... --schema` voor het JSON-schema.
+ * Gebruik: `java -jar nl-portal-tenant-validator.jar <map> [--sleutelmap=<map>]` of `... --schema` voor het JSON-schema (in de jar het gecommitte schema met omschrijvingen; met modules op het klassenpad een vers gegenereerd schema zonder omschrijvingen).
  * Met `--sleutelmap` (de waarde van `nl-portal.sleutelmap`) controleert hij ook dat het sleutelbestand van elke tenant bestaat, in de map van die
  * tenant ligt en een bruikbare clientsleutel is; zonder de optie (CI van een config-repository zonder geheimen) controleert hij alleen het pad.
  * Exitcode 0 = geldig, 1 = ongeldig, 2 = verkeerd gebruik.
@@ -33,9 +33,12 @@ object TenantValidatorCli {
         args: List<String>,
         out: PrintStream,
         err: PrintStream,
+        gebundeld: () -> String? = ::gebundeldSchema,
+        modules: TenantModules = TenantModules.ontdek(),
     ): Int {
         if (args == listOf("--schema")) {
-            out.print(TenantSchemaGenerator.generate())
+            // Zonder modules op het klassenpad (de losse jar) is het meegebakken schema, met omschrijvingen, het juiste; met modules kent het ze niet.
+            out.print((if (modules.configuraties.isEmpty()) gebundeld() else null) ?: TenantSchemaGenerator.generate(modules))
             return 0
         }
         val sleutelmap = args.firstOrNull { it.startsWith(SLEUTELMAP) }?.removePrefix(SLEUTELMAP)
@@ -57,9 +60,18 @@ object TenantValidatorCli {
         return 1
     }
 
+    /** De naam van het schema dat de build in de validator-jar zet: het gecommitte `backend/schema/tenant.schema.json`, een kant-en-klaar bestand (ADR 0038 besluit 6: core leest `referentie.json` niet). */
+    internal const val SCHEMA_RESOURCE = "tenant.schema.json"
+
+    /** Het meegebakken schema in [classLoader], of `null` als de jar het niet bevat (tests, ontwikkelklassenpad). */
+    internal fun gebundeldSchema(classLoader: ClassLoader? = TenantValidatorCli::class.java.classLoader): String? = classLoader?.getResourceAsStream(SCHEMA_RESOURCE)?.use { String(it.readAllBytes(), Charsets.UTF_8) }
+
     private const val SLEUTELMAP = "--sleutelmap="
     private const val ASSETMAP = "--assetmap="
 
     @JvmStatic
-    fun main(args: Array<String>): Unit = exitProcess(run(args.toList(), System.out, System.err))
+    fun main(args: Array<String>): Unit = exitProcess(run(args.toList(), utf8(System.out), utf8(System.err)))
+
+    /** Het schema en de meldingen bevatten niet-ASCII-tekens (é, ü); de standaardcodering van het platform (Windows) zou ze stukmaken. */
+    internal fun utf8(stroom: PrintStream) = PrintStream(stroom, true, Charsets.UTF_8)
 }
