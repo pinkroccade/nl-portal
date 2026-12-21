@@ -35,6 +35,19 @@ internal class AfvalTenantConfiguratieTest {
     }
 
     @Test
+    fun `afval vraagt om een gemeentecode zodra de tenant de koppeling afval of een afvalblok heeft`() {
+        assertThat(spi.vereistGemeentecode(setOf("brp", "afval"), null)).isTrue
+        assertThat(spi.vereistGemeentecode(emptySet(), AfvalConfiguratie())).isTrue
+        assertThat(spi.vereistGemeentecode(setOf("afval"), AfvalConfiguratie())).isTrue
+    }
+
+    @Test
+    fun `afval vraagt niet om een gemeentecode voor een tenant zonder afval`() {
+        assertThat(spi.vereistGemeentecode(setOf("brp", "zaken"), null)).isFalse
+        assertThat(spi.vereistGemeentecode(emptySet(), null)).isFalse
+    }
+
+    @Test
     fun `zonder contactUrl is de configuratie geldig`() {
         assertThat(spi.valideer(AfvalConfiguratie())).isEmpty()
         assertThat(spi.valideer(AfvalConfiguratie(contactUrl = null))).isEmpty()

@@ -42,6 +42,7 @@ De sleutel `versie` in het bestand is de **vorm van het bestand** (nu `1`, [ADR 
 | `authenticatie.issuer` | string | ja | nee | ja | De publieke issuer van de realm; komt terug in het ID-token en in de `iss`-parameter van de callback. |
 | `authenticatie.sleutelBestand` | string | ja | nee | ja | Het pad naar de private JWK (RSA, PS256, met `kid`) voor `private_key_jwt`. |
 | `domeinen` | lijst van string | ja | nee | nee | De hostnamen waarop de portal van deze gemeente bereikbaar is, in kleine letters, zonder poort of IP-adres. Minstens één; een domein hoort bij precies één tenant. Staat nooit in de gedeelde basis. |
+| `gemeentecode` | string | nee | ja | nee | Optioneel: de viercijferige CBS-code van de gemeente (tussen aanhalingstekens, i.v.m. de voorloopnul); verplicht voor een module die erom vraagt (`TenantModuleConfiguratie.vereistGemeentecode`). |
 | `inlogmiddelen` | lijst van [Inlogmiddel](#enum-inlogmiddel) | ja | nee | nee | De inlogmiddelen die deze gemeente aanbiedt. Minstens één; `gebruikersnaam` alleen buiten productie. |
 | `koppelingen` | map van string naar object | nee | ja | nee | De bronsystemen van deze gemeente, onder een eigen naam: de modulenaam, of een eigen naam voor een tweede koppeling van dezelfde module. Weglaten geeft geen koppelingen. |
 | `koppelingen.*.auth` | object | ja | nee | nee | Hoe de portal zich bij dit bronsysteem authenticeert. |

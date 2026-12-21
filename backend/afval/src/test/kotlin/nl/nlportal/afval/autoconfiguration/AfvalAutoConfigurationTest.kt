@@ -26,6 +26,7 @@ import nl.nlportal.core.featureflag.FeatureFlagProperties
 import nl.nlportal.core.featureflag.FeatureGate
 import nl.nlportal.core.koppeling.KoppelingRegister
 import nl.nlportal.core.modulegate.ModuleFlag
+import nl.nlportal.core.testing.EenTenantTestConfiguratie
 import nl.nlportal.core.testing.TestTenants
 import nl.nlportal.haalcentraalbrp.BRP_MODULE
 import nl.nlportal.haalcentraalbrp.service.HaalCentraalBrpService
@@ -40,7 +41,7 @@ internal class AfvalAutoConfigurationTest {
     private val contextRunner =
         ApplicationContextRunner()
             .withConfiguration(AutoConfigurations.of(AfvalAutoConfiguration::class.java))
-            .withUserConfiguration(Afhankelijkheden::class.java)
+            .withUserConfiguration(Afhankelijkheden::class.java, EenTenantTestConfiguratie::class.java)
 
     @Test
     fun `de context start met alleen de module-flag van afval`() {
@@ -103,7 +104,7 @@ internal class AfvalAutoConfigurationTest {
             }
     }
 
-    private fun eigenBrpService(): AfvalService = AfvalService(HaalCentraalBrpService(TestTenants.register(), TestTenants.directory()), DiftarClient(TestTenants.register()), Uit(), FeatureContextFactory(FeatureFlagProperties.Context()))
+    private fun eigenBrpService(): AfvalService = AfvalService(HaalCentraalBrpService(TestTenants.register(), TestTenants.directory()), DiftarClient(TestTenants.register()), Uit(), FeatureContextFactory(FeatureFlagProperties.Context()), TestTenants.directory())
 
     /** De feature-gate van de test: elke toggle staat uit. */
     private class Uit : FeatureGate {

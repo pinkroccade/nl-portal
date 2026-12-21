@@ -33,6 +33,8 @@ import nl.nlportal.core.featureflag.FeatureFlag
 import nl.nlportal.core.featureflag.FeatureGate
 import nl.nlportal.core.featureflag.ToggleType
 import nl.nlportal.core.tenancy.Inlogmiddel
+import nl.nlportal.core.tenancy.TenantContext
+import nl.nlportal.core.tenancy.TenantDirectory
 import nl.nlportal.haalcentraalbrp.service.AanvangAdreshouding
 import nl.nlportal.haalcentraalbrp.service.HaalCentraalBrpService
 import nl.nlportal.haalcentraalbrp.service.Woonadres
@@ -50,8 +52,8 @@ import java.time.ZoneId
  * [PortalAuthentication] (en het belastingjaar) aan: het adres komt altijd uit de BRP-verblijfplaats van de ingelogde burger,
  * in hetzelfde request, en nooit uit een parameter.
  *
- * De service bewaart niets tussen aanroepen: geen cache en geen BRP- of Diftar-gegevens in een veld. Ze logt alleen twee
- * waarschuwingen over een afwijking bij een bron (een niet te evalueren toggle, een paginalimiet van Diftar), met hooguit de
+ * De service bewaart niets tussen aanroepen: geen cache en geen BRP- of Diftar-gegevens in een veld. Ze logt alleen drie
+ * waarschuwingen over een afwijking (een niet te evalueren toggle, een paginalimiet van Diftar, een gemeente die niet de gemeente van de tenant is), met hooguit de
  * klassenaam van de fout: het adres, het BSN en de inschrijfdatum zijn persoonsgegeven.
  */
 class AfvalService(
@@ -59,6 +61,7 @@ class AfvalService(
     private val diftar: DiftarClient,
     private val featureGate: FeatureGate,
     private val featureContextFactory: FeatureContextFactory,
+    private val tenantDirectory: TenantDirectory,
     private val clock: Clock = Clock.system(AMSTERDAM),
 ) {
     /** Het Afvalverbruik van het eigen woonadres in [belastingjaar], voor zover dat binnen het toegestane bereik ligt. */
@@ -101,6 +104,7 @@ class AfvalService(
             throw AfvalException(AfvalFout.NIET_BIJ_MACHTIGING)
         }
         val woonadres = brp.getWoonadres(authentication) ?: throw AfvalException(AfvalFout.GEEN_ADRES)
+        controleerGemeente(woonadres)
         val inschrijfdatum = inschrijfdatum(woonadres.aanvangAdreshouding)
         val huidigJaar = Year.now(clock).value
         val eerste = maxOf(huidigJaar - AFGELOPEN_JAREN, inschrijfdatum.datum.year)
@@ -109,6 +113,19 @@ class AfvalService(
             throw AfvalException(AfvalFout.PERIODE_ONGELDIG)
         }
         return Bereik(woonadres, inschrijfdatum, eerste = eerste, laatste = huidigJaar)
+    }
+
+    /**
+     * Doelbinding (#1042): alleen een inwoner van de gemeente van de tenant krijgt een aanvraag naar Diftar. De gemeente van inschrijving
+     * uit de BRP moet gelijk zijn aan de gemeentecode van de tenant; ontbreekt een van beide, dan is het antwoord ook een weigering
+     * (fail-closed). De weigering is [AfvalFout.GEEN_ADRES]; de logregel noemt geen BSN, postcode of gemeentecode.
+     */
+    private suspend fun controleerGemeente(woonadres: Woonadres) {
+        val gemeentecode = tenantDirectory.forOin(TenantContext.current())?.gemeentecode
+        if (gemeentecode == null || woonadres.gemeenteVanInschrijving != gemeentecode) {
+            logger.warn { "Afval geweigerd: de gemeente van inschrijving is niet bekend of is niet de gemeente van de tenant" }
+            throw AfvalException(AfvalFout.GEEN_ADRES)
+        }
     }
 
     /**

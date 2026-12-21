@@ -56,6 +56,15 @@
     "nietErfbaar" : false,
     "omschrijving" : "De hostnamen waarop de portal van deze gemeente bereikbaar is, in kleine letters, zonder poort of IP-adres. Minstens één; een domein hoort bij precies één tenant. Staat nooit in de gedeelde basis."
   }, {
+    "pad" : "gemeentecode",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Optioneel: de viercijferige CBS-code van de gemeente (tussen aanhalingstekens, i.v.m. de voorloopnul); verplicht voor een module die erom vraagt ([TenantModuleConfiguratie.vereistGemeentecode])."
+  }, {
     "pad" : "inlogmiddelen",
     "type" : {
       "soort" : "lijst",
