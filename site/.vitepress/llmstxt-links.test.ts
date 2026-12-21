@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 import { describe, expect, it } from "vitest";
-import { corrigeerLlmsTxt } from "./llmstxt-links";
+import { corrigeerLlmsTxt, controleerDescribedby } from "./llmstxt-links";
 
 describe("corrigeerLlmsTxt", () => {
   const bron = [
@@ -48,5 +48,34 @@ describe("corrigeerLlmsTxt", () => {
     const zonder = corrigeerLlmsTxt(bron, "/");
     expect(zonder).toContain("[Zonder base](/hosting/kubernetes.md)");
     expect(zonder).toContain("[Met base](/nl-portal/architectuur.md)");
+  });
+});
+
+describe("controleerDescribedby", () => {
+  const html = (href: string) => `<head><link href="${href}" rel="describedby"></head>`;
+
+  it("accepteert een describedby-link naar llms.txt onder de base", () => {
+    expect(() => controleerDescribedby(html("/nl-portal/llms.txt"), "/nl-portal/")).not.toThrow();
+    expect(() => controleerDescribedby(html("/llms.txt"), "/")).not.toThrow();
+  });
+
+  it("accepteert ook de volgorde rel-voor-href en een type-attribuut", () => {
+    const tekst = '<link rel="describedby" type="text/plain" href="/llms.txt">';
+    expect(() => controleerDescribedby(tekst, "/")).not.toThrow();
+  });
+
+  it("faalt als de link ontbreekt", () => {
+    expect(() => controleerDescribedby("<head></head>", "/")).toThrow(/describedby/);
+  });
+
+  it("faalt als de link de base mist", () => {
+    expect(() => controleerDescribedby(html("/llms.txt"), "/nl-portal/")).toThrow(/describedby/);
+  });
+});
+
+describe("controleerDescribedby, precies één", () => {
+  it("faalt bij een dubbele describedby-link", () => {
+    const dubbel = '<link rel="describedby" type="text/plain" href="/llms.txt"><link href="/llms.txt" rel="describedby">';
+    expect(() => controleerDescribedby(dubbel, "/")).toThrow(/precies één/);
   });
 });

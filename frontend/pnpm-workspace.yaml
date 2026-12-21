@@ -31,6 +31,10 @@ overrides:
   # Rolldown 1.2.12 triggers library watch rebuilds on its own dist output.
   rolldown: 1.4.0
   uuid@9: 14.0.3
+  # De patch onder patchedDependencies geldt alleen voor exact deze versie. @gemeente-denhaag/header haalt zonder
+  # vaste versie de nieuwste breadcrumb binnen (5.3.3); dan wordt de patch niet gebruikt (ERR_PNPM_UNUSED_PATCH) en
+  # faalt lock file maintenance. Verhoog versie en patch samen, of haal beide weg als upstream een `title`-prop heeft.
+  "@gemeente-denhaag/breadcrumb": 5.3.2
   lodash-es: 4.18.1
   # Critical CVE (GHSA-pqg4-j6r4-53mv), pulled in transitively via
   # @graphql-codegen/cli (devDependency only). Fixed in 1.11.0, pinning to latest.
