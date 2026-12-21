@@ -89,11 +89,11 @@ class HaalCentraalBrpService(
             .post<BrpApiRequest, WoonadresAntwoord>("/personen", brpApiRequest, configuratie.aanvullendeHeaders)
             .personen
             .singleOrNull()
-            ?.let { persoon -> persoon.verblijfplaats?.totWoonadres()?.copy(gemeenteVanInschrijving = persoon.gemeenteVanInschrijving?.code?.takeIf { it.isNotBlank() }) }
+            ?.let { persoon -> persoon.verblijfplaats?.totWoonadres(persoon.gemeenteVanInschrijving?.code?.takeIf { it.isNotBlank() }) }
     }
 
     /** Toelatingslijst: alleen een binnenlands woonadres met postcode en huisnummer is een [Woonadres]; al het andere is `null`. */
-    private fun WoonadresVerblijfplaats.totWoonadres(): Woonadres? {
+    private fun WoonadresVerblijfplaats.totWoonadres(gemeenteVanInschrijving: String?): Woonadres? {
         val adres = verblijfadres
         if (type != TYPE_ADRES || functieAdres?.code != FUNCTIE_ADRES_WOONADRES) {
             return null
@@ -109,6 +109,7 @@ class HaalCentraalBrpService(
             woonplaats = adres.woonplaats,
             verblijfsobjectIdentificatie = adresseerbaarObjectIdentificatie,
             aanvangAdreshouding = datumVan.totAanvangAdreshouding(),
+            gemeenteVanInschrijving = gemeenteVanInschrijving,
         )
     }
 

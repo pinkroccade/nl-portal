@@ -49,7 +49,7 @@ eigen Woonadres, en alleen sinds de Inschrijfdatum" bestaat dus uitsluitend in N
 | **S**poofing | Kan de andere partij zich voordoen als iemand anders (bijv. een vervalst OIDC-token, een nagemaakte ZGW-bron)? | Ja | Burger: de bestaande BFF-sessie en `PortalAuthentication`; een gemachtigde krijgt geen Afvalverbruik in v1 ([R3](#r3-vertegenwoordiging-en-machtiging)), een bedrijf nooit ([R16](#r16-een-bedrijf-of-bedrijfsgemachtigde-ziet-afvalverbruik)). Bron: host-binding en verplichte HTTPS in productie en acceptatie ([R10](#r10-geheim-of-sleutel-van-de-koppeling)). |
 | **T**ampering | Kan data onderweg of bij de bron worden gemanipuleerd zonder dat NL Portal het merkt? | Ja | Adres en periode komen alleen uit de BRP, niet uit de query ([R2](#r2-een-query-die-het-adres-laat-sturen)); een fout wordt nooit een lege lijst ([R9](#r9-een-fout-wordt-een-lege-lijst)); onnauwkeurige adresmatch bij de bron blijft een restrisico ([R14](#r14-adresmatch-bij-de-bron)). |
 | **R**epudiation | Kan een actie (bijv. een ingediend verzoek) achteraf worden ontkend bij gebrek aan logging? | Beperkt | Alleen lezen, voor de eigen gegevens. Geen verwerkingslog in v1; volgt met #940 ([R15](#r15-herleidbaarheid-van-inzage)). |
-| **I**nformation disclosure | Kan deze boundary gevoelige data lekken (aan de verkeerde klant, in een log, in een foutmelding)? | Ja, hoofdrisico | [R1](#r1-diftar-autoriseert-niet-hoofdrisico) tot en met [R5](#r5-gegevens-van-vorige-bewoners), [R7](#r7-de-verkeerde-tenant-of-een-module-die-uit-staat), [R8](#r8-bsn-of-adres-in-logs-en-foutmeldingen) en [R17](#r17-een-inwoner-van-een-andere-gemeente). |
+| **I**nformation disclosure | Kan deze boundary gevoelige data lekken (aan de verkeerde klant, in een log, in een foutmelding)? | Ja, hoofdrisico | [R1](#r1-diftar-autoriseert-niet-hoofdrisico) tot en met [R5](#r5-gegevens-van-vorige-bewoners), [R7](#r7-de-verkeerde-tenant-of-een-module-die-uit-staat), [R8](#r8-bsn-of-adres-in-logs-en-foutmeldingen) en [R17](#r17-een-burger-ingeschreven-in-een-andere-gemeente). |
 | **D**enial of service | Kan deze integratie NL Portal (of andersom het externe systeem) laten vastlopen bij misbruik of overbelasting? | Ja | Paginalimiet, host-binding van `next`, limiet per tenant en koppeling, timeout en circuit breaker ([R12](#r12-paginering-en-aanroepvolume-als-dos)). |
 | **E**levation of privilege | Kan een klant/ketenpartner iets zien of doen dat niet bij zijn rol hoort via deze boundary? | Ja | Een bedrijf of bedrijfsgemachtigde ziet Afvalverbruik van een adres ([R16](#r16-een-bedrijf-of-bedrijfsgemachtigde-ziet-afvalverbruik)); een gecompromitteerde backend ziet alle adressen ([R11](#r11-gecompromitteerde-backend)); verkeerde toggle-evaluatie ([R6](#r6-verkeerde-toggle-evaluatie)); verschil tussen mock en echte API ([R13](#r13-verschil-tussen-de-mock-en-de-echte-api)). |
 
@@ -116,7 +116,7 @@ bestaande naam is een opdracht aan het genoemde ticket; de naam is een voorstel,
 - **Maatregel**: een toelatingslijst, geen uitsluitingslijst: alleen een verblijfplaats die een binnenlands Woonadres
   is, telt. Al het andere, ook een soort verblijfplaats die de code niet kent, geeft `AFVAL_GEEN_ADRES`, zonder
   aanvraag naar Diftar. Een binnenlands Woonadres in een andere gemeente valt hier niet onder; dat is
-  [R17](#r17-een-inwoner-van-een-andere-gemeente).
+  [R17](#r17-een-burger-ingeschreven-in-een-andere-gemeente).
 - **Bewijs**: #930 `AfvalServiceTest`: "een briefadres, een verblijf in het buitenland, een onbekende verblijfplaats en
   een locatie zonder adres geven elk `AFVAL_GEEN_ADRES`"; "een onbekend soort verblijfplaats geeft `AFVAL_GEEN_ADRES`".
 
@@ -333,7 +333,7 @@ bestaande naam is een opdracht aan het genoemde ticket; de naam is een voorstel,
     `extensions.code`, met de module aan, en Diftar krijgt geen aanvraag"; de `Foutcodes`-snapshot bevat
     `AFVAL_ALLEEN_VOOR_BURGER`.
 
-### R17. Een inwoner van een andere gemeente
+### R17. Een burger ingeschreven in een andere gemeente
 
 - **Dreiging**: `HaalCentraalBrpService.getWoonadres` accepteert elk binnenlands Woonadres. Een inwoner van een andere
   gemeente die het portaal van deze gemeente opent, stuurt zijn postcode en huisnummer naar de Diftar van deze gemeente.
@@ -355,13 +355,15 @@ bestaande naam is een opdracht aan het genoemde ticket; de naam is een voorstel,
     van `AFVAL_GEEN_ADRES`.
 - **Restrisico**: de BRP-aanvraag zelf (BSN naar de BRP van de eigen gemeente) vindt wel plaats voor de check; dat is de
   bron die de gemeente zelf beheert. Een verhuizing is pas zichtbaar als de BRP haar kent. Een tenant met een onjuiste
-  gemeentecode in het tenantbestand weigert alle inwoners (veilig, niet stil onvolledig).
+  gemeentecode in het tenantbestand weigert alle burgers (veilig, niet stil onvolledig).
 - **Bewijs**:
-  - #1042 `AfvalServiceTest`: "een inwoner van een andere gemeente krijgt `GEEN_ADRES` bij afvalVerbruik en
-    belastingjaren, zonder Diftar aan te roepen"; "een inwoner zonder gemeente van inschrijving in de BRP krijgt
+  - #1042 `AfvalServiceTest`: "een burger ingeschreven in een andere gemeente krijgt `GEEN_ADRES` bij afvalVerbruik en
+    belastingjaren, zonder Diftar aan te roepen"; "een burger zonder gemeente van inschrijving in de BRP krijgt
     `GEEN_ADRES` zonder Diftar aan te roepen"; "een tenant zonder gemeentecode krijgt `GEEN_ADRES` zonder Diftar aan
     te roepen"; "een weigering om de gemeente logt zonder BSN, postcode of gemeentecode en geeft een vaste melding".
-  - #1042 `AfvalQueryIT`: "een inwoner van een andere gemeente krijgt `AFVAL_GEEN_ADRES` zonder Diftar aan te roepen".
+  - #1042 `AfvalQueryIT`: "een burger ingeschreven in een andere gemeente krijgt `AFVAL_GEEN_ADRES` zonder Diftar aan te roepen".
+  - #1042 `AfvalServiceTest`: "een gemeentecode met afwijkende opmaak in de BRP is geen overeenkomst, want de vergelijking is exact".
+  - #1042 `AfvalGemeentecodeTenantTest`: de echte module, via de ServiceLoader, weigert een tenant met afval zonder gemeentecode.
   - #1042 `TenantGemeentecodeTest` (core) en `AfvalTenantConfiguratieTest`: de validatie weigert een tenant met afval
     zonder gemeentecode, een ongeldige gemeentecode en een gemeentecode in `base.yaml`.
 

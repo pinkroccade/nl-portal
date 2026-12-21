@@ -129,10 +129,10 @@ eigen woonadres, alleen sinds de inschrijfdatum" bestaat daarom alleen in de `Af
 - **Woonadres**: alleen een verblijfplaats van het type `Adres` met `functieAdres` `W` en een ingevulde postcode en huisnummer telt (toelatingslijst).
   Een briefadres, buitenlands adres, onbekende verblijfplaats of een antwoord zonder of met meer dan één persoon geeft `AFVAL_GEEN_ADRES`.
 - **Gemeente (doelbinding)**: de gemeente van inschrijving uit de BRP (`gemeenteVanInschrijving.code`) moet gelijk zijn aan de `gemeentecode` van de tenant,
-  vóór elke call naar Diftar. Zo gaan postcode en huisnummer van een inwoner van een andere gemeente nooit naar de Diftar van deze gemeente.
+  vóór elke call naar Diftar. Zo gaan postcode en huisnummer van een burger ingeschreven in een andere gemeente nooit naar de Diftar van deze gemeente.
   Bij een afwijking volgt `AFVAL_GEEN_ADRES`. Ontbreekt de gemeente in het BRP-antwoord of de gemeentecode van de tenant, dan is het antwoord hetzelfde
   (fail-closed). De tenantvalidatie weigert bovendien een tenant met de koppeling `afval` (of het blok `modules.afval`) zonder `gemeentecode`.
-  Zie [R17 in het threat model](./afval-threat-model.md#r17-een-inwoner-van-een-andere-gemeente).
+  Zie [R17 in het threat model](./afval-threat-model.md#r17-een-burger-ingeschreven-in-een-andere-gemeente).
 - **Periode**: de aanvraag begint niet vóór de inschrijfdatum, zodat een nieuwe bewoner geen verbruik van vorige bewoners ziet. Items buiten de periode
   (in Europe/Amsterdam) worden uit het antwoord gefilterd.
 - **Geen BSN naar Diftar.** Het BSN gaat alleen naar de BRP.
@@ -152,7 +152,7 @@ eigen woonadres, alleen sinds de inschrijfdatum" bestaat daarom alleen in de `Af
 | `permission.afval.enabled` | permission | uit | Zet de module aan voor een tenant; vereist `permission.haalcentraal-brp.enabled`. |
 | `ops.afval.zoeken-op-verblijfsobject` | ops | uit | Uit: Diftar zoekt op de adresvelden van het woonadres. Aan: alleen op de verblijfsobject-identificatie. Er is geen terugval: ontbreekt de identificatie, dan volgt `AFVAL_GEEN_ADRES`. Kan de toggle niet worden geëvalueerd, dan staat ze uit. |
 | `koppelingen.afval` (tenantbestand) | koppeling | n.v.t. | Basis-URL en authenticatie van Diftar; zie [Authenticatie van de koppeling](#authenticatie-van-de-koppeling). |
-| `gemeentecode` (tenantbestand, op tenantniveau naast `oin`) | instelling | geen | De viercijferige CBS-code van de gemeente, tussen aanhalingstekens (bijvoorbeeld `"0518"`; de voorloopnul blijft zo behouden). Optioneel voor de tenant, maar verplicht zodra afval voor de tenant aan kan: heeft de tenant de koppeling `afval` of het blok `modules.afval` zonder gemeentecode, dan weigert de validatie het tenantbestand. Komt nooit uit `base.yaml`. Het is geen tenantsleutel; dat blijft het OIN. |
+| `gemeentecode` (tenantbestand, op tenantniveau naast `oin`) | instelling | geen | De viercijferige CBS-code van de gemeente, als tekst tussen aanhalingstekens (bijvoorbeeld `"0518"`). De loader weigert alles wat YAML niet als tekst leest (`0517` is een octaal getal, `518` een getal, ook een boolean, lijst of map) en alles dat geen vier cijfers is. Optioneel voor de tenant, maar verplicht zodra afval voor de tenant aan kan: heeft de tenant de koppeling `afval` of het blok `modules.afval` zonder gemeentecode, dan weigert de validatie het tenantbestand. Komt nooit uit `base.yaml`. Het is geen tenantsleutel; dat blijft het OIN. |
 | `modules.afval.contactUrl` (tenantbestand) | instelling | geen | Optioneel. Een absolute https-URL met host en zonder gebruikersgegevens; anders weigert de validatie het tenantbestand. `afvalContactUrl` geeft `null` zonder deze sleutel. |
 
 De toggle wordt één keer per aanroep geëvalueerd, met de context van de tenant van het request. Zie [Feature flags](../../hosting-en-configuratie/feature-flags.md).
