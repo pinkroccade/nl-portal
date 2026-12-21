@@ -105,6 +105,12 @@ op `using: node20` of ouder, zodat een runtime-deprecation in CI opvalt vóór G
    Dat is geen ratelimit: bump de versie in `[vars]` en draai `mise lock -p linux-x64,windows-x64,macos-arm64` (punt 4).
 3. Raakt het alleen één domein (helm, security, perf), dan doet de scoping zijn werk — de rest van CI
    blijft groen en je kunt de bump rustig doen.
+4. Staat er `Plugin [id: ...] was not found ... could not resolve plugin artifact`, dan haalt Gradle een
+   plugin-marker bij de Plugin Portal en antwoordt die met een 303 naar Maven Central, dat gedeelde
+   runner-IP's afknijpt (#1413). Zet zo'n marker dan in `pluginManagement` in `backend/settings.gradle.kts` op de
+   mirror (uitzondering in de `excludeModuleByRegex`), mits de mirror dezelfde bytes levert als in
+   `verification-metadata.xml`. Controleer dat met `curl` en `sha256sum` op de `.pom`. Een herstart
+   (`gh run rerun --failed`) lost een enkele keer op, maar is geen oplossing.
 
 ## Welk image test de kind-installatie?
 

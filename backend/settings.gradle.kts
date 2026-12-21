@@ -21,7 +21,10 @@ pluginManagement {
         // verwijst door naar Maven Central, dat gedeelde runner-IP's afknijpt (HTTP 429).
         maven(uri("https://maven-central.storage-download.googleapis.com/maven2/")) {
             // Plugin-markers komen van de Plugin Portal: de kopie op Central heeft andere bytes (verification-metadata).
-            content { excludeModuleByRegex(".*", ".*[.]gradle[.]plugin") }
+            // Uitzondering: de KSP-marker. De Plugin Portal heeft die niet zelf maar stuurt een 303 door naar
+            // repo.maven.apache.org, dat gedeelde runner-IP's afknijpt; Gradle meldt dan "plugin was not found"
+            // (#1413). De mirror levert dezelfde bytes (sha256 gelijk aan verification-metadata).
+            content { excludeModuleByRegex("(?!com[.]google[.]devtools[.]ksp$).*", ".*[.]gradle[.]plugin") }
         }
         gradlePluginPortal()
     }
