@@ -35,12 +35,16 @@ Bij `to-tickets` legt de grill-sessie drie dingen vast:
   zichtbaar aan welke epics wordt gewerkt: de titel noemt de epic, de body heeft een tabel met de stand per ticket
   die je bijwerkt na elke merge. GitHub sluit issues pas bij een merge in `main`, dus de PR sluit de tickets met
   `Closes #<ticket>`: voeg die regel toe zodra het ticket in de integratiebranch is gemerged, en `Closes #<epic>`
-  pas bij het laatste ticket. De draft blijft draft tot §7 klaar is. De PR van een ticket zelf verwijst met
+  pas bij het laatste ticket; het epic zelf sluit je met de hand na de merge (§7). De PR van een ticket zelf verwijst met
   `Onderdeel van #<ticket>`: een `Closes` daarin sluit niets, want zijn basis is de integratiebranch. Werk de tabel en
   de `Closes`-regels bij in dezelfde handeling als de merge in de integratiebranch.
 - **Zet `Basisbranch: <integratiebranch>` bovenaan de epic-body en in elk ticket.** Wie een ticket oppakt, snijdt zijn
   branch daarvan af en niet van `main`.
-- Per ticket een branch en worktree vanaf de integratiebranch. Een uitbesteed ticket (`uitvoerder:opencode`) krijgt
+- **Draft betekent: in bouw. Ready for review betekent: klaar om te reviewen en te mergen.** De orchestrator zet
+  zelf om, zonder het aan de gebruiker te vragen, en meldt het:
+  - een ticket-PR gaat op ready (`gh pr ready <nr>`) zodra de bouwer klaar meldt en de lokale controles groen zijn;
+  - de epic-PR blijft draft tot §7 stap 1 en 2 klaar zijn.
+- Per ticket een branch en worktree vanaf de integratiebranch (een childsessie: zie §5). Een uitbesteed ticket (`uitvoerder:opencode`) krijgt
   die via `mise run agent:uitbesteden -- <issue> --basis <integratiebranch>` (zie [Uitbesteden](./uitbesteden.md)).
 - **Per ticket een draft-PR naar de integratiebranch**, vanaf de eerste push. De volledige CI (tests, integratietests,
   pitest, Sonar-dekking) draait daar, niet op de laptop. Zet de integratiebranch bij het aanmaken in
@@ -99,6 +103,17 @@ een technical writer. Een ticket werkt alleen een ADR bij als het een besluit wi
 - Meld alleen merges, blokkades en besluiten.
 - Zet "address comments" uit op de draft-PR's: Sonar-reacties maken anders de orchestrator wakker zonder actie.
 - Draag na elke ~3 merges over aan een verse orchestratorsessie, via een statusbestand.
+- **Childsessies.** Een ticket met een eigen PR draait in een eigen sessie (`start_session`, eigen worktree, Sonnet).
+  Subagents blijven voor reviews en fixes binnen de orchestrator. De gebruiker hoeft het niet te vragen.
+  - **Basis:** de integratiebranch (§2), niet `main`: een worktree vanaf `main` mist de merges die al in de
+    integratiebranch zitten. Geef `source_branch` mee en noem de basis in de brief.
+  - **Brief:** wijzer naar het issue en het regelbestand, basisbranch, PR-doel (de integratiebranch), het criterium
+    "klaar" (welke `mise run`-taken groen), de commit- en PR-afsluiting uit AGENTS.md, en: niet zelf mergen.
+  - **Volgorde:** start tickets in blokkadevolgorde; alleen tickets die andere bestanden raken lopen parallel.
+  - **Rondes:** de sessie meldt klaar met het PR-nummer; de orchestrator reviewt (§3), laat fixen in een verse sessie
+    of subagent, zet de PR op ready en mergt bij groene CI (§2).
+  - **Na afloop:** een afgeronde sessie houdt zijn worktree vast. De gebruiker archiveert hem; pas dan ruimt
+    `mise run sessie:opruimen -- --ja` hem op.
 - Notitiemap buiten de repo, `../nl-portal-<epic>-notes/`:
 
 | Bestand | Inhoud |
@@ -122,8 +137,17 @@ een technical writer. Een ticket werkt alleen een ADR bij als het een besluit wi
 
 ## 7. Afronden
 
-1. Alle tickets gemerged, docs-ticket klaar, CI-regel voor de integratiebranch weg uit `ci.yml`.
-2. `code-review` op de hele integratiebranch; één fixer voor de bevindingen.
-3. Draft-PR naar `main` ready for review; worktrees opruimen met `mise run worktree:opruimen ../nl-portal-worktrees/<map>`.
-4. Retro: tokens per ticket en rol, rondes per ticket, wat in het regelbestand terechtkwam en een automatische check
-   had kunnen zijn. Een voorbeeld staat in de [retro van epic #1086](./retro-zaakbronnen-1086.md).
+1. Alle tickets gemerged, docs-ticket klaar, CI-regel voor de integratiebranch weg uit `ci.yml`. Bijgekomen
+   vervolgtickets: besluit per ticket of het in het epic blijft of losgekoppeld wordt, zodat het epic kan sluiten.
+2. `main` in de integratiebranch mergen (`chore: merge main in <branch>`), gegenereerde artefacten opnieuw maken, en
+   `code-review` op de hele integratiebranch; één fixer voor de bevindingen.
+3. De orchestrator zet de epic-PR op ready for review (`gh pr ready`) en meldt dat; de gebruiker merget, of vraagt
+   de orchestrator `mise run pr:merge <nr>`.
+4. Na de merge, in deze volgorde:
+   - sluit het epic met de retro als commentaar;
+   - `mise run worktree:opruimen ../nl-portal-worktrees/<map>` en verwijder de remote integratiebranch;
+   - vraag de gebruiker de afgeronde childsessies te archiveren, daarna `mise run sessie:opruimen -- --ja`;
+   - deel nieuwe tickets in het project in (`mise run project:indelen`).
+5. Retro: wat goed ging, wat tijd kostte en wat een automatische check had kunnen zijn. Tokens en rondes per ticket
+   alleen als `ORCHESTRATIE.md` ze bijhield; reconstrueer ze niet achteraf. Een voorbeeld staat in de
+   [retro van epic #1086](./retro-zaakbronnen-1086.md).
