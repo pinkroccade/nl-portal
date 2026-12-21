@@ -37,6 +37,11 @@ value class Oin(
     }
 }
 
+/** De gemeentecode (#1042): de viercijferige CBS-code van de gemeente van een tenant, als tekst met voorloopnul; geen tenantsleutel (dat is de [Oin]). */
+object Gemeentecode {
+    const val PATROON = "^[0-9]{4}$"
+}
+
 /** Een waarde die in het tenantbestand als tekst staat; [waarde] is de spelling in het bestand en in het schema. */
 interface TenantbestandWaarde {
     val waarde: String
@@ -263,6 +268,8 @@ data class TenantKoppeling(
 data class TenantBestand(
     val oin: String,
     val naam: String,
+    /** Optioneel: de viercijferige CBS-code van de gemeente (tussen aanhalingstekens, i.v.m. de voorloopnul); verplicht voor een module die erom vraagt ([TenantModuleConfiguratie.vereistGemeentecode]). */
+    val gemeentecode: String? = null,
     val omgevingstype: Omgevingstype,
     val domeinen: List<String>,
     val thema: Thema,
@@ -288,6 +295,8 @@ data class TenantDefinition(
     val koppelingen: Map<String, TenantKoppeling> = emptyMap(),
     /** De gebonden en gevalideerde modulegegevens per modulenaam; lees ze via [module]. */
     val modules: Map<String, Any> = emptyMap(),
+    /** De CBS-gemeentecode van de tenant, of `null` als het tenantbestand er geen heeft; een module die haar nodig heeft, weigert dan (fail-closed). */
+    val gemeentecode: String? = null,
 ) {
     /** De configuratie van de module met precies de klasse [klasse] voor deze tenant, of `null` als de tenant er geen heeft. */
     fun <T : Any> module(klasse: KClass<T>): T? = modules.values.firstOrNull { it::class == klasse }?.let { klasse.javaObjectType.cast(it) }

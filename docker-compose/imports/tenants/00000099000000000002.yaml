@@ -3,6 +3,8 @@
 # alleen de BRP staat aan, met de vlag permission.haalcentraal-brp.enabled voor dit OIN in imports/flags/.
 oin: "00000099000000000002"
 naam: Gemeente Het Wijde Veld
+# De CBS-gemeentecode (optioneel, tenzij een module erom vraagt); de BRP-demodata van deze tenant schrijft haar in bij 0999.
+gemeentecode: "0999"
 domeinen:
     - hetwijdeveld.localhost
 thema:

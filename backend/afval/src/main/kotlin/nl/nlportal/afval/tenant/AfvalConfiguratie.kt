@@ -15,6 +15,7 @@
  */
 package nl.nlportal.afval.tenant
 
+import nl.nlportal.afval.AfvalKoppeling
 import nl.nlportal.core.tenancy.ModuleOvertreding
 import nl.nlportal.core.tenancy.TenantModuleConfiguratie
 import java.net.URI
@@ -38,6 +39,16 @@ data class AfvalConfiguratie(
 class AfvalTenantConfiguratie : TenantModuleConfiguratie<AfvalConfiguratie> {
     override val naam: String = NAAM
     override val klasse: KClass<AfvalConfiguratie> = AfvalConfiguratie::class
+
+    /**
+     * Afval vraagt om een gemeentecode zodra de module voor de tenant aan kan: de koppeling `afval` of het blok `modules.afval`. De
+     * service vergelijkt de gemeente van inschrijving uit de BRP ermee voor elke call naar Diftar; zonder gemeentecode weigert de
+     * tenantvalidatie (fail-closed, #1042).
+     */
+    override fun vereistGemeentecode(
+        koppelingen: Set<String>,
+        configuratie: AfvalConfiguratie?,
+    ): Boolean = configuratie != null || AfvalKoppeling.NAAM in koppelingen
 
     override fun valideer(
         configuratie: AfvalConfiguratie,

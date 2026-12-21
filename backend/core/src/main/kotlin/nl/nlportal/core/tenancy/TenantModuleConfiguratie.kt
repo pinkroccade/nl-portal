@@ -56,6 +56,15 @@ interface TenantModuleConfiguratie<T : Any> {
 
     val klasse: KClass<T>
 
+    /**
+     * Vraagt de module om een [Gemeentecode] bij de tenant? [koppelingen] zijn de namen van de koppelingen van de tenant en [configuratie]
+     * is het gebonden `modules.<naam>`-blok, of `null` als het ontbreekt. Een tenant zonder gemeentecode wordt dan geweigerd (fail-closed, #1042).
+     */
+    fun vereistGemeentecode(
+        koppelingen: Set<String>,
+        configuratie: T?,
+    ): Boolean = false
+
     /** Regels over de samenhang van de waarden, bovenop de vorm; wordt bij het laden en bij de validator-CLI toegepast. */
     fun valideer(configuratie: T): List<ModuleOvertreding> = emptyList()
 
@@ -84,6 +93,16 @@ class TenantModules private constructor(
         configuratie: Any,
         context: ModuleContext,
     ): List<ModuleOvertreding> = (perNaam.getValue(naam) as TenantModuleConfiguratie<Any>).valideer(configuratie, context)
+
+    /** De namen van de modules die voor deze tenant een gemeentecode vragen; [gebonden] is `modules` van de tenant, per modulenaam. */
+    @Suppress("UNCHECKED_CAST")
+    internal fun modulesDieEenGemeentecodeVragen(
+        koppelingen: Set<String>,
+        gebonden: Map<String, Any>,
+    ): List<String> =
+        configuraties
+            .filter { (it as TenantModuleConfiguratie<Any>).vereistGemeentecode(koppelingen, gebonden[it.naam]) }
+            .map { it.naam }
 
     companion object {
         private val NAAM = Regex("^[a-z][a-z0-9-]*$")
