@@ -119,6 +119,12 @@
             "allowedVersions": "/^1\\.\\d*[02468]\\./"
         },
         {
+            "description": "TypeScript blijft op 6.x tot typescript-eslint TS 7 ondersteunt (typescript-eslint#10940): onder TS 7 weigert de parser te laden, dus lint en eslint-rules-tests falen. Ook unplugin-dts/vite-plugin-dts heeft dan @typescript/typescript6 nodig. Verwijder deze regel zodra typescript-eslint TS >=7.1 ondersteunt.",
+            "matchDatasources": ["npm"],
+            "matchPackageNames": ["typescript"],
+            "allowedVersions": "<7"
+        },
+        {
             "description": "Trusted first-party/design-system scopes: skip the release-age cooldown, mirroring frontend/pnpm-workspace.yaml minimumReleaseAgeExclude.",
             "matchPackageNames": ["@gemeente-denhaag/*", "@utrecht/*"],
             "minimumReleaseAge": "0 days"
