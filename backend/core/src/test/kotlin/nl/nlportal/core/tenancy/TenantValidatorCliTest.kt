@@ -86,4 +86,83 @@ class TenantValidatorCliTest {
         assertThat(uitvoer.run("--schema")).isZero()
         assertThat(uitvoer.stdout).isEqualTo(TenantSchemaGenerator.generate())
     }
+
+    private fun runMet(
+        gebundeld: String?,
+        modules: TenantModules,
+    ): Uitvoer = Uitvoer().also { it.runMet(gebundeld, modules) }
+
+    private fun Uitvoer.runMet(
+        gebundeld: String?,
+        modules: TenantModules,
+    ) = TenantValidatorCli.run(listOf("--schema"), PrintStream(out), PrintStream(err), { gebundeld }, modules)
+
+    @Test
+    fun `schema print het meegebakken schema met omschrijvingen als er geen modules op het klassenpad staan`() {
+        val gebundeld = TenantSchemaGenerator.generate(TenantModules.GEEN, mapOf("naam" to "De naam van de tenant."))
+
+        val uitvoer = runMet(gebundeld, TenantModules.GEEN)
+
+        assertThat(uitvoer.stdout).isEqualTo(gebundeld).contains("De naam van de tenant.")
+        assertThat(uitvoer.stderr).isEmpty()
+    }
+
+    @Test
+    fun `schema genereert zelf als er geen meegebakken schema is`() {
+        val uitvoer = runMet(null, TenantModules.GEEN)
+
+        assertThat(uitvoer.stdout).isEqualTo(TenantSchemaGenerator.generate(TenantModules.GEEN))
+    }
+
+    @Test
+    fun `schema genereert zelf met de modules van het klassenpad, want het meegebakken schema kent die niet`() {
+        val modules = TenantModules.van(listOf(ProefModule()))
+
+        val uitvoer = runMet("MEEGEBAKKEN", modules)
+
+        assertThat(uitvoer.stdout).isEqualTo(TenantSchemaGenerator.generate(modules)).contains("proef")
+    }
+
+    @Test
+    fun `het meegebakken schema is de resource tenant-schema op het klassenpad`() {
+        schrijf(TenantValidatorCli.SCHEMA_RESOURCE, "{\"meegebakken\": true}")
+        val metResource = java.net.URLClassLoader(arrayOf(dir.toUri().toURL()), null)
+        val zonderResource = java.net.URLClassLoader(arrayOf(), null)
+
+        assertThat(TenantValidatorCli.gebundeldSchema(metResource)).isEqualTo("{\"meegebakken\": true}")
+        assertThat(TenantValidatorCli.gebundeldSchema(zonderResource)).isNull()
+    }
+
+    @Test
+    fun `schema geeft het gecommitte schema, omschrijvingen en standaardwaarden inbegrepen, zoals de jar dat meebakt`() {
+        val gecommit = Files.readString(Path.of("../schema/tenant.schema.json"))
+        schrijf(TenantValidatorCli.SCHEMA_RESOURCE, gecommit)
+        val jar = java.net.URLClassLoader(arrayOf(dir.toUri().toURL()), null)
+        val uitvoer = Uitvoer()
+
+        assertThat(TenantValidatorCli.run(listOf("--schema"), PrintStream(uitvoer.out), PrintStream(uitvoer.err), { TenantValidatorCli.gebundeldSchema(jar) }, TenantModules.GEEN)).isZero()
+        assertThat(uitvoer.stdout).isEqualTo(gecommit).contains("\"description\"", "\"default\"")
+    }
+
+    @Test
+    fun `een herhaalde of lege optie is verkeerd gebruik en de uitleg staat op stderr`() {
+        val d = dir.toString()
+        assertThat(Uitvoer().run(d, "--sleutelmap=a", "--sleutelmap=b")).isEqualTo(2)
+        assertThat(Uitvoer().run(d, "--assetmap=a", "--assetmap=b")).isEqualTo(2)
+        assertThat(Uitvoer().run(d, "--sleutelmap=")).isEqualTo(2)
+        assertThat(Uitvoer().run(d, "--assetmap=")).isEqualTo(2)
+        val uitvoer = Uitvoer()
+        uitvoer.run()
+        assertThat(uitvoer.stderr).startsWith("Gebruik: nl-portal-tenant-validator")
+        assertThat(uitvoer.stdout).isEmpty()
+    }
+
+    @Test
+    fun `utf8 schrijft niet-ASCII-tekens als UTF-8, ongeacht de platformcodering`() {
+        val bytes = ByteArrayOutputStream()
+
+        TenantValidatorCli.utf8(PrintStream(bytes)).print("één geüpload")
+
+        assertThat(bytes.toByteArray()).isEqualTo("één geüpload".toByteArray(Charsets.UTF_8))
+    }
 }
