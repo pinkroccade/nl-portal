@@ -208,10 +208,10 @@ internal class AfvalServiceTest {
         assertThat(diftarServer.requestCount).isZero()
     }
 
-    // Doelbinding (#1042): alleen een inwoner van de gemeente van de tenant, vóór elke call naar Diftar.
+    // Doelbinding (#1042): alleen een burger ingeschreven in de gemeente van de tenant, vóór elke call naar Diftar.
 
     @Test
-    fun `een inwoner van een andere gemeente krijgt GEEN_ADRES bij afvalVerbruik en belastingjaren, zonder Diftar aan te roepen`() {
+    fun `een burger ingeschreven in een andere gemeente krijgt GEEN_ADRES bij afvalVerbruik en belastingjaren, zonder Diftar aan te roepen`() {
         brpAntwoord = personen(verblijfplaats(), gemeente = ANDERE_GEMEENTE)
 
         beideFuncties(burger) { aanroep -> assertFout(AfvalFout.GEEN_ADRES, aanroep) }
@@ -221,7 +221,18 @@ internal class AfvalServiceTest {
     }
 
     @Test
-    fun `een inwoner zonder gemeente van inschrijving in de BRP krijgt GEEN_ADRES zonder Diftar aan te roepen`() {
+    fun `een gemeentecode met afwijkende opmaak in de BRP is geen overeenkomst, want de vergelijking is exact`() {
+        listOf("518", " 0518", "0518 ", "05 18").forEach { gemeente ->
+            brpAntwoord = personen(verblijfplaats(), gemeente = gemeente)
+
+            beideFuncties(burger) { aanroep -> assertFout(AfvalFout.GEEN_ADRES, aanroep) }
+        }
+
+        assertThat(diftarServer.requestCount).isZero()
+    }
+
+    @Test
+    fun `een burger zonder gemeente van inschrijving in de BRP krijgt GEEN_ADRES zonder Diftar aan te roepen`() {
         brpAntwoord = personen(verblijfplaats(), gemeente = null)
 
         beideFuncties(burger) { aanroep -> assertFout(AfvalFout.GEEN_ADRES, aanroep) }
@@ -239,7 +250,7 @@ internal class AfvalServiceTest {
     }
 
     @Test
-    fun `een inwoner van de gemeente van de tenant krijgt zijn verbruik`() {
+    fun `een burger ingeschreven in de gemeente van de tenant krijgt zijn verbruik`() {
         val verbruik = TestTenants.metTenant { service.afvalVerbruik(burger, 2026) }
 
         assertThat(verbruik.belastingjaar).isEqualTo(2026)

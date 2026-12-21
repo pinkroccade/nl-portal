@@ -226,7 +226,7 @@ class TenantFileLoader(
 
         val gemeentecode = eigen["gemeentecode"]
         if (gemeentecode != null && gemeentecode !is String) {
-            violations += TenantFileViolation(Code.ONGELDIGE_WAARDE, naam, "gemeentecode", "Een gemeentecode moet tussen aanhalingstekens staan; zonder gaat de voorloopnul verloren")
+            violations += TenantFileViolation(Code.ONGELDIGE_WAARDE, naam, "gemeentecode", "Een gemeentecode is tekst en staat tussen aanhalingstekens, bijvoorbeeld \"0518\"; zonder leest YAML er een getal of een andere vorm in")
             return null
         }
 

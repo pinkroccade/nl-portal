@@ -360,7 +360,7 @@ internal class AfvalQueryIT(
 
     @Test
     @WithBurgerUser(BSN)
-    fun `een inwoner van een andere gemeente krijgt AFVAL_GEEN_ADRES zonder Diftar aan te roepen`() {
+    fun `een burger ingeschreven in een andere gemeente krijgt AFVAL_GEEN_ADRES zonder Diftar aan te roepen`() {
         brpAntwoord = personen(verblijfplaats(), gemeente = "0363")
 
         zonderVeld(fout(VERBRUIK_QUERY, mapOf("belastingjaar" to ditJaar), bekendeFout(AfvalFout.GEEN_ADRES)), "afvalVerbruik")
