@@ -57,11 +57,15 @@ internal class Eigenschap(
     val verplicht: Boolean,
     /** Mag niet uit de gedeelde basis komen: een credential of sleutelverwijzing van één tenant. */
     val nietErfbaar: Boolean = false,
+    /** De omschrijving uit de configuratiereferentie (de KDoc van het veld), als de aanroeper die meegaf. */
+    val omschrijving: String? = null,
 )
 
 /** Het schema van het tenantbestand: de vaste typen uit core plus de bijdragen van [modules] onder `modules.<naam>`. */
 internal class TenantSchemaModel(
     modules: TenantModules,
+    /** Per pad in de vorm van `referentie.json` (`koppelingen.*.url`) de omschrijving van het veld; zonder vermelding geen omschrijving. */
+    private val omschrijvingen: Map<String, String> = emptyMap(),
 ) {
     val tenantBestand: SchemaKnoop.Object = objectKnoop(TenantBestand::class, "", modules)
 
@@ -87,17 +91,26 @@ internal class TenantSchemaModel(
                             knoop = if (eigenschapPad == MODULES) modulesKnoop(modules) else knoop(parameter.type, eigenschapPad, modules),
                             verplicht = !parameter.isOptional && !parameter.type.isMarkedNullable,
                             nietErfbaar = nietErfbaar(parameter),
+                            omschrijving = omschrijvingen[referentiePad(eigenschapPad)],
                         )
                 },
         )
     }
+
+    /** Het modelpad kent `[]` en `{}` voor het element van een lijst of map; de referentie schrijft daar `.*`. */
+    private fun referentiePad(pad: String) = pad.replace("[]", ".*").replace("{}", ".*")
 
     private fun nietErfbaar(parameter: KParameter) = parameter.type.classifier == GeheimVerwijzing::class || parameter.findAnnotation<NietErfbaar>() != null
 
     private fun modulesKnoop(modules: TenantModules) =
         SchemaKnoop.Object(
             modules.configuraties.associate {
-                it.naam to Eigenschap(objectKnoop(it.klasse, "$MODULES.${it.naam}", modules), verplicht = false)
+                it.naam to
+                    Eigenschap(
+                        objectKnoop(it.klasse, "$MODULES.${it.naam}", modules),
+                        verplicht = false,
+                        omschrijving = omschrijvingen["$MODULES.${it.naam}"],
+                    )
             },
         )
 

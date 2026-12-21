@@ -1,0 +1,1291 @@
+{
+  "versie" : 1,
+  "velden" : [ {
+    "pad" : "authenticatie",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De registratie van de portal bij de Keycloak-realm van de gemeente."
+  }, {
+    "pad" : "authenticatie.clientId",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De enige vertrouwelijke client van de tenant; weglaten geeft [STANDAARD_CLIENT_ID]."
+  }, {
+    "pad" : "authenticatie.interneBasisUrl",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "Optioneel adres van de realm voor serververkeer (token- en JWKS-endpoint) als de publieke issuer intern niet bereikbaar is."
+  }, {
+    "pad" : "authenticatie.issuer",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : true,
+    "omschrijving" : "De publieke issuer van de realm; komt terug in het ID-token en in de `iss`-parameter van de callback."
+  }, {
+    "pad" : "authenticatie.sleutelBestand",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : true,
+    "omschrijving" : "Het pad naar de private JWK (RSA, PS256, met `kid`) voor `private_key_jwt`."
+  }, {
+    "pad" : "domeinen",
+    "type" : {
+      "soort" : "lijst",
+      "element" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De hostnamen waarop de portal van deze gemeente bereikbaar is, in kleine letters, zonder poort of IP-adres. Minstens één; een domein hoort bij precies één tenant. Staat nooit in de gedeelde basis."
+  }, {
+    "pad" : "gemeentecode",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Optioneel: de viercijferige CBS-code van de gemeente (tussen aanhalingstekens, i.v.m. de voorloopnul); verplicht voor een module die erom vraagt ([TenantModuleConfiguratie.vereistGemeentecode])."
+  }, {
+    "pad" : "inlogmiddelen",
+    "type" : {
+      "soort" : "lijst",
+      "element" : {
+        "soort" : "enum",
+        "enum" : "Inlogmiddel"
+      }
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De inlogmiddelen die deze gemeente aanbiedt. Minstens één; `gebruikersnaam` alleen buiten productie."
+  }, {
+    "pad" : "koppelingen",
+    "type" : {
+      "soort" : "map",
+      "sleutel" : "string",
+      "waarde" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De bronsystemen van deze gemeente, onder een eigen naam: de modulenaam, of een eigen naam voor een tweede koppeling van dezelfde module. Weglaten geeft geen koppelingen."
+  }, {
+    "pad" : "koppelingen.*.auth",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "Hoe de portal zich bij dit bronsysteem authenticeert."
+  }, {
+    "pad" : "koppelingen.*.auth.clientId",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "De client-ID waarmee de portal zich bij het bronsysteem aanmeldt (bij `gcs-v1-hmac` het sleutel-ID). Verplicht bij `zgw-jwt`, `oauth2-client-credentials`, `oauth2-private-key-jwt` en `gcs-v1-hmac`."
+  }, {
+    "pad" : "koppelingen.*.auth.headerNaam",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De naam van de HTTP-header waarin de API-sleutel meegaat. Verplicht bij `api-key`; een geldige headernaam, niet Host, Cookie, Content-Length of Transfer-Encoding."
+  }, {
+    "pad" : "koppelingen.*.auth.privateKeyBestand",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "Het pad naar de private sleutel waarmee de portal zich aanmeldt. Verplicht bij `oauth2-private-key-jwt`; het pad staat in een map met de OIN van deze tenant en nergens in een map van een andere tenant."
+  }, {
+    "pad" : "koppelingen.*.auth.secret",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Verwijzing naar het geheim dat bij de client-ID hoort. Verplicht bij `zgw-jwt`, `oauth2-client-credentials` en `gcs-v1-hmac`; bij `zgw-jwt` minstens 32 tekens lang."
+  }, {
+    "pad" : "koppelingen.*.auth.token",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Verwijzing naar het geheim met het vaste token. Verplicht bij `bearer`."
+  }, {
+    "pad" : "koppelingen.*.auth.tokenUrl",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het adres waar de portal een toegangstoken ophaalt, een `http(s)`-URL zonder inloggegevens (in productie en acceptatie alleen `https`). Verplicht bij `oauth2-client-credentials` en `oauth2-private-key-jwt`."
+  }, {
+    "pad" : "koppelingen.*.auth.type",
+    "type" : {
+      "soort" : "enum",
+      "enum" : "TenantKoppelingAuthType"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "Hoe de portal zich bij het bronsysteem bekendmaakt; bepaalt welke van de overige velden verplicht zijn."
+  }, {
+    "pad" : "koppelingen.*.auth.waarde",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Verwijzing naar het geheim met de API-sleutel zelf. Verplicht bij `api-key`."
+  }, {
+    "pad" : "koppelingen.*.leverancier",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De leverancier van het bronsysteem, ter informatie bij de koppeling. Weglaten laat het onbekend; het verandert het gedrag niet."
+  }, {
+    "pad" : "koppelingen.*.url",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het basisadres van het bronsysteem, een `http(s)`-URL met een host en zonder inloggegevens; in productie en acceptatie alleen `https`."
+  }, {
+    "pad" : "koppelingen.*.versie",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De versie van het bronsysteem of van zijn API. Weglaten laat het onbekend; het verandert het gedrag niet."
+  }, {
+    "pad" : "minimumNiveau",
+    "type" : {
+      "soort" : "enum",
+      "enum" : "Betrouwbaarheidsniveau"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het laagste betrouwbaarheidsniveau waarmee een gebruiker mag inloggen; weglaten geeft `substantieel`. In productie niet lager dan substantieel."
+  }, {
+    "pad" : "modules",
+    "type" : {
+      "soort" : "map",
+      "sleutel" : "string",
+      "waarde" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De instellingen per module, onder de modulenaam. Alleen een module met een eigen configuratie hoort hier; weglaten geeft geen modulegegevens."
+  }, {
+    "pad" : "modules.afval",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De afvalinstellingen van een tenant, in het tenantbestand onder `modules.afval`. Het blok is optioneel: de module is bruikbaar met alleen de koppeling `afval` (ADR 0021, 0026). De verbinding met Diftar staat onder `koppelingen.afval`; hier staat alleen wat het portaal aan de burger toont."
+  }, {
+    "pad" : "modules.afval.contactUrl",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De pagina van de gemeente waar de burger terechtkan met een vraag over haar afval (ticket #1003, #933): het portaal linkt ernaar als het overzicht mogelijk onvolledig is. Een absolute https-URL; de browser volgt de link, dus ook in ontwikkeling is alleen https geldig."
+  }, {
+    "pad" : "modules.berichten",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De gegevens van Berichten voor een tenant, in het tenantbestand onder `modules.berichten`. De Objecten API waar de berichten staan is de koppeling `objectenapi`, de documenten-API van de bijlagen volgt `modules.documenten-api`."
+  }, {
+    "pad" : "modules.berichten.berichtObjectTypeUrl",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : true,
+    "omschrijving" : "De URL van het objecttype Bericht in de Objecten-register van deze gemeente."
+  }, {
+    "pad" : "modules.brp",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De BRP-gegevens van een tenant onder `modules.brp` in het tenantbestand (doelbinding per gemeente). De bron zelf staat onder `koppelingen.brp` (personen) en `koppelingen.brp-bewoning` (bewoningen, optioneel); zo komt er geen URL of sleutel in de module."
+  }, {
+    "pad" : "modules.brp.aanvullendeHeaders",
+    "type" : {
+      "soort" : "map",
+      "sleutel" : "string",
+      "waarde" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "Vaste headers voor elke aanroep naar de bron (bijvoorbeeld `x-doelbinding`, `x-origin-oin`); geen geheimen, die horen bij de koppeling. Niet erfbaar: ze zijn van de gemeente (doelbinding, OIN) en mogen niet uit de gedeelde basis komen."
+  }, {
+    "pad" : "modules.brp.toegestaneWoonplaatsenBewoning",
+    "type" : {
+      "soort" : "lijst",
+      "element" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Woonplaatsen waarvoor het aantal bewoners mag worden opgevraagd; leeg betekent: alle woonplaatsen."
+  }, {
+    "pad" : "modules.brp.velden",
+    "type" : {
+      "soort" : "lijst",
+      "element" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De velden die bij de BRP worden opgevraagd (doelbinding)."
+  }, {
+    "pad" : "modules.documenten-api",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De gegevens van de Documenten API voor een tenant, in het tenantbestand onder `modules.documenten-api`. De verbinding met elke documenten-API (URL, authenticatie) staat als koppeling onder `koppelingen`; de sleutel van [documentApis] is de naam van die koppeling."
+  }, {
+    "pad" : "modules.documenten-api.auteur",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De auteur van een geüpload document, voor alle uploads van de tenant gelijk; weglaten geeft [STANDAARD_AUTEUR]. Het is vrije metadata die medewerkers in het zaaksysteem zien, dus nooit een identificatie van de inwoner. Hoogstens [MAXIMALE_AUTEURLENGTE] tekens (Documenten-API)."
+  }, {
+    "pad" : "modules.documenten-api.documentApis",
+    "type" : {
+      "soort" : "map",
+      "sleutel" : "string",
+      "waarde" : "object"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : true,
+    "omschrijving" : "De documenten-API's van de tenant per naam; elke naam is ook de naam van een koppeling onder `koppelingen` met de URL en authenticatie."
+  }, {
+    "pad" : "modules.documenten-api.documentApis.*.documentTypeUrl",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "De URL van het informatieobjecttype voor een upload als de aanroeper er geen opgeeft; zonder type is uploaden zonder keuze niet mogelijk."
+  }, {
+    "pad" : "modules.documenten-api.documentApis.*.rsin",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "Het RSIN van de organisatie die als bronorganisatie op een geüpload document komt; zonder RSIN is uploaden naar deze API niet mogelijk."
+  }, {
+    "pad" : "modules.documenten-api.maximaleUploadgrootteBytes",
+    "type" : {
+      "soort" : "getal"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De grootste upload in bytes; weglaten geeft [STANDAARD_MAXIMALE_UPLOADGROOTTE_BYTES]."
+  }, {
+    "pad" : "modules.documenten-api.standaardDocumentApi",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : true,
+    "omschrijving" : "De koppeling waar een upload naartoe gaat als de aanroeper er geen kiest."
+  }, {
+    "pad" : "modules.documenten-api.statusWitlijst",
+    "type" : {
+      "soort" : "lijst",
+      "element" : {
+        "soort" : "enum",
+        "enum" : "DocumentStatus"
+      }
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De documentstatussen waarvan een document zichtbaar is voor de inwoner; weglaten geeft definitief en gearchiveerd."
+  }, {
+    "pad" : "modules.documenten-api.toegestaneMimeTypes",
+    "type" : {
+      "soort" : "lijst",
+      "element" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De mimetypes die een upload mag hebben. Weglaten geeft [STANDAARD_MIME_TYPES]; een lege lijst wordt bij het opstarten geweigerd (niets toegestaan is een vergissing, geen bedoelde instelling)."
+  }, {
+    "pad" : "modules.documenten-api.vertrouwelijkheidsaanduidingWitlijst",
+    "type" : {
+      "soort" : "lijst",
+      "element" : {
+        "soort" : "enum",
+        "enum" : "Vertrouwelijkheid"
+      }
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De vertrouwelijkheidsaanduidingen waarvan een document zichtbaar is voor de inwoner; een document met een andere aanduiding valt weg uit lijsten en downloads. Weglaten geeft openbaar, beperkt openbaar, intern en zaakvertrouwelijk."
+  }, {
+    "pad" : "modules.machtigingsbereik",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het machtigingsbereik van een tenant, onder `modules.machtigingsbereik` in het tenantbestand: welke zaak-, taak- en producttypen een bedrijf (een gemachtigde) mag zien, per bereik dat het inlogmiddel in het token meegeeft. Zonder deze module of zonder passend bereik ziet een bedrijf niets (deny-by-default); een burger die voor zichzelf handelt valt hier buiten. Alles hoort bij de gemeente en komt nooit uit `base.yaml` ([NietErfbaar])."
+  }, {
+    "pad" : "modules.machtigingsbereik.alleMachtigingenUuid",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "Het bereik-UUID dat in het token betekent dat het bedrijf alles mag zien."
+  }, {
+    "pad" : "modules.machtigingsbereik.bereiken",
+    "type" : {
+      "soort" : "lijst",
+      "element" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "De bereiken die deze tenant kent."
+  }, {
+    "pad" : "modules.machtigingsbereik.bereiken.*.naam",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "Een herkenbare naam voor de beheerder; het portaal gebruikt hem nergens anders voor, maar hij mag niet leeg zijn."
+  }, {
+    "pad" : "modules.machtigingsbereik.bereiken.*.producttypen",
+    "type" : {
+      "soort" : "lijst",
+      "element" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "UUID's van de producttypen die een bedrijf met dit bereik mag zien; weglaten betekent geen producten."
+  }, {
+    "pad" : "modules.machtigingsbereik.bereiken.*.taaktypen",
+    "type" : {
+      "soort" : "lijst",
+      "element" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De taaktypen die een bedrijf met dit bereik mag zien: het portaal vergelijkt ze met de eigenaar van de taak; weglaten betekent geen taken."
+  }, {
+    "pad" : "modules.machtigingsbereik.bereiken.*.uuid",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het bereik-UUID dat het inlogmiddel in het token meegeeft; elk bereik heeft een eigen UUID, anders dan [MachtigingsbereikConfiguratie.alleMachtigingenUuid]."
+  }, {
+    "pad" : "modules.machtigingsbereik.bereiken.*.zaaktypen",
+    "type" : {
+      "soort" : "lijst",
+      "element" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "UUID's van de zaaktypen die een bedrijf met dit bereik mag zien, voor de hoofdbron; weglaten betekent geen zaaktypen."
+  }, {
+    "pad" : "modules.machtigingsbereik.bereiken.*.zaaktypenPerBron",
+    "type" : {
+      "soort" : "map",
+      "sleutel" : "string",
+      "waarde" : {
+        "soort" : "lijst",
+        "element" : "string"
+      }
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Per bronsleutel (`modules.zaken.bronnen`) de zaaktypen van die leesbron; `zaaktypen` geldt alleen voor de hoofdbron (ZB-M1)."
+  }, {
+    "pad" : "modules.openklant",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De OpenKlant-instellingen van een tenant, in het tenantbestand onder `modules.openklant`. De verbinding met de Klantinteracties API is de koppeling `openklant` onder `koppelingen` (URL en token); hier staat alleen hoe OpenKlant voor deze gemeente is ingericht."
+  }, {
+    "pad" : "modules.openklant.digitaleAdressenReferentie",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De referentie waaronder digitale adressen van het portaal in OpenKlant staan; zonder referentie filtert het portaal er niet op."
+  }, {
+    "pad" : "modules.openklant.klantContactCodeRegister",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het codeRegister waaronder een zaak of product als onderwerpobject van een klantcontact is vastgelegd."
+  }, {
+    "pad" : "modules.openklant.klantContactCodeRegister.product",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het codeRegister van een product als onderwerpobject van een klantcontact; weglaten geeft geen codeRegister bij producten."
+  }, {
+    "pad" : "modules.openklant.klantContactCodeRegister.zaak",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het codeRegister van een zaak als onderwerpobject van een klantcontact; weglaten geeft geen codeRegister bij zaken."
+  }, {
+    "pad" : "modules.openproduct",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De OpenProduct-instellingen van een tenant, in het tenantbestand onder `modules.openproduct`. De verbinding met de Producten API, de Producttypen API en (optioneel) de DMN-engine zijn koppelingen onder `koppelingen`; hier staat alleen hoe OpenProduct voor deze gemeente is ingericht."
+  }, {
+    "pad" : "modules.openproduct.formulierHosts",
+    "type" : {
+      "soort" : "lijst",
+      "element" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : true,
+    "omschrijving" : "De hosts waarnaar een formulier-URL van een productactie mag wijzen (de Open Formulieren van deze gemeente): hostnamen in kleine letters met optioneel een poort, zonder schema, pad of jokerteken, minstens een. Een URL buiten de lijst bereikt de frontend niet (ASVS 3.7.2)."
+  }, {
+    "pad" : "modules.openproduct.prefillObjectTypeUrl",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het objecttype (Objecten API) waarin de prefill van een productactie als object wordt vastgelegd; zonder objecttype is prefill niet mogelijk."
+  }, {
+    "pad" : "modules.payment-direct",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De configuratie van payment-direct voor één tenant: `modules.payment-direct` in het tenantbestand. De bron zelf (url en de ondertekening van uitgaande aanroepen) staat onder `koppelingen`, per profiel gekozen via [DirectPaymentProfiel.koppeling]."
+  }, {
+    "pad" : "modules.payment-direct.customTemplateUrl",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "De URL van een eigen sjabloon (huisstijl) voor de betaalpagina van de provider; weglaten geeft de standaardpagina van de provider."
+  }, {
+    "pad" : "modules.payment-direct.profielen",
+    "type" : {
+      "soort" : "map",
+      "sleutel" : "string",
+      "waarde" : "object"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : true,
+    "omschrijving" : "De betaalprofielen van de tenant per naam, minstens één; een betaling kiest een profiel op naam of op PSP-ID."
+  }, {
+    "pad" : "modules.payment-direct.profielen.*.aantalPogingen",
+    "type" : {
+      "soort" : "getal"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Hoe vaak een inwoner een mislukte betaling mag herhalen, minstens 1; weglaten geeft 1."
+  }, {
+    "pad" : "modules.payment-direct.profielen.*.creditcardAan",
+    "type" : {
+      "soort" : "boolean"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Of de inwoner met een creditcard mag betalen; weglaten geeft niet."
+  }, {
+    "pad" : "modules.payment-direct.profielen.*.koppeling",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De koppeling onder `koppelingen` met de url en de API-sleutel van dit profiel; standaard die met de modulenaam."
+  }, {
+    "pad" : "modules.payment-direct.profielen.*.pspId",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het PSP-ID: de merchant-identificatie van de gemeente bij de betaalprovider."
+  }, {
+    "pad" : "modules.payment-direct.profielen.*.returnUrl",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De pagina waar de inwoner na de betaling terugkomt, tenzij het verzoek een eigen adres meegeeft."
+  }, {
+    "pad" : "modules.payment-direct.profielen.*.taal",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De taal van de betaalpagina; weglaten geeft `nl_NL`, tenzij het verzoek een taal meegeeft."
+  }, {
+    "pad" : "modules.payment-direct.profielen.*.valuta",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De valuta van de betaling als ISO-code; weglaten geeft `EUR`."
+  }, {
+    "pad" : "modules.payment-direct.profielen.*.webhookGeheim",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Verwijzing naar het geheim waarmee de handtekening van de postsale-webhook wordt gecontroleerd; hoort samen met `webhookSleutelId`."
+  }, {
+    "pad" : "modules.payment-direct.profielen.*.webhookSleutelId",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "Het sleutel-ID waarmee de provider de postsale-webhook ondertekent; geen geheim, maar wel van één tenant."
+  }, {
+    "pad" : "modules.payment-direct.redirectHosts",
+    "type" : {
+      "soort" : "lijst",
+      "element" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : true,
+    "omschrijving" : "De hosts waarnaar de `redirectUrl` van een betaling mag wijzen (de gehoste betaalpagina van de provider, niet zijn API-host): hostnamen in kleine letters met optioneel een poort, zonder schema, pad of jokerteken, minstens een. Een URL buiten de lijst bereikt de frontend niet (ASVS 3.7.2)."
+  }, {
+    "pad" : "modules.payment-direct.toonResultaatPagina",
+    "type" : {
+      "soort" : "boolean"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "Of de betaalpagina van de provider na de betaling zelf een resultaatpagina toont; weglaten geeft niet (de inwoner gaat direct terug naar het portaal)."
+  }, {
+    "pad" : "modules.payment-direct.webhookUrl",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "De URL die de betaalprovider aanroept; zet hem in het verzoek zodat hij per omgeving en tenant verschilt."
+  }, {
+    "pad" : "modules.taak",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De taakinstellingen van een tenant, in het tenantbestand onder `modules.taak`. De verbinding met de Objecten API is de koppeling `objectenapi` onder `koppelingen`; hier staat alleen welk objecttype de taken van deze gemeente bevat."
+  }, {
+    "pad" : "modules.taak.formulierObjectTypeUrl",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : true,
+    "omschrijving" : "De URL van het objecttype waarin de formulierdefinities van deze gemeente staan. Verplicht: een formulierdefinitie wordt alleen getoond als het object van dit type is. Het staat hier, bij de taken, omdat alleen taken formulieren gebruiken (`:form` is een bibliotheek zonder eigen module of eigen tenantsleutel)."
+  }, {
+    "pad" : "modules.taak.objectTypeUrl",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : true,
+    "omschrijving" : "De URL van het objecttype waarin de taken van deze gemeente staan."
+  }, {
+    "pad" : "modules.verificatie",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De verificatiegegevens van een tenant onder `modules.verificatie` in het tenantbestand. De bron zelf (url en ZGW-JWT) staat onder `koppelingen.verificatie`. Alles is van de gemeente en komt dus niet uit de gedeelde basis."
+  }, {
+    "pad" : "modules.verificatie.apiKey",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De API-sleutel die in het verzoek naar de verificatiedienst meegaat; een verwijzing naar een geheim in de naamruimte van de OIN."
+  }, {
+    "pad" : "modules.verificatie.templateIdEmail",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "Template voor de verificatiecode per e-mail."
+  }, {
+    "pad" : "modules.verificatie.templateIdTelefoonnummer",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "Template voor de verificatiecode per sms."
+  }, {
+    "pad" : "modules.verificatie.typenMetVerificatie",
+    "type" : {
+      "soort" : "lijst",
+      "element" : {
+        "soort" : "enum",
+        "enum" : "VerificatieType"
+      }
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "De typen digitaal adres die eerst geverifieerd moeten worden."
+  }, {
+    "pad" : "modules.zaken",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De zaakbronnen van één tenant, onder `modules.zaken.bronnen` in het tenantbestand. Elke bron is een ZGW-zaaksysteem met eigen koppelingen; de URL en de authenticatie staan onder `koppelingen`, nooit hier ([ZaakBronKoppelingen] noemt alleen namen, ZB-O3). De bronnen staan als map met de sleutel van de bron als naam (het tenantbestand kent geen lijsten van mappen). Een tenant met één bron gedraagt zich als voorheen met `modules.zakenapi`. Deze waarden horen bij de gemeente en komen nooit uit `base.yaml` ([NietErfbaar])."
+  }, {
+    "pad" : "modules.zaken.bronnen",
+    "type" : {
+      "soort" : "map",
+      "sleutel" : "string",
+      "waarde" : "object"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : true,
+    "omschrijving" : "De bronnen van de tenant per sleutel, minstens één."
+  }, {
+    "pad" : "modules.zaken.bronnen.*.bronorganisatie",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het RSIN dat de zaken van deze bron dragen; is het gezet, dan laat de bron elke zaak met een andere `bronorganisatie` weg (ZB-Z6)."
+  }, {
+    "pad" : "modules.zaken.bronnen.*.cacheTtl",
+    "type" : {
+      "soort" : "duur"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Hoe lang catalogusgegevens van deze bron bewaard blijven; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_CACHE_TTL]."
+  }, {
+    "pad" : "modules.zaken.bronnen.*.deadline",
+    "type" : {
+      "soort" : "duur"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Hoe lang het ophalen van de zakenlijst bij deze bron mag duren; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_DEADLINE]. Daarna is de bron een ontbrekende bron (ZB-D1)."
+  }, {
+    "pad" : "modules.zaken.bronnen.*.koppelingen",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De namen van de koppelingen onder `koppelingen` die bij deze bron horen."
+  }, {
+    "pad" : "modules.zaken.bronnen.*.koppelingen.besluiten",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De naam van de koppeling met de Besluiten API; weglaten betekent dat deze bron geen besluiten heeft."
+  }, {
+    "pad" : "modules.zaken.bronnen.*.koppelingen.catalogi",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De naam van de koppeling met de catalogus (Catalogi API) waar de zaaktypen van deze bron in staan."
+  }, {
+    "pad" : "modules.zaken.bronnen.*.koppelingen.documenten",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De naam van de documenten-API (een sleutel van `modules.documenten-api.documentApis`) waar de documenten van deze bron staan."
+  }, {
+    "pad" : "modules.zaken.bronnen.*.koppelingen.zaken",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De naam van de koppeling met het zaaksysteem (Zaken API) van deze bron."
+  }, {
+    "pad" : "modules.zaken.bronnen.*.label",
+    "type" : {
+      "soort" : "map",
+      "sleutel" : "string",
+      "waarde" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De naam voor de inwoner per taal (`nl`, `en`); `nl` is verplicht en de terugval. Nooit de systeemnaam."
+  }, {
+    "pad" : "modules.zaken.bronnen.*.nnpKvkQueryIdentificatoren",
+    "type" : {
+      "soort" : "boolean"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Zoek een bedrijf als niet-natuurlijk persoon (`kvkNummer`) in plaats van op `annIdentificatie`."
+  }, {
+    "pad" : "modules.zaken.bronnen.*.uitgeslotenZaaktypen",
+    "type" : {
+      "soort" : "lijst",
+      "element" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "UUID's van zaaktypen die nooit uit déze bron komen (ZB-M5); voor een andere bron betekent dezelfde UUID niets."
+  }, {
+    "pad" : "modules.zaken.bronnen.*.zgwVersie",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De ZGW-standaardversie van de bron, bijvoorbeeld `1.5`; moet in de [ZgwVersieMatrix] staan, anders weigert het opstarten."
+  }, {
+    "pad" : "modules.zaken.hoofdbron",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "De sleutel van de bron die geldt voor een verwijzing zonder bron en voor `Machtigingsbereik.zaaktypen`; weglaten mag alleen bij één bron, bij meer bronnen is de keuze uitdrukkelijk (de volgorde in een bestand beslist niet)."
+  }, {
+    "pad" : "modules.zaken.maxAantal",
+    "type" : {
+      "soort" : "getal"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "Het grootste `page × pageSize`: zoveel zaken leest elke bron voor één pagina; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_MAX_AANTAL]. Hoogstens [ZakenTenantConfiguratie.HARDE_MAX_AANTAL]."
+  }, {
+    "pad" : "modules.zaken.maxPaginagrootte",
+    "type" : {
+      "soort" : "getal"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : true,
+    "omschrijving" : "Het grootste `pageSize` van de zakenlijst; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_MAX_PAGINAGROOTTE]. Hoogstens [ZakenTenantConfiguratie.HARDE_MAX_PAGINAGROOTTE]."
+  }, {
+    "pad" : "naam",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De naam van de gemeente, zoals die bij de inlogdienst als clientnaam verschijnt. Staat nooit in de gedeelde basis."
+  }, {
+    "pad" : "oin",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het OIN van de gemeente: twintig cijfers, tussen aanhalingstekens. Het bestand heet `<oin>.yaml`. Staat nooit in de gedeelde basis."
+  }, {
+    "pad" : "omgevingstype",
+    "type" : {
+      "soort" : "enum",
+      "enum" : "Omgevingstype"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "Soort omgeving: `productie`, `acceptatie`, `test` of `ontwikkeling`. In productie en acceptatie zijn koppelingen alleen `https`; in productie is inloggen met gebruikersnaam niet toegestaan en is het minimumniveau minstens substantieel."
+  }, {
+    "pad" : "sessie",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De sessietijden van de portaalsessie; weglaten geeft de maximale tijden (15 minuten inactiviteit, 8 uur absoluut)."
+  }, {
+    "pad" : "sessie.absoluut",
+    "type" : {
+      "soort" : "duur"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Hoe lang een portaalsessie hoogstens duurt, ook bij continu gebruik, gerekend vanaf het inloggen. Hoogstens 8 uur; weglaten geeft 8 uur."
+  }, {
+    "pad" : "sessie.inactiviteit",
+    "type" : {
+      "soort" : "duur"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Hoe lang een ingelogde gebruiker niets mag doen voordat de portaalsessie verloopt. Hoogstens 15 minuten en niet langer dan `absoluut`; weglaten geeft 15 minuten."
+  }, {
+    "pad" : "thema",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het uiterlijk van de portal van deze gemeente."
+  }, {
+    "pad" : "thema.favicon",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het pictogram in het browsertabblad, met dezelfde mogelijkheden en eisen als `logo`. Weglaten laat het pictogram uit het tenantbestand weg."
+  }, {
+    "pad" : "thema.footer",
+    "type" : {
+      "soort" : "object"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "De links onderaan de portal. Weglaten geeft geen footerlinks uit het tenantbestand."
+  }, {
+    "pad" : "thema.footer.contactformulier",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Verwijzing naar het contactformulier van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg."
+  }, {
+    "pad" : "thema.footer.cookies",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Verwijzing naar de cookieverklaring van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg."
+  }, {
+    "pad" : "thema.footer.pers",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Verwijzing naar de persinformatie van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg."
+  }, {
+    "pad" : "thema.footer.privacy",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Verwijzing naar de privacyverklaring van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg."
+  }, {
+    "pad" : "thema.footer.proclaimer",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Verwijzing naar de proclaimer (disclaimer) van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg."
+  }, {
+    "pad" : "thema.footer.telefoon",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het telefoonnummer van de gemeente als `tel:`-link zonder spaties. Weglaten laat de link weg."
+  }, {
+    "pad" : "thema.footer.toegankelijkheid",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Verwijzing naar de toegankelijkheidsverklaring van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg."
+  }, {
+    "pad" : "thema.footer.vacatures",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Verwijzing naar de vacaturepagina van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg."
+  }, {
+    "pad" : "thema.footer.voorwaarden",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Verwijzing naar de gebruiksvoorwaarden, een `https:`-URL zonder spaties. Weglaten laat de link weg."
+  }, {
+    "pad" : "thema.logo",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "Het logo van de gemeente: een verwijzing naar een bestand in de assetmap van de tenant (`/api/public/tenant-assets/<bestand>`, PNG, JPEG, WebP of SVG tot 256 KiB) of een `data:`-URI. Weglaten laat het logo uit het tenantbestand weg."
+  }, {
+    "pad" : "thema.stijl",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : false,
+    "heeftStandaard" : true,
+    "nietErfbaar" : false,
+    "omschrijving" : "CSS-tekst die het uiterlijk van de portal aanpast (kleuren en lettertypen); de frontend zet hem in één inline stijlblok. Weglaten voegt geen eigen stijl toe."
+  }, {
+    "pad" : "thema.titel",
+    "type" : {
+      "soort" : "string"
+    },
+    "verplicht" : true,
+    "heeftStandaard" : false,
+    "nietErfbaar" : false,
+    "omschrijving" : "De naam van de portal zoals de inwoner die ziet, bijvoorbeeld in de titel van het browsertabblad."
+  } ],
+  "enums" : [ {
+    "naam" : "Betrouwbaarheidsniveau",
+    "waarden" : [ {
+      "naam" : "BASIS",
+      "omschrijving" : null,
+      "spelling" : "basis"
+    }, {
+      "naam" : "MIDDEN",
+      "omschrijving" : null,
+      "spelling" : "midden"
+    }, {
+      "naam" : "SUBSTANTIEEL",
+      "omschrijving" : null,
+      "spelling" : "substantieel"
+    }, {
+      "naam" : "HOOG",
+      "omschrijving" : null,
+      "spelling" : "hoog"
+    } ]
+  }, {
+    "naam" : "DocumentStatus",
+    "waarden" : [ {
+      "naam" : "IN_BEWERKING",
+      "omschrijving" : null,
+      "spelling" : "in_bewerking"
+    }, {
+      "naam" : "TER_VASTSTELLING",
+      "omschrijving" : null,
+      "spelling" : "ter_vaststelling"
+    }, {
+      "naam" : "DEFINITIEF",
+      "omschrijving" : null,
+      "spelling" : "definitief"
+    }, {
+      "naam" : "GEARCHIVEERD",
+      "omschrijving" : null,
+      "spelling" : "gearchiveerd"
+    }, {
+      "naam" : "GEEN_STATUS",
+      "omschrijving" : null,
+      "spelling" : ""
+    } ]
+  }, {
+    "naam" : "Inlogmiddel",
+    "waarden" : [ {
+      "naam" : "DIGID",
+      "omschrijving" : null,
+      "spelling" : "digid"
+    }, {
+      "naam" : "DIGID_MACHTIGEN",
+      "omschrijving" : null,
+      "spelling" : "digid-machtigen"
+    }, {
+      "naam" : "YIVI",
+      "omschrijving" : null,
+      "spelling" : "yivi"
+    }, {
+      "naam" : "EHERKENNING",
+      "omschrijving" : null,
+      "spelling" : "eherkenning"
+    }, {
+      "naam" : "GEBRUIKERSNAAM",
+      "omschrijving" : "Lokale gebruikersnaam en wachtwoord van Keycloak; alleen voor omgevingen die geen productie zijn.",
+      "spelling" : "gebruikersnaam"
+    } ]
+  }, {
+    "naam" : "Omgevingstype",
+    "waarden" : [ {
+      "naam" : "PRODUCTIE",
+      "omschrijving" : null,
+      "spelling" : "productie"
+    }, {
+      "naam" : "ACCEPTATIE",
+      "omschrijving" : null,
+      "spelling" : "acceptatie"
+    }, {
+      "naam" : "TEST",
+      "omschrijving" : null,
+      "spelling" : "test"
+    }, {
+      "naam" : "ONTWIKKELING",
+      "omschrijving" : null,
+      "spelling" : "ontwikkeling"
+    } ]
+  }, {
+    "naam" : "TenantKoppelingAuthType",
+    "waarden" : [ {
+      "naam" : "API_KEY",
+      "omschrijving" : null,
+      "spelling" : "api-key"
+    }, {
+      "naam" : "BEARER",
+      "omschrijving" : null,
+      "spelling" : "bearer"
+    }, {
+      "naam" : "ZGW_JWT",
+      "omschrijving" : null,
+      "spelling" : "zgw-jwt"
+    }, {
+      "naam" : "OAUTH2_CLIENT_CREDENTIALS",
+      "omschrijving" : null,
+      "spelling" : "oauth2-client-credentials"
+    }, {
+      "naam" : "OAUTH2_PRIVATE_KEY_JWT",
+      "omschrijving" : null,
+      "spelling" : "oauth2-private-key-jwt"
+    }, {
+      "naam" : "GCS_V1_HMAC",
+      "omschrijving" : "Worldline Direct (`GCS v1HMAC`): elk verzoek wordt ondertekend met `clientId` (sleutel-ID) en `secret`.",
+      "spelling" : "gcs-v1-hmac"
+    }, {
+      "naam" : "GEEN",
+      "omschrijving" : "Bewust geen authenticatie door de app: de bron zit achter de cloud gateway, die per gemeente zelf authenticeert (mTLS).",
+      "spelling" : "geen"
+    } ]
+  }, {
+    "naam" : "VerificatieType",
+    "waarden" : [ {
+      "naam" : "TELEFOONNUMMER",
+      "omschrijving" : null
+    }, {
+      "naam" : "EMAIL",
+      "omschrijving" : null
+    }, {
+      "naam" : "OVERIG",
+      "omschrijving" : null
+    } ]
+  }, {
+    "naam" : "Vertrouwelijkheid",
+    "waarden" : [ {
+      "naam" : "OPENBAAR",
+      "omschrijving" : null,
+      "spelling" : "openbaar"
+    }, {
+      "naam" : "BEPERKT_OPENBAAR",
+      "omschrijving" : null,
+      "spelling" : "beperkt_openbaar"
+    }, {
+      "naam" : "INTERN",
+      "omschrijving" : null,
+      "spelling" : "intern"
+    }, {
+      "naam" : "ZAAKVERTROUWELIJK",
+      "omschrijving" : null,
+      "spelling" : "zaakvertrouwelijk"
+    }, {
+      "naam" : "VERTROUWELIJK",
+      "omschrijving" : null,
+      "spelling" : "vertrouwelijk"
+    }, {
+      "naam" : "CONFIDENTIEEL",
+      "omschrijving" : null,
+      "spelling" : "confidentieel"
+    }, {
+      "naam" : "GEHEIM",
+      "omschrijving" : null,
+      "spelling" : "geheim"
+    }, {
+      "naam" : "ZEER_GEHEIM",
+      "omschrijving" : null,
+      "spelling" : "zeer_geheim"
+    }, {
+      "naam" : "GEEN",
+      "omschrijving" : null,
+      "spelling" : ""
+    } ]
+  } ]
+}

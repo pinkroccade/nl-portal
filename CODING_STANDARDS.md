@@ -47,6 +47,24 @@ overnemen; ontstaat er een controle voor, dan verhuist de regel daarheen.
   `ArchitectureRules.BREDE_CATCH_UITZONDERINGEN` (ook hier weigert ArchUnit de rest). Een catch in een `suspend`-functie
   laat `CancellationException` eerst door. Geen `java.util.Random` of `Math.random()`: alleen `SecureRandom`.
 
+## KDoc op configuratievelden
+
+Geldt voor de constructorvelden van de `TenantModuleConfiguratie`-klassen en van `TenantModel.kt`. De KDoc is de bron
+voor `referentie.json`, het schema, de documentatie en het endpoint (ADR 0038, epic #1354).
+
+**Afgedwongen:** de build faalt bij een constructorveld zonder KDoc, met klasse en veld in de melding
+(`Configuratieklasse <klasse>: geen KDoc bij <velden>`). De regel (`referentie.kdocVerplicht`) staat centraal aan in
+`backend/gradle/configuratie-referentie.gradle.kts`, dus ook voor een nieuwe module die dat script toepast.
+
+- **Direct boven elk veld:** `/** … */` staat direct boven het constructorveld, boven eventuele annotaties zoals
+  `@NietErfbaar`. Een `@property` of `@param` in de klasse-KDoc telt niet mee en bestaat niet voor deze velden.
+- **Wat het veld doet:** de omschrijving zegt in domeintaal uit [GLOSSARY.md](GLOSSARY.md) wat het veld doet, voor een
+  beheerder die het tenantbestand invult. Ze herhaalt de naam van het veld niet ("De clientId" bij `clientId` is
+  geen omschrijving).
+- **Standaardwaarde:** een standaardwaarde die de lezer moet weten, staat in de KDoc ("weglaten geeft …"), ook als
+  ze in de code staat. De generator leest de code niet.
+- **Klasse-KDoc:** blijft voor wat voor de hele klasse geldt (bijvoorbeeld `[NietErfbaar]`), niet voor losse velden.
+
 ## Volledige gegevens
 
 - **Compleet of gemeld (P-17):** een inwoner moet kunnen vertrouwen dat wat hij ziet compleet en correct is. Kan een aanroep dat

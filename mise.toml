@@ -63,7 +63,7 @@ depends = ["backend:test", "frontend:test", "scripts:test", "perf:test", "helm:t
 
 [tasks.lint]
 description = "Lint, typecheck en formatteringscontrole van backend en frontend, plus de controles van workflows en mise-taken"
-depends = ["backend:lint", "backend:versiebereiken-check", "frontend:lint", "frontend:typecheck", "frontend:prettier", "frontend:codegen-check", "perf:check", "workflows:lint", "mise:check-shell", "helm:lint", "helm:kube-linter", "helm:sync-check", "flags:check", "helm:docs-check", "helm:secret-tabel-check", "copyright:check"]
+depends = ["backend:lint", "backend:versiebereiken-check", "frontend:lint", "frontend:typecheck", "frontend:prettier", "frontend:codegen-check", "perf:check", "workflows:lint", "mise:check-shell", "helm:lint", "helm:kube-linter", "helm:sync-check", "flags:check", "docs:referentie-check", "backend:referentie-check", "helm:docs-check", "helm:secret-tabel-check", "copyright:check"]
 
 [tasks.arch-check]
 description = "Bewaak de architectuurregels (backend: ArchUnit; frontend: package-boundaries valt onder frontend:lint)"
@@ -191,10 +191,23 @@ run = "./gradlew :core:pitest"
 # backend:pitest-changed staat in mise-tasks/backend/pitest-changed
 
 [tasks."backend:tenant-schema"]
-description = "Genereer backend/schema/tenant.schema.json uit de Kotlin-typen van het tenantbestand en van alle modules (commit het resultaat)"
+description = "Genereer backend/schema/tenant.schema.json uit de Kotlin-typen van het tenantbestand en van alle modules, met de omschrijvingen uit backend/schema/referentie.json (commit het resultaat). Werkt eerst referentie.json bij (backend:referentie), zodat een KDoc-wijziging in één taak doorloopt; de --schema-uitvoer van de validator-CLI bevat geen omschrijvingen"
+depends = ["backend:referentie"]
 dir = "backend"
 shell = "bash -c"
 run = "./gradlew :app:generateTenantSchema"
+
+[tasks."backend:referentie"]
+description = "Genereer backend/schema/referentie.json uit de KDoc van de configuratieklassen van core en alle modules (ADR 0038; commit het resultaat)"
+dir = "backend"
+shell = "bash -c"
+run = "./gradlew :app:generateConfiguratieReferentie"
+
+[tasks."backend:referentie-check"]
+description = "Faal als backend/schema/referentie.json niet overeenkomt met de KDoc van de configuratieklassen (draai dan mise run backend:referentie); onderdeel van mise run lint"
+dir = "backend"
+shell = "bash -c"
+run = "./gradlew :app:controleerConfiguratieReferentie"
 
 [tasks."backend:tenant-validator"]
 description = "Bouw de tenantvalidator als CLI-jar (backend/core/build/libs/nl-portal-tenant-validator.jar); gebruik: java -jar <jar> <map met tenantbestanden>"
@@ -422,6 +435,14 @@ run = "node scripts/generate-capabilities-docs.mjs"
 [tasks."docs:flags"]
 description = "Genereer de flagtabel in site/hosting-en-configuratie/feature-flags.md opnieuw uit de metadata in default.flagd.json (de scripts-test faalt als hij niet actueel is)"
 run = "node scripts/generate-flag-docs.mjs"
+
+[tasks."referentie:klaarzetten"]
+description = "Zet backend/schema/referentie.json van een commit klaar voor publicatie bij de release (#1363, ADR 0039): byte-gelijk aan het gecommitte bestand, alleen de velden van ADR 0038. Gebruik: mise run referentie:klaarzetten -- --ref <volledige sha> --uit <map> [--bestaand <bestand>]; met --bestaand faalt hij als het al gepubliceerde bestand afwijkt. De unit-test draait mee in scripts:test"
+run = "node scripts/referentie-publicatie.mjs klaarzetten"
+
+[tasks."docs:referentie"]
+description = "Genereer de veldreferentie in site/hosting-en-configuratie/tenantbestand-referentie.md opnieuw uit backend/schema/referentie.json (draai eerst backend:referentie als de KDoc wijzigde; docs:referentie-check faalt als hij niet actueel is)"
+run = "node scripts/referentie-tabel.mjs"
 
 # docs:capabilities-check staat in mise-tasks/docs/capabilities-check
 # fixtures:check staat in mise-tasks/fixtures/check (laadt de demo-fixtures op een schone compose-stack)

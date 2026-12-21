@@ -16,8 +16,6 @@
 package nl.nlportal.core.tenancy
 
 import tools.jackson.databind.json.JsonMapper
-import java.nio.file.Files
-import java.nio.file.Path
 
 /** Genereert het publieke JSON-schema van het tenantbestand uit dezelfde typen die de validator gebruikt. */
 object TenantSchemaGenerator {
@@ -25,8 +23,14 @@ object TenantSchemaGenerator {
 
     private val mapper = JsonMapper.builder().build()
 
-    /** Het schema van het tenantbestand met de bijdragen van [modules] (standaard: alles op het klassenpad). */
-    fun generate(modules: TenantModules = TenantModules.ontdek()): String {
+    /**
+     * Het schema van het tenantbestand met de bijdragen van [modules] (standaard: alles op het klassenpad). [omschrijvingen] geeft per
+     * pad (zoals in `referentie.json`) de `description` van een eigenschap; core leest dat bestand zelf niet (ADR 0038 besluit 6).
+     */
+    fun generate(
+        modules: TenantModules = TenantModules.ontdek(),
+        omschrijvingen: Map<String, String> = emptyMap(),
+    ): String {
         val schema =
             linkedMapOf<String, Any?>(
                 "\$schema" to "https://json-schema.org/draft/2020-12/schema",
@@ -35,7 +39,7 @@ object TenantSchemaGenerator {
                 "description" to
                     "Niet-geheime inrichting van een tenant in een omgeving. Een OIN moet tussen aanhalingstekens staan. " +
                     "Het bestand heet <oin>.yaml; base.yaml in dezelfde map is de gedeelde basis voor die omgeving.",
-            ) + objectSchema(TenantSchemaModel(modules).tenantBestand)
+            ) + objectSchema(TenantSchemaModel(modules, omschrijvingen).tenantBestand)
         return mapper.writerWithDefaultPrettyPrinter().writeValueAsString(schema).replace("\r\n", "\n") + "\n"
     }
 
@@ -76,9 +80,17 @@ object TenantSchemaGenerator {
             }
         }
 
+    /** Het schema van de waarde, met de omschrijving van het veld vooraan; een bestaande omschrijving van het type (duur) volgt erachter. */
+    private fun eigenschapSchema(eigenschap: Eigenschap): Map<String, Any?> {
+        val waarde = schema(eigenschap.knoop)
+        val omschrijving = eigenschap.omschrijving ?: return waarde
+        val van = waarde["description"] as? String
+        return linkedMapOf<String, Any?>("description" to listOfNotNull(omschrijving, van).joinToString(" ")).also { it.putAll(waarde.filterKeys { sleutel -> sleutel != "description" }) }
+    }
+
     private fun objectSchema(knoop: SchemaKnoop.Object): LinkedHashMap<String, Any?> {
         val result = linkedMapOf<String, Any?>("type" to "object")
-        result["properties"] = knoop.eigenschappen.mapValuesTo(linkedMapOf()) { schema(it.value.knoop) }
+        result["properties"] = knoop.eigenschappen.mapValuesTo(linkedMapOf()) { eigenschapSchema(it.value) }
         val verplicht =
             knoop.eigenschappen
                 .filterValues { it.verplicht }
@@ -90,12 +102,4 @@ object TenantSchemaGenerator {
     }
 
     private const val DUUR_PATROON = "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$"
-
-    /** Schrijft het schema naar [doel]; aangeroepen door de build (`mise run backend:tenant-schema`, in :app waar alle modules op het klassenpad staan). */
-    @JvmStatic
-    fun main(args: Array<String>) {
-        val doel = Path.of(args.firstOrNull() ?: error("Geef het doelbestand op"))
-        doel.parent?.let { Files.createDirectories(it) }
-        Files.writeString(doel, generate())
-    }
 }

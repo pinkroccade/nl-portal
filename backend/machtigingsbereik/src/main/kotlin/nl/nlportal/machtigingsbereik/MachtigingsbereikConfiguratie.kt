@@ -26,12 +26,11 @@ import java.util.UUID
  * passend bereik ziet een bedrijf niets (deny-by-default); een burger die voor zichzelf handelt valt hier buiten.
  *
  * Alles hoort bij de gemeente en komt nooit uit `base.yaml` ([NietErfbaar]).
- *
- * @property alleMachtigingenUuid het bereik-UUID dat in het token betekent dat het bedrijf alles mag zien.
- * @property bereiken de bereiken die deze tenant kent.
  */
 data class MachtigingsbereikConfiguratie(
+    /** Het bereik-UUID dat in het token betekent dat het bedrijf alles mag zien. */
     @NietErfbaar val alleMachtigingenUuid: String? = null,
+    /** De bereiken die deze tenant kent. */
     @NietErfbaar val bereiken: List<BereikConfiguratie> = emptyList(),
 )
 
@@ -40,10 +39,15 @@ data class MachtigingsbereikConfiguratie(
  * is toegestaan. UUID's staan als tekst; de validatie bij het opstarten garandeert dat het UUID's zijn.
  */
 data class BereikConfiguratie(
+    /** Het bereik-UUID dat het inlogmiddel in het token meegeeft; elk bereik heeft een eigen UUID, anders dan [MachtigingsbereikConfiguratie.alleMachtigingenUuid]. */
     val uuid: String,
+    /** Een herkenbare naam voor de beheerder; het portaal gebruikt hem nergens anders voor, maar hij mag niet leeg zijn. */
     val naam: String,
+    /** UUID's van de zaaktypen die een bedrijf met dit bereik mag zien, voor de hoofdbron; weglaten betekent geen zaaktypen. */
     val zaaktypen: List<String> = emptyList(),
+    /** De taaktypen die een bedrijf met dit bereik mag zien: het portaal vergelijkt ze met de eigenaar van de taak; weglaten betekent geen taken. */
     val taaktypen: List<String> = emptyList(),
+    /** UUID's van de producttypen die een bedrijf met dit bereik mag zien; weglaten betekent geen producten. */
     val producttypen: List<String> = emptyList(),
     /** Per bronsleutel (`modules.zaken.bronnen`) de zaaktypen van die leesbron; `zaaktypen` geldt alleen voor de hoofdbron (ZB-M1). */
     val zaaktypenPerBron: Map<String, List<String>> = emptyMap(),

@@ -30,6 +30,7 @@ import java.net.URI
 data class DocumentenApiConfiguratie(
     /** De koppeling waar een upload naartoe gaat als de aanroeper er geen kiest. */
     @NietErfbaar val standaardDocumentApi: String,
+    /** De documenten-API's van de tenant per naam; elke naam is ook de naam van een koppeling onder `koppelingen` met de URL en authenticatie. */
     @NietErfbaar val documentApis: Map<String, DocumentApiConfiguratie>,
     /**
      * De mimetypes die een upload mag hebben. Weglaten geeft [STANDAARD_MIME_TYPES]; een lege lijst wordt bij het opstarten geweigerd
@@ -43,6 +44,10 @@ data class DocumentenApiConfiguratie(
      * medewerkers in het zaaksysteem zien, dus nooit een identificatie van de inwoner. Hoogstens [MAXIMALE_AUTEURLENGTE] tekens (Documenten-API).
      */
     val auteur: String = STANDAARD_AUTEUR,
+    /**
+     * De vertrouwelijkheidsaanduidingen waarvan een document zichtbaar is voor de inwoner; een document met een andere aanduiding valt weg uit lijsten
+     * en downloads. Weglaten geeft openbaar, beperkt openbaar, intern en zaakvertrouwelijk.
+     */
     val vertrouwelijkheidsaanduidingWitlijst: List<Vertrouwelijkheid> =
         listOf(
             Vertrouwelijkheid.OPENBAAR,
@@ -50,6 +55,7 @@ data class DocumentenApiConfiguratie(
             Vertrouwelijkheid.INTERN,
             Vertrouwelijkheid.ZAAKVERTROUWELIJK,
         ),
+    /** De documentstatussen waarvan een document zichtbaar is voor de inwoner; weglaten geeft definitief en gearchiveerd. */
     val statusWitlijst: List<DocumentStatus> = listOf(DocumentStatus.DEFINITIEF, DocumentStatus.GEARCHIVEERD),
 ) {
     companion object {
@@ -78,7 +84,9 @@ data class DocumentenApiConfiguratie(
 
 /** De gegevens bij één documenten-API voor uploads; de koppeling met dezelfde naam bepaalt waar de API staat. */
 data class DocumentApiConfiguratie(
+    /** Het RSIN van de organisatie die als bronorganisatie op een geüpload document komt; zonder RSIN is uploaden naar deze API niet mogelijk. */
     @NietErfbaar val rsin: String? = null,
+    /** De URL van het informatieobjecttype voor een upload als de aanroeper er geen opgeeft; zonder type is uploaden zonder keuze niet mogelijk. */
     @NietErfbaar val documentTypeUrl: String? = null,
 )
 

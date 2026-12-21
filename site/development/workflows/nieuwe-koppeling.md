@@ -149,9 +149,13 @@ de rest zie je alleen bij de review, dus loop de lijst af. De volgorde volgt het
 - [ ] **Flags.** `permission.<module>.enabled` (en elke `ops.*`) in `backend/core/src/main/resources/feature-flags/default.flagd.json` (uit),
   en in de flagbestanden van compose: `docker-compose/imports/flags/nl-portal.flagd.json`, `nl-portal.dev.flagd.json` en `nl-portal.demo.flagd.json`.
 - [ ] **Tenantbestand.** `koppelingen.<naam>` in de voorbeeldtenant (`docker-compose/imports/tenants/…yaml`) en, voor een eigen `modules.<naam>`, het
-  JSON-schema `backend/schema/tenant.schema.json` met `additionalProperties: false`. Beschrijf de sleutels in
-  [het tenantbestand](../../hosting-en-configuratie/tenantbestand-flag-en-secret-store.md). De pariteitstest onder
-  `backend/core/src/test/resources/tenantbestand-pariteit/` houdt het schema en de bestanden gelijk.
+  JSON-schema `backend/schema/tenant.schema.json` met `additionalProperties: false`. Schrijf de KDoc van de configuratieklasse:
+  `/** … */` direct boven elk constructorveld, geen `@property` in de klasse-KDoc. Een waarde die de lezer moet weten, staat in die KDoc,
+  want de referentie toont alleen of een veld een standaard heeft, niet welke waarde. Draai daarna `mise run backend:tenant-schema` (die draait eerst `backend:referentie`) en
+  commit `backend/schema/referentie.json` en `backend/schema/tenant.schema.json`. Draai `mise run docs:referentie` en commit de bijgewerkte tabel in
+  [de veldreferentie](../../hosting-en-configuratie/tenantbestand-referentie.md); `docs:referentie-check` en de scripts-test (`scripts:test`) falen in CI anders. Bewerk die
+  pagina niet met de hand. De pariteitstest onder `backend/core/src/test/resources/tenantbestand-pariteit/` houdt het schema en de
+  bestanden gelijk.
 - [ ] **Foutcodes.** Een enum die `BekendeFout` implementeert en de regel in `backend/architecture-test/src/test/resources/foutcodes.snapshot`;
   de frontend krijgt dezelfde codes in `fout-taxonomie.ts`. *Bewaakt* door `Foutcodes`/`FoutcodesProofTest` (ADR 0028).
 - [ ] **GraphQL-schema.** `backend/<module>/src/main/resources/graphql/schema.graphqls`, en de testkopie onder `src/test/resources/graphql/` als de

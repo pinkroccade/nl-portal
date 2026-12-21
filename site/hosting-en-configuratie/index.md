@@ -19,4 +19,5 @@ Voor ops en beheerders die NL Portal installeren en inrichten.
 - [Keycloak](./keycloak.md)
 - [Document filtering](./document-filtering.md)
 - [Tenantbestand, flag en secret store](./tenantbestand-flag-en-secret-store.md) — voorgesteld: waar je wat instelt bij een gedeelde runtime
+- [Veldreferentie van het tenantbestand](./tenantbestand-referentie.md): alle configuratievelden met type, verplicht en omschrijving, gegenereerd uit de KDoc
 - [Zaakbronnen per tenant](./tenantbestand-flag-en-secret-store.md#zaken-zaken): `modules.zaken` met meer dan één zaakbron, het breukpunt van `modules.zakenapi` en wat een ontbrekende bron betekent

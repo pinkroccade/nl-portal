@@ -15,6 +15,7 @@
  */
 plugins {
     kotlin("jvm")
+    id("com.google.devtools.ksp")
     id("info.solidsoft.pitest")
     `java-test-fixtures`
 }
@@ -166,4 +167,10 @@ tasks.register<Jar>("tenantValidatorJar") {
     })
     exclude("META-INF/*.SF", "META-INF/*.RSA", "META-INF/*.DSA", "META-INF/spring/**", "META-INF/MANIFEST.MF", "module-info.class", "META-INF/versions/**/module-info.class")
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+apply(from = "${rootProject.projectDir}/gradle/configuratie-referentie.gradle.kts")
+
+// De tenantwortel staat in core; de modules brengen hun eigen configuratieklasse mee via hun registratie.
+ksp {
+    arg("referentie.wortels", "nl.nlportal.core.tenancy.TenantBestand")
 }

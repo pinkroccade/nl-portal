@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="Faal als de referentietabel van het tenantbestand in de site afwijkt van backend/schema/referentie.json (schrijft niets weg; draai dan mise run docs:referentie)"
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+node scripts/referentie-tabel.mjs --check

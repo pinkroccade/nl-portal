@@ -51,7 +51,9 @@ De regel staat in `scripts/promote-tags.mjs` (tests: `scripts/promote-tags.test.
 |---|---|---|---|
 | `build-digests` | run van `build-once.yml` | `build-digests.json`: build-tag, commit, digest backend en frontend | standaard 90 dagen van GitHub-artefacten; een oudere build is daarna niet via `promote.yml` te promoveren |
 | `backend-reports` | run van `build-once.yml` | `backend-reports.tar`: bron-SBOM en licentierapport van het backend | 90 dagen, gelijk aan `build-digests`; ontbreekt het artefact, dan faalt `promote.yml` |
-| GitHub Release | releases van de repository | notes, image-SBOM's per image en backend-SBOM en licentierapport | permanent |
+| GitHub Release | releases van de repository | notes, image-SBOM's per image, backend-SBOM, licentierapport en `referentie.json` | permanent |
+
+`referentie.json` (#1363, [ADR 0039](../adr/0039-locatie-referentie-endpoint.md)) is het bestand `backend/schema/referentie.json` op de gepromoveerde commit, gelezen uit git en alleen toegevoegd: `promote.yml` gebruikt hier geen `--clobber`. De controle (`node scripts/referentie-publicatie.mjs klaarzetten`, lokaal `mise run referentie:klaarzetten`) draait vóór de tag, retag, handtekening en release, zodat een ontbrekend bestand geen halve release achterlaat. Staat het asset al, dan moet het byte-gelijk zijn, anders faalt de promotie. De GitHub-instelling voor onveranderlijke releases staat uit; "nooit overschreven" wordt bewaakt door de workflow en de byte-controle. Optioneel vervolg: eerst een concept-release maken, uploaden en dan publiceren. Het URL-patroon voor de config-viewer staat in de [veldreferentie](../../hosting-en-configuratie/tenantbestand-referentie.md#machineleesbaar-bestand-per-release).
 
 De notes komen uit `CHANGELOG.md` als daar een sectie voor de versie staat, anders genereert GitHub ze.
 
