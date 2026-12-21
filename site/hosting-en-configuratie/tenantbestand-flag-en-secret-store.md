@@ -155,9 +155,9 @@ modules:
 De KvK-module (`kvk`) heeft geen eigen moduleconfiguratie: de bron staat onder `koppelingen.kvk` (`url` en een `api-key` met `headerNaam: X-API-KEY` en het geheim `<oin>.kvk-sleutel`; een bron achter de cloud gateway zonder sleutel gebruikt `auth.type: geen`). Een tenant zonder `koppelingen.kvk` krijgt op elke KvK-aanroep een fout (`MODULE_NIET_GECONFIGUREERD`), nooit een leeg antwoord; alleen een fout van de bron geeft `null`. De module staat aan met de flag `permission.kvk.enabled` en is bruikbaar voor een tenant met `koppelingen.kvk` (er is geen `modules.kvk`); de oude properties `...kvk.properties.*` (`url`, `apiKey`, `ssl`) zijn vervallen en weigeren het opstarten zolang ze nog gezet zijn (ook als omgevingsvariabele); de melding verwijst naar `koppelingen.kvk`. Een KvK- of vestigingsnummer dat niet 8 respectievelijk 12 cijfers is gaat niet naar de bron en geeft `null`; uitgaande clientcertificaten (`ssl`) vervallen omdat de cloud gateway ze beheert.
 
 De BRP-module (`haalcentraal-brp`) is zo gemigreerd: de bron staat onder `koppelingen.brp` (personen) en, voor het aantal bewoners, `koppelingen.brp-bewoning`
-(optioneel), met `auth.type: geen`: de bron zit achter de cloud gateway, die per gemeente zelf authenticeert, dus er is geen sleutel en geen geheim. Een leverancier die wel een sleutel vraagt, gebruikt `api-key`. `modules.brp` bevat de doelbinding van de gemeente: `velden` (de velden die bij de BRP
-worden opgevraagd; standaard 24 velden), `toegestaneWoonplaatsenBewoning` (leeg betekent alle woonplaatsen) en `aanvullendeHeaders` (vaste headers zoals `x-doelbinding`,
-geen geheimen; ze zijn niet erfbaar uit `base.yaml`, en een headernaam die op een geheim lijkt, of gelijk is aan de auth-header van de koppeling, weigert het opstarten). `modules.brp` zonder `koppelingen.brp` weigert het opstarten. De module staat aan met de flag `permission.haalcentraal-brp.enabled`; de oude properties `...haalcentraal-brp.properties.*` (URL's, `apiKey`, `ssl`, `brpFields`, `allowedCitiesForBewoning`) zijn vervallen en weigeren het opstarten zolang ze nog gezet zijn (ook als omgevingsvariabele). Een bearer-token van de
+(optioneel), met `auth.type: geen`: de bron zit achter de cloud gateway, die per gemeente zelf authenticeert, dus er is geen sleutel en geen geheim. Een leverancier die wel een sleutel vraagt, gebruikt `api-key`. `modules.brp` bevat de doelbinding van de gemeente; de velden staan in de [veldreferentie](./tenantbestand-referentie.md). Het veld `velden`
+vraagt standaard 24 velden op. De vaste headers in `aanvullendeHeaders` zijn geen geheimen en zijn niet erfbaar uit `base.yaml`; een headernaam die op een geheim lijkt,
+of gelijk is aan de auth-header van de koppeling, weigert het opstarten. `modules.brp` zonder `koppelingen.brp` weigert het opstarten. De module staat aan met de flag `permission.haalcentraal-brp.enabled`; de oude properties `...haalcentraal-brp.properties.*` (URL's, `apiKey`, `ssl`, `brpFields`, `allowedCitiesForBewoning`) zijn vervallen en weigeren het opstarten zolang ze nog gezet zijn (ook als omgevingsvariabele). Een bearer-token van de
 inwoner gaat niet meer naar de BRP; uitgaande clientcertificaten (`ssl`) vervallen omdat de cloud gateway de PKIoverheid-certificaten per gemeente beheert.
 
 De afvalmodule (`afval`) leest het afvalverbruik bij de afvalinzamelaar via `koppelingen.afval` en het woonadres uit de BRP; ze staat aan met de flag
@@ -245,17 +245,16 @@ modules:
 
 **Velden per bron**
 
-| Veld | Verplicht | Betekenis |
-|---|---|---|
-| `label` | ja, met `nl` | De naam van de bron voor de inwoner, per taal (`nl` of `en`). Een andere taal valt terug op `nl`. Nooit de systeemnaam. |
-| `koppelingen.zaken`, `koppelingen.catalogi`, `koppelingen.documenten` | ja | Namen van koppelingen onder `koppelingen`. Ze moeten bestaan en niet leeg zijn. |
-| `koppelingen.besluiten` | nee | Zonder deze koppeling heeft de bron geen besluiten. |
-| `zgwVersie` | ja | De ZGW-versie van de bron, zoals `"1.5"` (of `"1.5.0"`). Alleen versies uit de [ondersteuningsmatrix](../architectuur/integraties/ondersteunde-zgw-versies.md) starten. |
-| `uitgeslotenZaaktypen` | nee | Zaaktype-UUID's in kleine letters die nooit uit deze bron komen. Dezelfde UUID in een andere bron betekent niets. |
-| `nnpKvkQueryIdentificatoren` | nee | `false` (standaard): zoek een bedrijf op `annIdentificatie`. `true`: zoek als niet-natuurlijk persoon op `kvkNummer`. |
-| `bronorganisatie` | nee | Een RSIN van negen cijfers. Is het gezet, dan vallen zaken met een andere `bronorganisatie` weg. |
-| `deadline` | nee | Een ISO-duur, groter dan nul en hoogstens `PT30S`. Standaard `PT10S`. Antwoordt de bron later, dan is zij een ontbrekende bron (zie hieronder). |
-| `cacheTtl` | nee | Een ISO-duur, groter dan nul en hoogstens `PT1H`. Standaard `PT10M`. Hoe lang catalogusgegevens (zaaktype, statustype, resultaattype) in het geheugen blijven. De cache is vluchtig en per tenant en bron gescheiden. |
+De velden van een zaakbron (of ze verplicht zijn, of ze een standaard hebben, en wat ze betekenen) staan in de
+[veldreferentie](./tenantbestand-referentie.md) onder `modules.zaken.bronnen.<sleutel>`. Hieronder staat het gedrag en de grenzen
+die de referentie niet toont:
+
+- De namen onder `koppelingen.zaken`, `koppelingen.catalogi` en `koppelingen.documenten` moeten bestaan onder `koppelingen` en niet leeg zijn.
+- `zgwVersie` mag alleen een versie uit de [ondersteuningsmatrix](../architectuur/integraties/ondersteunde-zgw-versies.md) zijn.
+- `uitgeslotenZaaktypen` bevat zaaktype-UUID's in kleine letters. Dezelfde UUID in een andere bron betekent niets.
+- `deadline` is hoogstens `PT30S`. Antwoordt de bron later, dan is zij een ontbrekende bron (zie hieronder).
+- `cacheTtl` is hoogstens `PT1H`. De cache is vluchtig (in het geheugen) en per tenant en bron gescheiden. Hij bewaart
+  catalogusgegevens: zaaktype, statustype en resultaattype.
 
 **Gereserveerde sleutel.** De sleutel staat in de route `/zaken/<sleutel>/<uuid>`. De sleutel `zaak` is gereserveerd: `/zaken/zaak/<uuid>`
 is de route van de hoofdbron, dus een bron met die sleutel zou ermee botsen. Het laden van het tenantbestand weigert zo'n sleutel, net
@@ -311,7 +310,7 @@ De voorbeelden en de inrichtingsregels, waaronder de koppeling van de catalogi e
 
 ### Taken (`taak`)
 
-De taakmodule is gemigreerd naar `modules.taak` (T18 #517). Per gemeente staan daar twee objecttypen: `objectTypeUrl` voor de taken en `formulierObjectTypeUrl` voor de formulierdefinities die bij een taak horen. Beide zijn verplicht en moeten een absolute http(s)-URL zijn. De taken lopen via de koppeling `objectenapi` van dezelfde tenant. Zonder die koppeling weigert het laden van het tenantbestand `modules.taak`.
+De taakmodule is gemigreerd naar `modules.taak` (T18 #517). Per gemeente staan daar twee objecttypen, `modules.taak.objectTypeUrl` en `modules.taak.formulierObjectTypeUrl` ([veldreferentie](./tenantbestand-referentie.md)). Beide zijn verplicht en moeten een absolute http(s)-URL zijn. De taken lopen via de koppeling `objectenapi` van dezelfde tenant. Zonder die koppeling weigert het laden van het tenantbestand `modules.taak`.
 
 ```yaml
 modules:
@@ -326,7 +325,7 @@ Detail, afronden en het uploaden van een document bij een taak lezen `modules.ta
 
 ### Berichten (`berichten`)
 
-Berichten leest en schrijft in de Objecten API van de eigen tenant (de koppeling `koppelingen.objectenapi`) en haalt bijlagen via `modules.documenten-api`. De enige instelling per gemeente is de URL van het objecttype Bericht: `modules.berichten.berichtObjectTypeUrl`. Een tenant met `modules.berichten` maar zonder `koppelingen.objectenapi` weigert het opstarten (met de OIN in de melding); een tenant zonder `modules.berichten` krijgt bij elke berichtenaanvraag de foutcode `MODULE_NIET_GECONFIGUREERD` (GraphQL en REST, met `correlatieId`), ook bij het openen van één bericht en het downloaden van een bijlage. Een object met een ander objecttype dan `berichtObjectTypeUrl` van de eigen tenant geldt als niet gevonden en wordt nooit herschreven.
+Berichten leest en schrijft in de Objecten API van de eigen tenant (de koppeling `koppelingen.objectenapi`) en haalt bijlagen via `modules.documenten-api`. De enige instelling per gemeente is `modules.berichten.berichtObjectTypeUrl` ([veldreferentie](./tenantbestand-referentie.md)). Een tenant met `modules.berichten` maar zonder `koppelingen.objectenapi` weigert het opstarten (met de OIN in de melding); een tenant zonder `modules.berichten` krijgt bij elke berichtenaanvraag de foutcode `MODULE_NIET_GECONFIGUREERD` (GraphQL en REST, met `correlatieId`), ook bij het openen van één bericht en het downloaden van een bijlage. Een object met een ander objecttype dan `berichtObjectTypeUrl` van de eigen tenant geldt als niet gevonden en wordt nooit herschreven.
 
 ```yaml
 modules:

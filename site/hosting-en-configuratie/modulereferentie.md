@@ -38,7 +38,7 @@ Een module is alleen bruikbaar als zijn flag aan staat, de tenant zijn koppeling
 </table>
 
 De moduleconfiguratie van `zaken` is `modules.zaken`: de zaakbronnen van een tenant (`bronnen`), de hoofdbron en de ZGW-versie per bron.
-De velden, het machtigingsbereik per bron en de opstartweigeringen staan bij [Zaken in het tenantbestand](./tenantbestand-flag-en-secret-store.md#zaken-zaken).
+De velden staan in de [veldreferentie van het tenantbestand](./tenantbestand-referentie.md); het machtigingsbereik per bron en de opstartweigeringen staan bij [Zaken in het tenantbestand](./tenantbestand-flag-en-secret-store.md#zaken-zaken).
 
 ## Bijwerken
 
