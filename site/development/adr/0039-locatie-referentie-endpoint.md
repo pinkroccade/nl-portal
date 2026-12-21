@@ -2,8 +2,9 @@
 
 ## Status
 
-Voorgesteld (2026-12-21, ticket [#1363](https://github.com/pinkroccade/nl-portal/issues/1363), epic
-[#1354](https://github.com/pinkroccade/nl-portal/issues/1354)). De architect beslist; tot die tijd bouwt #1363 niets.
+Geaccepteerd (2026-12-21, ticket [#1363](https://github.com/pinkroccade/nl-portal/issues/1363), epic
+[#1354](https://github.com/pinkroccade/nl-portal/issues/1354)). De architect heeft optie B gekozen, de publieke
+repo bevestigd en de aangepaste testeis van #1363 geaccepteerd.
 Bouwt voort op [ADR 0038](./0038-configuratiereferentie-uit-kdoc-met-ksp.md) en
 [ADR 0026](./0026-least-functionality-in-een-gedeelde-runtime.md).
 
@@ -57,9 +58,8 @@ De app serveert niets.
 
 - **Toegang:** de plaats van publicatie bepaalt het. Geen route in de runtime, dus ADR 0026 hoeft niet te worden
   aangepast en er komt geen authenticatiepad bij. Is de bron openbaar, dan is het bestand openbaar; dat past bij
-  het feit dat de documentatietabel (#1362) dezelfde inhoud toont. Niet geverifieerd: of de site en de releases
-  van deze repo publiek zijn. Zo niet, dan volgt de toegang de autorisatie van die plek (organisatie), en dat is
-  het besluit dat de architect moet bevestigen.
+  het feit dat de documentatietabel (#1362) dezelfde inhoud toont. De repo is publiek (bevestigd door de architect), dus ook
+  de releases en de site zijn dat.
 - **Cache:** het artefact is per versie onveranderlijk; `Cache-Control: immutable` en een stabiele `ETag` komen
   van de hostingplek, zonder eigen code. Een nieuwe release is een nieuw pad.
 - **Beschikbaarheid:** onafhankelijk van een draaiende tenant, pod of cluster; ook een nog niet uitgerolde versie
@@ -89,7 +89,7 @@ Het enige wat A beter doet: het antwoord komt uit de draaiende pod. Dat is voor 
 de gewenste configuratie uit ArgoCD en moet de referentie van de versie in die configuratie hebben, niet van de pod
 die op dat moment nog draait.
 
-## Besluit (voorstel)
+## Besluit
 
 **Optie B.** De releasebuild publiceert `referentie.json` per versie als onveranderlijk artefact; er komt geen
 referentieroute in de applicatie en geen op de beheerpoort.
@@ -100,7 +100,7 @@ runtime (ADR 0026); de viewer houdt zijn alleen-lezen rol; en cachebaarheid en b
 Voorwaarden:
 
 1. Alleen veldmetadata (ADR 0038); een test op het artefact bewaakt dat er geen tenantwaarden in staan.
-2. De publicatieplek en haar toegangsregel (publiek of alleen organisatie) bepaalt de architect.
+2. Toegangsregel: publiek, zoals de repo. Wordt de repo ooit privé, dan volgt de toegang de autorisatie van de plek.
 3. Het pad bevat de versie; een gepubliceerde versie wordt nooit overschreven.
 4. Voor B vervalt de testeis uit #1363 ("endpoint levert exact `referentie.json`, met versiegebonden
    cacheheaders") ten gunste van een releasetest: het gepubliceerde bestand is byte-gelijk aan het gecommitte.
