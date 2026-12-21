@@ -60,6 +60,34 @@ class TenantSchemaTest {
         assertThat(footer["properties"]["privacy"]["pattern"].asString()).isEqualTo("^https://\\S+$")
         assertThat(footer["properties"]["telefoon"]["pattern"].asString()).isEqualTo("^tel:\\S+$")
     }
+
+    @Test
+    fun `een omschrijving uit de referentie komt als description op de eigenschap, ook in een geneste klasse`() {
+        val metOmschrijving =
+            JsonMapper.builder().build().readTree(
+                TenantSchemaGenerator.generate(
+                    TenantModules.GEEN,
+                    mapOf("naam" to "De naam van de gemeente.", "thema.footer.privacy" to "De privacyverklaring.", "sessie.inactiviteit" to "Duur zonder activiteit."),
+                ),
+            )
+
+        assertThat(metOmschrijving["properties"]["naam"]["description"].asString()).isEqualTo("De naam van de gemeente.")
+        assertThat(metOmschrijving["properties"]["thema"]["properties"]["footer"]["properties"]["privacy"]["description"].asString())
+            .isEqualTo("De privacyverklaring.")
+        assertThat(metOmschrijving["properties"]["sessie"]["properties"]["inactiviteit"]["description"].asString())
+            .startsWith("Duur zonder activiteit.")
+            .contains("ISO-8601")
+        assertThat(metOmschrijving["properties"]["oin"].has("description")).isFalse
+    }
+
+    @Test
+    fun `een element van een lijst of map zoekt zijn omschrijving onder een sterretje in het pad`() {
+        val metOmschrijving =
+            JsonMapper.builder().build().readTree(TenantSchemaGenerator.generate(TenantModules.GEEN, mapOf("koppelingen.*.url" to "Het adres van de bron.")))
+
+        val url = metOmschrijving["properties"]["koppelingen"]["additionalProperties"]["properties"]["url"]
+        assertThat(url["description"].asString()).isEqualTo("Het adres van de bron.")
+    }
 }
 
 private fun JsonNode.strings(): List<String> = (0 until size()).map { get(it).asString() }

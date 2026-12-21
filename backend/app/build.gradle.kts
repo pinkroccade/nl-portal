@@ -55,21 +55,6 @@ dependencies {
     testImplementation("org.springframework.graphql:spring-graphql-test")
 }
 
-// Tenantbestand (epic #499): het JSON-schema wordt uit de Kotlin-typen gegenereerd, inclusief de configuratieklassen die de
-// modules bijdragen (TenantModuleConfiguratie); alleen hier staan alle modules op het klassenpad. TenantSchemaAppTest faalt
-// als het gecommitte bestand verouderd is. `mise run backend:tenant-schema` werkt het bij.
-tasks.register<JavaExec>("generateTenantSchema") {
-    group = "tenancy"
-    description = "Genereert backend/schema/tenant.schema.json uit de typen van het tenantbestand en van alle modules"
-    classpath = sourceSets["main"].runtimeClasspath
-    mainClass.set("nl.nlportal.core.tenancy.TenantSchemaGenerator")
-    args(
-        rootProject.layout.projectDirectory
-            .file("schema/tenant.schema.json")
-            .asFile.absolutePath,
-    )
-}
-
 // Modulemodel (#1212): de ModuleFlag-definities van alle modules als site/public/modules.json, bron voor de docs en de config-viewer.
 // ModuleModelAppTest faalt als het gecommitte bestand verouderd is. `mise run docs:modules-bijwerken` werkt het bij.
 tasks.register<JavaExec>("generateModuleModel") {
@@ -138,6 +123,25 @@ dependencies {
     add(tooling.implementationConfigurationName, project(":configuratie-referentie"))
     testImplementation(tooling.output)
     testImplementation(project(":configuratie-referentie"))
+}
+
+// Tenantbestand (epic #499): het JSON-schema wordt uit de Kotlin-typen gegenereerd, inclusief de configuratieklassen die de
+// modules bijdragen (TenantModuleConfiguratie); alleen hier staan alle modules op het klassenpad. De omschrijvingen komen uit het
+// gecommitte referentie.json (#1361); TenantSchemaBouwer staat in de tooling-source set zodat core dat bestand niet kent.
+// TenantSchemaAppTest faalt als het gecommitte bestand verouderd is. `mise run backend:tenant-schema` werkt het bij.
+tasks.register<JavaExec>("generateTenantSchema") {
+    group = "tenancy"
+    description = "Genereert backend/schema/tenant.schema.json uit de typen van het tenantbestand en van alle modules, met de omschrijvingen uit referentie.json"
+    classpath = tooling.runtimeClasspath
+    mainClass.set("nl.nlportal.app.tenancy.TenantSchemaBouwer")
+    args(
+        rootProject.layout.projectDirectory
+            .file("schema/tenant.schema.json")
+            .asFile.absolutePath,
+        rootProject.layout.projectDirectory
+            .file("schema/referentie.json")
+            .asFile.absolutePath,
+    )
 }
 
 /** De projecten met de KSP-processor (core en de modules met configuratieklassen), pas bepaald als alle projecten zijn ingericht. */

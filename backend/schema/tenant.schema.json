@@ -6,18 +6,22 @@
   "type" : "object",
   "properties" : {
     "oin" : {
+      "description" : "Het OIN van de gemeente: twintig cijfers, tussen aanhalingstekens. Het bestand heet `<oin>.yaml`. Staat nooit in de gedeelde basis.",
       "type" : "string",
       "pattern" : "^[0-9]{20}$"
     },
     "naam" : {
+      "description" : "De naam van de gemeente, zoals die bij de inlogdienst als clientnaam verschijnt. Staat nooit in de gedeelde basis.",
       "type" : "string",
       "minLength" : 1
     },
     "omgevingstype" : {
+      "description" : "Soort omgeving: `productie`, `acceptatie`, `test` of `ontwikkeling`. In productie en acceptatie zijn koppelingen alleen `https`; in productie is inloggen met gebruikersnaam niet toegestaan en is het minimumniveau minstens substantieel.",
       "type" : "string",
       "enum" : [ "productie", "acceptatie", "test", "ontwikkeling" ]
     },
     "domeinen" : {
+      "description" : "De hostnamen waarop de portal van deze gemeente bereikbaar is, in kleine letters, zonder poort of IP-adres. Minstens één; een domein hoort bij precies één tenant. Staat nooit in de gedeelde basis.",
       "type" : "array",
       "items" : {
         "type" : "string",
@@ -26,60 +30,75 @@
       "minItems" : 1
     },
     "thema" : {
+      "description" : "Het uiterlijk van de portal van deze gemeente.",
       "type" : "object",
       "properties" : {
         "titel" : {
+          "description" : "De naam van de portal zoals de inwoner die ziet, bijvoorbeeld in de titel van het browsertabblad.",
           "type" : "string",
           "minLength" : 1
         },
         "logo" : {
+          "description" : "Het logo van de gemeente: een verwijzing naar een bestand in de assetmap van de tenant (`/api/public/tenant-assets/<bestand>`, PNG, JPEG, WebP of SVG tot 256 KiB) of een `data:`-URI. Weglaten laat het logo uit het tenantbestand weg.",
           "type" : "string",
           "minLength" : 1
         },
         "favicon" : {
+          "description" : "Het pictogram in het browsertabblad, met dezelfde mogelijkheden en eisen als `logo`. Weglaten laat het pictogram uit het tenantbestand weg.",
           "type" : "string",
           "minLength" : 1
         },
         "stijl" : {
+          "description" : "CSS-tekst die het uiterlijk van de portal aanpast (kleuren en lettertypen); de frontend zet hem in één inline stijlblok. Weglaten voegt geen eigen stijl toe.",
           "type" : "string",
           "minLength" : 1
         },
         "footer" : {
+          "description" : "De links onderaan de portal. Weglaten geeft geen footerlinks uit het tenantbestand.",
           "type" : "object",
           "properties" : {
             "privacy" : {
+              "description" : "Verwijzing naar de privacyverklaring van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg.",
               "type" : "string",
               "pattern" : "^https://\\S+$"
             },
             "voorwaarden" : {
+              "description" : "Verwijzing naar de gebruiksvoorwaarden, een `https:`-URL zonder spaties. Weglaten laat de link weg.",
               "type" : "string",
               "pattern" : "^https://\\S+$"
             },
             "proclaimer" : {
+              "description" : "Verwijzing naar de proclaimer (disclaimer) van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg.",
               "type" : "string",
               "pattern" : "^https://\\S+$"
             },
             "toegankelijkheid" : {
+              "description" : "Verwijzing naar de toegankelijkheidsverklaring van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg.",
               "type" : "string",
               "pattern" : "^https://\\S+$"
             },
             "cookies" : {
+              "description" : "Verwijzing naar de cookieverklaring van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg.",
               "type" : "string",
               "pattern" : "^https://\\S+$"
             },
             "vacatures" : {
+              "description" : "Verwijzing naar de vacaturepagina van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg.",
               "type" : "string",
               "pattern" : "^https://\\S+$"
             },
             "pers" : {
+              "description" : "Verwijzing naar de persinformatie van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg.",
               "type" : "string",
               "pattern" : "^https://\\S+$"
             },
             "telefoon" : {
+              "description" : "Het telefoonnummer van de gemeente als `tel:`-link zonder spaties. Weglaten laat de link weg.",
               "type" : "string",
               "pattern" : "^tel:\\S+$"
             },
             "contactformulier" : {
+              "description" : "Verwijzing naar het contactformulier van de gemeente, een `https:`-URL zonder spaties. Weglaten laat de link weg.",
               "type" : "string",
               "pattern" : "^https://\\S+$"
             }
@@ -91,6 +110,7 @@
       "additionalProperties" : false
     },
     "inlogmiddelen" : {
+      "description" : "De inlogmiddelen die deze gemeente aanbiedt. Minstens één; `gebruikersnaam` alleen buiten productie.",
       "type" : "array",
       "items" : {
         "type" : "string",
@@ -99,21 +119,26 @@
       "minItems" : 1
     },
     "authenticatie" : {
+      "description" : "De registratie van de portal bij de Keycloak-realm van de gemeente.",
       "type" : "object",
       "properties" : {
         "issuer" : {
+          "description" : "De publieke issuer van de realm; komt terug in het ID-token en in de `iss`-parameter van de callback.",
           "type" : "string",
           "minLength" : 1
         },
         "sleutelBestand" : {
+          "description" : "Het pad naar de private JWK (RSA, PS256, met `kid`) voor `private_key_jwt`.",
           "type" : "string",
           "minLength" : 1
         },
         "clientId" : {
+          "description" : "De enige vertrouwelijke client van de tenant; weglaten geeft [STANDAARD_CLIENT_ID].",
           "type" : "string",
           "minLength" : 1
         },
         "interneBasisUrl" : {
+          "description" : "Optioneel adres van de realm voor serververkeer (token- en JWKS-endpoint) als de publieke issuer intern niet bereikbaar is.",
           "type" : "string",
           "minLength" : 1
         }
@@ -122,66 +147,79 @@
       "additionalProperties" : false
     },
     "minimumNiveau" : {
+      "description" : "Het laagste betrouwbaarheidsniveau waarmee een gebruiker mag inloggen; weglaten geeft `substantieel`. In productie niet lager dan substantieel.",
       "type" : "string",
       "enum" : [ "basis", "midden", "substantieel", "hoog" ]
     },
     "sessie" : {
+      "description" : "De sessietijden van de portaalsessie; weglaten geeft de maximale tijden (15 minuten inactiviteit, 8 uur absoluut).",
       "type" : "object",
       "properties" : {
         "inactiviteit" : {
+          "description" : "Hoe lang een ingelogde gebruiker niets mag doen voordat de portaalsessie verloopt. Hoogstens 15 minuten en niet langer dan `absoluut`; weglaten geeft 15 minuten. ISO-8601-duur, bijvoorbeeld PT15M",
           "type" : "string",
-          "pattern" : "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$",
-          "description" : "ISO-8601-duur, bijvoorbeeld PT15M"
+          "pattern" : "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$"
         },
         "absoluut" : {
+          "description" : "Hoe lang een portaalsessie hoogstens duurt, ook bij continu gebruik, gerekend vanaf het inloggen. Hoogstens 8 uur; weglaten geeft 8 uur. ISO-8601-duur, bijvoorbeeld PT15M",
           "type" : "string",
-          "pattern" : "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$",
-          "description" : "ISO-8601-duur, bijvoorbeeld PT15M"
+          "pattern" : "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$"
         }
       },
       "additionalProperties" : false
     },
     "koppelingen" : {
+      "description" : "De bronsystemen van deze gemeente, onder een eigen naam: de modulenaam, of een eigen naam voor een tweede koppeling van dezelfde module. Weglaten geeft geen koppelingen.",
       "type" : "object",
       "additionalProperties" : {
         "type" : "object",
         "properties" : {
           "url" : {
+            "description" : "Het basisadres van het bronsysteem, een `http(s)`-URL met een host en zonder inloggegevens; in productie en acceptatie alleen `https`.",
             "type" : "string",
             "minLength" : 1
           },
           "auth" : {
+            "description" : "Hoe de portal zich bij dit bronsysteem authenticeert.",
             "type" : "object",
             "properties" : {
               "type" : {
+                "description" : "Hoe de portal zich bij het bronsysteem bekendmaakt; bepaalt welke van de overige velden verplicht zijn.",
                 "type" : "string",
                 "enum" : [ "api-key", "bearer", "zgw-jwt", "oauth2-client-credentials", "oauth2-private-key-jwt", "gcs-v1-hmac", "geen" ]
               },
               "headerNaam" : {
+                "description" : "De naam van de HTTP-header waarin de API-sleutel meegaat. Verplicht bij `api-key`; een geldige headernaam, niet Host, Cookie, Content-Length of Transfer-Encoding.",
                 "type" : "string",
                 "minLength" : 1
               },
               "waarde" : {
+                "description" : "Verwijzing naar het geheim met de API-sleutel zelf. Verplicht bij `api-key`.",
                 "type" : "string",
                 "pattern" : "^[a-z0-9]+([._-][a-z0-9]+)*$"
               },
               "token" : {
+                "description" : "Verwijzing naar het geheim met het vaste token. Verplicht bij `bearer`.",
                 "type" : "string",
                 "pattern" : "^[a-z0-9]+([._-][a-z0-9]+)*$"
               },
               "clientId" : {
+                "description" : "De client-ID waarmee de portal zich bij het bronsysteem aanmeldt (bij `gcs-v1-hmac` het sleutel-ID). Verplicht bij `zgw-jwt`, `oauth2-client-credentials`, `oauth2-private-key-jwt` en `gcs-v1-hmac`.",
                 "type" : "string",
                 "minLength" : 1
               },
               "secret" : {
+                "description" : "Verwijzing naar het geheim dat bij de client-ID hoort. Verplicht bij `zgw-jwt`, `oauth2-client-credentials` en `gcs-v1-hmac`; bij `zgw-jwt` minstens 32 tekens lang.",
                 "type" : "string",
                 "pattern" : "^[a-z0-9]+([._-][a-z0-9]+)*$"
               },
               "tokenUrl" : {
+                "description" : "Het adres waar de portal een toegangstoken ophaalt, een `http(s)`-URL zonder inloggegevens (in productie en acceptatie alleen `https`). Verplicht bij `oauth2-client-credentials` en `oauth2-private-key-jwt`.",
                 "type" : "string",
                 "minLength" : 1
               },
               "privateKeyBestand" : {
+                "description" : "Het pad naar de private sleutel waarmee de portal zich aanmeldt. Verplicht bij `oauth2-private-key-jwt`; het pad staat in een map met de OIN van deze tenant en nergens in een map van een andere tenant.",
                 "type" : "string",
                 "minLength" : 1
               }
@@ -190,10 +228,12 @@
             "additionalProperties" : false
           },
           "leverancier" : {
+            "description" : "De leverancier van het bronsysteem, ter informatie bij de koppeling. Weglaten laat het onbekend; het verandert het gedrag niet.",
             "type" : "string",
             "minLength" : 1
           },
           "versie" : {
+            "description" : "De versie van het bronsysteem of van zijn API. Weglaten laat het onbekend; het verandert het gedrag niet.",
             "type" : "string",
             "minLength" : 1
           }
@@ -203,12 +243,15 @@
       }
     },
     "modules" : {
+      "description" : "De instellingen per module, onder de modulenaam. Alleen een module met een eigen configuratie hoort hier; weglaten geeft geen modulegegevens.",
       "type" : "object",
       "properties" : {
         "afval" : {
+          "description" : "De afvalinstellingen van een tenant, in het tenantbestand onder `modules.afval`. Het blok is optioneel: de module is bruikbaar met alleen de koppeling `afval` (ADR 0021, 0026). De verbinding met Diftar staat onder `koppelingen.afval`; hier staat alleen wat het portaal aan de burger toont.",
           "type" : "object",
           "properties" : {
             "contactUrl" : {
+              "description" : "De pagina van de gemeente waar de burger terechtkan met een vraag over haar afval (ticket #1003, #933): het portaal linkt ernaar als het overzicht mogelijk onvolledig is. Een absolute https-URL; de browser volgt de link, dus ook in ontwikkeling is alleen https geldig.",
               "type" : "string",
               "minLength" : 1
             }
@@ -216,9 +259,11 @@
           "additionalProperties" : false
         },
         "berichten" : {
+          "description" : "De gegevens van Berichten voor een tenant, in het tenantbestand onder `modules.berichten`. De Objecten API waar de berichten staan is de koppeling `objectenapi`, de documenten-API van de bijlagen volgt `modules.documenten-api`.",
           "type" : "object",
           "properties" : {
             "berichtObjectTypeUrl" : {
+              "description" : "De URL van het objecttype Bericht in de Objecten-register van deze gemeente.",
               "type" : "string",
               "minLength" : 1
             }
@@ -227,9 +272,11 @@
           "additionalProperties" : false
         },
         "brp" : {
+          "description" : "De BRP-gegevens van een tenant onder `modules.brp` in het tenantbestand (doelbinding per gemeente). De bron zelf staat onder `koppelingen.brp` (personen) en `koppelingen.brp-bewoning` (bewoningen, optioneel); zo komt er geen URL of sleutel in de module.",
           "type" : "object",
           "properties" : {
             "velden" : {
+              "description" : "De velden die bij de BRP worden opgevraagd (doelbinding).",
               "type" : "array",
               "items" : {
                 "type" : "string",
@@ -237,6 +284,7 @@
               }
             },
             "toegestaneWoonplaatsenBewoning" : {
+              "description" : "Woonplaatsen waarvoor het aantal bewoners mag worden opgevraagd; leeg betekent: alle woonplaatsen.",
               "type" : "array",
               "items" : {
                 "type" : "string",
@@ -244,6 +292,7 @@
               }
             },
             "aanvullendeHeaders" : {
+              "description" : "Vaste headers voor elke aanroep naar de bron (bijvoorbeeld `x-doelbinding`, `x-origin-oin`); geen geheimen, die horen bij de koppeling. Niet erfbaar: ze zijn van de gemeente (doelbinding, OIN) en mogen niet uit de gedeelde basis komen.",
               "type" : "object",
               "additionalProperties" : {
                 "type" : "string",
@@ -254,22 +303,27 @@
           "additionalProperties" : false
         },
         "documenten-api" : {
+          "description" : "De gegevens van de Documenten API voor een tenant, in het tenantbestand onder `modules.documenten-api`. De verbinding met elke documenten-API (URL, authenticatie) staat als koppeling onder `koppelingen`; de sleutel van [documentApis] is de naam van die koppeling.",
           "type" : "object",
           "properties" : {
             "standaardDocumentApi" : {
+              "description" : "De koppeling waar een upload naartoe gaat als de aanroeper er geen kiest.",
               "type" : "string",
               "minLength" : 1
             },
             "documentApis" : {
+              "description" : "De documenten-API's van de tenant per naam; elke naam is ook de naam van een koppeling onder `koppelingen` met de URL en authenticatie.",
               "type" : "object",
               "additionalProperties" : {
                 "type" : "object",
                 "properties" : {
                   "rsin" : {
+                    "description" : "Het RSIN van de organisatie die als bronorganisatie op een geüpload document komt; zonder RSIN is uploaden naar deze API niet mogelijk.",
                     "type" : "string",
                     "minLength" : 1
                   },
                   "documentTypeUrl" : {
+                    "description" : "De URL van het informatieobjecttype voor een upload als de aanroeper er geen opgeeft; zonder type is uploaden zonder keuze niet mogelijk.",
                     "type" : "string",
                     "minLength" : 1
                   }
@@ -278,6 +332,7 @@
               }
             },
             "toegestaneMimeTypes" : {
+              "description" : "De mimetypes die een upload mag hebben. Weglaten geeft [STANDAARD_MIME_TYPES]; een lege lijst wordt bij het opstarten geweigerd (niets toegestaan is een vergissing, geen bedoelde instelling).",
               "type" : "array",
               "items" : {
                 "type" : "string",
@@ -285,13 +340,16 @@
               }
             },
             "maximaleUploadgrootteBytes" : {
+              "description" : "De grootste upload in bytes; weglaten geeft [STANDAARD_MAXIMALE_UPLOADGROOTTE_BYTES].",
               "type" : "integer"
             },
             "auteur" : {
+              "description" : "De auteur van een geüpload document, voor alle uploads van de tenant gelijk; weglaten geeft [STANDAARD_AUTEUR]. Het is vrije metadata die medewerkers in het zaaksysteem zien, dus nooit een identificatie van de inwoner. Hoogstens [MAXIMALE_AUTEURLENGTE] tekens (Documenten-API).",
               "type" : "string",
               "minLength" : 1
             },
             "vertrouwelijkheidsaanduidingWitlijst" : {
+              "description" : "De vertrouwelijkheidsaanduidingen waarvan een document zichtbaar is voor de inwoner; een document met een andere aanduiding valt weg uit lijsten en downloads. Weglaten geeft openbaar, beperkt openbaar, intern en zaakvertrouwelijk.",
               "type" : "array",
               "items" : {
                 "type" : "string",
@@ -299,6 +357,7 @@
               }
             },
             "statusWitlijst" : {
+              "description" : "De documentstatussen waarvan een document zichtbaar is voor de inwoner; weglaten geeft definitief en gearchiveerd.",
               "type" : "array",
               "items" : {
                 "type" : "string",
@@ -310,26 +369,32 @@
           "additionalProperties" : false
         },
         "machtigingsbereik" : {
+          "description" : "Het machtigingsbereik van een tenant, onder `modules.machtigingsbereik` in het tenantbestand: welke zaak-, taak- en producttypen een bedrijf (een gemachtigde) mag zien, per bereik dat het inlogmiddel in het token meegeeft. Zonder deze module of zonder passend bereik ziet een bedrijf niets (deny-by-default); een burger die voor zichzelf handelt valt hier buiten. Alles hoort bij de gemeente en komt nooit uit `base.yaml` ([NietErfbaar]).",
           "type" : "object",
           "properties" : {
             "alleMachtigingenUuid" : {
+              "description" : "Het bereik-UUID dat in het token betekent dat het bedrijf alles mag zien.",
               "type" : "string",
               "minLength" : 1
             },
             "bereiken" : {
+              "description" : "De bereiken die deze tenant kent.",
               "type" : "array",
               "items" : {
                 "type" : "object",
                 "properties" : {
                   "uuid" : {
+                    "description" : "Het bereik-UUID dat het inlogmiddel in het token meegeeft; elk bereik heeft een eigen UUID, anders dan [MachtigingsbereikConfiguratie.alleMachtigingenUuid].",
                     "type" : "string",
                     "minLength" : 1
                   },
                   "naam" : {
+                    "description" : "Een herkenbare naam voor de beheerder; het portaal gebruikt hem nergens anders voor, maar hij mag niet leeg zijn.",
                     "type" : "string",
                     "minLength" : 1
                   },
                   "zaaktypen" : {
+                    "description" : "UUID's van de zaaktypen die een bedrijf met dit bereik mag zien, voor de hoofdbron; weglaten betekent geen zaaktypen.",
                     "type" : "array",
                     "items" : {
                       "type" : "string",
@@ -337,6 +402,7 @@
                     }
                   },
                   "taaktypen" : {
+                    "description" : "De taaktypen die een bedrijf met dit bereik mag zien: het portaal vergelijkt ze met de eigenaar van de taak; weglaten betekent geen taken.",
                     "type" : "array",
                     "items" : {
                       "type" : "string",
@@ -344,6 +410,7 @@
                     }
                   },
                   "producttypen" : {
+                    "description" : "UUID's van de producttypen die een bedrijf met dit bereik mag zien; weglaten betekent geen producten.",
                     "type" : "array",
                     "items" : {
                       "type" : "string",
@@ -351,6 +418,7 @@
                     }
                   },
                   "zaaktypenPerBron" : {
+                    "description" : "Per bronsleutel (`modules.zaken.bronnen`) de zaaktypen van die leesbron; `zaaktypen` geldt alleen voor de hoofdbron (ZB-M1).",
                     "type" : "object",
                     "additionalProperties" : {
                       "type" : "array",
@@ -369,20 +437,25 @@
           "additionalProperties" : false
         },
         "openklant" : {
+          "description" : "De OpenKlant-instellingen van een tenant, in het tenantbestand onder `modules.openklant`. De verbinding met de Klantinteracties API is de koppeling `openklant` onder `koppelingen` (URL en token); hier staat alleen hoe OpenKlant voor deze gemeente is ingericht.",
           "type" : "object",
           "properties" : {
             "digitaleAdressenReferentie" : {
+              "description" : "De referentie waaronder digitale adressen van het portaal in OpenKlant staan; zonder referentie filtert het portaal er niet op.",
               "type" : "string",
               "minLength" : 1
             },
             "klantContactCodeRegister" : {
+              "description" : "Het codeRegister waaronder een zaak of product als onderwerpobject van een klantcontact is vastgelegd.",
               "type" : "object",
               "properties" : {
                 "zaak" : {
+                  "description" : "Het codeRegister van een zaak als onderwerpobject van een klantcontact; weglaten geeft geen codeRegister bij zaken.",
                   "type" : "string",
                   "minLength" : 1
                 },
                 "product" : {
+                  "description" : "Het codeRegister van een product als onderwerpobject van een klantcontact; weglaten geeft geen codeRegister bij producten.",
                   "type" : "string",
                   "minLength" : 1
                 }
@@ -393,9 +466,11 @@
           "additionalProperties" : false
         },
         "openproduct" : {
+          "description" : "De OpenProduct-instellingen van een tenant, in het tenantbestand onder `modules.openproduct`. De verbinding met de Producten API, de Producttypen API en (optioneel) de DMN-engine zijn koppelingen onder `koppelingen`; hier staat alleen hoe OpenProduct voor deze gemeente is ingericht.",
           "type" : "object",
           "properties" : {
             "formulierHosts" : {
+              "description" : "De hosts waarnaar een formulier-URL van een productactie mag wijzen (de Open Formulieren van deze gemeente): hostnamen in kleine letters met optioneel een poort, zonder schema, pad of jokerteken, minstens een. Een URL buiten de lijst bereikt de frontend niet (ASVS 3.7.2).",
               "type" : "array",
               "items" : {
                 "type" : "string",
@@ -403,6 +478,7 @@
               }
             },
             "prefillObjectTypeUrl" : {
+              "description" : "Het objecttype (Objecten API) waarin de prefill van een productactie als object wordt vastgelegd; zonder objecttype is prefill niet mogelijk.",
               "type" : "string",
               "minLength" : 1
             }
@@ -411,20 +487,25 @@
           "additionalProperties" : false
         },
         "payment-direct" : {
+          "description" : "De configuratie van payment-direct voor één tenant: `modules.payment-direct` in het tenantbestand. De bron zelf (url en de ondertekening van uitgaande aanroepen) staat onder `koppelingen`, per profiel gekozen via [DirectPaymentProfiel.koppeling].",
           "type" : "object",
           "properties" : {
             "webhookUrl" : {
+              "description" : "De URL die de betaalprovider aanroept; zet hem in het verzoek zodat hij per omgeving en tenant verschilt.",
               "type" : "string",
               "minLength" : 1
             },
             "customTemplateUrl" : {
+              "description" : "De URL van een eigen sjabloon (huisstijl) voor de betaalpagina van de provider; weglaten geeft de standaardpagina van de provider.",
               "type" : "string",
               "minLength" : 1
             },
             "toonResultaatPagina" : {
+              "description" : "Of de betaalpagina van de provider na de betaling zelf een resultaatpagina toont; weglaten geeft niet (de inwoner gaat direct terug naar het portaal).",
               "type" : "boolean"
             },
             "redirectHosts" : {
+              "description" : "De hosts waarnaar de `redirectUrl` van een betaling mag wijzen (de gehoste betaalpagina van de provider, niet zijn API-host): hostnamen in kleine letters met optioneel een poort, zonder schema, pad of jokerteken, minstens een. Een URL buiten de lijst bereikt de frontend niet (ASVS 3.7.2).",
               "type" : "array",
               "items" : {
                 "type" : "string",
@@ -432,42 +513,52 @@
               }
             },
             "profielen" : {
+              "description" : "De betaalprofielen van de tenant per naam, minstens één; een betaling kiest een profiel op naam of op PSP-ID.",
               "type" : "object",
               "additionalProperties" : {
                 "type" : "object",
                 "properties" : {
                   "pspId" : {
+                    "description" : "Het PSP-ID: de merchant-identificatie van de gemeente bij de betaalprovider.",
                     "type" : "string",
                     "minLength" : 1
                   },
                   "taal" : {
+                    "description" : "De taal van de betaalpagina; weglaten geeft `nl_NL`, tenzij het verzoek een taal meegeeft.",
                     "type" : "string",
                     "minLength" : 1
                   },
                   "valuta" : {
+                    "description" : "De valuta van de betaling als ISO-code; weglaten geeft `EUR`.",
                     "type" : "string",
                     "minLength" : 1
                   },
                   "returnUrl" : {
+                    "description" : "De pagina waar de inwoner na de betaling terugkomt, tenzij het verzoek een eigen adres meegeeft.",
                     "type" : "string",
                     "minLength" : 1
                   },
                   "koppeling" : {
+                    "description" : "De koppeling onder `koppelingen` met de url en de API-sleutel van dit profiel; standaard die met de modulenaam.",
                     "type" : "string",
                     "minLength" : 1
                   },
                   "webhookSleutelId" : {
+                    "description" : "Het sleutel-ID waarmee de provider de postsale-webhook ondertekent; geen geheim, maar wel van één tenant.",
                     "type" : "string",
                     "minLength" : 1
                   },
                   "webhookGeheim" : {
+                    "description" : "Verwijzing naar het geheim waarmee de handtekening van de postsale-webhook wordt gecontroleerd; hoort samen met `webhookSleutelId`.",
                     "type" : "string",
                     "pattern" : "^[a-z0-9]+([._-][a-z0-9]+)*$"
                   },
                   "creditcardAan" : {
+                    "description" : "Of de inwoner met een creditcard mag betalen; weglaten geeft niet.",
                     "type" : "boolean"
                   },
                   "aantalPogingen" : {
+                    "description" : "Hoe vaak een inwoner een mislukte betaling mag herhalen, minstens 1; weglaten geeft 1.",
                     "type" : "integer"
                   }
                 },
@@ -480,13 +571,16 @@
           "additionalProperties" : false
         },
         "taak" : {
+          "description" : "De taakinstellingen van een tenant, in het tenantbestand onder `modules.taak`. De verbinding met de Objecten API is de koppeling `objectenapi` onder `koppelingen`; hier staat alleen welk objecttype de taken van deze gemeente bevat.",
           "type" : "object",
           "properties" : {
             "objectTypeUrl" : {
+              "description" : "De URL van het objecttype waarin de taken van deze gemeente staan.",
               "type" : "string",
               "minLength" : 1
             },
             "formulierObjectTypeUrl" : {
+              "description" : "De URL van het objecttype waarin de formulierdefinities van deze gemeente staan. Verplicht: een formulierdefinitie wordt alleen getoond als het object van dit type is. Het staat hier, bij de taken, omdat alleen taken formulieren gebruiken (`:form` is een bibliotheek zonder eigen module of eigen tenantsleutel).",
               "type" : "string",
               "minLength" : 1
             }
@@ -495,21 +589,26 @@
           "additionalProperties" : false
         },
         "verificatie" : {
+          "description" : "De verificatiegegevens van een tenant onder `modules.verificatie` in het tenantbestand. De bron zelf (url en ZGW-JWT) staat onder `koppelingen.verificatie`. Alles is van de gemeente en komt dus niet uit de gedeelde basis.",
           "type" : "object",
           "properties" : {
             "apiKey" : {
+              "description" : "De API-sleutel die in het verzoek naar de verificatiedienst meegaat; een verwijzing naar een geheim in de naamruimte van de OIN.",
               "type" : "string",
               "pattern" : "^[a-z0-9]+([._-][a-z0-9]+)*$"
             },
             "templateIdTelefoonnummer" : {
+              "description" : "Template voor de verificatiecode per sms.",
               "type" : "string",
               "minLength" : 1
             },
             "templateIdEmail" : {
+              "description" : "Template voor de verificatiecode per e-mail.",
               "type" : "string",
               "minLength" : 1
             },
             "typenMetVerificatie" : {
+              "description" : "De typen digitaal adres die eerst geverifieerd moeten worden.",
               "type" : "array",
               "items" : {
                 "type" : "string",
@@ -520,18 +619,22 @@
           "additionalProperties" : false
         },
         "zaken" : {
+          "description" : "De zaakbronnen van één tenant, onder `modules.zaken.bronnen` in het tenantbestand. Elke bron is een ZGW-zaaksysteem met eigen koppelingen; de URL en de authenticatie staan onder `koppelingen`, nooit hier ([ZaakBronKoppelingen] noemt alleen namen, ZB-O3). De bronnen staan als map met de sleutel van de bron als naam (het tenantbestand kent geen lijsten van mappen). Een tenant met één bron gedraagt zich als voorheen met `modules.zakenapi`. Deze waarden horen bij de gemeente en komen nooit uit `base.yaml` ([NietErfbaar]).",
           "type" : "object",
           "properties" : {
             "hoofdbron" : {
+              "description" : "De sleutel van de bron die geldt voor een verwijzing zonder bron en voor `Machtigingsbereik.zaaktypen`; weglaten mag alleen bij één bron, bij meer bronnen is de keuze uitdrukkelijk (de volgorde in een bestand beslist niet).",
               "type" : "string",
               "minLength" : 1
             },
             "bronnen" : {
+              "description" : "De bronnen van de tenant per sleutel, minstens één.",
               "type" : "object",
               "additionalProperties" : {
                 "type" : "object",
                 "properties" : {
                   "label" : {
+                    "description" : "De naam voor de inwoner per taal (`nl`, `en`); `nl` is verplicht en de terugval. Nooit de systeemnaam.",
                     "type" : "object",
                     "additionalProperties" : {
                       "type" : "string",
@@ -539,21 +642,26 @@
                     }
                   },
                   "koppelingen" : {
+                    "description" : "De namen van de koppelingen onder `koppelingen` die bij deze bron horen.",
                     "type" : "object",
                     "properties" : {
                       "zaken" : {
+                        "description" : "De naam van de koppeling met het zaaksysteem (Zaken API) van deze bron.",
                         "type" : "string",
                         "minLength" : 1
                       },
                       "catalogi" : {
+                        "description" : "De naam van de koppeling met de catalogus (Catalogi API) waar de zaaktypen van deze bron in staan.",
                         "type" : "string",
                         "minLength" : 1
                       },
                       "documenten" : {
+                        "description" : "De naam van de documenten-API (een sleutel van `modules.documenten-api.documentApis`) waar de documenten van deze bron staan.",
                         "type" : "string",
                         "minLength" : 1
                       },
                       "besluiten" : {
+                        "description" : "De naam van de koppeling met de Besluiten API; weglaten betekent dat deze bron geen besluiten heeft.",
                         "type" : "string",
                         "minLength" : 1
                       }
@@ -562,20 +670,22 @@
                     "additionalProperties" : false
                   },
                   "zgwVersie" : {
+                    "description" : "De ZGW-standaardversie van de bron, bijvoorbeeld `1.5`; moet in de [ZgwVersieMatrix] staan, anders weigert het opstarten.",
                     "type" : "string",
                     "minLength" : 1
                   },
                   "deadline" : {
+                    "description" : "Hoe lang het ophalen van de zakenlijst bij deze bron mag duren; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_DEADLINE]. Daarna is de bron een ontbrekende bron (ZB-D1). ISO-8601-duur, bijvoorbeeld PT15M",
                     "type" : "string",
-                    "pattern" : "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$",
-                    "description" : "ISO-8601-duur, bijvoorbeeld PT15M"
+                    "pattern" : "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$"
                   },
                   "cacheTtl" : {
+                    "description" : "Hoe lang catalogusgegevens van deze bron bewaard blijven; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_CACHE_TTL]. ISO-8601-duur, bijvoorbeeld PT15M",
                     "type" : "string",
-                    "pattern" : "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$",
-                    "description" : "ISO-8601-duur, bijvoorbeeld PT15M"
+                    "pattern" : "^P(?!$)(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$"
                   },
                   "uitgeslotenZaaktypen" : {
+                    "description" : "UUID's van zaaktypen die nooit uit déze bron komen (ZB-M5); voor een andere bron betekent dezelfde UUID niets.",
                     "type" : "array",
                     "items" : {
                       "type" : "string",
@@ -583,9 +693,11 @@
                     }
                   },
                   "nnpKvkQueryIdentificatoren" : {
+                    "description" : "Zoek een bedrijf als niet-natuurlijk persoon (`kvkNummer`) in plaats van op `annIdentificatie`.",
                     "type" : "boolean"
                   },
                   "bronorganisatie" : {
+                    "description" : "Het RSIN dat de zaken van deze bron dragen; is het gezet, dan laat de bron elke zaak met een andere `bronorganisatie` weg (ZB-Z6).",
                     "type" : "string",
                     "minLength" : 1
                   }
@@ -595,9 +707,11 @@
               }
             },
             "maxPaginagrootte" : {
+              "description" : "Het grootste `pageSize` van de zakenlijst; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_MAX_PAGINAGROOTTE]. Hoogstens [ZakenTenantConfiguratie.HARDE_MAX_PAGINAGROOTTE].",
               "type" : "integer"
             },
             "maxAantal" : {
+              "description" : "Het grootste `page × pageSize`: zoveel zaken leest elke bron voor één pagina; weglaten geeft [ZakenTenantConfiguratie.STANDAARD_MAX_AANTAL]. Hoogstens [ZakenTenantConfiguratie.HARDE_MAX_AANTAL].",
               "type" : "integer"
             }
           },

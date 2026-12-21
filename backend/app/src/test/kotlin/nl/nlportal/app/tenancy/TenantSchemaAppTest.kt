@@ -15,7 +15,7 @@
  */
 package nl.nlportal.app.tenancy
 
-import nl.nlportal.core.tenancy.TenantSchemaGenerator
+import tools.jackson.databind.json.JsonMapper
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -27,6 +27,37 @@ class TenantSchemaAppTest {
     fun `het gecommitte schema is actueel`() {
         assertThat(Files.readString(Path.of("../schema/tenant.schema.json")).replace("\r\n", "\n"))
             .describedAs("Schema verouderd: draai `mise run backend:tenant-schema` en commit het resultaat")
-            .isEqualTo(TenantSchemaGenerator.generate())
+            .isEqualTo(TenantSchemaBouwer.generate())
+    }
+
+    @Test
+    fun `de description komt uit referentie json voor een veld van het tenantbestand, een module en een geneste klasse`() {
+        val referentie = JsonMapper.builder().build().readTree(Files.readString(Path.of("../schema/referentie.json")))
+        val omschrijving = { pad: String -> referentie["velden"].first { it["pad"].asString() == pad }["omschrijving"].asString() }
+        val schema = JsonMapper.builder().build().readTree(TenantSchemaBouwer.generate())
+        val eigenschappen = schema["properties"]
+
+        assertThat(eigenschappen["authenticatie"]["description"].asString()).isEqualTo(omschrijving("authenticatie"))
+        assertThat(eigenschappen["authenticatie"]["properties"]["issuer"]["description"].asString()).isEqualTo(omschrijving("authenticatie.issuer"))
+        assertThat(eigenschappen["modules"]["properties"]["brp"]["properties"]["velden"]["description"].asString())
+            .isEqualTo(omschrijving("modules.brp.velden"))
+    }
+
+    @Test
+    fun `elke omschrijving van de referentie staat als description op hetzelfde pad in het schema`() {
+        val mapper = JsonMapper.builder().build()
+        val schema = mapper.readTree(TenantSchemaBouwer.generate())
+        val omschrijvingen = TenantSchemaBouwer.omschrijvingen(Files.readString(Path.of("../schema/referentie.json")))
+
+        assertThat(omschrijvingen).hasSizeGreaterThan(100)
+        omschrijvingen.forEach { (pad, omschrijving) ->
+            val knoop =
+                pad.split('.').fold(schema) { huidig, segment ->
+                    // Een element van een lijst of map staat in de referentie onder een sterretje.
+                    if (segment == "*") huidig["items"] ?: huidig["additionalProperties"] else huidig["properties"][segment]
+                }
+            // Een duurveld krijgt achter de omschrijving nog de vaste uitleg van het type.
+            assertThat(knoop["description"].asString()).describedAs(pad).startsWith(omschrijving)
+        }
     }
 }
