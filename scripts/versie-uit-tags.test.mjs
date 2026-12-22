@@ -54,23 +54,23 @@ test("volgende: versie uit de commits sinds de laatste tag", () =>
 test("volgende: zonder tag telt het vanaf 0.0.0 over de hele historie", () =>
   metRepo({}, (dir) => {
     commit(dir, "a.txt", "feat(x): nieuw ding");
-    assert.deepEqual(JSON.parse(run(dir, ["volgende"])), { vorigeTag: null, bump: "patch", versie: "0.0.1" });
+    assert.deepEqual(JSON.parse(run(dir, ["volgende"])), { vorigeTag: null, bump: "minor", versie: "0.1.0" });
   }));
 
-test("volgende: onder 1.0 geeft een breaking change een minor en de changelog toont hem nog als breaking", () =>
+test("volgende: bij een 0.x-tag geeft een breaking change een major en toont de changelog hem als breaking", () =>
   metRepo({ tag: "0.1.1" }, (dir) => {
     commit(dir, "a.txt", "feat(x): nieuw ding");
     commit(dir, "b.txt", "fix(y)!: verwijder oud gedrag");
-    assert.deepEqual(JSON.parse(run(dir, ["volgende"])), { vorigeTag: "0.1.1", bump: "minor", versie: "0.2.0" });
-    const sectie = run(dir, ["changelog", "0.2.0", "--datum", "2026-12-01"]);
-    assert.match(sectie, /^## \[0\.2\.0\] - 2026-12-01/);
+    assert.deepEqual(JSON.parse(run(dir, ["volgende"])), { vorigeTag: "0.1.1", bump: "major", versie: "1.0.0" });
+    const sectie = run(dir, ["changelog", "1.0.0", "--datum", "2026-12-01"]);
+    assert.match(sectie, /^## \[1\.0\.0\] - 2026-12-01/);
     assert.match(sectie, /### ⚠ BREAKING CHANGES\n[^#]*verwijder oud gedrag/);
   }));
 
-test("volgende: onder 1.0 geeft een feat een patch", () =>
+test("volgende: bij een 0.x-tag geeft een feat een minor", () =>
   metRepo({ tag: "0.1.1" }, (dir) => {
     commit(dir, "a.txt", "feat(x): nieuw ding");
-    assert.deepEqual(JSON.parse(run(dir, ["volgende"])), { vorigeTag: "0.1.1", bump: "patch", versie: "0.1.2" });
+    assert.deepEqual(JSON.parse(run(dir, ["volgende"])), { vorigeTag: "0.1.1", bump: "minor", versie: "0.2.0" });
   }));
 
 test("changelog: een handmatig gekozen 1.0.0 neemt de commits sinds de laatste 0.x-tag", () =>
