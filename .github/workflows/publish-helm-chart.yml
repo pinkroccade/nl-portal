@@ -131,9 +131,19 @@ jobs:
                 env:
                     DIGEST: ${{ steps.push.outputs.digest }}
                 run: |
-                    cosign verify "${CHART_REPOSITORY}/nl-portal@${DIGEST}" \
-                       --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/publish-helm-chart.yml@${GITHUB_REF}" \
-                       --certificate-oidc-issuer https://token.actions.githubusercontent.com
+                    # ghcr toont de zojuist geüploade handtekening niet altijd direct ("no valid bundles exist in registry", run 51024318012):
+                    # herhaal de controle een paar keer voordat de run faalt. Een echt ontbrekende of foute handtekening blijft falen.
+                    for attempt in 1 2 3 4 5 6; do
+                      if cosign verify "${CHART_REPOSITORY}/nl-portal@${DIGEST}" \
+                           --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/publish-helm-chart.yml@${GITHUB_REF}" \
+                           --certificate-oidc-issuer https://token.actions.githubusercontent.com; then
+                        exit 0
+                      fi
+                      echo "::warning::Handtekening nog niet te verifiëren (poging ${attempt} van 6); opnieuw over 10 seconden."
+                      sleep 10
+                    done
+                    echo "::error::De handtekening van ${DIGEST} is na 6 pogingen niet te verifiëren."
+                    exit 1
             -   name: Maak de GitHub Release (bij een push ook de chart-tag)
                 if: steps.decide.outputs.publish == 'true'
                 env:
