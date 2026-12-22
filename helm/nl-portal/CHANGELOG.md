@@ -185,3 +185,8 @@ De standaard image-tag (`appVersion`) is nu 0.2.3: de gepromoveerde release. Gee
 ## 0.18.0
 
 De standaard image-tag (`appVersion`) is nu 1.0.0: de gepromoveerde release. Geen wijziging in de values of het contract.
+
+## 1.0.0
+
+De chart gaat samen met de app naar 1.0.0 (ADR 0036): vanaf nu geldt de compatibiliteitsbelofte voor de Helm-values en het schema, met
+deprecation-periode en verplichte upgrade-notes. De standaard image-tag (`appVersion`) blijft 1.0.0. Geen wijziging in de values of het contract.
