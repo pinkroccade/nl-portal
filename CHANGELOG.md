@@ -7,6 +7,32 @@ adheres to [Semantic Versioning](https://semver.org/). Sections are generated fr
 Commits by the changelog bot (`scripts/versie-uit-tags.mjs`) (see [ADR 0004](site/development/adr/0004-changelog-release-proces.md))
 at the moment a release is promoted - not maintained incrementally between releases.
 
+## [1.0.0] - 2026-12-22
+
+### Added
+
+- **core**: geef de validator-jar het gecommitte schema met omschrijvingen bij --schema (#1408) (#1439) (`863e020`)
+- **core**: neem standaardwaarden op in referentie, schema en docstabel (#1369) (#1423) (`86a6343`)
+- **core**: configuratiereferentie uit KDoc – één bron voor docs, schema en referentie-API (epic #1354) (#1366) (`4d22ed8`)
+- **tenant**: gemeentecode in het tenantbestand en gemeentecheck in de module afval (#1419) (`a717864`)
+- **frontend**: pas de favicon van de tenant toe en toets hem in de e2e-suite (#1405) (`7503506`)
+- **docs**: vereis een description op gebruikersdocumentatie (#1377) (#1391) (`1f7679f`)
+- **docs**: genereer llms.txt en markdown per pagina voor agents (#1377) (#1388) (`f7bc224`)
+- **frontend**: inlogpagina NL Design System-conform, themabaar en getest (#833) (#1378) (`029f857`)
+- **core**: actieve gezondheidscontrole per bron en runbook voor beheerders (#667, #668) (#1342) (`c02cbac`)
+- **frontend**: zet /toegankelijkheid in de portalcontainer en toon per kleurpaar een voorbeeld (#1339) (`a2961f6`)
+- **frontend**: tenant-specifieke vormgeving via configuratie (#1322) (#1328) (`9ece256`)
+
+### Fixed
+
+- **ci**: haal de KSP-pluginmarker van de mirror in plaats van via Maven Central (#1413) (#1437) (`f85b53f`)
+- **tenant**: verwerk de reviewpunten op de gemeentecode (#1042) (#1422) (`22da902`)
+- **frontend**: zet breadcrumb vast op 5.3.2 zodat lock file maintenance de patch blijft gebruiken (#1416) (`d77c515`)
+- **core**: laat de gezondheidscontrole buiten breaker en limiet om (#667) (#1382) (`5fd3b30`)
+- **frontend**: meet de focusrand op /toegankelijkheid op de echte linkfocusstijl (#1337) (`da32129`)
+- **e2e**: webkit-login faalt sneller en de reporter labelt de verwachte mislukking goed (#1334) (`81a607d`)
+- **e2e**: wacht in de zaakbronnen-spec tot het detail getoond wordt (#1332) (`789df8b`)
+
 ## [0.2.3] - 2026-12-18
 
 ### Added
