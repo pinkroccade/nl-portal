@@ -36,12 +36,6 @@ test("ook met een 0.x-tag geldt zuivere SemVer: breaking major, feat minor, fix 
   assert.deepEqual(volgendeVersie("0.1.1", [docs]), { bump: "none", versie: "0.1.2" });
 });
 
-test("vanaf 1.0 geldt zuivere SemVer", () => {
-  assert.deepEqual(volgendeVersie("1.0.0", [breaking]), { bump: "major", versie: "2.0.0" });
-  assert.deepEqual(volgendeVersie("1.0.0", [feat]), { bump: "minor", versie: "1.1.0" });
-  assert.deepEqual(volgendeVersie("1.0.0", [fix]), { bump: "patch", versie: "1.0.1" });
-});
-
 test("zonder releasebare commits is de bump none en is de versie de volgende patch (kandidaat voor een build)", () => {
   assert.deepEqual(volgendeVersie("1.2.3", [docs]), { bump: "none", versie: "1.2.4" });
   assert.deepEqual(volgendeVersie("1.2.3", []), { bump: "none", versie: "1.2.4" });

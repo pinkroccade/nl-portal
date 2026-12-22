@@ -24,7 +24,8 @@ Je bouwt niets: elke merge op `main` heeft al een geteste build opgeleverd. Een 
    groene run voor de commit die je zoekt, dan is die commit niet te promoveren.
 2. **Kies de versie.** De versie volgt uit de tags: de build-tag `<versie>-<sha>` bevat al de volgende versie uit de Conventional Commits
    sinds de laatste `x.y.z`-tag (`feat` minor; `fix`, `refactor` en `perf` patch; breaking major; zuivere SemVer, ook onder
-   major 0). De changelog toont een breaking change als breaking. Zonder tag telt de afleiding vanaf `0.0.0`. Wil je een andere versie, geef die dan mee met `-f version=x.y.z`. Wat de afleiding oplevert, zie je met:
+   major 0). De changelog toont een breaking change als breaking. Zonder tag telt de afleiding vanaf `0.0.0`. Wil je een andere versie, geef die dan mee met
+   `-f version=x.y.z`. Wat de afleiding oplevert, zie je met:
 
    ```shell
    node scripts/versie-uit-tags.mjs volgende
