@@ -7,7 +7,7 @@ Geaccepteerd (2026-12-21), voorgesteld op 2026-12-19. Vervangt [ADR 0012](./0012
 ## Context
 
 [ADR 0012](./0012-breaking-changes-tot-eerste-productie-release.md) liet breaking changes zonder overgangsperiode toe tot de eerste
-productie-release. De regels die daaruit volgden zitten verspreid in de repo: de versielogica rekent onder major 0 een breaking
+productie-release. De regels die daaruit volgden zitten verspreid in de repo: de versielogica rekende onder major 0 een breaking
 change als minor ([`scripts/lib/versie.mjs`](https://github.com/pinkroccade/nl-portal/blob/main/scripts/lib/versie.mjs)), de
 upgrade-notes-check waarschuwde alleen, en de securityscans draaiden wekelijks. NL Portal gaat nu naar 1.0.0; vanaf dat moment
 draait een gemeente er productie op en kost elke breuk haar werk.
@@ -28,7 +28,7 @@ draait een gemeente er productie op en kost elke breuk haar werk.
    Europe/Amsterdam in plaats van wekelijks. Hoog- en kritiekbevindingen worden logisch gebundeld in plaats van als losse issues
    aangemaakt, om issuevervuiling te voorkomen.
 7. **1.0.0 is een bewuste handeling.** De tag komt niet uit de automatische versieberekening maar uit de handmatige
-   `version`-invoer van `promote.yml`. Daarna vervalt de major-0-regel in `versie.mjs`.
+   `version`-invoer van `promote.yml`. Daarna is de major-0-regel uit `versie.mjs` verwijderd (#1401); de versieberekening is zuivere SemVer.
 
 ## Gevolgen
 
