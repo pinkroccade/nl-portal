@@ -239,7 +239,7 @@ services:
             - nl-portal-redis
 
     nl-portal-openzaak-database:
-        image: postgis/postgis:15-3.5@sha256:2a60827705ad26af212f31ca6ed4884f9fa95fffbe7eed5be516fece1bca25f8
+        image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
         container_name: nl-portal-openzaak-database
         platform: linux/amd64
         profiles:
@@ -355,7 +355,7 @@ services:
         environment: *objects-env
 
     nl-portal-open-object-database:
-        image: postgis/postgis:15-3.5@sha256:2a60827705ad26af212f31ca6ed4884f9fa95fffbe7eed5be516fece1bca25f8
+        image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
         container_name: nl-portal-open-object-database
         platform: linux/amd64
         profiles:
@@ -446,7 +446,7 @@ services:
         environment: *notificaties-env
 
     nl-portal-open-notificaties-database:
-        image: postgis/postgis:15-3.5@sha256:2a60827705ad26af212f31ca6ed4884f9fa95fffbe7eed5be516fece1bca25f8
+        image: postgis/postgis:17-3.5@sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6
         container_name: nl-portal-open-notificaties-database
         platform: linux/amd64
         profiles:
