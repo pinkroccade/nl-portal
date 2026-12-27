@@ -174,7 +174,7 @@ services:
 
     nl-portal-keycloak-database:
         container_name: nl-portal-keycloak-database
-        image: postgres:15@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
+        image: postgres:19@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
         environment:
             POSTGRES_USER: keycloak
             POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?draai eerst mise run dev:setup}
@@ -296,7 +296,7 @@ services:
             - nl-portal-redis
 
     nl-portal-openklant-2-db:
-        image: postgres:15@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
+        image: postgres:19@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
         container_name: nl-portal-openklant-2-db
         profiles:
             - openklant
@@ -523,7 +523,7 @@ services:
         environment: *open-product-env
 
     nl-portal-openproduct-database:
-        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        image: postgres:19@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
         container_name: nl-portal-openproduct-database
         profiles:
             - openproduct
